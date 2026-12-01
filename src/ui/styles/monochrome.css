@@ -1,0 +1,79 @@
+/* Monochrome UI Chrome Theme: Black, White, and Grays Only */
+:root {
+  --am-accent: #e5e5e5 !important;
+  --am-accent-2: #b3b3b3 !important;
+  --am-accent-hover: #ffffff !important;
+  --am-accent-dim: rgba(255, 255, 255, 0.12) !important;
+  --am-primary: #e5e5e5 !important;
+  --am-highlight: #ffffff !important;
+  --am-danger: #d4d4d4 !important;
+  --am-warning: #c0c0c0 !important;
+  --am-success: #e5e5e5 !important;
+  --accent: #e5e5e5 !important;
+  --primary: #e5e5e5 !important;
+}
+
+/* Force monochrome on UI chrome while preserving media & effect thumbnails */
+#am-mobile-root,
+#am-home-root,
+#omMtPanel,
+.am-modal,
+.am-popup,
+.am-sheet,
+.am-dock-panel,
+.om-bar,
+.om-fab,
+.om-dialog {
+  accent-color: #d4d4d4 !important;
+}
+
+#am-mobile-root .am-icon-btn img,
+#am-mobile-root .am-tool-btn img,
+#am-home-root .am-icon-btn img,
+.am-nav-btn img,
+.am-playbar-btn img {
+  filter: grayscale(100%) contrast(1.05);
+}
+
+/* Preserve color for media previews, canvases, video, and effect thumbnails */
+canvas,
+video,
+.am-fx-thumb,
+.am-fx-thumb img,
+#am-fx-grid img,
+.am-media-preview,
+.am-media-thumb img,
+.am-proj-thumb img {
+  filter: none !important;
+}
+
+/* Monochrome active/selected/hover states */
+#am-mobile-root button.active,
+#am-mobile-root .active,
+#am-mobile-root .selected,
+#am-home-root .active,
+#omMtPanel .active,
+.om-mt-tab.active,
+.am-tab-btn.active,
+.am-seg-btn.active {
+  background-color: #3a3a3a !important;
+  color: #ffffff !important;
+  border-color: #a3a3a3 !important;
+}
+
+#am-mobile-root .am-btn-primary,
+#am-home-root .am-btn-primary,
+.am-primary-btn,
+.btn.primary {
+  background: #e5e5e5 !important;
+  color: #111111 !important;
+  border-color: #ffffff !important;
+}
+
+#am-mobile-root .am-btn-primary:hover,
+#am-home-root .am-btn-primary:hover,
+.am-primary-btn:hover,
+.btn.primary:hover {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
