@@ -1,6 +1,0 @@
-=== DAFTAR LAYER: preset/TestVideo.xml ===
-[1] Video: Cwlzypredet-1080p60fps.mp4 (0ms - 27488ms) [UNMUTE]
-[2] Video: Persegi panjang 1 (27500ms - 31699ms) [UNMUTE]
-[3] Video: Persegi panjang 1 (31666ms - 36532ms) [UNMUTE]
-[4] Video: Persegi panjang 1 (36500ms - 41400ms) [UNMUTE]
-[5] Video: Persegi panjang 2 (41366ms - 61966ms) [UNMUTE]

@@ -1,0 +1,56 @@
+/* ==========================================================================
+   ALIGHT MOTION AUTHENTIC MOBILE UI STYLES
+   Extracted from APK layouts:
+   - activity_edit.xml
+   - activity_edit_navbar.xml
+   - activity_edit_playbar.xml
+   - activity_edit_addpopup.xml
+   - fragment_element_actionbar.xml
+   - fragment_element_edit.xml
+   - fragment_move_transform.xml
+   ========================================================================== */
+
+:root {
+  --am-a10: #1c1c1c;         /* activity background */
+  --am-a11: #171717;         /* preview guide background */
+  --am-a9:  #242424;         /* navbar & panel background */
+  --am-a5:  #2e2e2e;         /* dark borders & dividers */
+  --am-s8:  #2e2e2e;         /* button cards / secondary surfaces */
+  --am-s9:  #393939;         /* button borders / viewmode bar */
+  --am-w1:  #ffffff;         /* primary text / icons */
+  --am-d2:  #979797;         /* muted / hint text */
+  --am-y1:  #a9a9a9;         /* iconic Alight Motion mint/cyan accent */
+  --am-yellow: #cacaca;     /* multi-select bar & highlight yellow */
+  --am-red: #858585;        /* bookmark marker red */
+  --am-kf-yellow: #d5d5d5;   /* keyframe diamond yellow */
+  --am-nav-height: 44px;
+  --am-playbar-height: 46px;
+  --am-bottom-height: 270px;
+}
+
+/* App Viewport Container */
+#am-mobile-root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--am-a10);
+  color: var(--am-w1);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  z-index: 100;
+}
+
+#am-top-container,
+#am-preview-stage,
+#am-playbar,
+#am-bottom-container {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
