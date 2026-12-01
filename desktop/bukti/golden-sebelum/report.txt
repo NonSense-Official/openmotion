@@ -1,0 +1,29 @@
+=== OPENMOTION KATALOG & INTI DATA REPORT ===
+Total efek: 282
+Total kategori: 11
+Rincian kategori:
+  - 3d (3D): 26
+  - blur (Buram): 30
+  - color (Warna & Cahaya): 41
+  - distort (Distorsi / Warp): 46
+  - drawing (Gambar & Tepi): 22
+  - opacity (Opasitas & Masker): 27
+  - other (Lainnya): 13
+  - procedural (Prosedural): 39
+  - repeat (Ulangi): 7
+  - text (Teks): 6
+  - transform (Transformasi): 25
+Total parameter: 2422
+Rincian per tag parameter:
+  - spinner: 1275
+  - slider: 263
+  - switch: 231
+  - selector: 174
+  - color: 202
+  - point: 194
+  - xyz: 40
+  - hue-disc: 13
+  - tip: 30
+Total shapes: 19
+Total fon: 43
+Uji putaran BlendMode: 26/26 varian cocok (roundtrip identik)

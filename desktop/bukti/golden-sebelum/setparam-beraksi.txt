@@ -1,0 +1,8 @@
+=== SET PARAMETER EFEK ===
+Berkas: preset/Beraksi.xml
+Layer 1: BeautyPlus_20260910195857364_save.jpg
+Efek 0: com.alightcreative.effects.tile
+Parameter: mirror
+Sebelum: true
+Sesudah: true
+Tersimpan ke: desktop/bukti/golden-sebelum/setparam-beraksi.xml

@@ -1,0 +1,7 @@
+=== IMPORT MEDIA KE GALERI: desktop/bukti/golden-sebelum/proyek-dari-nol.xml ===
+Berkas 'sample_image.png': jenis 'Gambar' (image/png) -> DITERIMA (masuk galeri)
+Berkas 'sample_audio.wav': jenis 'Audio' (audio/wav) -> DITERIMA (masuk galeri)
+Berkas 'sample_doc.xyz': jenis 'Tidak Dikenal' -> DITOLAK (ekstensi tidak didukung deob2)
+=== DAFTAR GALERI MEDIA PROYEK ===
+[1] URI: am:user:2999480000:sample_image.png, Nama: sample_image.png, Tipe: image/png
+[2] URI: am:user:2999480001:sample_audio.wav, Nama: sample_audio.wav, Tipe: audio/wav

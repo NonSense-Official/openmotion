@@ -1,0 +1,88 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<scene title="Proyek Baru" width="1080" height="1920" exportWidth="1080" exportHeight="1920" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="10000" fps="30" modifiedTime="0" amver="1028425" ffver="106" am="com.alightcreative.motion/5.0.273.1028425" amplatform="android" retime="freeze" retimeAdaptFPS="false">
+  <embedScene id="2999480010" label="Grup Media" startTime="0" endTime="10000">
+    <transform>
+      <location value="540.000000,960.000000,0.000000" />
+      <scale value="1.000000,1.000000" />
+      <rotation value="0.000000" />
+    </transform>
+    <scene title="Grup Media" width="1080" height="1920" exportWidth="1080" exportHeight="1920" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="10000" fps="30">
+      <shape id="2999480000" label="Gambar Baru" startTime="0" endTime="10000" fillType="media" fillImage="" mediaFillMode="fill" s=".rect">
+        <property name="size" type="vec2" value="480.000000,480.000000" />
+        <transform>
+          <location value="540.000000,960.000000,0.000000" />
+          <scale value="1.000000,1.000000" />
+          <rotation value="0.000000" />
+        </transform>
+      </shape>
+      <shape id="2999480001" label="Video Baru" startTime="0" endTime="10000" fillType="media" fillVideo="" mediaFillMode="fit" s=".rect">
+        <property name="size" type="vec2" value="640.000000,360.000000" />
+        <transform>
+          <location value="540.000000,960.000000,0.000000" />
+          <scale value="1.000000,1.000000" />
+          <rotation value="0.000000" />
+        </transform>
+      </shape>
+    </scene>
+  </embedScene>
+  <audio id="2999480002" label="Audio Baru" startTime="0" endTime="10000" src="" outTime="10000" mediaFillMode="fill" parent="Grup Media">
+    <gain value="0.000000" />
+  </audio>
+  <shape id="2999480003" label="Bentuk Baru" startTime="0" endTime="10000" fillType="color" s=".rect">
+    <property name="size" type="vec2" value="480.000000,480.000000" />
+    <fillColor value="#ff3366ff" />
+    <transform>
+      <location value="540.000000,960.000000,0.000000" />
+      <scale value="1.000000,1.000000" />
+      <rotation value="0.000000" />
+    </transform>
+  </shape>
+  <shape id="2999480009" label="Bentuk Baru Copy" startTime="0" endTime="10000" fillType="color" s=".rect">
+    <property name="size" type="vec2" value="480.000000,480.000000" />
+    <fillColor value="#ff3366ff" />
+    <transform>
+      <location value="540.000000,960.000000,0.000000" />
+      <scale value="1.000000,1.000000" />
+      <rotation value="0.000000" />
+    </transform>
+  </shape>
+  <text id="2999480004" label="Teks" startTime="0" endTime="10000" size="86.000000" align="center">
+    <content>Teks Baru</content>
+    <fillColor value="#ffffffff" />
+    <transform>
+      <location value="540.000000,960.000000,0.000000" />
+      <scale value="1.000000,1.000000" />
+      <rotation value="0.000000" />
+    </transform>
+  </text>
+  <nullobj id="2999480005" label="Objek Null" startTime="0" endTime="10000">
+    <transform>
+      <location value="540.000000,960.000000,0.000000" />
+      <scale value="1.000000,1.000000" />
+      <rotation value="0.000000" />
+    </transform>
+  </nullobj>
+  <camera id="2999480006" label="Kamera" type="perspective" startTime="0" endTime="10000">
+    <fov value="60" />
+    <transform>
+      <location value="540.000000,960.000000,500.000000" />
+      <scale value="1.000000,1.000000" />
+      <rotation value="0.000000" />
+    </transform>
+  </camera>
+  <embedScene id="2999480007" label="Grup Kosong" startTime="0" endTime="10000">
+    <transform>
+      <location value="540.000000,960.000000,0.000000" />
+      <scale value="1.000000,1.000000" />
+      <rotation value="0.000000" />
+    </transform>
+    <scene title="Grup Kosong" width="1080" height="1920" exportWidth="1080" exportHeight="1920" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="10000" fps="30" />
+  </embedScene>
+  <drawing id="2999480008" label="Bentuk Duplikat" startTime="0" endTime="10000">
+    <transform>
+      <location value="540.000000,960.000000,0.000000" />
+      <scale value="1.000000,1.000000" />
+      <rotation value="0.000000" />
+    </transform>
+  </drawing>
+</scene>

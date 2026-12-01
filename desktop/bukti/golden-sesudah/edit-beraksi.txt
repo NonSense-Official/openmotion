@@ -1,0 +1,248 @@
+=== MULAI EDIT: preset/Beraksi.xml ===
+Layer 0 '2999475996': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 1 'BeautyPlus_20260910195857364_save.jpg': masuk=0ms, keluar=2115ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 2 'BeautyPlus_20260910195857364_save.jpg': masuk=2100ms, keluar=2615ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 3 'BeautyPlus_20260910195857364_save.jpg': masuk=2600ms, keluar=2882ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 4 'BeautyPlus_20260910195857364_save.jpg': masuk=2866ms, keluar=3365ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 5 'BeautyPlus_20260910195857364_save.jpg': masuk=3350ms, keluar=3632ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 6 'BeautyPlus_20260910195857364_save.jpg': masuk=3616ms, keluar=4132ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 7 'BeautyPlus_20260910195857364_save.jpg': masuk=4116ms, keluar=4632ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 8 'BeautyPlus_20260910195857364_save.jpg': masuk=4616ms, keluar=4915ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 9 'BeautyPlus_20260910195857364_save.jpg': masuk=4900ms, keluar=5399ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 10 'BeautyPlus_20260910195857364_save.jpg': masuk=5383ms, keluar=5649ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 11 'BeautyPlus_20260910195857364_save.jpg': masuk=5633ms, keluar=6132ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 12 'BeautyPlus_20260910195857364_save.jpg': masuk=6116ms, keluar=8215ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 13 'BeautyPlus_20260910195655401_save.jpg': masuk=6350ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 14 'BeautyPlus_20260910195655401_save.jpg Copy': masuk=6516ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 15 'BeautyPlus_20260910195655401_save.jpg Copy 2': masuk=6716ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 16 'BeautyPlus_20260910195655401_save.jpg Copy 3': masuk=6933ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 17 'BeautyPlus_20260910195655401_save.jpg Copy 4': masuk=7150ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 18 'BeautyPlus_20260910195655401_save.jpg Copy 5': masuk=7416ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 19 'BeautyPlus_20260910195655401_save.jpg Copy 6': masuk=7666ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 20 'wm 9_16 [57392C3].png': masuk=8200ms, keluar=9732ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 21 'wm 9_16 [57392C3].png': masuk=9716ms, keluar=10232ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 22 'wm 9_16 [57392C3].png': masuk=10216ms, keluar=10749ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 23 'wm 9_16 [57392C3].png': masuk=10733ms, keluar=10999ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 24 'wm 9_16 [57392C3].png': masuk=10983ms, keluar=11499ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 25 'wm 9_16 [57392C3].png': masuk=11483ms, keluar=11749ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 26 'wm 9_16 [57392C3].png': masuk=11733ms, keluar=12265ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 27 'wm 9_16 [01BF68C].png': masuk=12250ms, keluar=12782ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 28 'wm 9_16 [01BF68C].png': masuk=12766ms, keluar=13015ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 29 'wm 9_16 [01BF68C].png': masuk=13000ms, keluar=13532ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 30 'wm 9_16 [01BF68C].png': masuk=13516ms, keluar=13799ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 31 'wm 9_16 [01BF68C].png': masuk=13783ms, keluar=14299ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 32 'wm 9_16 [01BF68C].png': masuk=14283ms, keluar=16299ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 33 '2999476146': masuk=5566ms, keluar=6732ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 34 '2999476138': masuk=7500ms, keluar=9181ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 35 '2999476139': masuk=8200ms, keluar=9199ms, kf: location=0, scale=0, rotation=0, opacity=3
+Layer 36 '2999476140': masuk=8200ms, keluar=9582ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 37 '2999476141': masuk=8300ms, keluar=9682ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 38 '2999476142': masuk=8466ms, keluar=9849ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 39 '2999476143': masuk=8666ms, keluar=10048ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 40 '2999476144': masuk=8866ms, keluar=10248ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 41 '2999476154': masuk=13733ms, keluar=14899ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 42 'Flash': masuk=14283ms, keluar=16315ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 43 '2999476116': masuk=15833ms, keluar=17582ms, kf: location=0, scale=0, rotation=2, opacity=3
+Layer 44 'Proyek Baru 125 [3A0D9DA].mp4': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 45 '2999476175': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=1
+Layer 46 'GARIS PUTIH -1--1.mp4': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 47 'CC': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+=== OPERASI: split:1:1000 ===
+Layer 0 '2999475996': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 1 'BeautyPlus_20260910195857364_save.jpg': masuk=0ms, keluar=1000ms, kf: location=0, scale=1, rotation=0, opacity=0
+Layer 2 'BeautyPlus_20260910195857364_save.jpg (Bagian 2)': masuk=1000ms, keluar=2115ms, kf: location=0, scale=8, rotation=4, opacity=0
+Layer 3 'BeautyPlus_20260910195857364_save.jpg': masuk=2100ms, keluar=2615ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 4 'BeautyPlus_20260910195857364_save.jpg': masuk=2600ms, keluar=2882ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 5 'BeautyPlus_20260910195857364_save.jpg': masuk=2866ms, keluar=3365ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 6 'BeautyPlus_20260910195857364_save.jpg': masuk=3350ms, keluar=3632ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 7 'BeautyPlus_20260910195857364_save.jpg': masuk=3616ms, keluar=4132ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 8 'BeautyPlus_20260910195857364_save.jpg': masuk=4116ms, keluar=4632ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 9 'BeautyPlus_20260910195857364_save.jpg': masuk=4616ms, keluar=4915ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 10 'BeautyPlus_20260910195857364_save.jpg': masuk=4900ms, keluar=5399ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 11 'BeautyPlus_20260910195857364_save.jpg': masuk=5383ms, keluar=5649ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 12 'BeautyPlus_20260910195857364_save.jpg': masuk=5633ms, keluar=6132ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 13 'BeautyPlus_20260910195857364_save.jpg': masuk=6116ms, keluar=8215ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 14 'BeautyPlus_20260910195655401_save.jpg': masuk=6350ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 15 'BeautyPlus_20260910195655401_save.jpg Copy': masuk=6516ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 16 'BeautyPlus_20260910195655401_save.jpg Copy 2': masuk=6716ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 17 'BeautyPlus_20260910195655401_save.jpg Copy 3': masuk=6933ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 18 'BeautyPlus_20260910195655401_save.jpg Copy 4': masuk=7150ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 19 'BeautyPlus_20260910195655401_save.jpg Copy 5': masuk=7416ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 20 'BeautyPlus_20260910195655401_save.jpg Copy 6': masuk=7666ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 21 'wm 9_16 [57392C3].png': masuk=8200ms, keluar=9732ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 22 'wm 9_16 [57392C3].png': masuk=9716ms, keluar=10232ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 23 'wm 9_16 [57392C3].png': masuk=10216ms, keluar=10749ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 24 'wm 9_16 [57392C3].png': masuk=10733ms, keluar=10999ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 25 'wm 9_16 [57392C3].png': masuk=10983ms, keluar=11499ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 26 'wm 9_16 [57392C3].png': masuk=11483ms, keluar=11749ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 27 'wm 9_16 [57392C3].png': masuk=11733ms, keluar=12265ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 28 'wm 9_16 [01BF68C].png': masuk=12250ms, keluar=12782ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 29 'wm 9_16 [01BF68C].png': masuk=12766ms, keluar=13015ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 30 'wm 9_16 [01BF68C].png': masuk=13000ms, keluar=13532ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 31 'wm 9_16 [01BF68C].png': masuk=13516ms, keluar=13799ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 32 'wm 9_16 [01BF68C].png': masuk=13783ms, keluar=14299ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 33 'wm 9_16 [01BF68C].png': masuk=14283ms, keluar=16299ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 34 '2999476146': masuk=5566ms, keluar=6732ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 35 '2999476138': masuk=7500ms, keluar=9181ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 36 '2999476139': masuk=8200ms, keluar=9199ms, kf: location=0, scale=0, rotation=0, opacity=3
+Layer 37 '2999476140': masuk=8200ms, keluar=9582ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 38 '2999476141': masuk=8300ms, keluar=9682ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 39 '2999476142': masuk=8466ms, keluar=9849ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 40 '2999476143': masuk=8666ms, keluar=10048ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 41 '2999476144': masuk=8866ms, keluar=10248ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 42 '2999476154': masuk=13733ms, keluar=14899ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 43 'Flash': masuk=14283ms, keluar=16315ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 44 '2999476116': masuk=15833ms, keluar=17582ms, kf: location=0, scale=0, rotation=2, opacity=3
+Layer 45 'Proyek Baru 125 [3A0D9DA].mp4': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 46 '2999476175': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=1
+Layer 47 'GARIS PUTIH -1--1.mp4': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 48 'CC': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+=== OPERASI: undo ===
+Layer 0 '2999475996': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 1 'BeautyPlus_20260910195857364_save.jpg': masuk=0ms, keluar=2115ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 2 'BeautyPlus_20260910195857364_save.jpg': masuk=2100ms, keluar=2615ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 3 'BeautyPlus_20260910195857364_save.jpg': masuk=2600ms, keluar=2882ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 4 'BeautyPlus_20260910195857364_save.jpg': masuk=2866ms, keluar=3365ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 5 'BeautyPlus_20260910195857364_save.jpg': masuk=3350ms, keluar=3632ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 6 'BeautyPlus_20260910195857364_save.jpg': masuk=3616ms, keluar=4132ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 7 'BeautyPlus_20260910195857364_save.jpg': masuk=4116ms, keluar=4632ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 8 'BeautyPlus_20260910195857364_save.jpg': masuk=4616ms, keluar=4915ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 9 'BeautyPlus_20260910195857364_save.jpg': masuk=4900ms, keluar=5399ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 10 'BeautyPlus_20260910195857364_save.jpg': masuk=5383ms, keluar=5649ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 11 'BeautyPlus_20260910195857364_save.jpg': masuk=5633ms, keluar=6132ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 12 'BeautyPlus_20260910195857364_save.jpg': masuk=6116ms, keluar=8215ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 13 'BeautyPlus_20260910195655401_save.jpg': masuk=6350ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 14 'BeautyPlus_20260910195655401_save.jpg Copy': masuk=6516ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 15 'BeautyPlus_20260910195655401_save.jpg Copy 2': masuk=6716ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 16 'BeautyPlus_20260910195655401_save.jpg Copy 3': masuk=6933ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 17 'BeautyPlus_20260910195655401_save.jpg Copy 4': masuk=7150ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 18 'BeautyPlus_20260910195655401_save.jpg Copy 5': masuk=7416ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 19 'BeautyPlus_20260910195655401_save.jpg Copy 6': masuk=7666ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 20 'wm 9_16 [57392C3].png': masuk=8200ms, keluar=9732ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 21 'wm 9_16 [57392C3].png': masuk=9716ms, keluar=10232ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 22 'wm 9_16 [57392C3].png': masuk=10216ms, keluar=10749ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 23 'wm 9_16 [57392C3].png': masuk=10733ms, keluar=10999ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 24 'wm 9_16 [57392C3].png': masuk=10983ms, keluar=11499ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 25 'wm 9_16 [57392C3].png': masuk=11483ms, keluar=11749ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 26 'wm 9_16 [57392C3].png': masuk=11733ms, keluar=12265ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 27 'wm 9_16 [01BF68C].png': masuk=12250ms, keluar=12782ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 28 'wm 9_16 [01BF68C].png': masuk=12766ms, keluar=13015ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 29 'wm 9_16 [01BF68C].png': masuk=13000ms, keluar=13532ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 30 'wm 9_16 [01BF68C].png': masuk=13516ms, keluar=13799ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 31 'wm 9_16 [01BF68C].png': masuk=13783ms, keluar=14299ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 32 'wm 9_16 [01BF68C].png': masuk=14283ms, keluar=16299ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 33 '2999476146': masuk=5566ms, keluar=6732ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 34 '2999476138': masuk=7500ms, keluar=9181ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 35 '2999476139': masuk=8200ms, keluar=9199ms, kf: location=0, scale=0, rotation=0, opacity=3
+Layer 36 '2999476140': masuk=8200ms, keluar=9582ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 37 '2999476141': masuk=8300ms, keluar=9682ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 38 '2999476142': masuk=8466ms, keluar=9849ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 39 '2999476143': masuk=8666ms, keluar=10048ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 40 '2999476144': masuk=8866ms, keluar=10248ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 41 '2999476154': masuk=13733ms, keluar=14899ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 42 'Flash': masuk=14283ms, keluar=16315ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 43 '2999476116': masuk=15833ms, keluar=17582ms, kf: location=0, scale=0, rotation=2, opacity=3
+Layer 44 'Proyek Baru 125 [3A0D9DA].mp4': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 45 '2999476175': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=1
+Layer 46 'GARIS PUTIH -1--1.mp4': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 47 'CC': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+=== OPERASI: redo ===
+Layer 0 '2999475996': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 1 'BeautyPlus_20260910195857364_save.jpg': masuk=0ms, keluar=1000ms, kf: location=0, scale=1, rotation=0, opacity=0
+Layer 2 'BeautyPlus_20260910195857364_save.jpg (Bagian 2)': masuk=1000ms, keluar=2115ms, kf: location=0, scale=8, rotation=4, opacity=0
+Layer 3 'BeautyPlus_20260910195857364_save.jpg': masuk=2100ms, keluar=2615ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 4 'BeautyPlus_20260910195857364_save.jpg': masuk=2600ms, keluar=2882ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 5 'BeautyPlus_20260910195857364_save.jpg': masuk=2866ms, keluar=3365ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 6 'BeautyPlus_20260910195857364_save.jpg': masuk=3350ms, keluar=3632ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 7 'BeautyPlus_20260910195857364_save.jpg': masuk=3616ms, keluar=4132ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 8 'BeautyPlus_20260910195857364_save.jpg': masuk=4116ms, keluar=4632ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 9 'BeautyPlus_20260910195857364_save.jpg': masuk=4616ms, keluar=4915ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 10 'BeautyPlus_20260910195857364_save.jpg': masuk=4900ms, keluar=5399ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 11 'BeautyPlus_20260910195857364_save.jpg': masuk=5383ms, keluar=5649ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 12 'BeautyPlus_20260910195857364_save.jpg': masuk=5633ms, keluar=6132ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 13 'BeautyPlus_20260910195857364_save.jpg': masuk=6116ms, keluar=8215ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 14 'BeautyPlus_20260910195655401_save.jpg': masuk=6350ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 15 'BeautyPlus_20260910195655401_save.jpg Copy': masuk=6516ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 16 'BeautyPlus_20260910195655401_save.jpg Copy 2': masuk=6716ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 17 'BeautyPlus_20260910195655401_save.jpg Copy 3': masuk=6933ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 18 'BeautyPlus_20260910195655401_save.jpg Copy 4': masuk=7150ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 19 'BeautyPlus_20260910195655401_save.jpg Copy 5': masuk=7416ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 20 'BeautyPlus_20260910195655401_save.jpg Copy 6': masuk=7666ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 21 'wm 9_16 [57392C3].png': masuk=8200ms, keluar=9732ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 22 'wm 9_16 [57392C3].png': masuk=9716ms, keluar=10232ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 23 'wm 9_16 [57392C3].png': masuk=10216ms, keluar=10749ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 24 'wm 9_16 [57392C3].png': masuk=10733ms, keluar=10999ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 25 'wm 9_16 [57392C3].png': masuk=10983ms, keluar=11499ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 26 'wm 9_16 [57392C3].png': masuk=11483ms, keluar=11749ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 27 'wm 9_16 [57392C3].png': masuk=11733ms, keluar=12265ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 28 'wm 9_16 [01BF68C].png': masuk=12250ms, keluar=12782ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 29 'wm 9_16 [01BF68C].png': masuk=12766ms, keluar=13015ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 30 'wm 9_16 [01BF68C].png': masuk=13000ms, keluar=13532ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 31 'wm 9_16 [01BF68C].png': masuk=13516ms, keluar=13799ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 32 'wm 9_16 [01BF68C].png': masuk=13783ms, keluar=14299ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 33 'wm 9_16 [01BF68C].png': masuk=14283ms, keluar=16299ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 34 '2999476146': masuk=5566ms, keluar=6732ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 35 '2999476138': masuk=7500ms, keluar=9181ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 36 '2999476139': masuk=8200ms, keluar=9199ms, kf: location=0, scale=0, rotation=0, opacity=3
+Layer 37 '2999476140': masuk=8200ms, keluar=9582ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 38 '2999476141': masuk=8300ms, keluar=9682ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 39 '2999476142': masuk=8466ms, keluar=9849ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 40 '2999476143': masuk=8666ms, keluar=10048ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 41 '2999476144': masuk=8866ms, keluar=10248ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 42 '2999476154': masuk=13733ms, keluar=14899ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 43 'Flash': masuk=14283ms, keluar=16315ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 44 '2999476116': masuk=15833ms, keluar=17582ms, kf: location=0, scale=0, rotation=2, opacity=3
+Layer 45 'Proyek Baru 125 [3A0D9DA].mp4': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 46 '2999476175': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=1
+Layer 47 'GARIS PUTIH -1--1.mp4': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 48 'CC': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+=== BUKTI HASIL TERBACA ULANG: desktop/bukti/golden-sesudah/edit-beraksi.xml ===
+Layer 0 '2999475996': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 1 'BeautyPlus_20260910195857364_save.jpg': masuk=0ms, keluar=1000ms, kf: location=0, scale=2, rotation=1, opacity=0
+Layer 2 'BeautyPlus_20260910195857364_save.jpg (Bagian 2)': masuk=1000ms, keluar=2115ms, kf: location=0, scale=7, rotation=3, opacity=0
+Layer 3 'BeautyPlus_20260910195857364_save.jpg': masuk=2100ms, keluar=2615ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 4 'BeautyPlus_20260910195857364_save.jpg': masuk=2600ms, keluar=2882ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 5 'BeautyPlus_20260910195857364_save.jpg': masuk=2866ms, keluar=3365ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 6 'BeautyPlus_20260910195857364_save.jpg': masuk=3350ms, keluar=3632ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 7 'BeautyPlus_20260910195857364_save.jpg': masuk=3616ms, keluar=4132ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 8 'BeautyPlus_20260910195857364_save.jpg': masuk=4116ms, keluar=4632ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 9 'BeautyPlus_20260910195857364_save.jpg': masuk=4616ms, keluar=4915ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 10 'BeautyPlus_20260910195857364_save.jpg': masuk=4900ms, keluar=5399ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 11 'BeautyPlus_20260910195857364_save.jpg': masuk=5383ms, keluar=5649ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 12 'BeautyPlus_20260910195857364_save.jpg': masuk=5633ms, keluar=6132ms, kf: location=0, scale=9, rotation=4, opacity=0
+Layer 13 'BeautyPlus_20260910195857364_save.jpg': masuk=6116ms, keluar=8215ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 14 'BeautyPlus_20260910195655401_save.jpg': masuk=6350ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 15 'BeautyPlus_20260910195655401_save.jpg Copy': masuk=6516ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 16 'BeautyPlus_20260910195655401_save.jpg Copy 2': masuk=6716ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 17 'BeautyPlus_20260910195655401_save.jpg Copy 3': masuk=6933ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 18 'BeautyPlus_20260910195655401_save.jpg Copy 4': masuk=7150ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 19 'BeautyPlus_20260910195655401_save.jpg Copy 5': masuk=7416ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 20 'BeautyPlus_20260910195655401_save.jpg Copy 6': masuk=7666ms, keluar=8215ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 21 'wm 9_16 [57392C3].png': masuk=8200ms, keluar=9732ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 22 'wm 9_16 [57392C3].png': masuk=9716ms, keluar=10232ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 23 'wm 9_16 [57392C3].png': masuk=10216ms, keluar=10749ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 24 'wm 9_16 [57392C3].png': masuk=10733ms, keluar=10999ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 25 'wm 9_16 [57392C3].png': masuk=10983ms, keluar=11499ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 26 'wm 9_16 [57392C3].png': masuk=11483ms, keluar=11749ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 27 'wm 9_16 [57392C3].png': masuk=11733ms, keluar=12265ms, kf: location=3, scale=6, rotation=4, opacity=0
+Layer 28 'wm 9_16 [01BF68C].png': masuk=12250ms, keluar=12782ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 29 'wm 9_16 [01BF68C].png': masuk=12766ms, keluar=13015ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 30 'wm 9_16 [01BF68C].png': masuk=13000ms, keluar=13532ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 31 'wm 9_16 [01BF68C].png': masuk=13516ms, keluar=13799ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 32 'wm 9_16 [01BF68C].png': masuk=13783ms, keluar=14299ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 33 'wm 9_16 [01BF68C].png': masuk=14283ms, keluar=16299ms, kf: location=0, scale=5, rotation=2, opacity=0
+Layer 34 '2999476146': masuk=5566ms, keluar=6732ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 35 '2999476138': masuk=7500ms, keluar=9181ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 36 '2999476139': masuk=8200ms, keluar=9199ms, kf: location=0, scale=0, rotation=0, opacity=3
+Layer 37 '2999476140': masuk=8200ms, keluar=9582ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 38 '2999476141': masuk=8300ms, keluar=9682ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 39 '2999476142': masuk=8466ms, keluar=9849ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 40 '2999476143': masuk=8666ms, keluar=10048ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 41 '2999476144': masuk=8866ms, keluar=10248ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 42 '2999476154': masuk=13733ms, keluar=14899ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 43 'Flash': masuk=14283ms, keluar=16315ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 44 '2999476116': masuk=15833ms, keluar=17582ms, kf: location=0, scale=0, rotation=2, opacity=3
+Layer 45 'Proyek Baru 125 [3A0D9DA].mp4': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 46 '2999476175': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=1
+Layer 47 'GARIS PUTIH -1--1.mp4': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0
+Layer 48 'CC': masuk=0ms, keluar=18482ms, kf: location=0, scale=0, rotation=0, opacity=0

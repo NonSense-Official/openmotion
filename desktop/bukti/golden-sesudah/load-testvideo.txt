@@ -1,0 +1,24 @@
+=== RINGKASAN PROYEK: preset/TestVideo.xml ===
+Judul scene: Proyek Baru 13
+Lebar: 720
+Tinggi: 1280
+FPS: 30
+Total waktu: 61966 ms
+Jumlah layer: 5
+Rincian jumlah layer per LayerKind:
+  - Gambar: 0
+  - Video: 5
+  - Bentuk: 0
+  - Teks: 0
+  - Audio: 0
+  - ObjekNull: 0
+  - Kamera: 0
+  - Grup: 0
+  - GambarVektor: 0
+Jumlah efek terpasang total: 0
+Jumlah keyframe total: 0
+Daftar item tidak dikenal (preset.js):
+  - [atribut] infoUpdated di media di scene 'Proyek Baru 13'
+  - [atribut] infoUpdated di media di scene 'Proyek Baru 13'
+  - [atribut] infoUpdated di media di scene 'Proyek Baru 13'
+Uji Proyek Kosong: serialize dan parse ulang menghasilkan model identik (COCOK)
