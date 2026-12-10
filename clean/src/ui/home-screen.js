@@ -75,9 +75,10 @@ import { I, registerUiAction, callUiAction } from './ui-store.js';
           if (window.AM && window.AM.loadPreset) {
             const newId = (I.omNewId ? I.omNewId() : generateOmId());
             I.omProjectId = newId;
-            if (history.pushState) {
-              history.pushState({ projectId: newId }, "", "/proyek/" + newId);
-            }
+            I.omProjectId = newId;
+        if (history.pushState) {
+          I.omProjectId = newId; history.pushState({ projectId: newId }, "", "/proyek/" + newId);
+        }
             await window.AM.loadPreset(link);
             const home = document.getElementById("am-home-screen");
             const root = document.getElementById("am-mobile-root");
@@ -413,9 +414,10 @@ import { I, registerUiAction, callUiAction } from './ui-store.js';
             if (window.AM && window.AM.loadPreset) {
               const newId = (I.omNewId ? I.omNewId() : generateOmId());
               I.omProjectId = newId;
-              if (history.pushState) {
-                history.pushState({ projectId: newId }, "", "/proyek/" + newId);
-              }
+              I.omProjectId = newId;
+        if (history.pushState) {
+          I.omProjectId = newId; history.pushState({ projectId: newId }, "", "/proyek/" + newId);
+        }
               await window.AM.loadPreset(link);
               backdrop.classList.remove("open");
               const home = document.getElementById("am-home-screen");
@@ -454,9 +456,10 @@ import { I, registerUiAction, callUiAction } from './ui-store.js';
             if (window.AM && window.AM.loadPreset) {
               const newId = (I.omNewId ? I.omNewId() : generateOmId());
               I.omProjectId = newId;
-              if (history.pushState) {
-                history.pushState({ projectId: newId }, "", "/proyek/" + newId);
-              }
+              I.omProjectId = newId;
+        if (history.pushState) {
+          I.omProjectId = newId; history.pushState({ projectId: newId }, "", "/proyek/" + newId);
+        }
               await window.AM.loadPreset(f);
               const topTitle = document.getElementById("am-project-title");
               if (topTitle && I.val) topTitle.value = I.val.title || f.name.replace(/\.[^/.]+$/, "");
@@ -496,8 +499,9 @@ import { I, registerUiAction, callUiAction } from './ui-store.js';
 
         const newId = (I.omNewId ? I.omNewId() : generateOmId());
         I.omProjectId = newId;
+        I.omProjectId = newId;
         if (history.pushState) {
-          history.pushState({ projectId: newId }, "", "/proyek/" + newId);
+          I.omProjectId = newId; history.pushState({ projectId: newId }, "", "/proyek/" + newId);
         }
 
         try {

@@ -1,4 +1,4 @@
-import { parseFixedNumberList } from '../utils/math.js';
+import { IDENTITY_MAT4, parseFixedNumberList } from '../utils/math.js';
 
 function parseEffectXml(xmlText, filename = '') {
   const doc = new DOMParser().parseFromString(xmlText, 'text/xml');

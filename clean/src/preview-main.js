@@ -1,6 +1,9 @@
 import { parseEffectXml, parseAmfxBinary } from './effects/xml-parser.js';
 import { EffectPreviewRenderer } from './effects/preview-renderer.js';
 
+const renderCanvas = document.getElementById("render-canvas");
+const logsPanel = document.getElementById("logs-panel");
+const errorOverlay = document.getElementById("error-overlay");
 const effectSelect = document.getElementById("effect-select");
 const imageUpload = document.getElementById("image-upload");
 const uploadFilename = document.getElementById("upload-filename");

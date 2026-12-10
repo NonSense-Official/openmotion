@@ -385,8 +385,4 @@ class EffectPreviewRenderer {
   }
 }
 
-const renderCanvas = document.getElementById("render-canvas");
-const logsPanel = document.getElementById("logs-panel");
-const errorOverlay = document.getElementById("error-overlay");
-
 export { EffectPreviewRenderer };

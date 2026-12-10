@@ -3,13 +3,25 @@ import { getInternalState, getPublicApi } from '../core/state.js';
 export const I = new Proxy({}, {
   get(_, prop) {
     const internal = getInternalState();
+    if (internal && prop in internal) {
+      return internal[prop];
+    }
     const pub = getPublicApi();
-    return (internal && internal[prop]) || (pub && pub[prop]);
+    if (pub && prop in pub) {
+      const val = pub[prop];
+      return typeof val === 'function' ? val.bind(pub) : val;
+    }
+    return undefined;
   },
   set(_, prop, val) {
     const internal = getInternalState();
     if (internal) internal[prop] = val;
     return true;
+  },
+  has(_, prop) {
+    const internal = getInternalState();
+    const pub = getPublicApi();
+    return Boolean((internal && prop in internal) || (pub && prop in pub));
   }
 });
 
@@ -54,5 +66,5 @@ export function updateParentButtonState(layer) {
 }
 
 export function isDockMode() {
-  return document.body.classList.contains('am-dock-mode');
+  return window.innerWidth >= 768;
 }
