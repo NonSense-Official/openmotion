@@ -136,7 +136,7 @@ function renderBlendingOpacity(panel, layer) {
   };
 
   panel.querySelector('#mc-opacity-curve-btn')?.addEventListener('click', () => {
-    window.mcOpenCurveEditor?.({
+    window.openAnimationCurvePanel?.({
       prop: 'op',
       layer,
       title: 'Opasitas',
@@ -147,10 +147,10 @@ function renderBlendingOpacity(panel, layer) {
   keyframeButton.addEventListener('click', () => {
     const index = keyframeIndexAtPlayhead();
     if (index >= 0) {
-      if (host.mcKfRemoveAt) host.mcKfRemoveAt('op');
+      if (host.removeKeyframeAtPlayhead) host.removeKeyframeAtPlayhead('op');
       else opacityProperty().kfs.splice(index, 1);
-    } else if (host.mcKfInsert) {
-      host.mcKfInsert('op');
+    } else if (host.insertKeyframe) {
+      host.insertKeyframe('op');
     } else {
       const fraction = Number(slider.value) / 100;
       const property = ensureOpacityProperty(fraction);
@@ -168,8 +168,8 @@ function renderBlendingOpacity(panel, layer) {
     const fraction = percent / 100;
     valueBox.textContent = `${percent}%`;
     const property = ensureOpacityProperty(fraction);
-    if (host.mcSetKeyable) {
-      host.mcSetKeyable(property, fraction);
+    if (host.setKeyableValue) {
+      host.setKeyableValue(property, fraction);
     } else {
       property.value = [fraction];
       if (property.kfs?.length) writeKeyframeValue(property, fraction);
@@ -230,7 +230,7 @@ function renderBlendingOpacity(panel, layer) {
         });
         redrawPreview();
         host.renderTimeline?.();
-        host.mcScheduleSave?.();
+        host.scheduleProjectSave?.();
       });
       modeList.appendChild(item);
     }

@@ -26,11 +26,11 @@ export function initRuntimeProject() {
     return (
       "<?xml version='1.0' encoding='UTF-8' ?>" +
       '<scene title="' + settings.name +
-      '" width="' + settings.w +
-      '" height="' + settings.h +
-      '" exportWidth="' + settings.w +
-      '" exportHeight="' + settings.h +
-      '" precompose="dynamicResolution" bgcolor="' + settings.bg +
+      '" width="' + settings.width +
+      '" height="' + settings.height +
+      '" exportWidth="' + settings.width +
+      '" exportHeight="' + settings.height +
+      '" precompose="dynamicResolution" bgcolor="' + settings.backgroundHex +
       '" totalTime="10000" fps="' + settings.fps +
       '" modifiedTime="' + Date.now() +
       '" schema="1" format="motioncraft/1.0" retime="freeze" retimeAdaptFPS="false"></scene>'
@@ -135,11 +135,11 @@ export function initRuntimeProject() {
     const roundedTotal = Math.ceil(milliseconds / 1000) * 1000;
     runtime.activeScene.totalTime = roundedTotal;
     try {
-      runtime.videoExportActive.max = String(roundedTotal);
+      runtime.seekEl.max = String(roundedTotal);
     } catch {}
     try {
-      if (runtime.audioDecodeContext) {
-        runtime.audioDecodeContext.textContent =
+      if (runtime.subtitleEl) {
+        runtime.subtitleEl.textContent =
           runtime.activeScene.title +
           ' - ' +
           (runtime.activeScene.layers ? runtime.activeScene.layers.length : 0) +
@@ -236,14 +236,14 @@ export function initRuntimeProject() {
       backdrop
         .querySelectorAll('#mc-aspect .mc-chip')
         .forEach((chip) =>
-          chip.classList.toggle('on', chip.dataset.k === (draft.custom ? 'custom' : draft.ratio)),
+          chip.classList.toggle('on', chip.dataset.key === (draft.custom ? 'custom' : draft.ratio)),
         );
       backdrop
         .querySelectorAll('#mc-res .mc-chip')
-        .forEach((chip) => chip.classList.toggle('on', Number(chip.dataset.k) === draft.resolution));
+        .forEach((chip) => chip.classList.toggle('on', Number(chip.dataset.key) === draft.resolution));
       backdrop
         .querySelectorAll('#mc-fps .mc-chip')
-        .forEach((chip) => chip.classList.toggle('on', Number(chip.dataset.k) === draft.fps));
+        .forEach((chip) => chip.classList.toggle('on', Number(chip.dataset.key) === draft.fps));
       backdrop
         .querySelectorAll('#mc-bg .mc-sw')
         .forEach((swatch, index) => swatch.classList.toggle('on', index === draft.backgroundIndex));
@@ -259,7 +259,7 @@ export function initRuntimeProject() {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'mc-chip';
-      chip.dataset.k = key;
+      chip.dataset.key = key;
       chip.textContent = label;
       chip.addEventListener('click', onChoose);
       container.appendChild(chip);
@@ -373,10 +373,10 @@ export function initRuntimeProject() {
       const usePresetSize = draft.resolution !== 0 && !draft.custom;
       const settings = {
         name: (find('#mc-name').value || '').trim() || 'Proyek Baru',
-        w: usePresetSize ? sizeForAspectRatio(draft.ratio, draft.resolution).w : draft.width,
-        h: usePresetSize ? sizeForAspectRatio(draft.ratio, draft.resolution).h : draft.height,
+        width: usePresetSize ? sizeForAspectRatio(draft.ratio, draft.resolution).w : draft.width,
+        height: usePresetSize ? sizeForAspectRatio(draft.ratio, draft.resolution).h : draft.height,
         fps: draft.fps,
-        bg: backgroundChoices[draft.backgroundIndex][1],
+        backgroundHex: backgroundChoices[draft.backgroundIndex][1],
       };
       const projectFile = new File([blankProjectMarkup(settings)], settings.name + '.xml', {
         type: 'text/xml',
@@ -390,7 +390,7 @@ export function initRuntimeProject() {
         const landing = document.getElementById('mc-landing');
         if (landing) landing.remove();
         runtime.appendLogMessage(
-          '[PROYEK] Dibuat: ' + settings.name + ' (' + settings.w + '×' + settings.h +
+          '[PROYEK] Dibuat: ' + settings.name + ' (' + settings.width + '×' + settings.height +
             ' @ ' + settings.fps + 'fps) — id ' + currentProjectId,
         );
         await saveProjectToServer();
@@ -534,7 +534,7 @@ export function initRuntimeProject() {
 
   function layerAttributes(layer, tagName) {
     let attributes =
-      ` id="${escapeMarkup(layer.id || runtime.mcId())}"` +
+      ` id="${escapeMarkup(layer.id || runtime.shortLayerId())}"` +
       ` label="${escapeMarkup(layer.label || '')}"` +
       ` startTime="${layer.startTime || 0}" endTime="${layer.endTime || 0}"`;
     if (layer.inTime) attributes += ` inTime="${layer.inTime}"`;
@@ -752,19 +752,19 @@ export function initRuntimeProject() {
   function restoreUploadedMedia(uploads) {
     (uploads || []).forEach((upload) => {
       if (!upload.uri || !upload.name || !upload.url) return;
-      runtime.activeRateVal.set(upload.name, { name: upload.name, src: upload.url });
-      runtime.layerTimeOffsetMs.push(runtime.activeRateVal.get(upload.name));
-      if (!runtime.sampleImageNames.includes(upload.name)) {
-        runtime.sampleImageNames.push(upload.name);
+      runtime.mediaByName.set(upload.name, { name: upload.name, src: upload.url });
+      runtime.sampleEntries.push(runtime.mediaByName.get(upload.name));
+      if (!runtime.sampleNames.includes(upload.name)) {
+        runtime.sampleNames.push(upload.name);
       }
-      runtime.mediaUriMap.set(upload.uri, upload.name);
+      runtime.mediaChoiceByUri.set(upload.uri, upload.name);
     });
   }
 
   function rewriteUploadedAudioSources(uploads) {
     const audioUploads = (uploads || []).filter((upload) => upload.kind === 'audio' && upload.url);
     if (!audioUploads.length || !runtime.activeScene) return false;
-    runtime.mcWalkScenes(runtime.activeScene, (scene) => {
+    runtime.walkSceneTree(runtime.activeScene, (scene) => {
       (scene.layers || []).forEach((layer) => {
         const upload = audioUploads.find((candidate) => candidate.layerId === layer.id);
         if (upload) layer.src = upload.url;
@@ -799,7 +799,7 @@ export function initRuntimeProject() {
       );
       restoreUploadedMedia(uploads);
       if (runtime.renderEngine) {
-        runtime.renderEngine.setImages(runtime.collectImageMediaMap());
+        runtime.renderEngine.setImages(runtime.buildImageMediaMap());
         runtime.isDirty = true;
         runtime.renderEngine.renderAt(runtime.playheadTimeMs);
       }
@@ -811,7 +811,7 @@ export function initRuntimeProject() {
         titleInput.value =
           (runtime.activeScene && runtime.activeScene.title) || metadata.name || projectId;
       }
-      if (rewriteUploadedAudioSources(uploads)) await runtime.initSceneMediaElements();
+      if (rewriteUploadedAudioSources(uploads)) await runtime.prepareScene();
       runtime.appendLogMessage('[PROYEK] terbuka: ' + (metadata.name || projectId));
       const landing = document.getElementById('mc-landing');
       if (landing) landing.remove();
@@ -949,7 +949,7 @@ export function initRuntimeProject() {
         ' @ ' + fps + 'fps · ' + durationSeconds + 's',
     );
     try {
-      runtime.initSceneMediaElements();
+      runtime.prepareScene();
     } catch {}
   }
 
@@ -1003,24 +1003,24 @@ export function initRuntimeProject() {
   installProjectSettingsCard();
 
   defineSharedProperty(
-    'mcProjectId',
+    'currentProjectId',
     () => currentProjectId,
     (value) => {
       currentProjectId = value;
     },
   );
   publishProjectTools({
-    mcProjectXml: blankProjectMarkup,
-    showMcLanding: showLandingScreen,
-    mcUploads: uploadedFiles,
-    mcNewId: makeProjectId,
-    mcScheduleSave: scheduleProjectSave,
-    mcSaveProject: saveProjectToServer,
-    mcUploadFile: uploadProjectFile,
-    mcExtendTotal: extendTimelineDuration,
-    mcHexFrom: colorChannelToHex,
-    mcSerializeScene: serializeActiveScene,
-    mcRestoreMediaUploads: restoreUploadedMedia,
-    mcOpenProject: openProjectById,
+    blankProjectMarkup: blankProjectMarkup,
+    showLandingScreen: showLandingScreen,
+    uploadedFiles: uploadedFiles,
+    makeProjectId: makeProjectId,
+    scheduleProjectSave: scheduleProjectSave,
+    saveProjectToServer: saveProjectToServer,
+    uploadProjectFile: uploadProjectFile,
+    extendTimelineDuration: extendTimelineDuration,
+    colorChannelToHex: colorChannelToHex,
+    serializeActiveScene: serializeActiveScene,
+    restoreUploadedMedia: restoreUploadedMedia,
+    openProjectById: openProjectById,
   });
 }

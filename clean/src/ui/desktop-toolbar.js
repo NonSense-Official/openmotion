@@ -1,5 +1,5 @@
 import { registerRuntimeExports, defineRuntimeProperty } from '../core/runtime-shared.js';
-import { parseHexColor, createElasticEasing, SIMPLEX_PERM_TABLE, parseEasingExpression, resolveEasingFunction } from '../core/easing.js';
+import { parseHexColor, createElasticEasing, parseEasingExpression, resolveEasingFunction } from '../core/easing.js';
 import { evaluateLayerGain, indexSceneHierarchy, formatRgbaString } from '../core/geometry.js';
 import { WebGLRenderEngine, probeExportCapabilities } from '../effects/webgl-engine.js';
 import { getActiveScene, groupStackRef, getRuntimeState } from '../core/engine-runtime.js';
@@ -66,25 +66,25 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
   function openProjectFromPath() {
     const match = /\/proyek\/([A-Za-z0-9_-]{8,64})/.exec(location.pathname);
     if (!match) return;
-    live.mcProjectId = match[1];
-    setTimeout(() => live.mcOpenProject(match[1]), 0);
+    live.currentProjectId = match[1];
+    setTimeout(() => live.openProjectById(match[1]), 0);
   }
 
   function bindFileDrop() {
     window.addEventListener("dragenter", event => {
       if (event.dataTransfer && [...event.dataTransfer.types].includes("Files")) {
-        live.inspectorToggleBtn++;
+        live.inspectorToggleValue++;
         document.body.classList.add("dragging");
       }
     });
     window.addEventListener("dragleave", () => {
-      live.inspectorToggleBtn = Math.max(0, live.inspectorToggleBtn - 1);
-      if (!live.inspectorToggleBtn) document.body.classList.remove("dragging");
+      live.inspectorToggleValue = Math.max(0, live.inspectorToggleValue - 1);
+      if (!live.inspectorToggleValue) document.body.classList.remove("dragging");
     });
     window.addEventListener("dragover", event => event.preventDefault());
     window.addEventListener("drop", event => {
       event.preventDefault();
-      live.inspectorToggleBtn = 0;
+      live.inspectorToggleValue = 0;
       document.body.classList.remove("dragging");
       const files = [...((event.dataTransfer && event.dataTransfer.files) || [])];
       if (!files.length || !live.renderEngine) return;
@@ -92,8 +92,8 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
       const xmlFiles = files.filter(isXmlFile);
       const mediaFiles = files.filter(file => !xmlFiles.includes(file));
       (async () => {
-        if (xmlFiles.length) await live.activeDepthLevel(xmlFiles);
-        if (mediaFiles.length) await live.pendingPlayState(mediaFiles);
+        if (xmlFiles.length) await live.importXmlFiles(xmlFiles);
+        if (mediaFiles.length) await live.importMediaFiles(mediaFiles);
       })().catch(error => live.appendLogMessage("[IMPORT] " + error.message));
     });
   }
@@ -108,7 +108,7 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
       if (!layer) return;
       event.preventDefault();
       event.stopPropagation();
-      live.openLayerCtx(layer, event.clientX, event.clientY);
+      live.openLayerMenu(layer, event.clientX, event.clientY);
     });
   }
 
@@ -134,32 +134,32 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
   }
 
   async function assignMediaToSlot(slot, fileName) {
-    live.mediaUriMap.set(slot.uri, fileName);
-    await live.activeItemIndex(fileName);
+    live.mediaChoiceByUri.set(slot.uri, fileName);
+    await live.waitMediaReady(fileName);
   }
 
   async function refreshAfterMediaChange(taskLabel, work) {
-    await live.runBusyIndicatorTask("media:pick", taskLabel, async () => {
+    await live.runWithBusyIndicator("media:pick", taskLabel, async () => {
       await work();
-      live.renderEngine.setImages(live.collectImageMediaMap());
+      live.renderEngine.setImages(live.buildImageMediaMap());
       live.isDirty = true;
     });
-    live.updateGroupBreadcrumbs();
-    live.populateLayerSelector();
+    live.renderMediaSlots();
+    live.renderGallery();
   }
 
   async function replaceSingleMedia(slot, file) {
-    const countBefore = live.layerTimeOffsetMs.length;
-    await live.pendingPlayState([file]);
-    const added = live.layerTimeOffsetMs[live.layerTimeOffsetMs.length - 1];
-    if (!added || live.layerTimeOffsetMs.length === countBefore) return;
+    const countBefore = live.sampleEntries.length;
+    await live.importMediaFiles([file]);
+    const added = live.sampleEntries[live.sampleEntries.length - 1];
+    if (!added || live.sampleEntries.length === countBefore) return;
     await refreshAfterMediaChange("Memuat " + added.name + "…", () => assignMediaToSlot(slot, added.name));
   }
 
   async function replaceAllMedia(files) {
-    const countBefore = live.layerTimeOffsetMs.length;
-    await live.pendingPlayState(files);
-    const added = live.layerTimeOffsetMs.slice(countBefore);
+    const countBefore = live.sampleEntries.length;
+    await live.importMediaFiles(files);
+    const added = live.sampleEntries.slice(countBefore);
     if (!added.length) return;
     await refreshAfterMediaChange("Memasang media…", async () => {
       const limit = Math.min(presetMediaSlots.length, added.length);
@@ -184,7 +184,7 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
       tile.type = "button";
       tile.className = "s-tile";
       tile.setAttribute("aria-label", "Ganti media " + (index + 1));
-      const previewName = live.mediaUriMap.get(slot.uri) || live.sampleImageNames[0] || "";
+      const previewName = live.mediaChoiceByUri.get(slot.uri) || live.sampleNames[0] || "";
       tile.appendChild(live.createMediaThumbnail(previewName, "s-thumb", { preview: false }));
 
       const numberBadge = document.createElement("span");
@@ -220,7 +220,7 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
         '<div class="s-row-body"><div class="s-row-title"></div><div class="s-row-sub"></div></div>';
       row.querySelector(".s-row-title").textContent = entries.length > 1 ? "Audio " + (index + 1) : "Audio";
       row.querySelector(".s-row-sub").textContent =
-        live.pendingBlendSpec.get(entry.id) || entry.label || "-";
+        live.chosenAudioByLayerId.get(entry.id) || entry.label || "-";
 
       const replaceButton = document.createElement("button");
       replaceButton.type = "button";
@@ -229,18 +229,18 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
       replaceButton.addEventListener("click", () => {
         pickFiles("audio/*,video/*", false, ([file]) => {
           const scene = getActiveScene();
-          const mainEntry = scene ? live.activeEntryList(scene, 0, [])[0] : null;
+          const mainEntry = scene ? live.collectAudioLayers(scene, 0, [])[0] : null;
           const mainId = mainEntry ? mainEntry.layer.id || "audio-0" : "main-audio";
-          const previousMainName = live.pendingBlendSpec.get(mainId);
+          const previousMainName = live.chosenAudioByLayerId.get(mainId);
 
-          live.pendingBlendSpec.set(entry.id, file.name);
-          live.activeAudioBuf(file);
+          live.chosenAudioByLayerId.set(entry.id, file.name);
+          live.addAudioFile(file);
           if (entry.id !== mainId) {
-            if (previousMainName) live.pendingBlendSpec.set(mainId, previousMainName);
-            else live.pendingBlendSpec.delete(mainId);
-            live.activeToolbarEl();
-            live.showRuntimeToast({ force: true });
-            live.refreshTimelineAndInspector();
+            if (previousMainName) live.chosenAudioByLayerId.set(mainId, previousMainName);
+            else live.chosenAudioByLayerId.delete(mainId);
+            live.rebuildAudioTracks();
+            live.syncAllAudio({ force: true });
+            live.renderAudioTrackRows();
           }
           live.appendLogMessage("[SIMPLE] Audio " + (index + 1) + " diganti: " + file.name);
         });
@@ -259,7 +259,7 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
           start: offsetMs + (layer.startTime || 0),
           end: offsetMs + (Number(layer.endTime) || (layer.startTime || 0) + 1000)
         });
-      } else if (live.isGroupContainerLayer(layer) && !visitedScenes.has(layer.scene)) {
+      } else if (live.isGroupLayer(layer) && !visitedScenes.has(layer.scene)) {
         visitedScenes.add(layer.scene);
         collectTextEntries(layer.scene.layers, offsetMs + (layer.startTime || 0), output, visitedScenes);
       }
@@ -276,7 +276,7 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
     byId("sTextEditWrap").hidden = false;
     byId("sTextEdit").value = entry.layer.textContent || "";
     const duration = Math.max(0, entry.end - entry.start);
-    live.seekPlayheadMs(entry.start + Math.min(800, duration / 2));
+    live.seekTo(entry.start + Math.min(800, duration / 2));
   }
 
   function renderTextSlots() {
@@ -450,21 +450,21 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
     });
     byId("sModeBtn")?.addEventListener("click", () => setSimpleModeInUrl(false));
     byId("sSettingsBtn")?.addEventListener("click", () => {
-      live.activeSelectEl();
-      live.inspectorPanelEl.showModal();
+      live.refreshEngineControls();
+      live.settingsDialogEl.showModal();
     });
     byId("sMotionCraftLoad")?.addEventListener("click", loadPresetFromInput);
     byId("sMotionCraftInput")?.addEventListener("keydown", event => {
       if (event.key === "Enter") loadPresetFromInput();
     });
 
-    playButton.addEventListener("click", () => live.activeColorRgba(!live.isPlayingState));
+    playButton.addEventListener("click", () => live.setPlaying(!live.isPlayingState));
     seek.addEventListener("pointerdown", () => { scrubbing = true; });
     window.addEventListener("pointerup", () => { scrubbing = false; });
     seek.addEventListener("input", () => {
-      live.syncRangeInputFill(seek);
-      live.videoExportActive.value = seek.value;
-      live.videoExportActive.dispatchEvent(new Event("input", { bubbles: true }));
+      live.syncRangeFill(seek);
+      live.seekEl.value = seek.value;
+      live.seekEl.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
     byId("sFillAll").addEventListener("click", () => {
@@ -488,10 +488,10 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
       const audioRate = byId("expAudioSr");
       if (codec) codec.value = "h264";
       if (audioRate) audioRate.value = "auto";
-      if (!live.timelineTracksEl) {
+      if (!live.exportRunning) {
         const startSeconds = byId("expStartSec");
         if (startSeconds) startSeconds.value = "0";
-        if (typeof live.pendingChildNode === "function") live.pendingChildNode();
+        if (typeof live.syncExportRange === "function") live.syncExportRange();
       }
       root.classList.add("s-export");
     });
@@ -507,7 +507,7 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
         if (seek.max !== String(totalMs)) seek.max = String(totalMs);
         if (!scrubbing) {
           seek.value = String(Math.round(live.playheadTimeMs));
-          live.syncRangeInputFill(seek);
+          live.syncRangeFill(seek);
         }
         timeLabel.textContent = formatClock(live.playheadTimeMs) + " · " + formatClock(scene.totalTime);
       }
@@ -515,8 +515,8 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
         lastPlayingState = live.isPlayingState;
         playButton.innerHTML = '<svg class="i"><use href="#i-' + (live.isPlayingState ? "pause" : "play") + '"/></svg>';
       }
-      const exportPercent = live.timelineTracksEl && live.playbackRafId.max
-        ? Math.round(Number(live.playbackRafId.value) / Number(live.playbackRafId.max) * 100)
+      const exportPercent = live.exportRunning && live.exportBarEl.max
+        ? Math.round(Number(live.exportBarEl.value) / Number(live.exportBarEl.max) * 100)
         : null;
       const nextLabel = exportPercent === null ? "Ekspor" : exportPercent + "%";
       if (exportLabel.textContent !== nextLabel) exportLabel.textContent = nextLabel;
@@ -568,8 +568,8 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
     backdrop.querySelector("#mc-imp-file").addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", () => {
       const files = [...fileInput.files];
-      if (files.length && live.activeDepthLevel) {
-        live.activeDepthLevel(files)
+      if (files.length && live.importXmlFiles) {
+        live.importXmlFiles(files)
           .catch(error => live.appendLogMessage("[IMPORT] " + error.message))
           .then(() => {
             const dialog = byId("mc-import-back");
@@ -582,17 +582,17 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
     backdrop.querySelector("#mc-imp-mc-go").addEventListener("click", () => {
       const value = backdrop.querySelector("#mc-imp-am").value.trim();
       if (!value) return;
-      if (live.linkInputEl) live.linkInputEl.value = value;
-      if (live.activePassIndex) live.activePassIndex();
+      if (live.shareUrlEl) live.shareUrlEl.value = value;
+      if (live.loadShareLink) live.loadShareLink();
     });
     backdrop.querySelector("#mc-imp-drive-go").addEventListener("click", () => {
       const value = backdrop.querySelector("#mc-imp-drive").value.trim();
       if (!value) return;
-      if (live.audioMasterGain) live.audioMasterGain.value = value;
-      if (live.pendingDirtyFlag) live.pendingDirtyFlag();
+      if (live.driveUrlEl) live.driveUrlEl.value = value;
+      if (live.loadDriveXml) live.loadDriveXml();
     });
     backdrop.querySelector("#mc-imp-reset").addEventListener("click", () => {
-      if (typeof live.activeStatusEl === "function") live.activeStatusEl();
+      if (typeof live.resetToSamplePreset === "function") live.resetToSamplePreset();
     });
   }
 
@@ -651,7 +651,7 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
       button.textContent = nextTitle;
       button.style.display = "";
       window.__mcTitleBtn = nextTitle;
-      live.mcScheduleSave();
+      live.scheduleProjectSave();
       live.appendLogMessage("[PROYEK] judul: " + nextTitle);
     };
 
@@ -698,7 +698,7 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
       import: () => openImportDialog(),
       grid: () => toggleStageOverlay("mcGridOverlay"),
       guide: () => toggleStageOverlay("mcGuideOverlay"),
-      save: () => live.mcSaveProject(),
+      save: () => live.saveProjectToServer(),
       settings: () => byId("openSettings").click(),
       home: () => { location.href = "/"; }
     };
@@ -800,10 +800,10 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
   bindFileDrop();
   bindTrackContextMenu();
   if (live.isSimpleMode) bindSimpleModeControls();
-  live.pendingActiveItem().catch(error => {
+  live.bootPlayer().catch(error => {
     live.appendLogMessage("[ERROR] " + error.message);
-    live.audioDecodeContext.textContent = "Gagal memuat preset";
-    live.pendingScrollOffset("Gagal memuat preset: " + error.message);
+    live.subtitleEl.textContent = "Gagal memuat preset";
+    live.showBusyError("Gagal memuat preset: " + error.message);
     const bootError = byId("bootError");
     const bootErrorText = byId("bootErrorText");
     if (bootError && bootErrorText) {
@@ -813,12 +813,12 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
   });
   initTopbar();
 
-  defineRuntimeProperty("activePlayState", () => selectedTextIndex, value => { selectedTextIndex = value; });
+  defineRuntimeProperty("selectedTextIndex", () => selectedTextIndex, value => { selectedTextIndex = value; });
   registerRuntimeExports({
-    activeByteOffset: renderMediaSlots,
-    activeCharOffset: renderAudioSlots,
-    activeLineOffset: renderTextSlots,
-    pendingEffectSpec: setSimpleModeInUrl,
+    renderSimpleMediaSlots: renderMediaSlots,
+    renderAudioSlots: renderAudioSlots,
+    renderTextSlots: renderTextSlots,
+    setSimpleModeInUrl: setSimpleModeInUrl,
     setLandingVisible
   });
   initDesktopMultiSelect({ liveState: live, undoBridge });

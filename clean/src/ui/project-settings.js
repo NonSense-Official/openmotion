@@ -117,7 +117,7 @@ function resizeRenderer(width, height) {
   renderer.workHeight = height;
   renderer.baseWidth = width;
   renderer.baseHeight = height;
-  renderer.Oe?.();
+  renderer.refreshSize?.();
 }
 
 function applyTitle(scene, title) {
@@ -170,7 +170,7 @@ function refreshEditor() {
   host.renderEngine?.renderAt?.(host.playheadTimeMs || 0);
   host.buildTimeline?.();
   host.renderTimeline?.();
-  host.mcScheduleSave?.();
+  host.scheduleProjectSave?.();
 }
 
 function applyCanvasReconfiguration(changes = {}) {
@@ -437,8 +437,8 @@ function exposeDimension(host, property, sceneField, exportField) {
 if (typeof window !== 'undefined' && window.__MC_INTERNAL) {
   window.__MC_INTERNAL.openProjectSettings = openProjectSettings;
   window.__MC_INTERNAL.applyCanvasReconfiguration = applyCanvasReconfiguration;
-  exposeDimension(window.__MC_INTERNAL, 'w', 'width', 'exportWidth');
-  exposeDimension(window.__MC_INTERNAL, 'h', 'height', 'exportHeight');
+  exposeDimension(window.__MC_INTERNAL, 'canvasWidth', 'width', 'exportWidth');
+  exposeDimension(window.__MC_INTERNAL, 'canvasHeight', 'height', 'exportHeight');
 }
 
 registerUiAction('openProjectSettings', openProjectSettings);

@@ -217,8 +217,8 @@ function applyPointsToLayer() {
   if (!session.layer.fillType) session.layer.fillType = 'color';
   if (!session.layer.fillColor) session.layer.fillColor = [0, 1, 0.66, 1];
   delete session.layer.mt;
-  delete session.layer.an;
-  delete session.layer.tn;
+  delete session.layer.cachedLayerSize;
+  delete session.layer.cachedSizeFrame;
   mcInternal.isDirty = true;
   redrawPreview();
 }
@@ -273,7 +273,7 @@ function closeEditPoints(commit) {
   if (commit) {
     applyPointsToLayer();
     if (session.snapshotBefore && mcInternal.pushUndo) mcInternal.pushUndo(session.snapshotBefore);
-    if (mcInternal.mcScheduleSave) mcInternal.mcScheduleSave();
+    if (mcInternal.scheduleProjectSave) mcInternal.scheduleProjectSave();
     mcInternal.isDirty = true;
     redrawPreview();
   }
@@ -501,14 +501,14 @@ function renderCanvasOverlay() {
 export const editPointsState = {
   get activeEditPointsLayer() { return session.layer; },
   set activeEditPointsLayer(value) { session.layer = value; },
-  get epPoints() { return session.anchors; },
-  set epPoints(value) { session.anchors = value; },
-  get epIsClosed() { return session.closed; },
-  set epIsClosed(value) { session.closed = value; },
-  get epActiveIdx() { return session.selectedIndex; },
-  set epActiveIdx(value) { session.selectedIndex = value; },
-  get epIsKeyframeMode() { return session.keyframeMode; },
-  set epIsKeyframeMode(value) { session.keyframeMode = value; },
+  get editPoints() { return session.anchors; },
+  set editPoints(value) { session.anchors = value; },
+  get isEditPathClosed() { return session.closed; },
+  set isEditPathClosed(value) { session.closed = value; },
+  get activeEditPointIndex() { return session.selectedIndex; },
+  set activeEditPointIndex(value) { session.selectedIndex = value; },
+  get isEditPointsKeyframeMode() { return session.keyframeMode; },
+  set isEditPointsKeyframeMode(value) { session.keyframeMode = value; },
 };
 
 registerUiAction('openEditPoints', openEditPoints);

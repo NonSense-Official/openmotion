@@ -20,7 +20,7 @@ export function initRuntimeMedia() {
         existing.url = url;
         return false;
       }
-      const kind = state.activeSiblingEl(entry.mime, name);
+      const kind = state.detectMediaKind(entry.mime, name);
       const record = {
         name,
         url,
@@ -31,7 +31,7 @@ export function initRuntimeMedia() {
       };
       this.entries.push(record);
       this.byName.set(name, record);
-      for (const alias of state.pendingTrackItem(name)) {
+      for (const alias of state.collectNameVariants(name)) {
         if (!this.aliasToName.has(alias)) this.aliasToName.set(alias, name);
       }
       return true;
@@ -54,7 +54,7 @@ export function initRuntimeMedia() {
       if (!trimmed) return null;
       const direct = this.byName.get(trimmed);
       if (direct) return direct;
-      for (const alias of state.pendingTrackItem(trimmed)) {
+      for (const alias of state.collectNameVariants(trimmed)) {
         const canonicalName = this.aliasToName.get(alias);
         if (canonicalName) return this.byName.get(canonicalName) || null;
       }
@@ -76,7 +76,7 @@ export function initRuntimeMedia() {
   function findInRegistry(registry, key, mediaEntries) {
     const direct = registry.find(key);
     if (direct) return direct;
-    for (const alternateKey of state.arr(mediaEntries, key)) {
+    for (const alternateKey of state.collectAlternateNames(mediaEntries, key)) {
       const found = registry.find(alternateKey);
       if (found) return found;
     }
@@ -90,13 +90,13 @@ export function initRuntimeMedia() {
     const matched = findInRegistry(registry, slot.uri, mediaEntries)
       || findInRegistry(registry, slot.filename, mediaEntries);
     if (matched) return matched.name;
-    const kind = state.activeSiblingEl(slot.type, slot.filename || slot.uri);
+    const kind = state.detectMediaKind(slot.type, slot.filename || slot.uri);
     if (!kind || kind === "audio") return "";
     const optionsForKind = registry.candidates(kind, usedNames);
     return optionsForKind.length === 1 ? optionsForKind[0].name : "";
   }
 
-  let exportConfig = loadExpConfig();
+  let experimentConfig = loadExpConfig();
   let simpleMode = document.documentElement.classList.contains("simple");
   let presetXmlUrl = "../preset/Beraksi.xml";
   let defaultAudioUrl = "../preset/Beraksi.mp3";
@@ -193,32 +193,32 @@ export function initRuntimeMedia() {
   let scene = null;
   let renderEngine = null;
   let mainAudioEl = null;
-  let activeChildNodeValue = 0;
+  let audioLoadToken = 0;
   let instantMode = false;
   let hasSceneAudio = false;
-  let activeMediaAssetValue = [];
-  let activeEndMsValue = [];
+  let videoAudioSlotKeys = [];
+  let videoAudioEntries = [];
   let playheadMs = 0;
   let lastFrameTimestamp = 0;
-  let pendingFrameDataValue = null;
-  let stageFitSize = 30;
+  let lastRenderErrorMessage = null;
+  let targetFpsValue = 30;
   let dirty = true;
-  let pendingLayerItemValue = 0;
-  let activeCurveSpecValue = 0;
-  let activeDeltaMsValue = 0;
-  let pendingPathCmdsValue = [];
+  let lastRenderTimestamp = 0;
+  let smoothedFrameMs = 0;
+  let lastQualityDropAt = 0;
+  let recentFrameTimestamps = [];
   let playing = false;
   let loopEnabled = true;
   let mainAudioBlocked = false;
-  let activeOffsetVecValue = false;
-  let activeBoundsBoxValue = 0;
+  let isScrubbingSeek = false;
+  let lastStatusUpdateAt = 0;
   let performanceText = "fps - | frame -";
   let renderErrorCount = 0;
   let exportRunning = false;
-  let timelineContentWidthValue = false;
-  let timelinePixelsPerSecValue = null;
+  let exportCancelRequested = false;
+  let exportResultUrl = null;
   let exportStateText = "idle";
-  let playheadLineValue = "";
+  let exportErrorMessage = "";
   let audioRate = 1;
   let audioOffsetMs = 0;
   let effectIndexPromise = null;
@@ -229,13 +229,13 @@ export function initRuntimeMedia() {
   let mediaByName = new Map();
   let mediaRegistry = new MediaRegistry();
   let sceneMediaEntries = [];
-  let pendingScaleValValue = [];
-  let pendingTexHandleValue = [];
-  let activeColumnElValue = [];
+  let uploadedSceneFiles = [];
+  let uploadedGroupFiles = [];
+  let ownedObjectUrls = [];
   let loadedSceneXmlText = "";
   let loadedSceneFilename = presetXmlUrl.split("/").pop();
-  let activeCommitFnValue = -1;
-  let activeByteCountValue = null;
+  let selectedSceneFileIndex = -1;
+  let uploadedAudioUrl = null;
 
   function syncRangeFill(input) {
     const min = Number(input.min) || 0;
@@ -258,7 +258,7 @@ export function initRuntimeMedia() {
       button.setAttribute("aria-selected", isActive ? "true" : "false");
     }
     panesEl.scrollTop = 0;
-    if (tabName === "layer") requestAnimationFrame(() => state.pendingParamEntry());
+    if (tabName === "layer") requestAnimationFrame(() => state.refreshTimelineLayout());
   }
 
   for (const button of tabButtons) {
@@ -277,7 +277,7 @@ export function initRuntimeMedia() {
     }
     fitPreviewStage();
     requestAnimationFrame(() => {
-      if (scene) state.pendingParamEntry();
+      if (scene) state.refreshTimelineLayout();
     });
   }
 
@@ -328,7 +328,7 @@ export function initRuntimeMedia() {
   let busyErrorText = "";
   let resumePlaybackAfterBusy = false;
   let skipVideoWait = false;
-  let sceneTotalTimeValue = 0;
+  let videoWaitRunId = 0;
 
   function renderBusyOverlay() {
     const tasks = [...busyTasks.values()];
@@ -355,12 +355,12 @@ export function initRuntimeMedia() {
     seekEl.disabled = busyActive;
     if (busyActive && playing) {
       resumePlaybackAfterBusy = true;
-      state.activeColorRgba(false);
+      state.setPlaying(false);
       appendLog("[LOAD] Putar dihentikan karena masih ada proses loading.");
     }
     if (!busyActive && !busyErrorText && resumePlaybackAfterBusy && scene) {
       resumePlaybackAfterBusy = false;
-      state.activeColorRgba(true);
+      state.setPlaying(true);
     }
   }
 
@@ -385,7 +385,7 @@ export function initRuntimeMedia() {
 
   function showBusyError(error) {
     busyErrorText = String(error || "kesalahan tidak diketahui");
-    if (playing) state.activeColorRgba(false);
+    if (playing) state.setPlaying(false);
     renderBusyOverlay();
   }
 
@@ -396,8 +396,8 @@ export function initRuntimeMedia() {
       return;
     }
     skipVideoWait = true;
-    for (const video of state.activeOptionList()) {
-      if (video.readyState < 2) state.activeIndexMap.add(video);
+    for (const video of state.listVideoElements()) {
+      if (video.readyState < 2) state.timedOutVideoElements.add(video);
     }
     resumePlaybackAfterBusy = true;
     finishBusyTask("video");
@@ -456,10 +456,10 @@ export function initRuntimeMedia() {
 
   function disposeAudioTracks() {
     for (const track of audioTracks) {
-      try { track.el.pause(); } catch {}
+      try { track.audioElement.pause(); } catch {}
       try {
-        track.el.removeAttribute("src");
-        track.el.load();
+        track.audioElement.removeAttribute("src");
+        track.audioElement.load();
       } catch {}
     }
     audioTracks.length = 0;
@@ -485,7 +485,7 @@ export function initRuntimeMedia() {
 
   function resolveLayerAudioSource(layer) {
     const chosenName = chosenAudioByLayerId.get(layer.id);
-    let url = (chosenName ? audioUrlByName.get(chosenName) : "") || state.activeBadgeEl(layer.src);
+    let url = (chosenName ? audioUrlByName.get(chosenName) : "") || state.resolveMediaUrl(layer.src);
     if (!url) {
       const fallback = findMatchingAudioFile();
       if (fallback) {
@@ -493,7 +493,7 @@ export function initRuntimeMedia() {
         appendLog("[AUDIO] Sumber \"" + (layer.src || "(kosong)") + "\" tidak ada di package; layer \"" + (layer.label || layer.id) + "\" memakai \"" + fallback.name + "\".");
       }
     }
-    const name = chosenName || state.pendingFontEntry(url, layer.src);
+    const name = chosenName || state.uploadedNameForUrl(url, layer.src);
     return { url, name };
   }
 
@@ -572,11 +572,12 @@ export function initRuntimeMedia() {
         id: trackId,
         layer,
         offsetMs,
-        el: element,
+        audioElement: element,
         gainNode,
         src: source.url,
         label: source.name || layer.src,
         broken: false,
+        playPending: false,
         ready: false,
         durationMs: 0
       };
@@ -599,7 +600,7 @@ export function initRuntimeMedia() {
   }
 
   function isLayerMuted(layer) {
-    return !!(!layer || layer.hidden === true || layer.hidden === "true" || layer.re
+    return !!(!layer || layer.hidden === true || layer.hidden === "true" || layer.hiddenFlag
       || (renderEngine && renderEngine.hiddenLayers && renderEngine.hiddenLayers.has(layer.id)));
   }
 
@@ -623,20 +624,20 @@ export function initRuntimeMedia() {
   }
 
   function syncAudioTrack(track, positionMs, forceSeek) {
-    const element = track.el;
+    const element = track.audioElement;
     if (track.broken) return;
     const muted = isLayerMuted(track.layer);
     if (element.muted !== muted) element.muted = muted;
     if (muted) {
       if (!element.paused) element.pause();
       if (element.volume !== 0) element.volume = 0;
-      track.D = false;
+      track.playPending = false;
       return;
     }
     const windowMs = audioTrackWindow(track);
     if (!(positionMs >= windowMs.start && positionMs < windowMs.end)) {
       if (!element.paused) element.pause();
-      track.D = false;
+      track.playPending = false;
       return;
     }
     const rate = effectivePlaybackRate(track.layer);
@@ -648,7 +649,7 @@ export function initRuntimeMedia() {
     if (sourceTimeMs < 0 || (durationMs > 0 && sourceTimeMs >= durationMs)) {
       if (element.volume !== 0) element.volume = 0;
       if (!element.paused) element.pause();
-      track.D = false;
+      track.playPending = false;
       return;
     }
 
@@ -670,19 +671,19 @@ export function initRuntimeMedia() {
 
     const sourceTimeSec = sourceTimeMs / 1000;
     if (playing) {
-      if (element.paused && !track.D) {
-        track.D = true;
+      if (element.paused && !track.playPending) {
+        track.playPending = true;
         try { element.currentTime = sourceTimeSec; } catch {}
         element.play().then(() => {
-          track.D = false;
+          track.playPending = false;
         }).catch(() => {
-          track.D = false;
+          track.playPending = false;
         });
-      } else if ((forceSeek || Math.abs(element.currentTime - sourceTimeSec) > 0.12) && !track.D) {
+      } else if ((forceSeek || Math.abs(element.currentTime - sourceTimeSec) > 0.12) && !track.playPending) {
         try { element.currentTime = sourceTimeSec; } catch {}
       }
     } else {
-      track.D = false;
+      track.playPending = false;
       if (forceSeek || Math.abs(element.currentTime - sourceTimeSec) * 1000 > 10) {
         try { element.currentTime = sourceTimeSec; } catch {}
       }
@@ -692,7 +693,7 @@ export function initRuntimeMedia() {
   function syncAllAudio({ force = false } = {}) {
     if (!scene) return;
     for (const track of audioTracks) syncAudioTrack(track, playheadMs, force);
-    state.activeCanvasCtx(playheadMs, force);
+    state.syncVideoPlayback(playheadMs, force);
     if (audioTracks.length || !mainAudioEl || mainAudioBlocked) return;
     if (!hasSceneAudio) {
       mainAudioEl.volume = 1;
@@ -842,7 +843,7 @@ export function initRuntimeMedia() {
       video.playsInline = true;
       video.preload = "auto";
       mediaElementCache.set(url, video);
-      state.pendingTargetRect();
+      state.refreshVideoMuteState();
       return video;
     }
     const image = new Image();
@@ -996,7 +997,7 @@ export function initRuntimeMedia() {
       return type.startsWith("image") || type.startsWith("video") || !!entry.uri;
     });
     if (slotCountEl) slotCountEl.textContent = slots.length ? slots.length + " slot" : "";
-    if (simpleMode) state.activeByteOffset(slots);
+    if (simpleMode) state.renderSimpleMediaSlots(slots);
     if (!slots.length) {
       mediaRowsEl.innerHTML = "<div class=\"empty\">Preset ini tidak memakai foto atau video.</div>";
       return;
@@ -1040,7 +1041,7 @@ export function initRuntimeMedia() {
         currentName = name;
         mediaChoiceByUri.set(slot.uri, name);
         refreshThumb(name);
-        state.populateLayerSelector();
+        state.renderGallery();
         await runWithBusyIndicator("media:pick", "Memuat " + name + "…", async () => {
           await waitMediaReady(name);
           renderEngine.setImages(buildImageMediaMap());
@@ -1089,171 +1090,171 @@ export function initRuntimeMedia() {
     mediaPickerDialog.showModal();
   }
 
-  defineRuntimeProperty("activePixelSpan", () => exportConfig, (value) => { exportConfig = value; });
+  defineRuntimeProperty("experimentConfig", () => experimentConfig, (value) => { experimentConfig = value; });
   defineRuntimeProperty("isSimpleMode", () => simpleMode, (value) => { simpleMode = value; });
-  defineRuntimeProperty("activePresetUrl", () => presetXmlUrl, (value) => { presetXmlUrl = value; });
-  defineRuntimeProperty("defaultPresetUrl", () => defaultAudioUrl, (value) => { defaultAudioUrl = value; });
-  defineRuntimeProperty("activeTileSize", () => presetBaseUrl, (value) => { presetBaseUrl = value; });
-  defineRuntimeProperty("pendingCanvasCtx", () => pendingAudioUrl, (value) => { pendingAudioUrl = value; });
-  defineRuntimeProperty("activeCursorPos", () => mainAudioUrl, (value) => { mainAudioUrl = value; });
-  defineRuntimeProperty("activeWarningList", () => mainAudioName, (value) => { mainAudioName = value; });
-  defineRuntimeProperty("mediaSlotListEl", () => audioFileOptions, (value) => { audioFileOptions = value; });
-  defineRuntimeProperty("uploadedFileUrlMap", () => audioUrlByName, (value) => { audioUrlByName = value; });
-  defineRuntimeProperty("pendingBlendSpec", () => chosenAudioByLayerId, (value) => { chosenAudioByLayerId = value; });
-  defineRuntimeProperty("playButtonEl", () => stageEl, (value) => { stageEl = value; });
-  defineRuntimeProperty("audioDecodeContext", () => subtitleEl, (value) => { subtitleEl = value; });
-  defineRuntimeProperty("activeBlendSpec", () => statusEl, (value) => { statusEl = value; });
-  defineRuntimeProperty("activeScrollOffset", () => audioStateEl, (value) => { audioStateEl = value; });
-  defineRuntimeProperty("activeComputeFn", () => timeLabelEl, (value) => { timeLabelEl = value; });
-  defineRuntimeProperty("videoExportActive", () => seekEl, (value) => { seekEl = value; });
-  defineRuntimeProperty("playButtonLabelEl", () => playEl, (value) => { playEl = value; });
-  defineRuntimeProperty("activeFrameCount", () => loopButtonEl, (value) => { loopButtonEl = value; });
-  defineRuntimeProperty("pendingPixelSpan", () => scaleEl, (value) => { scaleEl = value; });
-  defineRuntimeProperty("activeStartMs", () => scaleLabelEl, (value) => { scaleLabelEl = value; });
-  defineRuntimeProperty("activeScaleVal", () => qualityEl, (value) => { qualityEl = value; });
-  defineRuntimeProperty("pendingExportCfg", () => resolutionLabelEl, (value) => { resolutionLabelEl = value; });
-  defineRuntimeProperty("stageCanvasEl", () => viewCanvasEl, (value) => { viewCanvasEl = value; });
+  defineRuntimeProperty("presetXmlUrl", () => presetXmlUrl, (value) => { presetXmlUrl = value; });
+  defineRuntimeProperty("defaultAudioUrl", () => defaultAudioUrl, (value) => { defaultAudioUrl = value; });
+  defineRuntimeProperty("presetBaseUrl", () => presetBaseUrl, (value) => { presetBaseUrl = value; });
+  defineRuntimeProperty("pendingAudioUrl", () => pendingAudioUrl, (value) => { pendingAudioUrl = value; });
+  defineRuntimeProperty("mainAudioUrl", () => mainAudioUrl, (value) => { mainAudioUrl = value; });
+  defineRuntimeProperty("mainAudioName", () => mainAudioName, (value) => { mainAudioName = value; });
+  defineRuntimeProperty("audioFileOptions", () => audioFileOptions, (value) => { audioFileOptions = value; });
+  defineRuntimeProperty("audioUrlByName", () => audioUrlByName, (value) => { audioUrlByName = value; });
+  defineRuntimeProperty("chosenAudioByLayerId", () => chosenAudioByLayerId, (value) => { chosenAudioByLayerId = value; });
+  defineRuntimeProperty("stageEl", () => stageEl, (value) => { stageEl = value; });
+  defineRuntimeProperty("subtitleEl", () => subtitleEl, (value) => { subtitleEl = value; });
+  defineRuntimeProperty("statusEl", () => statusEl, (value) => { statusEl = value; });
+  defineRuntimeProperty("audioStateEl", () => audioStateEl, (value) => { audioStateEl = value; });
+  defineRuntimeProperty("timeLabelEl", () => timeLabelEl, (value) => { timeLabelEl = value; });
+  defineRuntimeProperty("seekEl", () => seekEl, (value) => { seekEl = value; });
+  defineRuntimeProperty("playEl", () => playEl, (value) => { playEl = value; });
+  defineRuntimeProperty("loopButtonEl", () => loopButtonEl, (value) => { loopButtonEl = value; });
+  defineRuntimeProperty("scaleEl", () => scaleEl, (value) => { scaleEl = value; });
+  defineRuntimeProperty("scaleLabelEl", () => scaleLabelEl, (value) => { scaleLabelEl = value; });
+  defineRuntimeProperty("qualityEl", () => qualityEl, (value) => { qualityEl = value; });
+  defineRuntimeProperty("resolutionLabelEl", () => resolutionLabelEl, (value) => { resolutionLabelEl = value; });
+  defineRuntimeProperty("viewCanvasEl", () => viewCanvasEl, (value) => { viewCanvasEl = value; });
   defineRuntimeProperty("debugCanvasEl", () => debugCanvasEl, (value) => { debugCanvasEl = value; });
-  defineRuntimeProperty("activeErrorList", () => sizeScaleEl, (value) => { sizeScaleEl = value; });
-  defineRuntimeProperty("activeColIndex", () => fpsTargetEl, (value) => { fpsTargetEl = value; });
-  defineRuntimeProperty("activeZoomRatio", () => fpsCustomEl, (value) => { fpsCustomEl = value; });
-  defineRuntimeProperty("activeHeaderEl", () => fpsCustomRowEl, (value) => { fpsCustomRowEl = value; });
-  defineRuntimeProperty("audioSpeedSlider", () => rateEl, (value) => { rateEl = value; });
-  defineRuntimeProperty("activeSampleCount", () => rateAutoEl, (value) => { rateAutoEl = value; });
-  defineRuntimeProperty("preservePitchCheckbox", () => pitchKeepEl, (value) => { pitchKeepEl = value; });
-  defineRuntimeProperty("activeAlphaVal", () => offsetEl, (value) => { offsetEl = value; });
-  defineRuntimeProperty("activeFrameData", () => offsetLabelEl, (value) => { offsetLabelEl = value; });
-  defineRuntimeProperty("exportDialogEl", () => exportResolutionEl, (value) => { exportResolutionEl = value; });
-  defineRuntimeProperty("activeFilterFn", () => exportCodecEl, (value) => { exportCodecEl = value; });
-  defineRuntimeProperty("exportProgressEl", () => exportFpsEl, (value) => { exportFpsEl = value; });
-  defineRuntimeProperty("pendingColorRgba", () => exportFpsCustomEl, (value) => { exportFpsCustomEl = value; });
-  defineRuntimeProperty("activeShapeDef", () => exportFpsCustomRowEl, (value) => { exportFpsCustomRowEl = value; });
-  defineRuntimeProperty("exportCancelBtn", () => exportBitrateEl, (value) => { exportBitrateEl = value; });
-  defineRuntimeProperty("activeStateMap", () => exportStartEl, (value) => { exportStartEl = value; });
-  defineRuntimeProperty("exportStatusTextEl", () => exportCancelEl, (value) => { exportCancelEl = value; });
-  defineRuntimeProperty("playbackRafId", () => exportBarEl, (value) => { exportBarEl = value; });
-  defineRuntimeProperty("audioTrackListEl", () => exportStatsEl, (value) => { exportStatsEl = value; });
-  defineRuntimeProperty("activeViewportBox", () => exportResultEl, (value) => { exportResultEl = value; });
-  defineRuntimeProperty("pendingBoundsBox", () => autoQualityEl, (value) => { autoQualityEl = value; });
-  defineRuntimeProperty("effectsEnabledToggle", () => effectsToggleEl, (value) => { effectsToggleEl = value; });
-  defineRuntimeProperty("activeCancelFn", () => performanceLabelEl, (value) => { performanceLabelEl = value; });
-  defineRuntimeProperty("activeResolveFn", () => importXmlEl, (value) => { importXmlEl = value; });
-  defineRuntimeProperty("activeKeyframeRec", () => importPhotoEl, (value) => { importPhotoEl = value; });
-  defineRuntimeProperty("activeLoopState", () => importPickEl, (value) => { importPickEl = value; });
-  defineRuntimeProperty("activeSourceVec", () => importPickRowEl, (value) => { importPickRowEl = value; });
-  defineRuntimeProperty("activeStrideBytes", () => importResetEl, (value) => { importResetEl = value; });
-  defineRuntimeProperty("activeSpanMs", () => importStateEl, (value) => { importStateEl = value; });
-  defineRuntimeProperty("tiktokLinkInputEl", () => tiktokUrlEl, (value) => { tiktokUrlEl = value; });
-  defineRuntimeProperty("activeNotifyFn", () => tiktokGoEl, (value) => { tiktokGoEl = value; });
-  defineRuntimeProperty("activeLookupMap", () => tiktokStateEl, (value) => { tiktokStateEl = value; });
-  defineRuntimeProperty("linkInputEl", () => shareUrlEl, (value) => { shareUrlEl = value; });
-  defineRuntimeProperty("activeCleanupFn", () => shareGoEl, (value) => { shareGoEl = value; });
-  defineRuntimeProperty("pendingCursorPos", () => shareStateEl, (value) => { shareStateEl = value; });
-  defineRuntimeProperty("layerInspectorEl", () => sharePickEl, (value) => { sharePickEl = value; });
-  defineRuntimeProperty("pendingAlphaVal", () => sharePickRowEl, (value) => { sharePickRowEl = value; });
-  defineRuntimeProperty("audioMasterGain", () => driveUrlEl, (value) => { driveUrlEl = value; });
-  defineRuntimeProperty("pendingTileSize", () => driveGoEl, (value) => { driveGoEl = value; });
-  defineRuntimeProperty("pendingOffsetVec", () => driveStateEl, (value) => { driveStateEl = value; });
-  defineRuntimeProperty("driveLinkInputEl", () => driveAudioUrlEl, (value) => { driveAudioUrlEl = value; });
-  defineRuntimeProperty("activeMuteState", () => driveAudioGoEl, (value) => { driveAudioGoEl = value; });
-  defineRuntimeProperty("activeCacheMap", () => driveAudioStateEl, (value) => { driveAudioStateEl = value; });
-  defineRuntimeProperty("activePitchFlag", () => photoGalleryEl, (value) => { photoGalleryEl = value; });
-  defineRuntimeProperty("activeGroupNode", () => loopLabelEl, (value) => { loopLabelEl = value; });
-  defineRuntimeProperty("activeFontEntry", () => iconSvg, (value) => { iconSvg = value; });
-  defineRuntimeProperty("iconMarkupMap", () => iconMarkup, (value) => { iconMarkup = value; });
-  defineRuntimeProperty("timelineContainerEl", () => wideLayoutQuery, (value) => { wideLayoutQuery = value; });
-  defineRuntimeProperty("layerSelectEl", () => busyLabelEl, (value) => { busyLabelEl = value; });
-  defineRuntimeProperty("sceneStatusEl", () => busyDetailEl, (value) => { busyDetailEl = value; });
-  defineRuntimeProperty("sceneLayerCountEl", () => busyTasks, (value) => { busyTasks = value; });
-  defineRuntimeProperty("activeEffectFilter", () => busyActive, (value) => { busyActive = value; });
-  defineRuntimeProperty("sceneResolutionEl", () => resumePlaybackAfterBusy, (value) => { resumePlaybackAfterBusy = value; });
-  defineRuntimeProperty("sceneTitleEl", () => skipVideoWait, (value) => { skipVideoWait = value; });
-  defineRuntimeProperty("sceneTotalTimeEl", () => sceneTotalTimeValue, (value) => { sceneTotalTimeValue = value; });
-  defineRuntimeProperty("sceneFpsEl", () => waitNextFrame, (value) => { waitNextFrame = value; });
-  defineRuntimeProperty("missingMediaList", () => audioTracks, (value) => { audioTracks = value; });
+  defineRuntimeProperty("sizeScaleEl", () => sizeScaleEl, (value) => { sizeScaleEl = value; });
+  defineRuntimeProperty("fpsTargetEl", () => fpsTargetEl, (value) => { fpsTargetEl = value; });
+  defineRuntimeProperty("fpsCustomEl", () => fpsCustomEl, (value) => { fpsCustomEl = value; });
+  defineRuntimeProperty("fpsCustomRowEl", () => fpsCustomRowEl, (value) => { fpsCustomRowEl = value; });
+  defineRuntimeProperty("rateEl", () => rateEl, (value) => { rateEl = value; });
+  defineRuntimeProperty("rateAutoEl", () => rateAutoEl, (value) => { rateAutoEl = value; });
+  defineRuntimeProperty("pitchKeepEl", () => pitchKeepEl, (value) => { pitchKeepEl = value; });
+  defineRuntimeProperty("offsetEl", () => offsetEl, (value) => { offsetEl = value; });
+  defineRuntimeProperty("offsetLabelEl", () => offsetLabelEl, (value) => { offsetLabelEl = value; });
+  defineRuntimeProperty("exportResolutionEl", () => exportResolutionEl, (value) => { exportResolutionEl = value; });
+  defineRuntimeProperty("exportCodecEl", () => exportCodecEl, (value) => { exportCodecEl = value; });
+  defineRuntimeProperty("exportFpsEl", () => exportFpsEl, (value) => { exportFpsEl = value; });
+  defineRuntimeProperty("exportFpsCustomEl", () => exportFpsCustomEl, (value) => { exportFpsCustomEl = value; });
+  defineRuntimeProperty("exportFpsCustomRowEl", () => exportFpsCustomRowEl, (value) => { exportFpsCustomRowEl = value; });
+  defineRuntimeProperty("exportBitrateEl", () => exportBitrateEl, (value) => { exportBitrateEl = value; });
+  defineRuntimeProperty("exportStartEl", () => exportStartEl, (value) => { exportStartEl = value; });
+  defineRuntimeProperty("exportCancelEl", () => exportCancelEl, (value) => { exportCancelEl = value; });
+  defineRuntimeProperty("exportBarEl", () => exportBarEl, (value) => { exportBarEl = value; });
+  defineRuntimeProperty("exportStatsEl", () => exportStatsEl, (value) => { exportStatsEl = value; });
+  defineRuntimeProperty("exportResultEl", () => exportResultEl, (value) => { exportResultEl = value; });
+  defineRuntimeProperty("autoQualityEl", () => autoQualityEl, (value) => { autoQualityEl = value; });
+  defineRuntimeProperty("effectsToggleEl", () => effectsToggleEl, (value) => { effectsToggleEl = value; });
+  defineRuntimeProperty("performanceLabelEl", () => performanceLabelEl, (value) => { performanceLabelEl = value; });
+  defineRuntimeProperty("importXmlEl", () => importXmlEl, (value) => { importXmlEl = value; });
+  defineRuntimeProperty("importPhotoEl", () => importPhotoEl, (value) => { importPhotoEl = value; });
+  defineRuntimeProperty("importPickEl", () => importPickEl, (value) => { importPickEl = value; });
+  defineRuntimeProperty("importPickRowEl", () => importPickRowEl, (value) => { importPickRowEl = value; });
+  defineRuntimeProperty("importResetEl", () => importResetEl, (value) => { importResetEl = value; });
+  defineRuntimeProperty("importStateEl", () => importStateEl, (value) => { importStateEl = value; });
+  defineRuntimeProperty("tiktokUrlEl", () => tiktokUrlEl, (value) => { tiktokUrlEl = value; });
+  defineRuntimeProperty("tiktokGoEl", () => tiktokGoEl, (value) => { tiktokGoEl = value; });
+  defineRuntimeProperty("tiktokStateEl", () => tiktokStateEl, (value) => { tiktokStateEl = value; });
+  defineRuntimeProperty("shareUrlEl", () => shareUrlEl, (value) => { shareUrlEl = value; });
+  defineRuntimeProperty("shareGoEl", () => shareGoEl, (value) => { shareGoEl = value; });
+  defineRuntimeProperty("shareStateEl", () => shareStateEl, (value) => { shareStateEl = value; });
+  defineRuntimeProperty("sharePickEl", () => sharePickEl, (value) => { sharePickEl = value; });
+  defineRuntimeProperty("sharePickRowEl", () => sharePickRowEl, (value) => { sharePickRowEl = value; });
+  defineRuntimeProperty("driveUrlEl", () => driveUrlEl, (value) => { driveUrlEl = value; });
+  defineRuntimeProperty("driveGoEl", () => driveGoEl, (value) => { driveGoEl = value; });
+  defineRuntimeProperty("driveStateEl", () => driveStateEl, (value) => { driveStateEl = value; });
+  defineRuntimeProperty("driveAudioUrlEl", () => driveAudioUrlEl, (value) => { driveAudioUrlEl = value; });
+  defineRuntimeProperty("driveAudioGoEl", () => driveAudioGoEl, (value) => { driveAudioGoEl = value; });
+  defineRuntimeProperty("driveAudioStateEl", () => driveAudioStateEl, (value) => { driveAudioStateEl = value; });
+  defineRuntimeProperty("photoGalleryEl", () => photoGalleryEl, (value) => { photoGalleryEl = value; });
+  defineRuntimeProperty("loopLabelEl", () => loopLabelEl, (value) => { loopLabelEl = value; });
+  defineRuntimeProperty("iconSvg", () => iconSvg, (value) => { iconSvg = value; });
+  defineRuntimeProperty("iconMarkup", () => iconMarkup, (value) => { iconMarkup = value; });
+  defineRuntimeProperty("wideLayoutQuery", () => wideLayoutQuery, (value) => { wideLayoutQuery = value; });
+  defineRuntimeProperty("busyLabelEl", () => busyLabelEl, (value) => { busyLabelEl = value; });
+  defineRuntimeProperty("busyDetailEl", () => busyDetailEl, (value) => { busyDetailEl = value; });
+  defineRuntimeProperty("busyTasks", () => busyTasks, (value) => { busyTasks = value; });
+  defineRuntimeProperty("busyActive", () => busyActive, (value) => { busyActive = value; });
+  defineRuntimeProperty("resumePlaybackAfterBusy", () => resumePlaybackAfterBusy, (value) => { resumePlaybackAfterBusy = value; });
+  defineRuntimeProperty("skipVideoWait", () => skipVideoWait, (value) => { skipVideoWait = value; });
+  defineRuntimeProperty("videoWaitRunId", () => videoWaitRunId, (value) => { videoWaitRunId = value; });
+  defineRuntimeProperty("waitNextFrame", () => waitNextFrame, (value) => { waitNextFrame = value; });
+  defineRuntimeProperty("audioTracks", () => audioTracks, (value) => { audioTracks = value; });
   defineRuntimeProperty("activeScene", () => scene, (value) => { scene = value; });
   defineRuntimeProperty("renderEngine", () => renderEngine, (value) => { renderEngine = value; });
-  defineRuntimeProperty("audioElement", () => mainAudioEl, (value) => { mainAudioEl = value; });
-  defineRuntimeProperty("activeChildNode", () => activeChildNodeValue, (value) => { activeChildNodeValue = value; });
+  defineRuntimeProperty("mainAudioEl", () => mainAudioEl, (value) => { mainAudioEl = value; });
+  defineRuntimeProperty("audioLoadToken", () => audioLoadToken, (value) => { audioLoadToken = value; });
   defineRuntimeProperty("isInstantMode", () => instantMode, (value) => { instantMode = value; });
-  defineRuntimeProperty("activeMediaAsset", () => activeMediaAssetValue, (value) => { activeMediaAssetValue = value; });
-  defineRuntimeProperty("activeEndMs", () => activeEndMsValue, (value) => { activeEndMsValue = value; });
+  defineRuntimeProperty("videoAudioSlotKeys", () => videoAudioSlotKeys, (value) => { videoAudioSlotKeys = value; });
+  defineRuntimeProperty("videoAudioEntries", () => videoAudioEntries, (value) => { videoAudioEntries = value; });
   defineRuntimeProperty("playheadTimeMs", () => playheadMs, (value) => { playheadMs = value; });
   defineRuntimeProperty("lastFrameTimestamp", () => lastFrameTimestamp, (value) => { lastFrameTimestamp = value; });
-  defineRuntimeProperty("pendingFrameData", () => pendingFrameDataValue, (value) => { pendingFrameDataValue = value; });
-  defineRuntimeProperty("stageFitSize", () => stageFitSize, (value) => { stageFitSize = value; });
+  defineRuntimeProperty("lastRenderErrorMessage", () => lastRenderErrorMessage, (value) => { lastRenderErrorMessage = value; });
+  defineRuntimeProperty("targetFpsValue", () => targetFpsValue, (value) => { targetFpsValue = value; });
   defineRuntimeProperty("isDirty", () => dirty, (value) => { dirty = value; });
-  defineRuntimeProperty("pendingLayerItem", () => pendingLayerItemValue, (value) => { pendingLayerItemValue = value; });
-  defineRuntimeProperty("activeCurveSpec", () => activeCurveSpecValue, (value) => { activeCurveSpecValue = value; });
-  defineRuntimeProperty("activeDeltaMs", () => activeDeltaMsValue, (value) => { activeDeltaMsValue = value; });
-  defineRuntimeProperty("pendingPathCmds", () => pendingPathCmdsValue, (value) => { pendingPathCmdsValue = value; });
+  defineRuntimeProperty("lastRenderTimestamp", () => lastRenderTimestamp, (value) => { lastRenderTimestamp = value; });
+  defineRuntimeProperty("smoothedFrameMs", () => smoothedFrameMs, (value) => { smoothedFrameMs = value; });
+  defineRuntimeProperty("lastQualityDropAt", () => lastQualityDropAt, (value) => { lastQualityDropAt = value; });
+  defineRuntimeProperty("recentFrameTimestamps", () => recentFrameTimestamps, (value) => { recentFrameTimestamps = value; });
   defineRuntimeProperty("isPlayingState", () => playing, (value) => { playing = value; });
   defineRuntimeProperty("isLoopEnabled", () => loopEnabled, (value) => { loopEnabled = value; });
-  defineRuntimeProperty("playheadTimeBadgeEl", () => mainAudioBlocked, (value) => { mainAudioBlocked = value; });
-  defineRuntimeProperty("activeOffsetVec", () => activeOffsetVecValue, (value) => { activeOffsetVecValue = value; });
-  defineRuntimeProperty("activeBoundsBox", () => activeBoundsBoxValue, (value) => { activeBoundsBoxValue = value; });
-  defineRuntimeProperty("activeCodecInfo", () => performanceText, (value) => { performanceText = value; });
+  defineRuntimeProperty("mainAudioBlocked", () => mainAudioBlocked, (value) => { mainAudioBlocked = value; });
+  defineRuntimeProperty("isScrubbingSeek", () => isScrubbingSeek, (value) => { isScrubbingSeek = value; });
+  defineRuntimeProperty("lastStatusUpdateAt", () => lastStatusUpdateAt, (value) => { lastStatusUpdateAt = value; });
+  defineRuntimeProperty("performanceText", () => performanceText, (value) => { performanceText = value; });
   defineRuntimeProperty("renderErrorCount", () => renderErrorCount, (value) => { renderErrorCount = value; });
-  defineRuntimeProperty("timelineTracksEl", () => exportRunning, (value) => { exportRunning = value; });
-  defineRuntimeProperty("timelineContentWidth", () => timelineContentWidthValue, (value) => { timelineContentWidthValue = value; });
-  defineRuntimeProperty("timelinePixelsPerSec", () => timelinePixelsPerSecValue, (value) => { timelinePixelsPerSecValue = value; });
-  defineRuntimeProperty("activeAudioTracks", () => exportStateText, (value) => { exportStateText = value; });
-  defineRuntimeProperty("playheadLineEl", () => playheadLineValue, (value) => { playheadLineValue = value; });
-  defineRuntimeProperty("audioPlaybackRate", () => audioRate, (value) => { audioRate = value; });
-  defineRuntimeProperty("activeExportCfg", () => audioOffsetMs, (value) => { audioOffsetMs = value; });
+  defineRuntimeProperty("exportRunning", () => exportRunning, (value) => { exportRunning = value; });
+  defineRuntimeProperty("exportCancelRequested", () => exportCancelRequested, (value) => { exportCancelRequested = value; });
+  defineRuntimeProperty("exportResultUrl", () => exportResultUrl, (value) => { exportResultUrl = value; });
+  defineRuntimeProperty("exportStateText", () => exportStateText, (value) => { exportStateText = value; });
+  defineRuntimeProperty("exportErrorMessage", () => exportErrorMessage, (value) => { exportErrorMessage = value; });
+  defineRuntimeProperty("audioRate", () => audioRate, (value) => { audioRate = value; });
+  defineRuntimeProperty("audioOffsetMs", () => audioOffsetMs, (value) => { audioOffsetMs = value; });
   defineRuntimeProperty("effectIndexPromise", () => effectIndexPromise, (value) => { effectIndexPromise = value; });
-  defineRuntimeProperty("sampleImageNames", () => sampleNames, (value) => { sampleNames = value; });
-  defineRuntimeProperty("mediaUriMap", () => mediaChoiceByUri, (value) => { mediaChoiceByUri = value; });
-  defineRuntimeProperty("activeAudioBufferMap", () => mediaElementCache, (value) => { mediaElementCache = value; });
-  defineRuntimeProperty("layerTimeOffsetMs", () => sampleEntries, (value) => { sampleEntries = value; });
-  defineRuntimeProperty("activeRateVal", () => mediaByName, (value) => { mediaByName = value; });
-  defineRuntimeProperty("activePathCmds", () => mediaRegistry, (value) => { mediaRegistry = value; });
-  defineRuntimeProperty("activeTargetRect", () => sceneMediaEntries, (value) => { sceneMediaEntries = value; });
-  defineRuntimeProperty("pendingScaleVal", () => pendingScaleValValue, (value) => { pendingScaleValValue = value; });
-  defineRuntimeProperty("pendingTexHandle", () => pendingTexHandleValue, (value) => { pendingTexHandleValue = value; });
-  defineRuntimeProperty("activeColumnEl", () => activeColumnElValue, (value) => { activeColumnElValue = value; });
+  defineRuntimeProperty("sampleNames", () => sampleNames, (value) => { sampleNames = value; });
+  defineRuntimeProperty("mediaChoiceByUri", () => mediaChoiceByUri, (value) => { mediaChoiceByUri = value; });
+  defineRuntimeProperty("mediaElementCache", () => mediaElementCache, (value) => { mediaElementCache = value; });
+  defineRuntimeProperty("sampleEntries", () => sampleEntries, (value) => { sampleEntries = value; });
+  defineRuntimeProperty("mediaByName", () => mediaByName, (value) => { mediaByName = value; });
+  defineRuntimeProperty("mediaRegistry", () => mediaRegistry, (value) => { mediaRegistry = value; });
+  defineRuntimeProperty("sceneMediaEntries", () => sceneMediaEntries, (value) => { sceneMediaEntries = value; });
+  defineRuntimeProperty("uploadedSceneFiles", () => uploadedSceneFiles, (value) => { uploadedSceneFiles = value; });
+  defineRuntimeProperty("uploadedGroupFiles", () => uploadedGroupFiles, (value) => { uploadedGroupFiles = value; });
+  defineRuntimeProperty("ownedObjectUrls", () => ownedObjectUrls, (value) => { ownedObjectUrls = value; });
   defineRuntimeProperty("loadedSceneXmlText", () => loadedSceneXmlText, (value) => { loadedSceneXmlText = value; });
   defineRuntimeProperty("loadedSceneFilename", () => loadedSceneFilename, (value) => { loadedSceneFilename = value; });
-  defineRuntimeProperty("activeCommitFn", () => activeCommitFnValue, (value) => { activeCommitFnValue = value; });
-  defineRuntimeProperty("activeByteCount", () => activeByteCountValue, (value) => { activeByteCountValue = value; });
+  defineRuntimeProperty("selectedSceneFileIndex", () => selectedSceneFileIndex, (value) => { selectedSceneFileIndex = value; });
+  defineRuntimeProperty("uploadedAudioUrl", () => uploadedAudioUrl, (value) => { uploadedAudioUrl = value; });
   registerRuntimeExports({
-    pendingViewportBox: resolveSlotMediaName,
-    syncRangeInputFill: syncRangeFill,
-    activeHeightPx: activateTab,
-    pendingSceneNode: placeLayerPane,
+    resolveSlotMediaName: resolveSlotMediaName,
+    syncRangeFill: syncRangeFill,
+    activateTab: activateTab,
+    placeLayerPane: placeLayerPane,
     appendLogMessage: appendLog,
-    pendingKeyframeRec: startBusyTask,
-    activeFooterEl: updateBusyTask,
-    activeLayerCount: finishBusyTask,
-    pendingScrollOffset: showBusyError,
-    runBusyIndicatorTask: runWithBusyIndicator,
-    pendingFrameTime: firstAudioInTimeMs,
-    activeEffectSpec: firstAudioDurationMs,
-    pendingZoomRatio: disposeAudioTracks,
-    activeDirtyFlag: resolveLayerAudioSource,
-    activeShaderProg: resolvePresetAudio,
-    activeInputList: collectMediaLayers,
-    activeEntryList: collectAudioLayers,
-    activeToolbarEl: rebuildAudioTracks,
-    activePassCount: isLayerMuted,
-    activeActiveItem: audioTrackWindow,
-    showRuntimeToast: syncAllAudio,
-    activeDialogEl: seekMainAudioToPlayhead,
-    pendingCurveSpec: setAudioRate,
-    activeDockEl: updateSyncStatus,
-    fitStageViewport: targetFps,
-    pendingPitchFlag: setSampleEntries,
-    pendingSourceVec: registerPackageMedia,
-    activeTexHandle: clearPackageMedia,
-    activeSliderEl: lookupMedia,
-    pendingGroupNode: collectSceneMediaEntries,
-    activeItemIndex: waitMediaReady,
-    collectImageMediaMap: buildImageMediaMap,
-    getPos: fitPreviewStage,
-    pendingMatrixBuf: isVideoMedia,
+    startBusyTask: startBusyTask,
+    updateBusyTask: updateBusyTask,
+    finishBusyTask: finishBusyTask,
+    showBusyError: showBusyError,
+    runWithBusyIndicator: runWithBusyIndicator,
+    firstAudioInTimeMs: firstAudioInTimeMs,
+    firstAudioDurationMs: firstAudioDurationMs,
+    disposeAudioTracks: disposeAudioTracks,
+    resolveLayerAudioSource: resolveLayerAudioSource,
+    resolvePresetAudio: resolvePresetAudio,
+    collectMediaLayers: collectMediaLayers,
+    collectAudioLayers: collectAudioLayers,
+    rebuildAudioTracks: rebuildAudioTracks,
+    isLayerMuted: isLayerMuted,
+    audioTrackWindow: audioTrackWindow,
+    syncAllAudio: syncAllAudio,
+    seekMainAudioToPlayhead: seekMainAudioToPlayhead,
+    setAudioRate: setAudioRate,
+    updateSyncStatus: updateSyncStatus,
+    targetFps: targetFps,
+    setSampleEntries: setSampleEntries,
+    registerPackageMedia: registerPackageMedia,
+    clearPackageMedia: clearPackageMedia,
+    lookupMedia: lookupMedia,
+    collectSceneMediaEntries: collectSceneMediaEntries,
+    waitMediaReady: waitMediaReady,
+    buildImageMediaMap: buildImageMediaMap,
+    fitPreviewStage: fitPreviewStage,
+    isVideoMedia: isVideoMedia,
     createMediaThumbnail,
-    updateGroupBreadcrumbs: renderMediaSlots,
-    bind: openMediaPicker
+    renderMediaSlots: renderMediaSlots,
+    openMediaPicker
   });
-  defineRuntimeProperty("audioSyncStatusEl", () => syncStateEl, (value) => { syncStateEl = value; });
+  defineRuntimeProperty("syncStateEl", () => syncStateEl, (value) => { syncStateEl = value; });
 }

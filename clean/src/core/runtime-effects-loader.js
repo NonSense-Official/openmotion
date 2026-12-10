@@ -5,7 +5,7 @@ import { setEffectFetcher } from '../effects/webgl-engine.js';
 
 export function initRuntimeEffectsLoader() {
   const state = sharedRuntimeState;
-  const escapeHtml = (value) => state.activeHandlerFn(value);
+  const escapeHtml = (value) => state.escapeHtml(value);
   const log = (message) => state.appendLogMessage(message);
   const markDirty = () => { state.isDirty = true; };
 
@@ -21,12 +21,12 @@ export function initRuntimeEffectsLoader() {
   function refreshLiveInspectorText() {
     for (const binding of state.liveInspectorBindings) {
       const text = binding.text();
-      if (text && binding.el.textContent !== text) binding.el.textContent = text;
+      if (text && binding.element.textContent !== text) binding.element.textContent = text;
     }
   }
 
   function describeLayer(layer, layerIndex, timeOffsetMs) {
-    const view = state.activeParentRef();
+    const view = state.currentSceneContext();
     const sceneDurationMs = view.scene && view.scene.totalTime
       ? view.scene.totalTime
       : state.activeScene.totalTime || 1;
@@ -34,10 +34,10 @@ export function initRuntimeEffectsLoader() {
     const endMs = layer.endTime || sceneDurationMs;
     const fillUri = layer.fillVideo || layer.fillImage || '';
     const mediaEntry = fillUri
-      ? state.activeSliderEl(state.mediaUriMap.get(fillUri) || fillUri)
+      ? state.lookupMedia(state.mediaChoiceByUri.get(fillUri) || fillUri)
       : null;
     const mediaName = fillUri
-      ? (state.mediaUriMap.get(fillUri) || (mediaEntry && mediaEntry.name) || '')
+      ? (state.mediaChoiceByUri.get(fillUri) || (mediaEntry && mediaEntry.name) || '')
       : '';
     const localTimes = timeOffsetMs > 0 || state.groupStack.length > 0;
     const localSuffix = localTimes ? ' (lokal)' : '';
@@ -117,12 +117,12 @@ export function initRuntimeEffectsLoader() {
     state.inspectedLayerIndex = layerIndex;
 
     const info = describeLayer(layer, layerIndex, timeOffsetMs);
-    const previewStyle = state.getLayerPreviewStyle(layer);
+    const previewStyle = state.colorForLayer(layer);
     const hidden = state.isLayerHidden(layer);
     const effectSummaries = state.collectLayerEffectSummaries(layer);
-    const advanced = state.isInspectorAdvanced();
+    const advanced = state.isDebugInspectorEnabled();
 
-    const groupHtml = state.isGroupContainerLayer(layer)
+    const groupHtml = state.isGroupLayer(layer)
       ? `<div class="li-group"><div class="li-group-head"><span>Isi grup</span><b>${layer.scene.layers.length} layer</b></div></div>`
       : '';
 
@@ -159,7 +159,7 @@ export function initRuntimeEffectsLoader() {
             ${info.fillUri ? '<button type="button" class="btn sm" data-act="replaceMedia">Ganti media</button>' : ''}
             ${advanced ? '<button type="button" class="btn sm" data-act="viewXml">Lihat XML</button>' : ''}
             ${fontButton}
-            ${state.isGroupContainerLayer(layer) ? '<button type="button" class="btn sm" data-act="open">Buka grup</button>' : ''}
+            ${state.isGroupLayer(layer) ? '<button type="button" class="btn sm" data-act="open">Buka grup</button>' : ''}
         </div>`;
 
     const action = (name) => panel.querySelector(`[data-act="${name}"]`);
@@ -179,7 +179,7 @@ export function initRuntimeEffectsLoader() {
     }
 
     action('seek').addEventListener('click', () => {
-      state.seekPlayheadMs(timeOffsetMs + info.startMs);
+      state.seekTo(timeOffsetMs + info.startMs);
     });
     action('toggle').addEventListener('click', () => state.toggleLayerVisibility(layer));
 
@@ -191,10 +191,10 @@ export function initRuntimeEffectsLoader() {
     const replaceButton = action('replaceMedia');
     if (replaceButton) {
       replaceButton.addEventListener('click', () => {
-        const currentName = state.mediaUriMap.get(info.fillUri) || info.fillUri;
-        state.bind(currentName, (chosenName) => {
+        const currentName = state.mediaChoiceByUri.get(info.fillUri) || info.fillUri;
+        state.openMediaPicker(currentName, (chosenName) => {
           const newUri = `mc:user:${Date.now()}:${Math.floor(Math.random() * 1e5)}`;
-          state.mediaUriMap.set(newUri, chosenName);
+          state.mediaChoiceByUri.set(newUri, chosenName);
           if (!state.activeScene.media) state.activeScene.media = [];
           state.activeScene.media.push({
             uri: newUri,
@@ -210,7 +210,7 @@ export function initRuntimeEffectsLoader() {
             layer.fillVideo = '';
           }
           if (state.renderEngine) {
-            state.renderEngine.setImages(state.collectImageMediaMap());
+            state.renderEngine.setImages(state.buildImageMediaMap());
           }
           markDirty();
           log(`[MEDIA] Layer "${layer.label || layer.id}" memakai media "${chosenName}" (khusus kelompok/layer ini).`);
@@ -243,10 +243,10 @@ export function initRuntimeEffectsLoader() {
           ? effectSummaries[effectIndex].name
           : effectIndex;
         log(`[DEBUG FX] Efek "${effectName}" pada layer "${layer.id}" ${off ? 'DIMATIKAN' : 'DIDAFTARKAN/DIAKTIFKAN'}.`);
-        if (typeof state.activeGainVal === 'function') state.activeGainVal(layer);
+        if (typeof state.renderDebugInspector === 'function') state.renderDebugInspector(layer);
       });
     });
-    if (typeof state.activeGainVal === 'function') state.activeGainVal(layer);
+    if (typeof state.renderDebugInspector === 'function') state.renderDebugInspector(layer);
 
     const uploadFontButton = action('uploadFont');
     if (uploadFontButton) {
@@ -275,7 +275,7 @@ export function initRuntimeEffectsLoader() {
       const stateSlot = panel.querySelector(`[data-state="${effectIndex}"]`);
       if (stateSlot) {
         state.liveInspectorBindings.push({
-          el: stateSlot,
+          element: stateSlot,
           text: () => summary.state || (
             state.playheadTimeMs - timeOffsetMs >= info.startMs
             && state.playheadTimeMs - timeOffsetMs < info.endMs
@@ -288,8 +288,8 @@ export function initRuntimeEffectsLoader() {
         const paramSlot = panel.querySelector(`[data-pi="${effectIndex}:${paramIndex}"]`);
         if (!paramSlot) return;
         state.liveInspectorBindings.push({
-          el: paramSlot,
-          text: () => state.activeStageEl(
+          element: paramSlot,
+          text: () => state.describeEffectParam(
             param,
             summary.definition,
             computeNormalizedLayerProgress(layer, state.playheadTimeMs - timeOffsetMs),
@@ -362,7 +362,7 @@ export function initRuntimeEffectsLoader() {
 
     card.onclick = async () => {
       closePicker();
-      state.pendingKeyframeRec('fx', `Menambahkan efek ${effectId}…`);
+      state.startBusyTask('fx', `Menambahkan efek ${effectId}…`);
       try {
         if (!layer.effects) layer.effects = [];
         layer.effects.push({
@@ -385,9 +385,9 @@ export function initRuntimeEffectsLoader() {
         inspectLayerDetails(layer, layerIndex, timeOffsetMs);
       } catch (error) {
         log(`[FX] Gagal menambah efek: ${error.message}`);
-        state.pendingScrollOffset(`Gagal menambah efek: ${error.message}`);
+        state.showBusyError(`Gagal menambah efek: ${error.message}`);
       } finally {
-        state.activeLayerCount('fx');
+        state.finishBusyTask('fx');
       }
     };
     return card;
@@ -434,32 +434,32 @@ export function initRuntimeEffectsLoader() {
   function bindTimelineControls() {
     const zoomSlider = document.getElementById('tl-zoom');
     zoomSlider.addEventListener('input', () => {
-      state.pendingParentRef(Number(zoomSlider.value), true);
+      state.setTimelineZoom(Number(zoomSlider.value), true);
     });
     document.getElementById('tl-zoom-in').addEventListener('click', () => {
-      state.pendingParentRef(state.timelineZoomLevel * 1.5, true);
+      state.setTimelineZoom(state.timelineZoomLevel * 1.5, true);
     });
     document.getElementById('tl-zoom-out').addEventListener('click', () => {
-      state.pendingParentRef(state.timelineZoomLevel / 1.5, true);
+      state.setTimelineZoom(state.timelineZoomLevel / 1.5, true);
     });
     document.getElementById('tl-fit').addEventListener('click', () => {
       state.autoFitZoomEnabled = false;
-      state.pendingParamEntry();
+      state.refreshTimelineLayout();
     });
-    document.getElementById('tl-here').addEventListener('click', () => state.activeStepMs());
-    document.getElementById('tl-groups').addEventListener('click', () => state.openGroupsDialog());
+    document.getElementById('tl-here').addEventListener('click', () => state.scrollPlayheadIntoView());
+    document.getElementById('tl-groups').addEventListener('click', () => state.toggleAllGroups());
 
     const timelineInner = document.getElementById('timeline-inner');
     const timelineRuler = document.getElementById('timeline-ruler');
     const timeAtPointer = (event) => (
-      event.clientX - timelineInner.getBoundingClientRect().left - state.timelineLeftPadPx
-    ) / state.getPixelsPerMs();
+      event.clientX - timelineInner.getBoundingClientRect().left - state.labelWidthPx
+    ) / state.pixelsPerMs();
 
     timelineInner.addEventListener('click', (event) => {
       if (!state.activeScene) return;
       if (event.target.closest('.tl-block, .tl-label, .tl-eye, #timeline-ruler')) return;
       const timeMs = timeAtPointer(event);
-      if (timeMs >= 0) state.seekPlayheadMs(timeMs);
+      if (timeMs >= 0) state.seekTo(timeMs);
     });
 
     let scrubStartMs = 0;
@@ -470,7 +470,7 @@ export function initRuntimeEffectsLoader() {
     };
     const scrubToPointer = (event) => {
       const timeMs = Math.max(0, timeAtPointer(event));
-      state.seekPlayheadMs(timeMs);
+      state.seekTo(timeMs);
       notifyScrub(true, timeMs);
     };
 
@@ -495,13 +495,13 @@ export function initRuntimeEffectsLoader() {
     timelineRuler.addEventListener('pointercancel', finishScrub);
 
     zoomSlider.value = String(state.timelineZoomLevel);
-    state.syncRangeInputFill(zoomSlider);
+    state.syncRangeFill(zoomSlider);
 
     let resizeTimer = 0;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        if (state.activeScene) state.pendingParamEntry();
+        if (state.activeScene) state.refreshTimelineLayout();
       }, 180);
     });
   }
@@ -531,8 +531,8 @@ export function initRuntimeEffectsLoader() {
   async function fillMissingCategory(definition, effectId, knownXml) {
     let xmlText = knownXml;
     if (xmlText == null
-      && state.activePixelSpan.enabled
-      && state.activePixelSpan.categoryMode !== 'off') {
+      && state.experimentConfig.enabled
+      && state.experimentConfig.categoryMode !== 'off') {
       try {
         const response = await fetch(`/api/effect-xml?id=${encodeURIComponent(effectId)}`);
         if (response.ok) {
@@ -612,7 +612,7 @@ export function initRuntimeEffectsLoader() {
   }
 
   async function listPresetImageNamesFromIndex() {
-    const listingHtml = await (await fetch(state.activeTileSize)).text();
+    const listingHtml = await (await fetch(state.presetBaseUrl)).text();
     return [...listingHtml.matchAll(/href="([^"]+\.(?:jpe?g|png|webp))"/gi)]
       .map((match) => decodeURIComponent(match[1]))
       .filter((name) => !name.includes('/') && !name.startsWith('.'));
@@ -620,17 +620,17 @@ export function initRuntimeEffectsLoader() {
 
   async function preloadSampleMedia() {
     const names = [...new Set(await listPresetImageNames())].sort();
-    state.pendingPitchFlag(names.map((name) => ({
+    state.setSampleEntries(names.map((name) => ({
       name,
-      src: state.activeTileSize + encodeURIComponent(name),
+      src: state.presetBaseUrl + encodeURIComponent(name),
     })));
-    return state.sampleImageNames;
+    return state.sampleNames;
   }
 
   function resolveMediaEntry(media) {
-    return state.pendingViewportBox(state.activePathCmds, media, {
-      mediaEntries: state.activeTargetRect,
-      used: new Set(state.mediaUriMap.values()),
+    return state.resolveSlotMediaName(state.mediaRegistry, media, {
+      mediaEntries: state.sceneMediaEntries,
+      used: new Set(state.mediaChoiceByUri.values()),
     });
   }
 
@@ -651,29 +651,29 @@ export function initRuntimeEffectsLoader() {
     collectFromScene(state.activeScene);
 
     mediaEntries.forEach((media, index) => {
-      if (state.mediaUriMap.has(media.uri)) return;
+      if (state.mediaChoiceByUri.has(media.uri)) return;
       const resolved = resolveMediaEntry(media);
-      const fallback = state.sampleImageNames[
-        index % Math.max(1, state.sampleImageNames.length)
+      const fallback = state.sampleNames[
+        index % Math.max(1, state.sampleNames.length)
       ];
-      state.mediaUriMap.set(media.uri, resolved || fallback);
+      state.mediaChoiceByUri.set(media.uri, resolved || fallback);
     });
 
-    const namesToLoad = [...new Set(state.mediaUriMap.values())].filter(Boolean);
-    state.pendingKeyframeRec('media', 'Memuat media preset…');
+    const namesToLoad = [...new Set(state.mediaChoiceByUri.values())].filter(Boolean);
+    state.startBusyTask('media', 'Memuat media preset…');
     try {
       let loadedCount = 0;
       for (const name of namesToLoad) {
-        state.activeFooterEl(
+        state.updateBusyTask(
           'media',
           'Memuat media preset…',
           `${loadedCount}/${namesToLoad.length} ${name}`,
         );
-        await state.activeItemIndex(name);
+        await state.waitMediaReady(name);
         loadedCount += 1;
       }
     } finally {
-      state.activeLayerCount('media');
+      state.finishBusyTask('media');
     }
   }
 
@@ -683,11 +683,11 @@ export function initRuntimeEffectsLoader() {
       : null;
     if (fromEngine && fromEngine.tagName === 'VIDEO') return fromEngine;
 
-    const mediaEntry = state.activeSliderEl(state.mediaUriMap.get(key) || key)
-      || state.activeSliderEl(key);
+    const mediaEntry = state.lookupMedia(state.mediaChoiceByUri.get(key) || key)
+      || state.lookupMedia(key);
     if (!mediaEntry) return null;
     const wantedSrc = new URL(mediaEntry.src || mediaEntry.url, location.href).href;
-    for (const [, element] of state.activeAudioBufferMap) {
+    for (const [, element] of state.mediaElementCache) {
       if (element && element.tagName === 'VIDEO' && element.src === wantedSrc) {
         return element;
       }
@@ -705,7 +705,7 @@ export function initRuntimeEffectsLoader() {
   }
 
   function listPendingVideoElements() {
-    if (state.sceneTitleEl) return [];
+    if (state.skipVideoWait) return [];
     return listVideoElements().filter(
       (video) => video.readyState < 2 && !timedOutVideoElements.has(video),
     );
@@ -715,17 +715,17 @@ export function initRuntimeEffectsLoader() {
     const pending = [...videos].filter((video) => video.readyState < 2);
     if (!pending.length) return 0;
 
-    const runId = ++state.sceneTotalTimeEl;
-    const stillCurrent = () => runId === state.sceneTotalTimeEl && !state.sceneTitleEl;
+    const runId = ++state.videoWaitRunId;
+    const stillCurrent = () => runId === state.videoWaitRunId && !state.skipVideoWait;
     const startedAt = performance.now();
     let readyCount = 0;
     const reportProgress = (count) => {
       if (stillCurrent()) {
-        state.activeFooterEl('video', 'Menunggu video siap…', `${count}/${pending.length} video`);
+        state.updateBusyTask('video', 'Menunggu video siap…', `${count}/${pending.length} video`);
       }
     };
 
-    state.pendingKeyframeRec('video', 'Menunggu video siap…');
+    state.startBusyTask('video', 'Menunggu video siap…');
     reportProgress(readyCount);
     try {
       await new Promise((resolve) => {
@@ -778,13 +778,13 @@ export function initRuntimeEffectsLoader() {
       }
       return pending.length - stillPending;
     } finally {
-      if (runId === state.sceneTotalTimeEl) state.activeLayerCount('video');
+      if (runId === state.videoWaitRunId) state.finishBusyTask('video');
     }
   }
 
   function cancelVideoWait() {
-    state.sceneTotalTimeEl += 1;
-    state.activeLayerCount('video');
+    state.videoWaitRunId += 1;
+    state.finishBusyTask('video');
   }
 
   function videoSoundEnabled() {
@@ -795,37 +795,37 @@ export function initRuntimeEffectsLoader() {
   function refreshVideoMuteState() {
     const soundOn = videoSoundEnabled();
     const audibleVideos = new Set(
-      state.activeEndMs.map((entry) => findVideoElement(entry.key)).filter(Boolean),
+      state.videoAudioEntries.map((entry) => findVideoElement(entry.key)).filter(Boolean),
     );
-    for (const [, element] of state.activeAudioBufferMap) {
+    for (const [, element] of state.mediaElementCache) {
       if (element && element.tagName === 'VIDEO') {
         element.muted = !(audibleVideos.has(element) && soundOn);
       }
     }
   }
 
-  function syncVideoPlayback(timeSec, forceSeek = false) {
-    if (!state.activeEndMs.length) return;
+  function syncVideoPlayback(timeMs, forceSeek = false) {
+    if (!state.videoAudioEntries.length) return;
     const soundOn = videoSoundEnabled();
     const driftLimitSec = ((state.renderEngine && state.renderEngine.videoDriftMs) || 300) / 1000;
     const playbackByVideo = new Map();
 
-    for (const entry of state.activeEndMs) {
-      const video = entry.el || (entry.el = findVideoElement(entry.key));
+    for (const entry of state.videoAudioEntries) {
+      const video = entry.videoElement || (entry.videoElement = findVideoElement(entry.key));
       if (!video || video.tagName !== 'VIDEO') continue;
-      const { start, end } = state.activeActiveItem(entry);
+      const { start, end } = state.audioTrackWindow(entry);
       let playback = playbackByVideo.get(video);
       if (!playback) {
         playback = { active: false, volume: 0, driver: null };
         playbackByVideo.set(video, playback);
       }
-      if (!soundOn || timeSec < start || timeSec >= end) continue;
+      if (!soundOn || timeMs < start || timeMs >= end) continue;
 
-      const windowSec = end - start;
-      const progress = windowSec > 0
-        ? Math.max(0, Math.min(1, (timeSec - start) / windowSec))
+      const windowMs = end - start;
+      const progress = windowMs > 0
+        ? Math.max(0, Math.min(1, (timeMs - start) / windowMs))
         : 0;
-      const gain = Math.max(0, Math.min(1, state.activeRulerEl(entry.layer, progress)));
+      const gain = Math.max(0, Math.min(1, state.layerGainAt(entry.layer, progress)));
       if (!playback.active || gain > playback.volume) playback.volume = gain;
       if (!playback.driver) playback.driver = { entry, start };
       playback.active = true;
@@ -846,7 +846,7 @@ export function initRuntimeEffectsLoader() {
       const { entry, start } = playback.driver;
       const targetTime = evaluateMediaTimeSec(
         entry.layer,
-        Math.max(0, timeSec - start),
+        Math.max(0, timeMs - start),
         video.duration,
       );
       if (targetTime !== null
@@ -864,7 +864,7 @@ export function initRuntimeEffectsLoader() {
   }
 
   function logVideoAudioState(label = 'diag') {
-    if (!state.activeEndMs.length) {
+    if (!state.videoAudioEntries.length) {
       log(`[AUDIO][${label}] tidak ada layer video sumber suara`);
       return;
     }
@@ -872,10 +872,10 @@ export function initRuntimeEffectsLoader() {
     const optionValue = checkbox ? checkbox.checked : 'n/a';
     log(`[AUDIO][${label}] t=${(state.playheadTimeMs / 1000).toFixed(2)}s, opsi "Putar suara dari layer video"=${optionValue}`);
 
-    for (const entry of state.activeEndMs) {
-      const video = entry.el || findVideoElement(entry.key);
-      const { start, end } = state.activeActiveItem(entry);
-      const gainAtMiddle = state.activeRulerEl(entry.layer, 0.5);
+    for (const entry of state.videoAudioEntries) {
+      const video = entry.videoElement || findVideoElement(entry.key);
+      const { start, end } = state.audioTrackWindow(entry);
+      const gainAtMiddle = state.layerGainAt(entry.layer, 0.5);
       const layerName = entry.layer.label || entry.layer.id;
       if (!video) {
         log(`[AUDIO][${label}] "${layerName}": ELEMEN VIDEO TIDAK KETEMU (key ${entry.key})`);
@@ -890,26 +890,26 @@ export function initRuntimeEffectsLoader() {
     }
   }
 
-  defineRuntimeProperty('activeRowEl', () => effectDefinitionCache, (value) => { effectDefinitionCache = value; });
-  defineRuntimeProperty('activeIndexMap', () => timedOutVideoElements, (value) => { timedOutVideoElements = value; });
+  defineRuntimeProperty('effectDefinitionCache', () => effectDefinitionCache, (value) => { effectDefinitionCache = value; });
+  defineRuntimeProperty('timedOutVideoElements', () => timedOutVideoElements, (value) => { timedOutVideoElements = value; });
   registerRuntimeExports({
     inspectLayerDetails,
     openAddEffectModal,
-    activeUpdateFn: refreshLiveInspectorText,
+    refreshLiveInspectorText: refreshLiveInspectorText,
     bindTimelineControls,
-    activePreviewEl: fetchShapeDefinition,
-    activeTokenList: collectEffectIds,
-    activeFieldList: collectShapeIds,
-    pendingMuteState: fetchEffectDefinition,
+    fetchShapeDefinition: fetchShapeDefinition,
+    collectEffectIds: collectEffectIds,
+    collectShapeIds: collectShapeIds,
+    fetchEffectDefinition: fetchEffectDefinition,
     preloadSampleMedia,
-    activeInputEl: preloadSceneMedia,
-    pendingMediaAsset: findVideoElement,
-    activeOptionList: listVideoElements,
-    activeRetryCount: listPendingVideoElements,
+    preloadSceneMedia: preloadSceneMedia,
+    findVideoElement: findVideoElement,
+    listVideoElements: listVideoElements,
+    listPendingVideoElements: listPendingVideoElements,
     updateClock,
-    activeParseFn: cancelVideoWait,
-    pendingTargetRect: refreshVideoMuteState,
-    activeCanvasCtx: syncVideoPlayback,
-    activeLabelEl: logVideoAudioState,
+    cancelVideoWait: cancelVideoWait,
+    refreshVideoMuteState: refreshVideoMuteState,
+    syncVideoPlayback: syncVideoPlayback,
+    logVideoAudioState: logVideoAudioState,
   });
 }

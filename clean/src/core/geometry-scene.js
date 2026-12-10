@@ -749,9 +749,9 @@ function compileShapeScript(shapeDefinition) {
 }
 
 function evaluateShapeParams(compiledShape, layer, normTime) {
-  const cache = layer.mt || (layer.mt = {});
-  const valuesById = cache.obj || (cache.obj = {});
-  const scratch = cache.vec || (cache.vec = [0, 0, 0, 0]);
+  const cache = layer.shapeParamCache || (layer.shapeParamCache = {});
+  const valuesById = cache.valuesById || (cache.valuesById = {});
+  const scratch = cache.scratchValues || (cache.scratchValues = [0, 0, 0, 0]);
 
   for (const paramDefinition of compiledShape.definition.params) {
     const property = layer.shapeProps?.[paramDefinition.id];

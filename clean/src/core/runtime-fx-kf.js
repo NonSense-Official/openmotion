@@ -43,9 +43,9 @@ export function initRuntimeFxKf() {
         const categoryMatch = /<effect\b[^>]*\bcategory="([^"]*)"/.exec(xml);
         return {
           id: entry.id,
-          f: entry.fileName,
+          fileName: entry.fileName,
           name: nameMatch ? nameMatch[1] : entry.id,
-          cat: categoryMatch ? categoryMatch[1] : 'other',
+          category: categoryMatch ? categoryMatch[1] : 'other',
           xml,
         };
       }));
@@ -135,8 +135,8 @@ export function initRuntimeFxKf() {
       max: numberAttribute('max', 100),
       step: numberAttribute('step', 0.01),
       choices: [...tagText.matchAll(/<choice\s+value="([^"]*)"/g)].map((choice) => choice[1]),
-      pc: /\btype="percent"/.test(tagText),
-      deg: /\btype="angle"/.test(tagText),
+      isPercent: /\btype="percent"/.test(tagText),
+      isAngleDegrees: /\btype="angle"/.test(tagText),
     };
   }
 
@@ -165,7 +165,7 @@ export function initRuntimeFxKf() {
     state.pushUndo(snapshot);
     markDirty();
     log(`[FX] Tambah efek "${entry.name}" ke "${layer.label || layer.id}"`);
-    await state.mcInitMediaInContext();
+    await state.refreshMediaKeepingGroup();
     if (state.renderEngine) state.renderEngine.renderAt(state.playheadTimeMs);
   }
 
@@ -177,7 +177,7 @@ export function initRuntimeFxKf() {
   }
 
   function openEffectDialog() {
-    const layer = state.mcLayerCur();
+    const layer = state.currentLayer();
     if (!layer || document.getElementById('mc-fx-back')) return;
     dialogLayer = layer;
 
@@ -186,7 +186,7 @@ export function initRuntimeFxKf() {
     backdrop.style.cssText = 'position:fixed;inset:0;z-index:100004;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
     backdrop.innerHTML = '<div class="mc-dialog" style="max-width:560px;min-width:min(92vw,560px)"><h2>Efek — <span id="mc-fx-layer">'
       + (layer.label || layer.id) + '</span></h2>'
-      + '<div class="mc-fx-tabs"><button type="button" class="mc-chip on" data-t="browse">Tambah Efek</button><button type="button" class="mc-chip" data-t="set">Efek Aktif ('
+      + '<div class="mc-fx-tabs"><button type="button" class="mc-chip on" data-tab="browse">Tambah Efek</button><button type="button" class="mc-chip" data-tab="set">Efek Aktif ('
       + (layer.effects ? layer.effects.length : 0) + ')</button></div>'
       + '<div id="mc-fx-browse"><input type="search" id="mc-fx-q" placeholder="Cari efek…" style="width:100%;background:var(--card);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:9px 10px;margin:8px 0"><div id="mc-fx-cats" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px"></div><div id="mc-fx-list" style="max-height:46vh;overflow:auto"></div></div>'
       + '<div id="mc-fx-set" style="display:none;max-height:52vh;overflow:auto"></div></div>';
@@ -202,7 +202,7 @@ export function initRuntimeFxKf() {
       backdrop.querySelectorAll('.mc-fx-tabs button').forEach((tab) => {
         tab.classList.toggle('on', tab === button);
       });
-      const tabName = button.dataset.t;
+      const tabName = button.dataset.tab;
       backdrop.querySelector('#mc-fx-browse').style.display = tabName === 'browse' ? '' : 'none';
       backdrop.querySelector('#mc-fx-set').style.display = tabName === 'set' ? '' : 'none';
       if (tabName === 'set') renderActiveEffects();
@@ -212,12 +212,12 @@ export function initRuntimeFxKf() {
     searchInput.addEventListener('input', () => renderEffectBrowser(searchInput.value));
 
     backdrop.querySelector('#mc-fx-list').addEventListener('click', (event) => {
-      const button = event.target.closest('button[data-fx]');
+      const button = event.target.closest('button[data-effect-id]');
       if (!button) return;
-      const entry = effectCatalogCache.byId.get(button.dataset.fx);
+      const entry = effectCatalogCache.byId.get(button.dataset.effectId);
       if (!entry) return;
       addEffectToLayer(dialogLayer, entry).then(() => {
-        const activeTab = backdrop.querySelector(".mc-fx-tabs button[data-t='set']");
+        const activeTab = backdrop.querySelector(".mc-fx-tabs button[data-tab='set']");
         const count = dialogLayer.effects ? dialogLayer.effects.length : 0;
         activeTab.textContent = `Efek Aktif (${count})`;
         renderActiveEffects();
@@ -263,11 +263,9 @@ export function initRuntimeFxKf() {
       const [effectIndex, paramIndex] = String(wrapper.dataset.pi).split(':').map(Number);
       const { param } = effectParamAt(effectIndex, paramIndex);
       if (!param) return;
-      if (!wrapper.__snap) {
-        wrapper.__snap = state.sceneSnapshot();
-        wrapper.__committed = false;
+      if (!wrapper.pendingSnapshot) {
+        wrapper.pendingSnapshot = state.sceneSnapshot();
       }
-      wrapper.__committed = false;
 
       let value;
       if (param.dataType === 'bool') value = event.target.checked ? 1 : 0;
@@ -283,9 +281,9 @@ export function initRuntimeFxKf() {
     activeList.addEventListener('change', (event) => {
       const wrapper = event.target.closest('[data-pi]');
       if (!wrapper) return;
-      if (wrapper.__snap) {
-        state.pushUndo(wrapper.__snap);
-        wrapper.__snap = null;
+      if (wrapper.pendingSnapshot) {
+        state.pushUndo(wrapper.pendingSnapshot);
+        wrapper.pendingSnapshot = null;
       }
       markDirty();
       renderPreview();
@@ -296,8 +294,8 @@ export function initRuntimeFxKf() {
       if (curveButton) {
         const [effectIndex, paramIndex] = String(curveButton.dataset.fxcurve).split(':').map(Number);
         const { layer: currentLayer, effect, param } = effectParamAt(effectIndex, paramIndex);
-        if (param && param.channel && typeof window.mcOpenCurveEditor === 'function') {
-          window.mcOpenCurveEditor({
+        if (param && param.channel && typeof window.openAnimationCurvePanel === 'function') {
+          window.openAnimationCurvePanel({
             layer: currentLayer,
             channel: param.channel,
             title: `${effect.name || effect.id} - ${param.id}`,
@@ -328,7 +326,7 @@ export function initRuntimeFxKf() {
     list.innerHTML = '<div class="hint">Menyiapkan katalog efek…</div>';
     loadEffectCatalog().then((catalog) => {
       const categoriesEl = document.getElementById('mc-fx-cats');
-      const categories = [...new Set(catalog.list.map((entry) => entry.cat))].sort();
+      const categories = [...new Set(catalog.list.map((entry) => entry.category))].sort();
 
       const allButton = document.createElement('button');
       allButton.type = 'button';
@@ -343,11 +341,11 @@ export function initRuntimeFxKf() {
       categoriesEl.appendChild(allButton);
 
       categories.forEach((category) => {
-        const count = catalog.list.filter((entry) => entry.cat === category).length;
+        const count = catalog.list.filter((entry) => entry.category === category).length;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'mc-chip';
-        button.dataset.cat = category;
+        button.dataset.category = category;
         button.textContent = `${category} (${count})`;
         button.addEventListener('click', () => {
           categoriesEl.querySelectorAll('button').forEach((chip) => {
@@ -368,16 +366,16 @@ export function initRuntimeFxKf() {
     const list = document.getElementById('mc-fx-list');
     if (!list || !effectCatalogCache) return;
     const activeCategory = document.querySelector('#mc-fx-cats .mc-chip.on');
-    const category = activeCategory && activeCategory.dataset.cat;
+    const category = activeCategory && activeCategory.dataset.category;
     const needle = (query || '').toLowerCase().trim();
     const items = effectCatalogCache.list.filter((entry) => {
-      if (category && entry.cat !== category) return false;
+      if (category && entry.category !== category) return false;
       if (!needle) return true;
       return entry.name.toLowerCase().includes(needle)
         || entry.id.toLowerCase().includes(needle);
     });
     list.innerHTML = items.length
-      ? items.map((entry) => `<button type="button" class="btn sm" data-fx="${entry.id}" style="width:100%;text-align:left;margin-bottom:5px">${entry.name} <span style="opacity:.6;font-size:.68rem">${entry.cat}</span></button>`).join('')
+      ? items.map((entry) => `<button type="button" class="btn sm" data-effect-id="${entry.id}" style="width:100%;text-align:left;margin-bottom:5px">${entry.name} <span style="opacity:.6;font-size:.68rem">${entry.category}</span></button>`).join('')
       : '<div class="hint">Efek tidak ditemukan</div>';
   }
 
@@ -391,7 +389,7 @@ export function initRuntimeFxKf() {
       return `<label class="check"><input type="checkbox" data-pi="${fieldKey}"${firstValue ? ' checked' : ''}><span>aktif</span></label>`;
     }
     if (param.dataType === 'color') {
-      const hex = state.mcHexFrom(channel.value);
+      const hex = state.colorChannelToHex(channel.value);
       return `<div class="mc-props-row"><input type="color" data-pi="${fieldKey}" value="${hex}" title="warna"></div>`;
     }
     if (param.dataType === 'int') {
@@ -471,8 +469,8 @@ export function initRuntimeFxKf() {
   }
 
   function currentPropsLayer() {
-    if (state.mcPropsLayerId == null) return null;
-    return state.mcResolveLayer(state.mcPropsLayerId);
+    if (state.selectedLayerId == null) return null;
+    return state.resolveLayer(state.selectedLayerId);
   }
 
   function currentTransform() {
@@ -500,8 +498,8 @@ export function initRuntimeFxKf() {
     const panel = document.getElementById('mc-props');
     if (!panel) return;
     const transform = currentTransform();
-    panel.querySelectorAll('button[data-kfp]').forEach((button) => {
-      const channel = transform && keyableChannel(transform, button.dataset.kfp);
+    panel.querySelectorAll('button[data-keyframe-property]').forEach((button) => {
+      const channel = transform && keyableChannel(transform, button.dataset.keyframeProperty);
       const hasKeyframes = Boolean(channel && channel.kfs && channel.kfs.length);
       button.classList.toggle('on', hasKeyframes);
       button.title = hasKeyframes
@@ -666,8 +664,8 @@ export function initRuntimeFxKf() {
   }
 
   function openCurveEditor(options) {
-    if (typeof window.mcOpenCurveEditor === 'function') {
-      window.mcOpenCurveEditor(options);
+    if (typeof window.openAnimationCurvePanel === 'function') {
+      window.openAnimationCurvePanel(options);
       return;
     }
     const layer = currentPropsLayer();
@@ -701,7 +699,7 @@ export function initRuntimeFxKf() {
     backdrop.innerHTML = '<div class="mc-dialog" style="max-width:460px"><h2>Curve Editor</h2>'
       + `<label class="field">Properti<select id="mc-curve-prop">${propertyOptions}</select></label>`
       + '<canvas id="mc-curve-canvas" width="420" height="150" style="width:100%;background:#0c0e14;border:1px solid var(--line2);border-radius:8px"></canvas>'
-      + '<div class="mc-props-sec">Easing preset</div><div class="mc-chips" id="mc-curve-presets" style="margin-bottom:8px"><button type="button" class="mc-chip" data-e="linear">Linear</button><button type="button" class="mc-chip" data-e="cubicBezier 0.42 0.0 1.0 1.0">Ease In</button><button type="button" class="mc-chip" data-e="cubicBezier 0.0 0.0 0.58 1.0">Ease Out</button><button type="button" class="mc-chip" data-e="cubicBezier 0.42 0.0 0.58 1.0">Ease In-Out</button></div>'
+      + '<div class="mc-props-sec">Easing preset</div><div class="mc-chips" id="mc-curve-presets" style="margin-bottom:8px"><button type="button" class="mc-chip" data-easing="linear">Linear</button><button type="button" class="mc-chip" data-easing="cubicBezier 0.42 0.0 1.0 1.0">Ease In</button><button type="button" class="mc-chip" data-easing="cubicBezier 0.0 0.0 0.58 1.0">Ease Out</button><button type="button" class="mc-chip" data-easing="cubicBezier 0.42 0.0 0.58 1.0">Ease In-Out</button></div>'
       + '<button class="btn sm" type="button" id="mc-curve-delkf" style="margin-right:6px">✕ Hapus KF di playhead</button><button class="btn sm primary" type="button" id="mc-curve-close">Tutup</button></div>';
     document.body.appendChild(backdrop);
 
@@ -768,9 +766,9 @@ export function initRuntimeFxKf() {
 
     propertySelect.addEventListener('change', drawCurve);
     backdrop.querySelector('#mc-curve-presets').addEventListener('click', (event) => {
-      const button = event.target.closest('button[data-e]');
+      const button = event.target.closest('button[data-easing]');
       if (!button) return;
-      setKeyframeEasing(propertySelect.value, button.dataset.e);
+      setKeyframeEasing(propertySelect.value, button.dataset.easing);
       drawCurve();
     });
     backdrop.querySelector('#mc-curve-delkf').addEventListener('click', () => {
@@ -784,17 +782,17 @@ export function initRuntimeFxKf() {
     drawCurve();
   }
 
-  defineRuntimeProperty('mcActProp', () => activeCurveProperty, (value) => { activeCurveProperty = value; });
+  defineRuntimeProperty('activeCurveProperty', () => activeCurveProperty, (value) => { activeCurveProperty = value; });
   registerRuntimeExports({
-    mcEffectObjFromXml: buildEffectFromXml,
-    mcFxParamDef: readParamDefinition,
-    mcFxWriteChannel: writeChannelValue,
-    mcAddFxToLayer: addEffectToLayer,
-    mcKeyableOf: keyableChannel,
-    mcKfRefresh: refreshKeyframeButtons,
-    mcKfInsert: insertKeyframe,
-    mcKfRemoveAt: removeKeyframeAtPlayhead,
-    mcKfSetEasing: setKeyframeEasing,
-    mcOpenCurve: openCurveEditor,
+    buildEffectFromXml: buildEffectFromXml,
+    readParamDefinition: readParamDefinition,
+    writeChannelValue: writeChannelValue,
+    addEffectToLayer: addEffectToLayer,
+    keyableChannel: keyableChannel,
+    refreshKeyframeButtons: refreshKeyframeButtons,
+    insertKeyframe: insertKeyframe,
+    removeKeyframeAtPlayhead: removeKeyframeAtPlayhead,
+    setKeyframeEasing: setKeyframeEasing,
+    openCurveEditor: openCurveEditor,
   });
 }

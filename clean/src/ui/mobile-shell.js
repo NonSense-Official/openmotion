@@ -54,15 +54,15 @@ function bindShellEvents() {
 
 function publishWindowHandlers() {
   Object.assign(window, {
-    mcOpenCurveEditor: openAnimationCurvePanel,
-    mcCloseCurveEditor: closeAnimationCurvePanel,
-    mcOpenLiveShape: openLiveShape,
-    mcCloseLiveShape: closeLiveShape,
-    mcOpenEditPoints: openEditPoints,
-    mcCloseEditPoints: closeEditPoints,
-    mcOpenTextEditor: openTextEditor,
-    mcCloseTextEditor: closeTextEditor,
-    mcAddTextLayer: addTextLayer,
+    openAnimationCurvePanel: openAnimationCurvePanel,
+    closeAnimationCurvePanel: closeAnimationCurvePanel,
+    openLiveShape: openLiveShape,
+    closeLiveShape: closeLiveShape,
+    openEditPoints: openEditPoints,
+    closeEditPoints: closeEditPoints,
+    openTextEditor: openTextEditor,
+    closeTextEditor: closeTextEditor,
+    addTextLayer: addTextLayer,
   });
 }
 

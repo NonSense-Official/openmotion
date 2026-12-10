@@ -4,8 +4,8 @@ export function initRuntimeRetime() {
   const runtime = sharedRuntimeState;
 
   function currentLayer() {
-    if (runtime.mcPropsLayerId == null) return null;
-    return runtime.mcResolveLayer(runtime.mcPropsLayerId);
+    if (runtime.selectedLayerId == null) return null;
+    return runtime.resolveLayer(runtime.selectedLayerId);
   }
 
   function layerEndMs(layer) {
@@ -39,7 +39,7 @@ export function initRuntimeRetime() {
   }
 
   function focusPanelSection(sectionId) {
-    runtime.mcPropsRefresh();
+    runtime.refreshPropsPanel();
     const section = document.getElementById(sectionId);
     if (!section) return;
     section.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -52,9 +52,9 @@ export function initRuntimeRetime() {
   }
 
   function trimLayerSide(side, layer) {
-    const selectedIds = runtime.mcMulti.size ? runtime.mcMultiIds() : [];
+    const selectedIds = runtime.selectedLayerIds.size ? runtime.selectedIdList() : [];
     const targets = selectedIds.length
-      ? selectedIds.map((id) => runtime.mcResolveLayer(id)).filter(Boolean)
+      ? selectedIds.map((id) => runtime.resolveLayer(id)).filter(Boolean)
       : [layer || currentLayer()].filter(Boolean);
     if (!targets.length) {
       runtime.appendLogMessage('[EDIT] trim: pilih layer terlebih dahulu');
@@ -108,9 +108,9 @@ export function initRuntimeRetime() {
   }
 
   function rememberSourceDuration(layer) {
-    if (layer._origDuration && typeof layer._origDuration === 'number') return;
+    if (layer.originalDurationMs && typeof layer.originalDurationMs === 'number') return;
     const duration = Math.max(50, layerEndMs(layer) - (layer.startTime || 0));
-    layer._origDuration = duration * (layer.speed || 1);
+    layer.originalDurationMs = duration * (layer.speed || 1);
   }
 
   function setLayerSpeed(layer, speed, stretchDuration = true) {
@@ -124,9 +124,9 @@ export function initRuntimeRetime() {
 
     if (stretchDuration) {
       target.timeStretchMode = 'stretch';
-      const stretchedDuration = Math.max(50, Math.round(target._origDuration / clampedSpeed));
+      const stretchedDuration = Math.max(50, Math.round(target.originalDurationMs / clampedSpeed));
       target.endTime = (target.startTime || 0) + stretchedDuration;
-      runtime.mcExtendTotal(target.endTime);
+      runtime.extendTimelineDuration(target.endTime);
     } else {
       target.timeStretchMode = 'keep';
     }
@@ -157,7 +157,7 @@ export function initRuntimeRetime() {
     const start = target.startTime || 0;
     const end = layerEndMs(target);
     const previousDuration = Math.max(50, end - start);
-    if (!target._origDuration) target._origDuration = previousDuration * (target.speed || 1);
+    if (!target.originalDurationMs) target.originalDurationMs = previousDuration * (target.speed || 1);
 
     if (action === 'extend_start' || action === 'reduce_start') {
       const nextStart = action === 'extend_start'
@@ -169,7 +169,7 @@ export function initRuntimeRetime() {
       const nextEnd = Math.max(playhead, start + 50);
       target.endTime = nextEnd;
       applyRetimeSpeed(target, previousDuration, Math.max(50, nextEnd - start));
-      if (action === 'extend_end') runtime.mcExtendTotal(target.endTime);
+      if (action === 'extend_end') runtime.extendTimelineDuration(target.endTime);
     }
 
     runtime.pushUndo(snapshot);
@@ -259,14 +259,14 @@ export function initRuntimeRetime() {
     if (!target || target.tag !== 'text') return;
 
     const navbarEditor = document.getElementById('mc-navbar-textedit');
-    if (typeof window.mcOpenTextEditor === 'function' && navbarEditor && navbarEditor.offsetParent !== null) {
-      window.mcOpenTextEditor(target);
+    if (typeof window.openTextEditor === 'function' && navbarEditor && navbarEditor.offsetParent !== null) {
+      window.openTextEditor(target);
       return;
     }
     if (document.getElementById('mc-txt-back')) return;
 
     const selectedFont = plainFontName(target);
-    const fonts = runtime.mcGetFontList();
+    const fonts = runtime.getFontList();
     if (!fonts.includes(selectedFont)) fonts.unshift(selectedFont);
 
     const backdrop = document.createElement('div');
@@ -315,9 +315,9 @@ export function initRuntimeRetime() {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       try {
-        const importedName = await runtime.mcImportFontFile(file);
+        const importedName = await runtime.importFontFile(file);
         if (!importedName) return;
-        const availableFonts = runtime.mcGetFontList();
+        const availableFonts = runtime.getFontList();
         if (!availableFonts.includes(importedName)) availableFonts.unshift(importedName);
         fontSelect.innerHTML = fontOptionsHtml(availableFonts, importedName);
       } catch (error) {
@@ -344,7 +344,7 @@ export function initRuntimeRetime() {
       editedLayer.lineSpacing = Math.max(0.1, Number(field('#mc-txtlinesp').value) || 1);
 
       const chosenFont = fontSelect.value;
-      runtime.mcEnsureGoogleFont(chosenFont);
+      runtime.ensureGoogleFont(chosenFont);
       const isCustomFont = runtime.renderEngine
         && runtime.renderEngine.customFonts
         && runtime.renderEngine.customFonts.has(chosenFont);
@@ -379,7 +379,7 @@ export function initRuntimeRetime() {
         label: 'Split',
         run: () => {
           const layer = currentLayer();
-          if (layer) runtime.splitLayerAt(layer);
+          if (layer) runtime.splitLayersAtPlayhead(layer);
         },
       },
       { label: 'Trim kanan', run: () => trimLayerSide('r') },
@@ -391,7 +391,7 @@ export function initRuntimeRetime() {
       {
         label: 'Move & Transform',
         run: () => {
-          if (typeof window.mcOpenMoveTransform === 'function') window.mcOpenMoveTransform();
+          if (typeof window.openMoveTransform === 'function') window.openMoveTransform();
           else focusPanelSection('mc-sec-xf');
         },
       },
@@ -425,15 +425,15 @@ export function initRuntimeRetime() {
   buildElementBar();
 
   registerRuntimeExports({
-    mcLayerCur: currentLayer,
-    mcBarUpdate: refreshElementBar,
-    mcTrimSide: trimLayerSide,
-    mcMuteToggle: toggleLayerMute,
-    mcSetLayerSpeed: setLayerSpeed,
-    mcRetime: retimeLayer,
-    mcToggleFreezeFrame: toggleFreezeFrame,
-    mcToggleReverse: toggleReverse,
-    mcSetSpeedCurve: setSpeedCurve,
-    mcOpenTextDlg: openTextDialog,
+    currentLayer: currentLayer,
+    refreshElementBar: refreshElementBar,
+    trimLayerSide: trimLayerSide,
+    toggleLayerMute: toggleLayerMute,
+    setLayerSpeed: setLayerSpeed,
+    retimeLayer: retimeLayer,
+    toggleFreezeFrame: toggleFreezeFrame,
+    toggleReverse: toggleReverse,
+    setSpeedCurve: setSpeedCurve,
+    openTextDialog: openTextDialog,
   });
 }

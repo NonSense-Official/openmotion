@@ -219,8 +219,8 @@ function writeParam(layer, paramId, value) {
   }
 
   delete layer.mt;
-  delete layer.an;
-  delete layer.tn;
+  delete layer.cachedLayerSize;
+  delete layer.cachedSizeFrame;
   refreshCanvas();
 }
 
@@ -336,7 +336,7 @@ function closeLiveShape(commit) {
 
   if (commit) {
     if (editor.snapshotBefore && mcInternal.pushUndo) mcInternal.pushUndo(editor.snapshotBefore);
-    if (mcInternal.mcScheduleSave) mcInternal.mcScheduleSave();
+    if (mcInternal.scheduleProjectSave) mcInternal.scheduleProjectSave();
     refreshCanvas();
   }
 
@@ -423,9 +423,9 @@ function renderLiveShapeSettings(container, layer) {
   }
   if (railCurve) {
     railCurve.onclick = () => {
-      if (typeof window.mcOpenCurveEditor !== 'function') return;
+      if (typeof window.openAnimationCurvePanel !== 'function') return;
       const paramId = targetParam();
-      window.mcOpenCurveEditor({
+      window.openAnimationCurvePanel({
         prop: `shape:${paramId}`,
         layer,
         keyable: keyableFor(layer, paramId),
@@ -619,14 +619,14 @@ export const liveShapeState = {
   set isShapeFromCenter(value) { editor.fromCenter = value; },
   get activeEditPointsLayer() { return editPointsState.activeEditPointsLayer; },
   set activeEditPointsLayer(value) { editPointsState.activeEditPointsLayer = value; },
-  get epPoints() { return editPointsState.epPoints; },
-  set epPoints(value) { editPointsState.epPoints = value; },
-  get epIsClosed() { return editPointsState.epIsClosed; },
-  set epIsClosed(value) { editPointsState.epIsClosed = value; },
-  get epActiveIdx() { return editPointsState.epActiveIdx; },
-  set epActiveIdx(value) { editPointsState.epActiveIdx = value; },
-  get epIsKeyframeMode() { return editPointsState.epIsKeyframeMode; },
-  set epIsKeyframeMode(value) { editPointsState.epIsKeyframeMode = value; }
+  get editPoints() { return editPointsState.editPoints; },
+  set editPoints(value) { editPointsState.editPoints = value; },
+  get isEditPathClosed() { return editPointsState.isEditPathClosed; },
+  set isEditPathClosed(value) { editPointsState.isEditPathClosed = value; },
+  get activeEditPointIndex() { return editPointsState.activeEditPointIndex; },
+  set activeEditPointIndex(value) { editPointsState.activeEditPointIndex = value; },
+  get isEditPointsKeyframeMode() { return editPointsState.isEditPointsKeyframeMode; },
+  set isEditPointsKeyframeMode(value) { editPointsState.isEditPointsKeyframeMode = value; }
 };
 
 registerUiAction('openLiveShape', openLiveShape);

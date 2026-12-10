@@ -42,7 +42,7 @@ function renderMoveTransform(host, layer) {
     app.isDirty = true;
     app.refreshInspector?.();
     app.renderTimeline?.();
-    app.mcScheduleSave?.();
+    app.scheduleProjectSave?.();
   }
 
   function snapshot(data) {
@@ -185,13 +185,13 @@ function renderMoveTransform(host, layer) {
     });
 
     find('mc-mt-btn-kf')?.addEventListener('click', () => {
-      if (typeof window.mcKfInsert === 'function') window.mcKfInsert(trackKey(), layer);
-      else app.mcKfInsert?.(trackKey(), layer);
+      if (typeof window.insertKeyframe === 'function') window.insertKeyframe(trackKey(), layer);
+      else app.insertKeyframe?.(trackKey(), layer);
       draw();
     });
 
     find('mc-mt-btn-curve')?.addEventListener('click', () => {
-      window.mcOpenCurveEditor?.({
+      window.openAnimationCurvePanel?.({
         prop: trackKey(),
         layer,
         title: view.mode.toUpperCase(),

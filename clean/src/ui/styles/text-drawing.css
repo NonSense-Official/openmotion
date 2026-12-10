@@ -277,7 +277,7 @@
 #mc-navbar-drawing {
     display: none; align-items: center; justify-content: space-between;
     width: 100%; height: 100%; padding: 0 8px; box-sizing: border-box;
-    background: var(--mc-a9, #1a1a1a);
+    background: var(--mc-panel-background, #1a1a1a);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .mc-drawing-actionbar-tools { display: flex; align-items: center; gap: 6px; }
@@ -290,7 +290,7 @@
 #mc-drawing-panel {
     display: none; position: relative; overflow: hidden;
     width: 100%; height: 100%; box-sizing: border-box;
-    background: var(--mc-a9, #1a1a1a);
+    background: var(--mc-panel-background, #1a1a1a);
 }
 #mc-drawing-panel.open { display: block; }
 .mc-drawing-body { display: flex; width: 100%; height: 100%; }
@@ -313,19 +313,19 @@
 }
 .mc-draw-slider::-webkit-slider-thumb {
     appearance: none; width: 16px; height: 16px; border-radius: 50%;
-    background: #ffffff; border: 2px solid var(--mc-y1, #a9a9a9);
+    background: #ffffff; border: 2px solid var(--mc-accent-gray, #a9a9a9);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); cursor: pointer;
 }
 .mc-draw-slider::-moz-range-thumb {
     width: 16px; height: 16px; border-radius: 50%;
-    background: #ffffff; border: 2px solid var(--mc-y1, #a9a9a9);
+    background: #ffffff; border: 2px solid var(--mc-accent-gray, #a9a9a9);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); cursor: pointer;
 }
 .mc-draw-badge {
     min-width: 42px; padding: 2px 6px; flex-shrink: 0; text-align: center;
     background: #131313; border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 4px;
-    font-size: 11px; font-weight: 600; color: var(--mc-y1, #a9a9a9);
+    font-size: 11px; font-weight: 600; color: var(--mc-accent-gray, #a9a9a9);
 }
 .mc-draw-color-row {
     gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
@@ -343,7 +343,7 @@
 .mc-draw-swatch:hover { transform: scale(1.1); }
 .mc-draw-swatch.active {
     border-color: #ffffff;
-    box-shadow: 0 0 0 2px var(--mc-y1, #a9a9a9);
+    box-shadow: 0 0 0 2px var(--mc-accent-gray, #a9a9a9);
     transform: scale(1.15);
 }
 .mc-draw-picker-label {
@@ -365,7 +365,7 @@
 }
 .mc-drawing-tools-col {
     width: 60px; padding: 4px 0; flex-shrink: 0; box-sizing: border-box;
-    background: var(--mc-a9, #1a1a1a);
+    background: var(--mc-panel-background, #1a1a1a);
     display: flex; flex-direction: column;
     align-items: center; justify-content: space-evenly;
 }

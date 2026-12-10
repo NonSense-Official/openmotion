@@ -1,6 +1,6 @@
 import { uiState, registerUiAction, isDockMode } from './ui-store.js';
 import { closeLiveShape, closeEditPoints } from './live-shape.js';
-import { origOnLayerSelected } from './inspector-effects.js';
+import { previousOnLayerSelected } from './inspector-effects.js';
 
 const DOCK_WIDTH_STORAGE_KEY = 'mc_dock_inspector_width';
 const MINIMUM_DOCK_WIDTH = 260;
@@ -87,7 +87,7 @@ function updateDockLayout() {
 }
 
 function handleDockBack() {
-  window.mcCloseSubpanel?.();
+  window.closeSubpanel?.();
   if (typeof closeLiveShape === 'function') closeLiveShape();
   if (typeof closeEditPoints === 'function') closeEditPoints();
   updateDockLayout();
@@ -97,7 +97,7 @@ function handleDockClose() {
   const internalApi = window.__MC_INTERNAL || {};
   internalApi.deselectLayer?.();
   uiState.currentSelectedLayer = null;
-  if (typeof origOnLayerSelected === 'function') origOnLayerSelected(null);
+  if (typeof previousOnLayerSelected === 'function') previousOnLayerSelected(null);
   setDisplay(elementById('mc-navbar-default'), 'flex');
   setDisplay(elementById('mc-navbar-element'), 'none');
   updateDockLayout();

@@ -88,21 +88,21 @@ class WebGLRenderEngine {
     this.customFonts = new Map();
     this.videoTextures = new Map();
     this.rasterCache = new Map();
-    this.ke = new Map();
+    this.blendProgramCache = new Map();
 
-    this.R = 0;
-    this.k = new Float64Array([1, 0, 0, 1, 0, 0]);
-    this.G = false;
-    this.ht = [0, 0, 0];
-    this.ye = 0;
-    this.u = null;
-    this.i = null;
-    this.W = { skipped: 0 };
-    this.xe = new WeakMap();
-    this.ve = [0, 0, 0, 0];
-    this.Ie = new Float32Array(16);
-    this.l = { input: null, comp: null };
-    this.o = {
+    this.frameCounter = 0;
+    this.cameraMatrix = new Float64Array([1, 0, 0, 1, 0, 0]);
+    this.cameraActive = false;
+    this.cameraLocationScratch = [0, 0, 0];
+    this.experimentalVersion = 0;
+    this.experimentalProfile = null;
+    this.profiler = null;
+    this.frameStats = { skipped: 0 };
+    this.effectBindingCache = new WeakMap();
+    this.channelValueScratch = [0, 0, 0, 0];
+    this.orientMatrixScratch = new Float32Array(16);
+    this.effectTextureSources = { input: null, comp: null };
+    this.layerScreenSpace = {
       toScreen: new Float32Array(16),
       toLayer: new Float32Array(16),
       sizePx: [0, 0],
@@ -111,20 +111,20 @@ class WebGLRenderEngine {
       centerNorm: [0, 0],
       valid: false
     };
-    this.O = { origin: [0, 0], size: [1, 1] };
-    this.pt = new Float32Array(9);
-    this.gt = new Float32Array(9);
-    this.I = new Float32Array(9);
-    this.bt = new Float32Array(9);
-    this.j = new WeakMap();
-    this.ie = new Set();
-    this.Pe = false;
-    this.Y = 0;
-    this.ae = 0;
-    this.Mn = 'fx0:';
-    this._e = [];
-    this.P = null;
-    this.Ee = null;
+    this.compRegion = { origin: [0, 0], size: [1, 1] };
+    this.presentMatrixScratch = new Float32Array(9);
+    this.mediaClipMatrixScratch = new Float32Array(9);
+    this.placedTextureMatrixScratch = new Float32Array(9);
+    this.directTextureClipMatrixScratch = new Float32Array(9);
+    this.videoFrameCallbackStates = new WeakMap();
+    this.trackedVideos = new Set();
+    this.videoFallbackWarningShown = false;
+    this.subSceneDepth = 0;
+    this.embeddedSceneLevel = 0;
+    this.effectTargetKeyPrefix = 'fx0:';
+    this.layerMatrixSlots = [];
+    this.shadowCanvas = null;
+    this.shadowCanvasCtx = null;
 
     const experimental = options.experimental !== undefined
       ? compileExpProfile(options.experimental)
@@ -176,25 +176,25 @@ class WebGLRenderEngine {
       ctx: this.rasterCtx
     });
 
-    this.yt();
+    this.initGlResources();
   }
 
   get exp() {
-    return this.u;
+    return this.experimentalProfile;
   }
 
   setExperimental(profile) {
-    this.u = profile || null;
-    this.ye++;
-    setDefaultPrecision(this.u && this.u.fragPrecision === 'mediump' ? 'mediump' : null);
-    if (this.u && this.u.profiler) {
-      if (!this.i) this.i = this.Be();
+    this.experimentalProfile = profile || null;
+    this.experimentalVersion++;
+    setDefaultPrecision(this.experimentalProfile && this.experimentalProfile.fragPrecision === 'mediump' ? 'mediump' : null);
+    if (this.experimentalProfile && this.experimentalProfile.profiler) {
+      if (!this.profiler) this.profiler = this.createProfilerState();
     } else {
-      this.i = null;
+      this.profiler = null;
     }
-    this.W = { skipped: 0 };
-    if (this.log && this.u) {
-      this.log('[EXP] Aktif: ' + this.u.active.join(' | '));
+    this.frameStats = { skipped: 0 };
+    if (this.log && this.experimentalProfile) {
+      this.log('[EXP] Aktif: ' + this.experimentalProfile.active.join(' | '));
     }
   }
 }

@@ -27,11 +27,11 @@ export function initRuntimeLayers() {
   }
 
   function chosenLayers(fallbackLayer) {
-    const selectedIds = runtime.mcMulti.size ? runtime.mcMultiIds() : [];
+    const selectedIds = runtime.selectedLayerIds.size ? runtime.selectedIdList() : [];
     if (selectedIds.length) {
-      return selectedIds.map((id) => runtime.mcResolveLayer(id)).filter(Boolean);
+      return selectedIds.map((id) => runtime.resolveLayer(id)).filter(Boolean);
     }
-    return [fallbackLayer || runtime.mcLayerCur()].filter(Boolean);
+    return [fallbackLayer || runtime.currentLayer()].filter(Boolean);
   }
 
   function redrawTimeline() {
@@ -46,11 +46,11 @@ export function initRuntimeLayers() {
 
   function selectCreatedLayers(created, selectManyWhenEmpty) {
     if (created.length === 1) {
-      runtime.activeSlotIndex(created[0]);
+      runtime.selectLayer(created[0]);
     } else if (created.length > 1 || selectManyWhenEmpty) {
-      runtime.mcMulti.clear();
-      created.forEach((layer) => runtime.mcMulti.add(layer.id));
-      runtime.mcMultiRefresh();
+      runtime.selectedLayerIds.clear();
+      created.forEach((layer) => runtime.selectedLayerIds.add(layer.id));
+      runtime.refreshSelectionUi();
     }
   }
 
@@ -94,14 +94,14 @@ export function initRuntimeLayers() {
     const videoFile =
       /^video\//.test(pickedFile.type) || /\.(mp4|webm|ogv|mov|m4v)$/i.test(pickedFile.name);
 
-    runtime.activeRateVal.set(storedName, { name: storedName, src: objectUrl });
-    if (!runtime.layerTimeOffsetMs.some((entry) => entry.name === storedName)) {
-      runtime.layerTimeOffsetMs.push(runtime.activeRateVal.get(storedName));
+    runtime.mediaByName.set(storedName, { name: storedName, src: objectUrl });
+    if (!runtime.sampleEntries.some((entry) => entry.name === storedName)) {
+      runtime.sampleEntries.push(runtime.mediaByName.get(storedName));
     }
-    if (!runtime.sampleImageNames.includes(storedName)) {
-      runtime.sampleImageNames.push(storedName);
+    if (!runtime.sampleNames.includes(storedName)) {
+      runtime.sampleNames.push(storedName);
     }
-    runtime.mediaUriMap.set(mediaUri, storedName);
+    runtime.mediaChoiceByUri.set(mediaUri, storedName);
 
     if (!runtime.activeScene.media) runtime.activeScene.media = [];
     runtime.activeScene.media.push({
@@ -120,31 +120,31 @@ export function initRuntimeLayers() {
     );
 
     return runtime
-      .activeItemIndex(storedName)
+      .waitMediaReady(storedName)
       .then(() => {
-        runtime.renderEngine.setImages(runtime.collectImageMediaMap());
+        runtime.renderEngine.setImages(runtime.buildImageMediaMap());
         runtime.isDirty = true;
-        runtime.updateGroupBreadcrumbs();
-        runtime.populateLayerSelector();
+        runtime.renderMediaSlots();
+        runtime.renderGallery();
         if (snapshot && runtime.pushUndo) runtime.pushUndo(snapshot);
         runtime.appendLogMessage(
           '[REPLACE] Layer "' + (layer.label || layer.id) + '" diganti: ' + pickedFile.name,
         );
         runtime
-          .mcUploadFile(pickedFile, storedName)
+          .uploadProjectFile(pickedFile, storedName)
           .then((uploaded) => {
             if (!uploaded) return;
-            runtime.mcUploads = runtime.mcUploads.filter((entry) => entry.uri !== mediaUri);
-            runtime.mcUploads.push({
+            runtime.uploadedFiles = runtime.uploadedFiles.filter((entry) => entry.uri !== mediaUri);
+            runtime.uploadedFiles.push({
               uri: mediaUri,
               name: storedName,
               file: uploaded.name,
               url: uploaded.url,
             });
-            const registered = runtime.activeRateVal.get(storedName);
+            const registered = runtime.mediaByName.get(storedName);
             if (registered) registered.src = uploaded.url;
-            runtime.renderEngine.setImages(runtime.collectImageMediaMap());
-            runtime.mcScheduleSave();
+            runtime.renderEngine.setImages(runtime.buildImageMediaMap());
+            runtime.scheduleProjectSave();
           })
           .catch(() => {});
         return true;
@@ -207,7 +207,7 @@ export function initRuntimeLayers() {
       '[EDIT] Split ' + splitCount + ' layer di ' + Math.round(runtime.playheadTimeMs) + ' ms',
     );
     redrawTimeline();
-    if (newestCopy) runtime.activeSlotIndex(newestCopy);
+    if (newestCopy) runtime.selectLayer(newestCopy);
   }
 
   function duplicateLayers(layer) {
@@ -234,7 +234,7 @@ export function initRuntimeLayers() {
     );
     redrawTimeline();
     selectCreatedLayers(created, true);
-    runtime.mcScheduleSave();
+    runtime.scheduleProjectSave();
     return created;
   }
 
@@ -280,7 +280,7 @@ export function initRuntimeLayers() {
     runtime.appendLogMessage(
       created.length === 1 ? '1 Lapisan ditempel' : `${created.length} Lapisan ditempel`,
     );
-    runtime.mcScheduleSave();
+    runtime.scheduleProjectSave();
     return created;
   }
 
@@ -297,7 +297,7 @@ export function initRuntimeLayers() {
   }
 
   function captureLayerStyle(layer) {
-    const source = layer || runtime.mcLayerCur();
+    const source = layer || runtime.currentLayer();
     if (!source) return;
 
     const paint = pickFields(source, ['fillColor', 'fillType', 'fillImage', 'fillVideo']);
@@ -416,9 +416,9 @@ export function initRuntimeLayers() {
       runtime.appendLogMessage('Belum ada gaya lapisan yang disalin');
       return;
     }
-    const targets = runtime.mcMulti.size
-      ? runtime.mcMultiIds().map(runtime.mcResolveLayer).filter(Boolean)
-      : [runtime.mcLayerCur()].filter(Boolean);
+    const targets = runtime.selectedLayerIds.size
+      ? runtime.selectedIdList().map(runtime.resolveLayer).filter(Boolean)
+      : [runtime.currentLayer()].filter(Boolean);
     if (!targets.length) {
       runtime.appendLogMessage('Pilih layer tujuan terlebih dahulu');
       return;
@@ -429,16 +429,16 @@ export function initRuntimeLayers() {
     commitEdit(snapshot);
     redrawTimeline();
     runtime.appendLogMessage('Gaya lapisan ditempel');
-    runtime.mcScheduleSave();
+    runtime.scheduleProjectSave();
   }
 
   function selectEveryLayer() {
     const layers = (runtime.activeScene && runtime.activeScene.layers) || [];
-    runtime.mcMulti.clear();
+    runtime.selectedLayerIds.clear();
     layers.forEach((layer) => {
-      if (layer && layer.id) runtime.mcMulti.add(layer.id);
+      if (layer && layer.id) runtime.selectedLayerIds.add(layer.id);
     });
-    runtime.mcMultiRefresh();
+    runtime.refreshSelectionUi();
   }
 
   function removeLayer(layer) {
@@ -452,7 +452,7 @@ export function initRuntimeLayers() {
     commitEdit(snapshot);
     runtime.appendLogMessage('[EDIT] Hapus layer "' + (layer.label || layer.id) + '"');
     try {
-      runtime.activeToolbarEl();
+      runtime.rebuildAudioTracks();
     } catch {}
     redrawTimeline();
   }
@@ -571,13 +571,13 @@ export function initRuntimeLayers() {
     addMenuItem('Split di playhead', () => splitLayersAtPlayhead(layer));
     addMenuItem('Duplikat layer', () => duplicateLayers(layer));
     addMenuItem('Hapus layer', () => removeLayer(layer));
-    if (runtime.isGroupContainerLayer(layer)) {
+    if (runtime.isGroupLayer(layer)) {
       addMenuItem('Buka grup', () => runtime.enterGroupScene(layer));
     }
     if (runtime.groupStack.length) {
-      addMenuItem('Kembali ke grup induk', () => runtime.activeOverlayEl());
+      addMenuItem('Kembali ke grup induk', () => runtime.exitGroupScene());
     }
-    if (!runtime.isGroupContainerLayer(layer) && !runtime.groupStack.length) {
+    if (!runtime.isGroupLayer(layer) && !runtime.groupStack.length) {
       addMenuItem('Masukkan ke grup…', () => openMoveToGroupDialog(layer));
     }
 
@@ -658,25 +658,25 @@ export function initRuntimeLayers() {
 
   function installTimelineWheelZoom() {
     const timelineWrap = document.getElementById('timeline-wrap');
-    if (!timelineWrap || timelineWrap.__zoomWheel) return;
-    timelineWrap.__zoomWheel = true;
+    if (!timelineWrap || timelineWrap.zoomWheelInstalled) return;
+    timelineWrap.zoomWheelInstalled = true;
     timelineWrap.addEventListener(
       'wheel',
       (event) => {
         if (!event.ctrlKey && !event.metaKey) return;
         event.preventDefault();
-        runtime.pendingParentRef(runtime.timelineZoomLevel * (event.deltaY < 0 ? 1.25 : 0.8), true);
+        runtime.setTimelineZoom(runtime.timelineZoomLevel * (event.deltaY < 0 ? 1.25 : 0.8), true);
       },
       { passive: false },
     );
   }
 
   function shortLayerId() {
-    return 'om' + Math.random().toString(36).slice(2, 9);
+    return 'layer_' + Math.random().toString(36).slice(2, 9);
   }
 
   function sceneContext() {
-    return typeof runtime.activeParentRef === 'function' ? runtime.activeParentRef() : null;
+    return typeof runtime.currentSceneContext === 'function' ? runtime.currentSceneContext() : null;
   }
 
   function currentSceneDimensions() {
@@ -684,9 +684,9 @@ export function initRuntimeLayers() {
     const scene = (context && context.scene) || null;
     const root = runtime.activeScene;
     return {
-      w: Math.round((scene && scene.width) || (root && root.width) || 1080),
-      h: Math.round((scene && scene.height) || (root && root.height) || 1920),
-      total: Math.round((scene && scene.totalTime) || (root && root.totalTime) || 10000),
+      width: Math.round((scene && scene.width) || (root && root.width) || 1080),
+      height: Math.round((scene && scene.height) || (root && root.height) || 1920),
+      totalTimeMs: Math.round((scene && scene.totalTime) || (root && root.totalTime) || 10000),
       fps: Math.round((scene && scene.fps) || (root && root.fps) || 30),
     };
   }
@@ -708,12 +708,12 @@ export function initRuntimeLayers() {
 
   async function refreshMediaKeepingGroup() {
     const savedGroupStack = runtime.groupStack.slice();
-    const savedHiddenIds = new Set(runtime.hiddenLayerIds);
-    await runtime.initSceneMediaElements();
+    const savedHiddenIds = new Set(runtime.expandedGroupKeys);
+    await runtime.prepareScene();
     if (savedGroupStack.length) {
       runtime.groupStack = savedGroupStack;
-      runtime.hiddenLayerIds = savedHiddenIds;
-      runtime.activeParamEntry();
+      runtime.expandedGroupKeys = savedHiddenIds;
+      runtime.rerenderTimeline();
     }
   }
 
@@ -763,16 +763,16 @@ export function initRuntimeLayers() {
   }
 
   function sceneCenter(dimensions) {
-    return centeredTransformMarkup(Math.round(dimensions.w / 2), Math.round(dimensions.h / 2), 1);
+    return centeredTransformMarkup(Math.round(dimensions.width / 2), Math.round(dimensions.height / 2), 1);
   }
 
   function addShapeLayer(shapeKey) {
     const dimensions = currentSceneDimensions();
-    const side = Math.round(Math.min(dimensions.w, dimensions.h) * 0.6);
+    const side = Math.round(Math.min(dimensions.width, dimensions.height) * 0.6);
     const label = shapeLabels[shapeKey] || shapeKey;
     const markup =
       '<shape id="' + shortLayerId() + '" label="' + label +
-      '" startTime="0" endTime="' + dimensions.total +
+      '" startTime="0" endTime="' + dimensions.totalTimeMs +
       '" fillType="color" s="' + shapeKey + '">' +
       '<property name="size" type="vec2" value="' + side + ',' + side + '" />' +
       '<fillColor value="#ff3366ff" />' + sceneCenter(dimensions) + '</shape>';
@@ -781,10 +781,10 @@ export function initRuntimeLayers() {
 
   function addTextLayer() {
     const dimensions = currentSceneDimensions();
-    const fontSize = Math.round(Math.min(dimensions.w, dimensions.h) * 0.12);
+    const fontSize = Math.round(Math.min(dimensions.width, dimensions.height) * 0.12);
     const markup =
       '<text id="' + shortLayerId() + '" label="Teks" startTime="0" endTime="' +
-      dimensions.total + '" size="' + fontSize + '" align="center">' +
+      dimensions.totalTimeMs + '" size="' + fontSize + '" align="center">' +
       '<content>Teks</content><fillColor value="#ffffffff" />' +
       sceneCenter(dimensions) + '</text>';
     return appendLayerToScene(layerFromMarkup(markup), 'Teks');
@@ -794,7 +794,7 @@ export function initRuntimeLayers() {
     const dimensions = currentSceneDimensions();
     const markup =
       '<' + tagName + ' id="' + shortLayerId() + '" label="' + label +
-      '" startTime="0" endTime="' + dimensions.total + '">' +
+      '" startTime="0" endTime="' + dimensions.totalTimeMs + '">' +
       (innerMarkup || '') + sceneCenter(dimensions) + '</' + tagName + '>';
     return appendLayerToScene(layerFromMarkup(markup), label);
   }
@@ -805,14 +805,14 @@ export function initRuntimeLayers() {
     const workHeight =
       runtime.renderEngine && runtime.renderEngine.workHeight
         ? runtime.renderEngine.workHeight
-        : dimensions.h;
-    const heightRatio = workHeight / dimensions.h;
+        : dimensions.height;
+    const heightRatio = workHeight / dimensions.height;
     const depth = +(workHeight / (2 * Math.tan((fieldOfView * Math.PI) / 360))).toFixed(2);
-    const centerX = +((dimensions.w / 2) * heightRatio).toFixed(2);
-    const centerY = +((dimensions.h / 2) * heightRatio).toFixed(2);
+    const centerX = +((dimensions.width / 2) * heightRatio).toFixed(2);
+    const centerY = +((dimensions.height / 2) * heightRatio).toFixed(2);
     const markup =
       '<camera id="' + shortLayerId() + '" label="Kamera" type="perspective" startTime="0" endTime="' +
-      dimensions.total + '"><fov value="' + fieldOfView + '" />' +
+      dimensions.totalTimeMs + '"><fov value="' + fieldOfView + '" />' +
       '<transform><location value="' + centerX + ',' + centerY + ',' + depth + '" />' +
       '<scale value="1,1" /><rotation value="0" /></transform>' +
       '<focus-blur enabled="false"><distance value="' + depth + '" />' +
@@ -850,10 +850,10 @@ export function initRuntimeLayers() {
   function addGroupLayer() {
     const dimensions = currentSceneDimensions();
     const innerScene =
-      '<scene title="Grup" width="' + dimensions.w + '" height="' + dimensions.h +
-      '" exportWidth="' + dimensions.w + '" exportHeight="' + dimensions.h +
+      '<scene title="Grup" width="' + dimensions.width + '" height="' + dimensions.height +
+      '" exportWidth="' + dimensions.width + '" exportHeight="' + dimensions.height +
       '" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="' +
-      dimensions.total + '" fps="' + dimensions.fps + '"></scene>';
+      dimensions.totalTimeMs + '" fps="' + dimensions.fps + '"></scene>';
     return addSimpleLayer('embedScene', 'Grup', innerScene);
   }
 
@@ -862,10 +862,10 @@ export function initRuntimeLayers() {
     const dimensions = currentSceneDimensions();
     const videoFile = /^video\//.test(file.type || '');
     const mediaUri = 'mc:user:' + Date.now() + ':' + Math.floor(Math.random() * 1e5);
-    const uploaded = await runtime.mcUploadFile(file);
+    const uploaded = await runtime.uploadProjectFile(file);
     const sourceUrl = uploaded ? uploaded.url : URL.createObjectURL(file);
     if (uploaded) {
-      runtime.mcUploads.push({
+      runtime.uploadedFiles.push({
         uri: mediaUri,
         name: file.name,
         file: uploaded.name,
@@ -873,10 +873,10 @@ export function initRuntimeLayers() {
       });
     }
 
-    runtime.activeRateVal.set(file.name, { name: file.name, src: sourceUrl });
-    runtime.layerTimeOffsetMs.push(runtime.activeRateVal.get(file.name));
-    if (!runtime.sampleImageNames.includes(file.name)) runtime.sampleImageNames.push(file.name);
-    runtime.mediaUriMap.set(mediaUri, file.name);
+    runtime.mediaByName.set(file.name, { name: file.name, src: sourceUrl });
+    runtime.sampleEntries.push(runtime.mediaByName.get(file.name));
+    if (!runtime.sampleNames.includes(file.name)) runtime.sampleNames.push(file.name);
+    runtime.mediaChoiceByUri.set(mediaUri, file.name);
     runtime.activeScene.media.push({
       uri: mediaUri,
       type: file.type || 'image/png',
@@ -888,10 +888,10 @@ export function initRuntimeLayers() {
       orientation: 0,
     });
 
-    const side = Math.round(Math.min(dimensions.w, dimensions.h) * 0.7);
+    const side = Math.round(Math.min(dimensions.width, dimensions.height) * 0.7);
     const markup =
       '<shape id="' + shortLayerId() + '" label="' + file.name +
-      '" startTime="0" endTime="' + dimensions.total +
+      '" startTime="0" endTime="' + dimensions.totalTimeMs +
       '" fillType="media" fillImage="' + mediaUri +
       '" mediaFillMode="' + (videoFile ? 'fit' : 'fill') + '" s=".rect">' +
       '<property name="size" type="vec2" value="' + side + ',' + side + '" />' +
@@ -899,7 +899,7 @@ export function initRuntimeLayers() {
     const layer = layerFromMarkup(markup);
     if (!layer) return runtime.appendLogMessage('[EDIT] gagal membuat layer media');
     try {
-      await runtime.activeItemIndex(file.name);
+      await runtime.waitMediaReady(file.name);
     } catch {}
     await appendLayerToScene(layer, file.name);
   }
@@ -910,7 +910,7 @@ export function initRuntimeLayers() {
     const sourceUrl = URL.createObjectURL(file);
     const layer = layerFromMarkup(
       '<audio id="' + shortLayerId() + '" label="' + file.name +
-        '" startTime="0" endTime="' + dimensions.total + '" src="' + sourceUrl + '" />',
+        '" startTime="0" endTime="' + dimensions.totalTimeMs + '" src="' + sourceUrl + '" />',
     );
     if (!layer) return runtime.appendLogMessage('[EDIT] gagal menambah audio');
 
@@ -922,7 +922,7 @@ export function initRuntimeLayers() {
       label: file.name,
       src: sourceUrl,
       startTime: 0,
-      endTime: dimensions.total,
+      endTime: dimensions.totalTimeMs,
       inTime: 0,
       outTime: 0,
     };
@@ -937,10 +937,10 @@ export function initRuntimeLayers() {
     await refreshMediaKeepingGroup();
 
     runtime
-      .mcUploadFile(file)
+      .uploadProjectFile(file)
       .then((uploaded) => {
         if (!uploaded) return;
-        runtime.mcUploads.push({
+        runtime.uploadedFiles.push({
           kind: 'audio',
           layerId: layer.id,
           name: file.name,
@@ -955,7 +955,7 @@ export function initRuntimeLayers() {
             if (entry.id === layer.id) entry.src = uploaded.url;
           });
         });
-        runtime.mcScheduleSave();
+        runtime.scheduleProjectSave();
       })
       .catch(() => {});
   }
@@ -972,7 +972,7 @@ export function initRuntimeLayers() {
       const wrapper = layerFromMarkup(
         '<embedScene id="' + shortLayerId() + '" label="' +
           (importedScene.title || file.name) +
-          '" startTime="0" endTime="' + dimensions.total + '">' +
+          '" startTime="0" endTime="' + dimensions.totalTimeMs + '">' +
           sceneCenter(dimensions) + '</embedScene>',
       );
       if (!wrapper) throw new Error('gagal memuat elemen');
@@ -1068,7 +1068,7 @@ export function initRuntimeLayers() {
   installDialogStyles();
   installTimelineWheelZoom();
 
-  window.mcInitAddButton = function initializeAddButton() {
+  window.initializeAddButton = function initializeAddButton() {
     const toolbar = document.querySelector('#pane-layer .tl-toolbar');
     if (!toolbar || document.getElementById('mc-add')) return;
     const button = document.createElement('button');
@@ -1089,27 +1089,27 @@ export function initRuntimeLayers() {
   };
 
   publishLayerTools({
-    replaceMediaForLayer: replaceLayerMedia,
-    cloneLayerSafe: copyLayer,
-    splitLayerAt: splitLayersAtPlayhead,
-    duplicateLayer: duplicateLayers,
-    mcCopyLayers: copyLayersToClipboard,
-    mcPasteLayers: pasteLayersFromClipboard,
-    mcCopyStyle: captureLayerStyle,
-    mcPasteStyle: applyClipboardStyle,
-    mcMultiSelectAll: selectEveryLayer,
-    deleteLayer: removeLayer,
-    openLayerCtx: openLayerMenu,
-    mcId: shortLayerId,
-    mcMeta: currentSceneDimensions,
-    mcInitMediaInContext: refreshMediaKeepingGroup,
-    mcWalkScenes: walkSceneTree,
-    mcTransformXml: centeredTransformMarkup,
-    mcParseLayer: layerFromMarkup,
-    mcAddLayer: appendLayerToScene,
-    mcAddCamera: addCameraLayer,
-    mcAddNull: addNullLayer,
-    mcAddGroup: addGroupLayer,
-    mcAddMediaFile: addMediaFileLayer,
+    replaceLayerMedia: replaceLayerMedia,
+    copyLayer: copyLayer,
+    splitLayersAtPlayhead: splitLayersAtPlayhead,
+    duplicateLayers: duplicateLayers,
+    copyLayersToClipboard: copyLayersToClipboard,
+    pasteLayersFromClipboard: pasteLayersFromClipboard,
+    captureLayerStyle: captureLayerStyle,
+    applyClipboardStyle: applyClipboardStyle,
+    selectEveryLayer: selectEveryLayer,
+    removeLayer: removeLayer,
+    openLayerMenu: openLayerMenu,
+    shortLayerId: shortLayerId,
+    currentSceneDimensions: currentSceneDimensions,
+    refreshMediaKeepingGroup: refreshMediaKeepingGroup,
+    walkSceneTree: walkSceneTree,
+    centeredTransformMarkup: centeredTransformMarkup,
+    layerFromMarkup: layerFromMarkup,
+    appendLayerToScene: appendLayerToScene,
+    addCameraLayer: addCameraLayer,
+    addNullLayer: addNullLayer,
+    addGroupLayer: addGroupLayer,
+    addMediaFileLayer: addMediaFileLayer,
   });
 }

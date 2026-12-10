@@ -26,7 +26,7 @@ export function initRuntimeExport() {
     cachedAudioBytes = 0;
   }
 
-  async function decodeWithMediaLibrary(context, bytes, quick, originalError) {
+  async function decodeWithMediaLibrary(context, bytes, probeOnly, originalError) {
     const mediaLibrary = await loadMediaMuxer();
     const input = new mediaLibrary.Input({
       source: new mediaLibrary.BlobSource(new Blob([bytes])),
@@ -35,7 +35,7 @@ export function initRuntimeExport() {
     const audioTrack = await input.getPrimaryAudioTrack();
     if (!audioTrack) throw new Error('file ini tidak punya track audio');
 
-    if (quick) {
+    if (probeOnly) {
       if (typeof audioTrack.canDecode === 'function' && !(await audioTrack.canDecode())) {
         throw new Error(
           `codec audio "${audioTrack.codec || '?'}" tidak didukung decoder perangkat ini (${errorMessage(originalError)})`,
@@ -76,7 +76,7 @@ export function initRuntimeExport() {
     return combined;
   }
 
-  async function decodeAudioSource(context, url, onProgress = () => {}, { quick = false } = {}) {
+  async function decodeAudioSource(context, url, onProgress = () => {}, { probeOnly = false } = {}) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`gagal memuat audio: HTTP ${response.status}`);
     const bytes = await response.arrayBuffer();
@@ -99,7 +99,7 @@ export function initRuntimeExport() {
         stage: 'fallback',
         message: `decodeAudioData gagal, coba demux Mediabunny: ${errorMessage(decodeError)}`,
       });
-      return decodeWithMediaLibrary(context, bytes, quick, decodeError);
+      return decodeWithMediaLibrary(context, bytes, probeOnly, decodeError);
     }
   }
 
@@ -151,7 +151,7 @@ export function initRuntimeExport() {
       const waitingTimer = setInterval(reportWaiting, 1000);
 
       try {
-        const decoded = await decodeAudioSource(probeContext, source.url, () => {}, { quick: true });
+        const decoded = await decodeAudioSource(probeContext, source.url, () => {}, { probeOnly: true });
         if (decoded) {
           const decodedBytes = decoded.length * decoded.numberOfChannels * 4;
           if (cachedAudioBytes + decodedBytes <= MAX_CACHED_AUDIO_BYTES) {
@@ -1183,16 +1183,16 @@ export function initRuntimeExport() {
   }
 
   defineRuntimeProperty(
-    'exportAbortFlag',
+    'cachedAudioBytes',
     () => cachedAudioBytes,
     (value) => { cachedAudioBytes = value; },
   );
   registerRuntimeExports({
-    pendingAudioBuf: clearAudioCache,
-    activeOutputList: preflightAudioSources,
-    activeModalEl: exportVideo,
-    activeSiblingEl: detectMediaKind,
-    pendingTrackItem: collectNameVariants,
-    arr: collectAlternateNames,
+    clearAudioCache: clearAudioCache,
+    preflightAudioSources: preflightAudioSources,
+    exportVideo: exportVideo,
+    detectMediaKind: detectMediaKind,
+    collectNameVariants: collectNameVariants,
+    collectAlternateNames,
   });
 }

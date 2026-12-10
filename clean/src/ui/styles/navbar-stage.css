@@ -2,7 +2,7 @@
     position: relative; z-index: 30;
     display: flex; align-items: center; flex: none;
     height: var(--mc-nav-height);
-    background: var(--mc-a9);
+    background: var(--mc-panel-background);
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
@@ -19,7 +19,7 @@
     width: 38px; height: 38px; padding: 6px;
     box-sizing: border-box;
     background: transparent; border: 0; border-radius: 8px;
-    color: var(--mc-w1);
+    color: var(--mc-text-primary);
     cursor: pointer;
     transition: background 0.12s;
 }
@@ -38,22 +38,22 @@
     height: 38px; padding: 0 6px;
     box-sizing: border-box;
     background: transparent; border: 0; outline: none;
-    color: var(--mc-w1);
+    color: var(--mc-text-primary);
     font-size: 15px; font-weight: 600; letter-spacing: 0.02em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.mc-project-title-input::placeholder { color: var(--mc-d2); }
+.mc-project-title-input::placeholder { color: var(--mc-text-muted); }
 
 #mc-navbar-element {
     display: none; align-items: center;
     width: 100%; height: 100%; padding: 0 4px;
-    background: var(--mc-a9);
+    background: var(--mc-panel-background);
 }
 
 #mc-navbar-setting {
     display: none; align-items: center;
     width: 100%; height: 100%; padding: 0 4px;
-    background: var(--mc-a9);
+    background: var(--mc-panel-background);
 }
 #mc-navbar-setting .mc-actionbar-title {
     flex: 1;
@@ -67,7 +67,7 @@
     display: none; align-items: center;
     width: 100%; height: 100%; padding: 0 4px;
     box-sizing: border-box;
-    background: var(--mc-y1, #a9a9a9); color: #181818;
+    background: var(--mc-accent-gray, #a9a9a9); color: #181818;
     z-index: 100;
 }
 #mc-navbar-select .mc-sel-cancel-btn {
@@ -161,7 +161,7 @@
 body.mc-in-multiselect .tl-label { cursor: pointer; }
 .tl-label.mc-multi {
     background: rgba(169, 169, 169, 0.16) !important;
-    outline: 2px solid var(--mc-y1, #a9a9a9) !important;
+    outline: 2px solid var(--mc-accent-gray, #a9a9a9) !important;
     border-radius: 4px;
 }
 .tl-label.mc-multi .tl-thumb { position: relative; }
@@ -172,7 +172,7 @@ body.mc-in-multiselect .tl-label { cursor: pointer; }
     border-radius: 3px;
 }
 .tl-block.mc-multi {
-    outline: 2px solid var(--mc-y1, #a9a9a9) !important;
+    outline: 2px solid var(--mc-accent-gray, #a9a9a9) !important;
     box-shadow: 0 0 10px rgba(169, 169, 169, 0.5) !important;
 }
 .mc-sel-bottom-btn:active { background: rgba(169, 169, 169, 0.15); }
@@ -188,7 +188,7 @@ body.mc-in-multiselect .tl-label { cursor: pointer; }
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    background: var(--mc-a11);
+    background: var(--mc-stage-background);
     box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
 }
 
@@ -234,7 +234,7 @@ body.mc-in-multiselect .tl-label { cursor: pointer; }
     filter: brightness(0) invert(1);
 }
 .mc-viewmode-btn.active { background: rgba(169, 169, 169, 0.2); }
-.mc-viewmode-btn.active img { filter: drop-shadow(0 0 4px var(--mc-y1)); }
+.mc-viewmode-btn.active img { filter: drop-shadow(0 0 4px var(--mc-accent-gray)); }
 .mc-viewmode-btn:disabled {
     opacity: 0.35;
     cursor: not-allowed;
@@ -266,7 +266,7 @@ body.mc-in-multiselect .tl-label { cursor: pointer; }
     display: flex; align-items: center; justify-content: space-around;
     flex: none;
     height: var(--mc-playbar-height); padding: 0 4px;
-    background: var(--mc-a10);
+    background: var(--mc-surface-background);
     border-top: 1px solid rgba(255, 255, 255, 0.04);
     border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
@@ -282,7 +282,7 @@ body.mc-in-multiselect .tl-label { cursor: pointer; }
     flex: none;
     width: 36px; height: 36px; padding: 4px;
     background: transparent; border: 0; border-radius: 8px;
-    color: var(--mc-w1);
+    color: var(--mc-text-primary);
     cursor: pointer;
     transition: transform 0.08s;
 }
@@ -300,8 +300,8 @@ body.mc-in-multiselect .tl-label { cursor: pointer; }
 #mc-infobar-overlay {
     position: absolute; inset: 0; z-index: 26;
     display: none; align-items: center; justify-content: center; gap: 16px;
-    background: var(--mc-a10);
-    color: var(--mc-w1);
+    background: var(--mc-surface-background);
+    color: var(--mc-text-primary);
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: 13px; font-weight: 600;
 }
@@ -309,7 +309,7 @@ body.mc-in-multiselect .tl-label { cursor: pointer; }
 .mc-info-pill {
     display: flex; align-items: center; gap: 6px;
     padding: 4px 10px;
-    background: var(--mc-s8);
+    background: var(--mc-control-background);
     border-radius: 6px;
 }
 .mc-info-pill img { width: 14px; height: 14px; }

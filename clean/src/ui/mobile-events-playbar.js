@@ -36,8 +36,8 @@ export function bindPlaybarEvents(shared) {
   const sceneLayers = () => engine.activeScene?.layers || [];
 
   let copyPastePopup = null;
-  let navDefault = null;
-  let navElem = null;
+  let defaultNavigationBar = null;
+  let elementNavigationBar = null;
 
   function toggleBookmarkAtPlayhead() {
     if (engine.toggleBookmark) engine.toggleBookmark();
@@ -139,7 +139,7 @@ export function bindPlaybarEvents(shared) {
   function currentLayer() {
     const debugId = engine.renderEngine?.debugSelectedLayerId;
     return uiState.currentSelectedLayer
-      || engine.mcLayerCur?.()
+      || engine.currentLayer?.()
       || (debugId && sceneLayers().find((layer) => layer.id === debugId))
       || null;
   }
@@ -255,7 +255,7 @@ export function bindPlaybarEvents(shared) {
     confirm.type = 'button';
     confirm.id = 'mc-ps-btn-paste';
     confirm.addEventListener('click', () => {
-      engine.mcPasteStyle?.(chosen);
+      engine.applyClipboardStyle?.(chosen);
       closeCopyPastePopup();
     });
     footer.append(cancel, confirm);
@@ -272,7 +272,7 @@ export function bindPlaybarEvents(shared) {
 
     const layer = currentLayer();
     const layers = sceneLayers();
-    const multiIds = engine.mcMulti?.size ? engine.mcMultiIds() : [];
+    const multiIds = engine.selectedLayerIds?.size ? engine.selectedIdList() : [];
     const selectedCount = multiIds.length || (layer ? 1 : 0);
     const allSelected = layers.length > 0 && selectedCount >= layers.length;
     const clipboardLayers = window.__mcClipboardLayers || [];
@@ -314,7 +314,7 @@ export function bindPlaybarEvents(shared) {
         alt: 'Select',
         label: allSelected ? 'Batal Memilih Semua' : 'Pilih Semua Lapisan',
         enabled: true,
-        run: () => (allSelected ? engine.mcMultiClear?.() : engine.mcMultiSelectAll?.()),
+        run: () => (allSelected ? engine.clearSelection?.() : engine.selectEveryLayer?.()),
       }),
       copyPasteEntry({
         id: 'mc-cp-duplicate',
@@ -322,7 +322,7 @@ export function bindPlaybarEvents(shared) {
         alt: 'Duplicate',
         label: countLabel('Duplikat', selectedCount),
         enabled: hasSelection,
-        run: () => engine.duplicateLayer?.(layer),
+        run: () => engine.duplicateLayers?.(layer),
       }),
       copyPasteEntry({
         id: 'mc-cp-copystyle',
@@ -330,7 +330,7 @@ export function bindPlaybarEvents(shared) {
         alt: 'Copy Style',
         label: 'Salin Gaya Lapisan',
         enabled: hasSelection,
-        run: () => engine.mcCopyStyle?.(layer),
+        run: () => engine.captureLayerStyle?.(layer),
       }),
       copyPasteEntry({
         id: 'mc-cp-copylayer',
@@ -338,7 +338,7 @@ export function bindPlaybarEvents(shared) {
         alt: 'Copy Layer',
         label: countLabel('Salin', selectedCount),
         enabled: hasSelection,
-        run: () => engine.mcCopyLayers?.(),
+        run: () => engine.copyLayersToClipboard?.(),
       }),
       copyPasteEntry({
         id: 'mc-cp-pastelayer',
@@ -346,7 +346,7 @@ export function bindPlaybarEvents(shared) {
         alt: 'Paste Layer',
         label: countLabel('Tempel', clipboardLayers.length),
         enabled: hasClipboardLayers,
-        run: () => engine.mcPasteLayers?.(),
+        run: () => engine.pasteLayersFromClipboard?.(),
       }),
       pasteStyleEntry,
     );
@@ -474,7 +474,7 @@ export function bindPlaybarEvents(shared) {
     on('mc-btn-vm-zoom-in', 'click', changeZoom(25));
     on('mc-btn-vm-zoom-out', 'click', changeZoom(-25));
 
-    window.mcUpdateCameraStatus = syncCameraButton;
+    window.syncCameraButton = syncCameraButton;
   }
 
   function formatTimecodeMs(milliseconds, fps = 30) {
@@ -527,22 +527,22 @@ export function bindPlaybarEvents(shared) {
   }
 
   function bindMultiSelect() {
-    navDefault = byId('mc-navbar-default');
-    navElem = byId('mc-navbar-element');
+    defaultNavigationBar = byId('mc-navbar-default');
+    elementNavigationBar = byId('mc-navbar-element');
     const navSelect = byId('mc-navbar-select');
     const normalHolder = byId('mc-sel-normal-holder');
     const alignHolder = byId('mc-sel-screen-align-holder');
     const countLabel = byId('mc-select-count');
 
     const engineCalls = [
-      ['mc-btn-sel-cancel', () => engine.mcMultiClear?.()],
-      ['mc-btn-sel-group', () => engine.mcMultiGroup?.('normal')],
-      ['mc-btn-sel-mask', () => engine.mcMultiGroup?.('mask')],
-      ['mc-btn-sel-exclude', () => engine.mcMultiGroup?.('exclude')],
-      ['mc-btn-sel-del', () => engine.mcMultiDelete?.()],
-      ['mc-btn-multi-trim-left', () => engine.mcTrimSide?.('l')],
-      ['mc-btn-multi-split', () => engine.splitLayerAt?.()],
-      ['mc-btn-multi-trim-right', () => engine.mcTrimSide?.('r')],
+      ['mc-btn-sel-cancel', () => engine.clearSelection?.()],
+      ['mc-btn-sel-group', () => engine.groupSelectedLayers?.('normal')],
+      ['mc-btn-sel-mask', () => engine.groupSelectedLayers?.('mask')],
+      ['mc-btn-sel-exclude', () => engine.groupSelectedLayers?.('exclude')],
+      ['mc-btn-sel-del', () => engine.deleteSelectedLayers?.()],
+      ['mc-btn-multi-trim-left', () => engine.trimLayerSide?.('l')],
+      ['mc-btn-multi-split', () => engine.splitLayersAtPlayhead?.()],
+      ['mc-btn-multi-trim-right', () => engine.trimLayerSide?.('r')],
     ];
     for (const [id, run] of engineCalls) on(id, 'click', run);
 
@@ -566,7 +566,7 @@ export function bindPlaybarEvents(shared) {
       ['mc-btn-align-distrib-h-screen', 'distribute-h'],
     ];
     for (const [id, mode] of screenAlign) {
-      on(id, 'click', () => engine.mcMultiAlignScreen?.(mode));
+      on(id, 'click', () => engine.alignLayersOnCanvas?.(mode));
     }
 
     const timelineAlign = [
@@ -575,7 +575,7 @@ export function bindPlaybarEvents(shared) {
       ['mc-btn-align-right-tl', 'right'],
     ];
     for (const [id, mode] of timelineAlign) {
-      on(id, 'click', () => engine.mcMultiAlignTimeline?.(mode));
+      on(id, 'click', () => engine.alignLayersOnTimeline?.(mode));
     }
 
     const setDisplay = (element, value) => {
@@ -591,8 +591,8 @@ export function bindPlaybarEvents(shared) {
       const timelineOverflow = byId('mc-timeline-overflow-btn');
 
       if (count > 0) {
-        setDisplay(navDefault, 'none');
-        setDisplay(navElem, 'none');
+        setDisplay(defaultNavigationBar, 'none');
+        setDisplay(elementNavigationBar, 'none');
         setDisplay(navSelect, 'flex');
         setDisplay(normalHolder, 'flex');
         setDisplay(alignHolder, 'none');
@@ -610,18 +610,18 @@ export function bindPlaybarEvents(shared) {
       setDisplay(addButton, 'flex');
       setDisplay(timelineOverflow, 'flex');
       if (uiState.currentSelectedLayer) {
-        setDisplay(navElem, 'flex');
+        setDisplay(elementNavigationBar, 'flex');
         setDisplay(elementPanel, 'flex');
         setDisplay(timelineView, isDockMode() ? 'flex' : 'none');
       } else {
-        setDisplay(navDefault, 'flex');
+        setDisplay(defaultNavigationBar, 'flex');
         setDisplay(timelineView, 'flex');
       }
       if (typeof updateDockLayout === 'function') updateDockLayout();
     };
 
     const groupUpButton = byId('mc-btn-group-up');
-    groupUpButton?.addEventListener('click', () => engine.mcExitGroup?.());
+    groupUpButton?.addEventListener('click', () => engine.exitGroup?.());
     window.mcOnGroupStateChanged = (depth, pathTitle) => {
       if (groupUpButton) groupUpButton.style.display = depth > 0 ? 'flex' : 'none';
       const projectTitle = byId('mc-project-title');
@@ -671,9 +671,9 @@ export function bindPlaybarEvents(shared) {
     on('mc-btn-share', 'click', () => openExportSheet());
 
     on('mc-btn-exit', 'click', async () => {
-      if (engine.mcSaveProject) {
+      if (engine.saveProjectToServer) {
         try {
-          await engine.mcSaveProject();
+          await engine.saveProjectToServer();
         } catch (error) {
           void error;
         }
@@ -698,8 +698,8 @@ export function bindPlaybarEvents(shared) {
       const title = titleInput.value.trim();
       if (!title) return;
       if (engine.activeScene) engine.activeScene.title = title;
-      if (engine.mcSaveProject) engine.mcSaveProject();
-      else engine.mcScheduleSave?.();
+      if (engine.saveProjectToServer) engine.saveProjectToServer();
+      else engine.scheduleProjectSave?.();
     };
     titleInput.addEventListener('change', saveTitle);
     titleInput.addEventListener('blur', saveTitle);
@@ -718,8 +718,8 @@ export function bindPlaybarEvents(shared) {
   bindProjectHeader();
 
   formatTimecodeMsRef.fn = formatTimecodeMs;
-  shared.navDefault = navDefault;
-  shared.navElem = navElem;
+  shared.defaultNavigationBar = defaultNavigationBar;
+  shared.elementNavigationBar = elementNavigationBar;
   shared.closeCopyPastePopup = closeCopyPastePopup;
   shared.getActiveCopyPastePopup = () => copyPastePopup;
   registerUiAction('formatTimecodeMs', formatTimecodeMs);

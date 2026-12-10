@@ -121,12 +121,12 @@ function renderAddObjects() {
   }
   area.replaceChildren(grid);
 
-  wireObjectButton('addNullObject', 'mc-add-null-btn', () => addObjectThrough('mcAddNull'));
-  wireObjectButton('addCameraObject', 'mc-add-camera-btn', () => addObjectThrough('mcAddCamera', (internal) => {
+  wireObjectButton('addNullObject', 'mc-add-null-btn', () => addObjectThrough('addNullLayer'));
+  wireObjectButton('addCameraObject', 'mc-add-camera-btn', () => addObjectThrough('addCameraLayer', (internal) => {
     const layers = internal.activeScene && internal.activeScene.layers;
     return layers ? layers[layers.length - 1] : null;
   }));
-  wireObjectButton('addEmptyGroup', 'mc-add-group-btn', () => addObjectThrough('mcAddGroup'));
+  wireObjectButton('addEmptyGroup', 'mc-add-group-btn', () => addObjectThrough('addGroupLayer'));
 
   const elementsButton = document.getElementById('mc-add-elements-btn');
   if (elementsButton) {
@@ -285,16 +285,16 @@ function describeAudioSource(file, preferredName) {
   return null;
 }
 
-function addAudioLayer(file, optName, optDurMs) {
+function addAudioLayer(file, preferredName, knownDurationMs) {
   if (!file) return;
   const internal = host();
   if (internal && internal.addAudioLayer) {
-    internal.addAudioLayer(file, optName, optDurMs);
+    internal.addAudioLayer(file, preferredName, knownDurationMs);
     return;
   }
   if (!internal || !internal.activeScene) return;
 
-  const source = describeAudioSource(file, optName);
+  const source = describeAudioSource(file, preferredName);
   if (!source) return;
 
   const snapshot = sceneSnapshot(internal);
@@ -325,8 +325,8 @@ function addAudioLayer(file, optName, optDurMs) {
     if (internal.renderEngine) internal.renderEngine.renderAt(internal.playheadTimeMs);
   };
 
-  if (optDurMs && optDurMs > 0) {
-    commit(optDurMs);
+  if (knownDurationMs && knownDurationMs > 0) {
+    commit(knownDurationMs);
   } else {
     probe.addEventListener('loadedmetadata', () => {
       const seconds = probe.duration && !isNaN(probe.duration) ? probe.duration : 5;
@@ -400,14 +400,14 @@ function renderAddMedia(area) {
 
     card.append(thumb, name, element('div', 'mc-media-card-sub', video ? 'Video' : 'Foto'), addButton);
     card.addEventListener('click', async () => {
-      const meta = internal.mcMeta ? internal.mcMeta() : { w: 720, h: 1280, total: 5000 };
+      const meta = internal.currentSceneDimensions ? internal.currentSceneDimensions() : { w: 720, h: 1280, total: 5000 };
       const uri = item.uri || `mc:user:${Date.now()}`;
-      const side = Math.round(Math.min(meta.w, meta.h) * 0.7);
+      const side = Math.round(Math.min(meta.width, meta.height) * 0.7);
       const start = internal.playheadTimeMs || 0;
-      const markup = `<shape id="${generateLayerId()}" label="${item.filename}" startTime="${start}" endTime="${start + 3000}" fillType="media" fillImage="${uri}" mediaFillMode="${video ? 'fit' : 'fill'}" s=".rect"><property name="size" type="vec2" value="${side},${side}" /><transform><location value="${Math.round(meta.w / 2)},${Math.round(meta.h / 2)},0" /><scale value="1,1" /><rotation value="0" /></transform></shape>`;
-      if (internal.mcParseLayer && internal.mcAddLayer) {
-        const layer = internal.mcParseLayer(markup);
-        if (layer) await internal.mcAddLayer(layer, item.filename);
+      const markup = `<shape id="${generateLayerId()}" label="${item.filename}" startTime="${start}" endTime="${start + 3000}" fillType="media" fillImage="${uri}" mediaFillMode="${video ? 'fit' : 'fill'}" s=".rect"><property name="size" type="vec2" value="${side},${side}" /><transform><location value="${Math.round(meta.width / 2)},${Math.round(meta.height / 2)},0" /><scale value="1,1" /><rotation value="0" /></transform></shape>`;
+      if (internal.layerFromMarkup && internal.appendLayerToScene) {
+        const layer = internal.layerFromMarkup(markup);
+        if (layer) await internal.appendLayerToScene(layer, item.filename);
       }
       closeAddPopup();
     });
@@ -422,17 +422,17 @@ function renderAddMedia(area) {
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
     for (const file of files) {
-      if (internal.mcAddMediaFile) await internal.mcAddMediaFile(file);
+      if (internal.addMediaFileLayer) await internal.addMediaFileLayer(file);
     }
     closeAddPopup();
   });
 }
 
 const SAMPLE_TRACKS = [
-  { id: 'beraksi', name: 'Beraksi', dur: '03:28', durMs: 208000, src: './preset/Beraksi.mp3', art: '🎵' },
-  { id: 'cyber_pulse', name: 'Cyber Pulse', dur: '00:15', durMs: 15000, synth: 'synth_pulse', art: '⚡' },
-  { id: 'dramatic_hit', name: 'Dramatic Hit', dur: '00:08', durMs: 8000, synth: 'dramatic_hit', art: '💥' },
-  { id: 'upbeat_pop', name: 'Upbeat Pop', dur: '00:20', durMs: 20000, synth: 'upbeat_pop', art: '✨' }
+  { id: 'beraksi', name: 'Beraksi', durationLabel: '03:28', durationMs: 208000, src: './preset/Beraksi.mp3', artwork: '🎵' },
+  { id: 'cyber_pulse', name: 'Cyber Pulse', durationLabel: '00:15', durationMs: 15000, synth: 'synth_pulse', artwork: '⚡' },
+  { id: 'dramatic_hit', name: 'Dramatic Hit', durationLabel: '00:08', durationMs: 8000, synth: 'dramatic_hit', artwork: '💥' },
+  { id: 'upbeat_pop', name: 'Upbeat Pop', durationLabel: '00:20', durationMs: 20000, synth: 'upbeat_pop', artwork: '✨' }
 ];
 
 function addButton(title) {
@@ -482,13 +482,13 @@ function renderAddAudio(area) {
     const card = element('div', 'mc-audio-card');
     card.dataset.id = track.id;
     card.dataset.name = track.name;
-    card.dataset.dur = track.dur;
-    card.dataset.durMs = track.durMs;
+    card.dataset.durationLabel = track.durationLabel;
+    card.dataset.durationMs = track.durationMs;
     card.dataset.src = track.src || '';
     card.dataset.synth = track.synth || '';
 
     const thumb = element('div', 'mc-audio-card-thumb');
-    thumb.appendChild(element('div', 'mc-audio-card-art', track.art));
+    thumb.appendChild(element('div', 'mc-audio-card-art', track.artwork));
     const name = element('div', 'mc-audio-card-name', track.name);
     name.title = track.name;
     const previewButton = element('button', 'mc-audio-preview-btn');
@@ -496,12 +496,12 @@ function renderAddAudio(area) {
     previewButton.appendChild(image('./icons/mc_play.svg', 'Play'));
     const insertButton = addButton('Tambahkan ke Timeline');
 
-    card.append(thumb, name, element('div', 'mc-audio-card-dur', track.dur), previewButton, insertButton);
+    card.append(thumb, name, element('div', 'mc-audio-card-dur', track.durationLabel), previewButton, insertButton);
     scroller.appendChild(card);
 
     const trackSource = async () => {
       if (track.src) return track.src;
-      if (track.synth) return createSynthesizedAudioBlob(track.synth, track.durMs / 1000);
+      if (track.synth) return createSynthesizedAudioBlob(track.synth, track.durationMs / 1000);
       return './preset/Beraksi.mp3';
     };
 
@@ -529,9 +529,9 @@ function renderAddAudio(area) {
       stopAudioPreview();
       const target = await trackSource();
       if (typeof target === 'string') {
-        addAudioLayer({ name: `${track.name}.mp3`, url: target }, track.name, track.durMs);
+        addAudioLayer({ name: `${track.name}.mp3`, url: target }, track.name, track.durationMs);
       } else {
-        addAudioLayer(new File([target], `${track.name}.wav`, { type: 'audio/wav' }), track.name, track.durMs);
+        addAudioLayer(new File([target], `${track.name}.wav`, { type: 'audio/wav' }), track.name, track.durationMs);
       }
       closeAddPopup();
     });

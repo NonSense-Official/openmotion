@@ -353,14 +353,14 @@ function parameterCard(app, effect, definition) {
       <span class="mc-fx-param-title">${title}</span>
       <label class="mc-switch" style="position:relative;display:inline-block;width:38px;height:22px;margin:0;">
         <input type="checkbox" ${on ? 'checked' : ''} style="opacity:0;width:0;height:0;">
-        <span class="mc-switch-slider" style="position:absolute;cursor:pointer;inset:0;background:${on ? 'var(--mc-y1)' : '#252a3b'};border-radius:22px;transition:0.2s;"></span>
+        <span class="mc-switch-slider" style="position:absolute;cursor:pointer;inset:0;background:${on ? 'var(--mc-accent-gray)' : '#252a3b'};border-radius:22px;transition:0.2s;"></span>
       </label>
     </div>`;
     const checkbox = card.querySelector('input[type="checkbox"]');
     const track = card.querySelector('.mc-switch-slider');
     checkbox.onchange = () => {
       const value = checkbox.checked ? 1 : 0;
-      track.style.background = checkbox.checked ? 'var(--mc-y1)' : '#252a3b';
+      track.style.background = checkbox.checked ? 'var(--mc-accent-gray)' : '#252a3b';
       parameter.channel.value = [value];
       recordValueAtPlayhead(app, parameter, [value]);
       repaint(app);
@@ -451,7 +451,7 @@ function parameterCard(app, effect, definition) {
   return card;
 }
 
-let origOnLayerSelected = null;
+let previousOnLayerSelected = null;
 
 function setDisplay(element, display) {
   if (element) element.style.display = display;
@@ -464,10 +464,10 @@ function setEnabledLook(element, enabled) {
 }
 
 function initLayerSelectionHook() {
-  origOnLayerSelected = window.mcOnLayerSelected;
+  previousOnLayerSelected = window.mcOnLayerSelected;
   window.mcOnLayerSelected = (layer) => {
     const app = appState();
-    if (app.mcMulti?.size > 0) return;
+    if (app.selectedLayerIds?.size > 0) return;
 
     if (liveShapeState.activeLiveShapeLayer && liveShapeState.activeLiveShapeLayer !== layer) closeLiveShape(false);
     if (liveShapeState.activeEditPointsLayer && liveShapeState.activeEditPointsLayer !== layer) closeEditPoints(false);
@@ -475,7 +475,7 @@ function initLayerSelectionHook() {
     if (editingText && editingText !== layer) closeTextEditor(false);
 
     uiState.currentSelectedLayer = layer;
-    if (typeof origOnLayerSelected === 'function') origOnLayerSelected(layer);
+    if (typeof previousOnLayerSelected === 'function') previousOnLayerSelected(layer);
 
     const byId = (id) => document.getElementById(id);
     const parts = {
@@ -544,4 +544,4 @@ function initLayerSelectionHook() {
 registerUiAction('openMobileEffectPicker', openMobileEffectPicker);
 registerUiAction('loadEffectCatalog', loadEffectCatalog);
 
-export { openMobileEffectPicker, renderEffects, renderEffectInspector, origOnLayerSelected, initLayerSelectionHook };
+export { openMobileEffectPicker, renderEffects, renderEffectInspector, previousOnLayerSelected, previousOnLayerSelected as origOnLayerSelected, initLayerSelectionHook };

@@ -93,7 +93,7 @@ function renderColorFill(host, layer) {
   function refresh() {
     app.isDirty = true;
     app.renderEngine?.renderAt?.(app.playheadTimeMs);
-    app.mcScheduleSave?.();
+    app.scheduleProjectSave?.();
   }
 
   function pushSolid() {
@@ -158,7 +158,7 @@ function renderColorFill(host, layer) {
     return `<div style="flex:1;display:flex;flex-direction:column;gap:4px;">
       <div style="display:flex;justify-content:space-between;">
         <span style="font-size:10px;font-weight:700;color:#8c93a7;">${label}</span>
-        <span id="mc-cf-${id}-val" style="font-size:11px;color:var(--mc-y1);font-family:monospace;">${value}%</span>
+        <span id="mc-cf-${id}-val" style="font-size:11px;color:var(--mc-accent-gray);font-family:monospace;">${value}%</span>
       </div>
       <input type="range" id="mc-cf-${id}" min="0" max="100" value="${value}" class="mc-cf-range" ${extra}>
     </div>`;
@@ -168,7 +168,7 @@ function renderColorFill(host, layer) {
     const color = state.solid;
     return `<div style="display:flex;flex-direction:column;gap:12px;">
       ${hexBar(color)}
-      <div style="font-size:11px;font-weight:700;color:var(--mc-p5);text-transform:uppercase;">Palet Warna</div>
+      <div style="font-size:11px;font-weight:700;color:var(--mc-text-secondary);text-transform:uppercase;">Palet Warna</div>
       ${presetGrid(color)}
       ${channelRows(color, 10)}
     </div>`;
@@ -186,7 +186,7 @@ function renderColorFill(host, layer) {
       ${stopCards('Titik 1 (Mulai)', 'Titik 2 (Akhir)')}
       <div class="mc-cf-bar-preview" style="background:linear-gradient(to right, ${cssColor(state.stopColors[0])}, ${cssColor(state.stopColors[1])});"></div>
       <div style="display:flex;flex-direction:column;gap:6px;">
-        <span style="font-size:11px;font-weight:700;color:var(--mc-p5);text-transform:uppercase;">Arah Gradien</span>
+        <span style="font-size:11px;font-weight:700;color:var(--mc-text-secondary);text-transform:uppercase;">Arah Gradien</span>
         <div style="display:flex;gap:6px;">${directions.map(([label, sx, sy, ex, ey]) => `
           <button class="mc-crop-btn mc-cf-dir-btn" data-sx="${sx}" data-sy="${sy}" data-ex="${ex}" data-ey="${ey}" style="flex:1;padding:6px;font-size:11px;background:#181b2a;color:#fff;border:1px solid rgba(255,255,255,0.08);border-radius:6px;cursor:pointer;">${label}</button>`).join('')}
         </div>
@@ -195,7 +195,7 @@ function renderColorFill(host, layer) {
         ${percentSlider('sx', 'POSISI X (START)', Math.round(state.startPoint[0] * 100))}
         ${percentSlider('ex', 'POSISI X (END)', Math.round(state.endPoint[0] * 100))}
       </div>
-      <div style="font-size:11px;font-weight:700;color:var(--mc-p5);text-transform:uppercase;margin-top:4px;">Warna Titik ${state.editingStop}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--mc-text-secondary);text-transform:uppercase;margin-top:4px;">Warna Titik ${state.editingStop}</div>
       ${hexBar(color)}
       ${presetGrid(color)}
       ${channelRows(color, 8)}
@@ -218,7 +218,7 @@ function renderColorFill(host, layer) {
           <input type="range" id="mc-cf-rad" min="10" max="150" value="${radius}" class="mc-cf-range">
         </div>
       </div>
-      <div style="font-size:11px;font-weight:700;color:var(--mc-p5);text-transform:uppercase;margin-top:4px;">Warna Titik ${state.editingStop === 1 ? 'Pusat' : 'Tepi'}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--mc-text-secondary);text-transform:uppercase;margin-top:4px;">Warna Titik ${state.editingStop === 1 ? 'Pusat' : 'Tepi'}</div>
       ${hexBar(color)}
       ${presetGrid(color)}
       ${channelRows(color, 8)}
@@ -250,7 +250,7 @@ function renderColorFill(host, layer) {
           : `<img src="${source}" style="max-height:100%;max-width:100%;object-fit:contain;" onerror="this.style.display='none'">`}
         <div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent, rgba(0,0,0,0.85));padding:8px 10px;display:flex;justify-content:space-between;align-items:center;">
           <span style="font-size:11px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px;">${title}</span>
-          <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(0,255,168,0.2);color:var(--mc-y1);font-weight:700;">${video ? 'VIDEO' : 'GAMBAR'}</span>
+          <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(0,255,168,0.2);color:var(--mc-accent-gray);font-weight:700;">${video ? 'VIDEO' : 'GAMBAR'}</span>
         </div>
       </div>
       <div style="display:flex;gap:8px;">
@@ -259,7 +259,7 @@ function renderColorFill(host, layer) {
         </button>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
-        <span style="font-size:11px;font-weight:700;color:var(--mc-p5);text-transform:uppercase;">Skala Media</span>
+        <span style="font-size:11px;font-weight:700;color:var(--mc-text-secondary);text-transform:uppercase;">Skala Media</span>
         <div class="mc-cf-media-actions">${scales.map(([value, label]) => `
           <button class="mc-cf-crop-btn ${state.mediaScale === value ? 'active' : ''}" data-mode="${value}">${label}</button>`).join('')}
         </div>
@@ -341,14 +341,14 @@ function renderColorFill(host, layer) {
     };
 
     find('#mc-cf-btn-kf').onclick = () => {
-      const action = keyframeHere() ? 'mcKfRemoveAt' : 'mcKfInsert';
+      const action = keyframeHere() ? 'removeKeyframeAtPlayhead' : 'insertKeyframe';
       if (app[action]) app[action]('color', layer);
       else if (typeof window[action] === 'function') window[action]('color', layer);
       draw();
     };
 
     find('#mc-cf-btn-curve').onclick = () => {
-      window.mcOpenCurveEditor?.({
+      window.openAnimationCurvePanel?.({
         prop: 'color',
         layer,
         title: 'WARNA & ISI',
@@ -468,8 +468,8 @@ function renderColorFill(host, layer) {
       chooser.onchange = async (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
-        if (app.replaceMediaForLayer) {
-          await app.replaceMediaForLayer(layer, file);
+        if (app.replaceLayerMedia) {
+          await app.replaceLayerMedia(layer, file);
         } else {
           layer.fillType = 'media';
           layer.mediaUrl = URL.createObjectURL(file);

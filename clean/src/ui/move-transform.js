@@ -126,9 +126,9 @@ export function initMoveTransform() {
   const activeSpec = () => TAB_PROPERTIES[view.tab] || TAB_PROPERTIES.pos;
 
   function currentLayer() {
-    if (internal.mcLayerCur) return internal.mcLayerCur();
-    if (typeof window.mcPropsLayerId !== 'undefined' && typeof window.mcResolveLayer === 'function') {
-      return window.mcResolveLayer(window.mcPropsLayerId);
+    if (internal.currentLayer) return internal.currentLayer();
+    if (typeof window.selectedLayerId !== 'undefined' && typeof window.resolveLayer === 'function') {
+      return window.resolveLayer(window.selectedLayerId);
     }
     return null;
   }
@@ -155,8 +155,8 @@ export function initMoveTransform() {
   function writeProperty(layer, field, values) {
     const property = ensureTransform(layer)[field];
     if (!property) return;
-    if (property.kfs && property.kfs.length && internal.mcSetKeyable) {
-      internal.mcSetKeyable(property, values);
+    if (property.kfs && property.kfs.length && internal.setKeyableValue) {
+      internal.setKeyableValue(property, values);
       return;
     }
     if (property.kfs && property.kfs.length) {
@@ -179,22 +179,22 @@ export function initMoveTransform() {
     if (internal.renderEngine && internal.renderEngine.renderAt) {
       internal.renderEngine.renderAt(internal.playheadTimeMs || 0);
     }
-    if (internal.mcScheduleSave) internal.mcScheduleSave();
+    if (internal.scheduleProjectSave) internal.scheduleProjectSave();
     refreshReadout();
     drawGizmo();
   }
 
   const { drawGizmo } = createGizmoController({
     mcInternal: internal,
-    stageEl: stageElement,
+    stageElement: stageElement,
     gizmoCanvas,
-    getCurLayer: currentLayer,
+    getCurrentLayer: currentLayer,
     getActiveProp: activeProperty,
     ensureTransform,
-    setPropValue: writeProperty,
+    setTransformPropertyValue: writeProperty,
     commitTransformChange: commitChange,
-    updateMtReadouts: refreshReadout,
-    getLinkAspect: () => view.linkAspect
+    updateMoveTransformReadouts: refreshReadout,
+    isAspectRatioLinked: () => view.linkAspect
   });
 
   function dragPad(element, onDelta) {
@@ -603,18 +603,18 @@ export function initMoveTransform() {
     {
       id: 'mcMDelete', title: 'Hapus layer terpilih', label: 'Hapus', className: 'danger',
       artwork: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2"/></svg>',
-      run: () => { if (typeof window.mcMultiDelete === 'function') window.mcMultiDelete(); }
+      run: () => { if (typeof window.deleteSelectedLayers === 'function') window.deleteSelectedLayers(); }
     },
     {
       id: 'mcMClear', title: 'Batal', className: 'ghost-cancel',
       artwork: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-      run: () => { if (typeof window.mcMultiClear === 'function') window.mcMultiClear(); }
+      run: () => { if (typeof window.clearSelection === 'function') window.clearSelection(); }
     }
   ];
 
   function refreshMultiBar() {
     let bar = document.getElementById('mcMultiBar');
-    if (!internal.mcMulti || !internal.mcMulti.size) {
+    if (!internal.selectedLayerIds || !internal.selectedLayerIds.size) {
       if (bar) bar.remove();
       return;
     }
@@ -624,7 +624,7 @@ export function initMoveTransform() {
       document.body.appendChild(bar);
     }
 
-    const count = node('span', '', `${internal.mcMulti.size} dipilih`);
+    const count = node('span', '', `${internal.selectedLayerIds.size} dipilih`);
     count.id = 'mcMultiCount';
     const buttons = MULTI_ACTIONS.map((action) => {
       const button = node('button', action.className || '');
@@ -640,13 +640,13 @@ export function initMoveTransform() {
   }
 
   function combineSelection(kind) {
-    if (!internal.activeScene || !internal.mcMulti || !internal.mcMulti.size) return;
-    const layers = [...internal.mcMulti]
-      .map((id) => (typeof window.mcResolveLayer === 'function' ? window.mcResolveLayer(id) : null))
+    if (!internal.activeScene || !internal.selectedLayerIds || !internal.selectedLayerIds.size) return;
+    const layers = [...internal.selectedLayerIds]
+      .map((id) => (typeof window.resolveLayer === 'function' ? window.resolveLayer(id) : null))
       .filter(Boolean);
     if (!layers.length) return;
 
-    const meta = internal.mcMeta ? internal.mcMeta() : { w: 720, h: 1280, total: 10000, fps: 30 };
+    const meta = internal.currentSceneDimensions ? internal.currentSceneDimensions() : { width: 720, height: 1280, totalTimeMs: 10000, fps: 30 };
     const parentOf = (layer) => (internal.findParentArray ? internal.findParentArray(layer) : null);
     const parents = new Set(layers.map(parentOf));
     if (parents.size > 1) {
@@ -662,10 +662,10 @@ export function initMoveTransform() {
     const before = snapshot();
     const title = kind === 'mask' ? 'Grup Masker' : kind === 'exclude' ? 'Grup Exclude' : 'Grup';
     const attribute = kind === 'mask' ? ' mask="alpha"' : kind === 'exclude' ? ' blendMode="exclude"' : '';
-    const innerScene = `<scene title="${title}" width="${meta.w}" height="${meta.h}" exportWidth="${meta.w}" exportHeight="${meta.h}" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="${meta.total}" fps="${meta.fps}">${sources.join('')}</scene>`;
-    const groupMarkup = `<embedScene id="${internal.mcId()}" label="${title}" startTime="0" endTime="${meta.total}"${attribute}>${innerScene}${internal.mcTransformXml(Math.round(meta.w / 2), Math.round(meta.h / 2), 1)}</embedScene>`;
+    const innerScene = `<scene title="${title}" width="${meta.width}" height="${meta.height}" exportWidth="${meta.width}" exportHeight="${meta.height}" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="${meta.totalTimeMs}" fps="${meta.fps}">${sources.join('')}</scene>`;
+    const groupMarkup = `<embedScene id="${internal.shortLayerId()}" label="${title}" startTime="0" endTime="${meta.totalTimeMs}"${attribute}>${innerScene}${internal.centeredTransformMarkup(Math.round(meta.width / 2), Math.round(meta.height / 2), 1)}</embedScene>`;
 
-    const group = internal.mcParseLayer(groupMarkup);
+    const group = internal.layerFromMarkup(groupMarkup);
     if (!group) return;
 
     for (const layer of layers) {
@@ -676,12 +676,12 @@ export function initMoveTransform() {
 
     if (internal.pushUndo) internal.pushUndo(before);
     internal.isDirty = true;
-    internal.mcMulti.clear();
+    internal.selectedLayerIds.clear();
     log(`[GRUP] ${sources.length} layer digabung jadi "${title}"`);
     refreshMultiBar();
 
-    if (internal.mcInitMediaInContext) {
-      internal.mcInitMediaInContext().then(() => {
+    if (internal.refreshMediaKeepingGroup) {
+      internal.refreshMediaKeepingGroup().then(() => {
         refreshMultiBar();
         drawGizmo();
       });
@@ -701,9 +701,9 @@ export function initMoveTransform() {
     const present = property && property.kfs
       && property.kfs.some((entry) => Math.abs(Number(entry.t) - time) < 0.002);
     if (present) {
-      if (internal.mcKfRemoveAt) internal.mcKfRemoveAt(activePropertyKey());
-    } else if (internal.mcKfInsert) {
-      internal.mcKfInsert(activePropertyKey());
+      if (internal.removeKeyframeAtPlayhead) internal.removeKeyframeAtPlayhead(activePropertyKey());
+    } else if (internal.insertKeyframe) {
+      internal.insertKeyframe(activePropertyKey());
     }
     refreshKeyframeButton();
     drawGizmo();
@@ -712,27 +712,27 @@ export function initMoveTransform() {
   document.getElementById('mcMtKfNextBtn').addEventListener('click', () => jumpToKeyframe(1));
   document.getElementById('mcMtResetBtn').addEventListener('click', resetActiveProperty);
   document.getElementById('mcMtCurveBtn').addEventListener('click', () => {
-    if (typeof window.mcOpenCurveEditor === 'function') {
+    if (typeof window.openAnimationCurvePanel === 'function') {
       const layer = currentLayer();
       const key = activePropertyKey();
       const transformPanel = document.getElementById('mcMtPanel');
       if (transformPanel) transformPanel.classList.remove('on');
-      window.mcOpenCurveEditor({
+      window.openAnimationCurvePanel({
         prop: key,
         layer,
         onBack: () => {
           if (transformPanel) transformPanel.classList.add('on');
         }
       });
-    } else if (internal.mcOpenCurve) {
-      internal.mcOpenCurve();
+    } else if (internal.openCurveEditor) {
+      internal.openCurveEditor();
     }
   });
 
-  window.mcOpenMoveTransform = openPanel;
-  window.mcCloseMoveTransform = closePanel;
-  window.mcDrawGizmo = drawGizmo;
-  window.mcUpgradeMultiSelectBar = refreshMultiBar;
+  window.openMoveTransform = openPanel;
+  window.closeMoveTransform = closePanel;
+  window.drawGizmo = drawGizmo;
+  window.refreshMultiBar = refreshMultiBar;
 
   const previousSelectionHandler = window.mcOnLayerSelected;
   window.mcOnLayerSelected = function (layer) {
@@ -755,7 +755,7 @@ export function initMoveTransform() {
   };
 
   setInterval(() => {
-    if (internal.mcMulti) refreshMultiBar();
+    if (internal.selectedLayerIds) refreshMultiBar();
   }, 300);
   window.addEventListener('resize', drawGizmo);
 }

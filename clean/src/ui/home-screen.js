@@ -21,8 +21,8 @@ function leaveEditor() {
 }
 
 function freshProjectRoute() {
-  const projectId = mcInternal.mcNewId ? mcInternal.mcNewId() : generateLayerId();
-  mcInternal.mcProjectId = projectId;
+  const projectId = mcInternal.makeProjectId ? mcInternal.makeProjectId() : generateLayerId();
+  mcInternal.currentProjectId = projectId;
   history.pushState?.({ projectId }, '', `/proyek/${projectId}`);
   return projectId;
 }
@@ -40,14 +40,14 @@ async function loadIntoEditor(source, fallbackTitle) {
   enterEditor();
   syncEditorTitle(fallbackTitle);
   mcInternal.fitCanvas?.();
-  mcInternal.mcScheduleSave?.();
+  mcInternal.scheduleProjectSave?.();
 }
 
 function openStoredProject(projectId) {
-  const opener = window.__MC_INTERNAL?.mcOpenProject || mcInternal.mcOpenProject;
+  const opener = window.__MC_INTERNAL?.openProjectById || mcInternal.openProjectById;
   if (opener) return opener(projectId);
   setTimeout(() => {
-    const retry = window.__MC_INTERNAL?.mcOpenProject || mcInternal.mcOpenProject;
+    const retry = window.__MC_INTERNAL?.openProjectById || mcInternal.openProjectById;
     retry?.(projectId);
   }, 100);
   return undefined;
@@ -302,7 +302,7 @@ async function importFromModal(backdrop, button, input) {
     enterEditor();
     syncEditorTitle('Preset Impor');
     mcInternal.fitCanvas?.();
-    mcInternal.mcScheduleSave?.();
+    mcInternal.scheduleProjectSave?.();
   } catch (error) {
     errorBox.textContent = error.message || 'Gagal membuka link MotionCraft.';
     errorBox.style.display = 'block';
@@ -326,7 +326,7 @@ function chooseXmlFile(backdrop) {
     await window.MC.loadPreset(file);
     syncEditorTitle(file.name.replace(/\.[^/.]+$/, ''));
     mcInternal.fitCanvas?.();
-    mcInternal.mcScheduleSave?.();
+    mcInternal.scheduleProjectSave?.();
   });
   picker.click();
 }
@@ -453,7 +453,7 @@ function checkInitialRoute() {
     return;
   }
   enterEditor();
-  if (mcInternal.mcProjectId !== match[1]) openStoredProject(match[1]);
+  if (mcInternal.currentProjectId !== match[1]) openStoredProject(match[1]);
 }
 
 registerUiAction('openNewProjectModal', openNewProjectModal);

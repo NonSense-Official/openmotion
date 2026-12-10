@@ -66,7 +66,7 @@
     border-radius: 10px;
     transition: border-color 0.15s;
 }
-.mc-import-input-wrap:focus-within { border-color: var(--mc-y1); }
+.mc-import-input-wrap:focus-within { border-color: var(--mc-accent-gray); }
 .mc-import-icon {
     flex: none;
     width: 18px;
@@ -87,7 +87,7 @@
     flex: none;
     height: 32px;
     padding: 0 14px;
-    background: var(--mc-y1);
+    background: var(--mc-accent-gray);
     color: #1a1a1a;
     border: 0;
     border-radius: 7px;
@@ -98,7 +98,7 @@
 }
 .mc-import-btn:active { transform: scale(0.95); }
 .mc-import-status { padding: 0 4px; font-size: 12px; }
-.mc-import-status.info { color: var(--mc-y1); }
+.mc-import-status.info { color: var(--mc-accent-gray); }
 .mc-import-status.error { color: #adadad; }
 
 .mc-home-tabs {
@@ -136,7 +136,7 @@
     position: absolute;
     bottom: 0;
     height: 3px;
-    background: var(--mc-y1);
+    background: var(--mc-accent-gray);
     border-radius: 3px 3px 0 0;
     transition: left 0.2s cubic-bezier(0.16, 1, 0.3, 1), width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -158,7 +158,7 @@
     cursor: pointer;
     transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.12s;
 }
-.mc-project-card:active { transform: scale(0.97); border-color: var(--mc-y1); }
+.mc-project-card:active { transform: scale(0.97); border-color: var(--mc-accent-gray); }
 .mc-project-thumb {
     position: relative;
     overflow: hidden;
@@ -274,7 +274,7 @@
     cursor: pointer;
     transition: border-color 0.15s;
 }
-.mc-tutorial-card:hover { border-color: var(--mc-y1); }
+.mc-tutorial-card:hover { border-color: var(--mc-accent-gray); }
 .mc-tutorial-icon {
     flex: none;
     width: 44px;
@@ -380,14 +380,14 @@
     font-size: 15px;
     font-weight: 700;
 }
-.mc-new-proj-title-input:focus { border-color: var(--mc-y1); }
+.mc-new-proj-title-input:focus { border-color: var(--mc-accent-gray); }
 .mc-new-proj-btn-create {
     height: 44px;
     margin-top: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--mc-y1);
+    background: var(--mc-accent-gray);
     color: #1a1a1a;
     border: 0;
     border-radius: 10px;

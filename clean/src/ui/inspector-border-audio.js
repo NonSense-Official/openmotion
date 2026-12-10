@@ -84,7 +84,7 @@ function adoptLegacyOutlineAndShadow(layer, host) {
     layer.strokeWidth = layer.border.size ?? 10;
     layer.strokePosition = layer.border.direction || 'outside';
     if (layer.border.color) {
-      layer.strokeColor = stripAlphaChannel(host.mcHexFrom ? host.mcHexFrom(layer.border.color) : '#ffffff');
+      layer.strokeColor = stripAlphaChannel(host.colorChannelToHex ? host.colorChannelToHex(layer.border.color) : '#ffffff');
     }
   }
   if (layer.shadowEnabled === undefined && layer.shadow) {
@@ -93,7 +93,7 @@ function adoptLegacyOutlineAndShadow(layer, host) {
       && (layer.shadow.size > 0 || Boolean(offset && (offset[0] || offset[1])));
     layer.shadowRadius = layer.shadow.size ?? 25;
     if (layer.shadow.color) {
-      layer.shadowColor = stripAlphaChannel(host.mcHexFrom ? host.mcHexFrom(layer.shadow.color) : '#000000');
+      layer.shadowColor = stripAlphaChannel(host.colorChannelToHex ? host.colorChannelToHex(layer.shadow.color) : '#000000');
       layer.shadowAlpha = Math.round((layer.shadow.color[3] ?? 0.6) * 100);
     }
     if (offset) {
@@ -129,7 +129,7 @@ function renderBorderShadow(panel, layer) {
       host.pushUndo(snapshotBeforeEdit);
       snapshotBeforeEdit = null;
     }
-    host.mcScheduleSave?.();
+    host.scheduleProjectSave?.();
   };
   const publishToLayer = () => {
     if (layer.strokeEnabled) {
@@ -366,18 +366,18 @@ function renderBorderShadow(panel, layer) {
     panel.querySelector('#mc-bs-btn-kf')?.addEventListener('click', () => {
       const name = propertyName();
       if (keyframed) {
-        if (host.mcKfRemoveAt) host.mcKfRemoveAt(name, layer);
-        else window.mcKfRemoveAt?.(name, layer);
-      } else if (host.mcKfInsert) {
-        host.mcKfInsert(name, layer);
+        if (host.removeKeyframeAtPlayhead) host.removeKeyframeAtPlayhead(name, layer);
+        else window.removeKeyframeAtPlayhead?.(name, layer);
+      } else if (host.insertKeyframe) {
+        host.insertKeyframe(name, layer);
       } else {
-        window.mcKfInsert?.(name, layer);
+        window.insertKeyframe?.(name, layer);
       }
       paint();
     });
 
     panel.querySelector('#mc-bs-btn-curve')?.addEventListener('click', () => {
-      window.mcOpenCurveEditor?.({
+      window.openAnimationCurvePanel?.({
         prop: propertyName(),
         layer,
         title: activeTab === 'border' ? 'GARIS BATAS' : 'BAYANGAN',
@@ -545,7 +545,7 @@ function renderAudioVolume(panel, layer) {
         const index = keyframeIndexHere();
         if (index >= 0) layer.gain.kfs[index].v = [fraction];
       }
-      host.mcSetAudioGain?.(layer, fraction);
+      host.setAudioGain?.(layer, fraction);
       host.isDirty = true;
       host.renderEngine?.renderAt?.(host.playheadTimeMs);
       if (slider) slider.value = volumePercent;
@@ -571,10 +571,10 @@ function renderAudioVolume(panel, layer) {
     panel.querySelector('#mc-vol-btn-kf')?.addEventListener('click', () => {
       const index = keyframeIndexHere();
       if (index >= 0) {
-        if (host.mcKfRemoveAt) host.mcKfRemoveAt('gain', layer);
+        if (host.removeKeyframeAtPlayhead) host.removeKeyframeAtPlayhead('gain', layer);
         else layer.gain.kfs.splice(index, 1);
-      } else if (host.mcKfInsert) {
-        host.mcKfInsert('gain', layer);
+      } else if (host.insertKeyframe) {
+        host.insertKeyframe('gain', layer);
       } else {
         const fraction = volumePercent / 100;
         if (!layer.gain) layer.gain = { value: [fraction], kfs: [] };
@@ -591,7 +591,7 @@ function renderAudioVolume(panel, layer) {
     });
 
     panel.querySelector('#mc-vol-btn-curve')?.addEventListener('click', () => {
-      window.mcOpenCurveEditor?.({
+      window.openAnimationCurvePanel?.({
         prop: 'gain',
         layer,
         title: 'Volume',

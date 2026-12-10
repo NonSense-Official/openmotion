@@ -33,17 +33,17 @@ function clamp01(value) {
 export function installPassMethods(WebGLRenderEngine) {
   function executePass(engine, config) {
     const gl = engine.gl;
-    const profile = engine.u;
-    const timing = engine.i;
+    const experimentalProfile = engine.experimentalProfile;
+    const timing = engine.profiler;
     gl.bindFramebuffer(gl.FRAMEBUFFER, config.target.fbo);
     gl.viewport(0, 0, config.viewportWidth, config.viewportHeight);
-    if (profile && profile.invalidate && engine.gl2 && !config.entry.canDiscard) {
+    if (experimentalProfile && experimentalProfile.invalidate && engine.gl2 && !config.entry.canDiscard) {
       gl.invalidateFramebuffer(gl.FRAMEBUFFER, COLOR_ATTACHMENT_0);
     }
     gl.useProgram(config.entry.program);
-    engine.E(config.entry.attribs);
+    engine.bindQuadAttribs(config.entry.attribs);
     if (config.domainFrom !== undefined) {
-      engine.pe(
+      engine.uploadFrameUniforms(
         config.entry,
         config.layerTimeSec,
         config.surfaceWidth,
@@ -55,7 +55,7 @@ export function installPassMethods(WebGLRenderEngine) {
         config.domainTo,
       );
     } else {
-      engine.pe(
+      engine.uploadFrameUniforms(
         config.entry,
         config.layerTimeSec,
         config.surfaceWidth,
@@ -65,33 +65,33 @@ export function installPassMethods(WebGLRenderEngine) {
         config.passIndex,
       );
     }
-    engine.l.input = config.inputTexture;
-    engine.l.comp = engine.sceneTarget.tex;
-    engine.l.passBuffers = config.passBuffers;
-    engine.ge(
+    engine.effectTextureSources.input = config.inputTexture;
+    engine.effectTextureSources.comp = engine.sceneTarget.tex;
+    engine.effectTextureSources.passBuffers = config.passBuffers;
+    engine.uploadEffectParams(
       config.entry,
       config.effect,
       config.progress,
-      engine.l,
+      engine.effectTextureSources,
       engine.workWidth,
       engine.workHeight,
-      engine.o.valid ? engine.o.sizePx[0] : engine.workWidth,
-      engine.o.valid ? engine.o.sizePx[1] : engine.workHeight,
+      engine.layerScreenSpace.valid ? engine.layerScreenSpace.sizePx[0] : engine.workWidth,
+      engine.layerScreenSpace.valid ? engine.layerScreenSpace.sizePx[1] : engine.workHeight,
     );
-    const timingMark = timing ? engine.le() : null;
+    const timingMark = timing ? engine.beginGpuTimerQuery() : null;
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    if (timingMark) engine.ue(timingMark, config.definition);
+    if (timingMark) engine.endGpuTimerQuery(timingMark, config.definition);
     if (timing) timing.passes += 1;
     engine.stats.passes += 1;
   }
 
   function pickTarget(engine, targetName, width, height, fallbackTarget) {
     if (!targetName) return fallbackTarget;
-    return engine.F(width, height, 'fx:buf:' + targetName + ':', true).a;
+    return engine.acquireRenderTarget(width, height, 'fx:buf:' + targetName + ':', true).surfaceA;
   }
 
   const effectChain = {
-    ['un'](
+    runEffectChain(
       layer,
       progress,
       layerTimeSec,
@@ -102,39 +102,39 @@ export function installPassMethods(WebGLRenderEngine) {
       expandedInfo = null,
     ) {
       const gl = this.gl;
-      const profile = this.u;
+      const experimentalProfile = this.experimentalProfile;
       const wantsExpansion = Boolean(
-        expandedInfo && this.effectsEnabled && this.oe(layer) > 0,
+        expandedInfo && this.effectsEnabled && this.layerOverdrawReach(layer) > 0,
       );
-      const pair = this.F(surfaceWidth, surfaceHeight);
-      let currentTexture = pair.a.tex;
-      let nextTarget = pair.b;
+      const pair = this.acquireRenderTarget(surfaceWidth, surfaceHeight);
+      let currentTexture = pair.surfaceA.tex;
+      let nextTarget = pair.surfaceB;
       const sceneScale = this.scene && this.scene.height
         ? this.workHeight / this.scene.height
         : 1;
 
-      if (placed && placed.at) {
-        this.Wt(
-          placed.at, placed.m, placed.w, placed.h,
-          pair.a, surfaceWidth, surfaceHeight,
+      if (placed && placed.texture) {
+        this.drawTextureIntoTarget(
+          placed.texture, placed.matrix, placed.width, placed.height,
+          pair.surfaceA, surfaceWidth, surfaceHeight,
         );
-        this.qt(layer, placed, pair, surfaceWidth, surfaceHeight);
+        this.applyBorderShadowPass(layer, placed, pair, surfaceWidth, surfaceHeight);
       } else {
         if (placed) {
           try {
-            this.drawMediaLayer(placed, pair.a, surfaceWidth, surfaceHeight);
+            this.drawPlacedMediaToTarget(placed, pair.surfaceA, surfaceWidth, surfaceHeight);
           } catch (error) {
-            this.Ke(error);
-            this.Qt(placed);
-            this.nt(this.raster, pair.a, surfaceWidth, surfaceHeight);
+            this.handleDirectVideoError(error);
+            this.drawPlacedVideoToRaster(placed);
+            this.uploadCanvasToTarget(this.raster, pair.surfaceA, surfaceWidth, surfaceHeight);
           }
         } else {
-          this.nt(this.raster, pair.a, surfaceWidth, surfaceHeight);
+          this.uploadCanvasToTarget(this.raster, pair.surfaceA, surfaceWidth, surfaceHeight);
         }
-        const placedForBorder = placed && placed.m
+        const placedForBorder = placed && placed.matrix
           ? placed
-          : { m: [1, 0, 0, 1, 0, 0], w: surfaceWidth, h: surfaceHeight };
-        this.qt(layer, placedForBorder, pair, surfaceWidth, surfaceHeight);
+          : { matrix: [1, 0, 0, 1, 0, 0], width: surfaceWidth, height: surfaceHeight };
+        this.applyBorderShadowPass(layer, placedForBorder, pair, surfaceWidth, surfaceHeight);
       }
 
       if (!wantsExpansion) {
@@ -145,15 +145,15 @@ export function installPassMethods(WebGLRenderEngine) {
             const programEntry = this.programs.get(effect.id);
             if (!programEntry || !programEntry.programsByGroup) continue;
             const definition = programEntry.definition;
-            if (profile && !shouldRunEffectCategory(definition, profile)) {
-              this.W.skipped += 1;
+            if (experimentalProfile && !shouldRunEffectCategory(definition, experimentalProfile)) {
+              this.frameStats.skipped += 1;
               continue;
             }
             const definitionPasses = (definition && definition.passes) || [];
             const passBuffers = new Map();
-            const groupNames = effect.be == null
+            const groupNames = effect.shaderGroupNames == null
               ? [programEntry.groupOrder[0]]
-              : effect.be;
+              : effect.shaderGroupNames;
             const runOne = (passDefinition, groupName, passIndex) => {
               const groupEntry = programEntry.programsByGroup.get(String(groupName));
               if (!groupEntry) return false;
@@ -184,7 +184,7 @@ export function installPassMethods(WebGLRenderEngine) {
                 passBuffers.set(targetName, target.tex);
               } else {
                 currentTexture = nextTarget.tex;
-                nextTarget = nextTarget === pair.a ? pair.b : pair.a;
+                nextTarget = nextTarget === pair.surfaceA ? pair.surfaceB : pair.surfaceA;
               }
               return true;
             };
@@ -208,31 +208,31 @@ export function installPassMethods(WebGLRenderEngine) {
         return { texture: currentTexture, domain: null, expanded: false };
       }
 
-      const layerMatrix = expandedInfo.m;
-      const layerWidth = expandedInfo.w;
-      const layerHeight = expandedInfo.h;
+      const layerMatrix = expandedInfo.matrix;
+      const layerWidth = expandedInfo.width;
+      const layerHeight = expandedInfo.height;
       if (!(layerWidth > 0) || !(layerHeight > 0)) {
         return { texture: currentTexture, domain: null, expanded: false };
       }
       const initialDomain = computeTransformedBounds(
         layerMatrix, layerWidth, layerHeight,
-        this.workWidth, this.workHeight, this.oe(layer), this.padX, this.padY,
+        this.workWidth, this.workHeight, this.layerOverdrawReach(layer), this.padX, this.padY,
       );
       if (initialDomain.empty) {
         return { texture: currentTexture, domain: null, expanded: false };
       }
-      if (profile && profile.bucket) {
+      if (experimentalProfile && experimentalProfile.bucket) {
         snapBoundsToBucket(
-          initialDomain, profile.bucket, this.workWidth, this.workHeight,
+          initialDomain, experimentalProfile.bucket, this.workWidth, this.workHeight,
           this.padX, this.padY,
         );
       }
-      const capFraction = profile && profile.overdrawCap < 0.5
-        ? profile.overdrawCap
+      const capFraction = experimentalProfile && experimentalProfile.overdrawCap < 0.5
+        ? experimentalProfile.overdrawCap
         : 0.5;
       let appliedOverdraw = 0;
-      const sourceTarget = this.F(initialDomain.w, initialDomain.h, 'fx:src:', true).a;
-      this.cn(pair.a, initialDomain, sourceTarget, surfaceWidth, surfaceHeight);
+      const sourceTarget = this.acquireRenderTarget(initialDomain.w, initialDomain.h, 'fx:src:', true).surfaceA;
+      this.copyTargetRegion(pair.surfaceA, initialDomain, sourceTarget, surfaceWidth, surfaceHeight);
       currentTexture = sourceTarget.tex;
       let currentDomain = initialDomain;
 
@@ -242,16 +242,16 @@ export function installPassMethods(WebGLRenderEngine) {
         const programEntry = this.programs.get(effect.id);
         if (!programEntry || !programEntry.programsByGroup) continue;
         const definition = programEntry.definition;
-        if (profile && !shouldRunEffectCategory(definition, profile)) {
-          this.W.skipped += 1;
+        if (experimentalProfile && !shouldRunEffectCategory(definition, experimentalProfile)) {
+          this.frameStats.skipped += 1;
           continue;
         }
         let effectOverdraw = definition && definition.overdraw
           && Number.isFinite(definition.maxOverdraw)
           ? Math.max(0, definition.maxOverdraw)
           : 0;
-        if (profile && effectOverdraw > profile.overdrawCap) {
-          effectOverdraw = profile.overdrawCap;
+        if (experimentalProfile && effectOverdraw > experimentalProfile.overdrawCap) {
+          effectOverdraw = experimentalProfile.overdrawCap;
         }
         const wantedOverdraw = Math.max(appliedOverdraw, effectOverdraw);
         const padLimitX = Math.max(this.padX, this.workWidth * capFraction);
@@ -260,19 +260,19 @@ export function installPassMethods(WebGLRenderEngine) {
           layerMatrix, layerWidth, layerHeight,
           this.workWidth, this.workHeight, wantedOverdraw, padLimitX, padLimitY,
         );
-        if (profile && profile.bucket) {
+        if (experimentalProfile && experimentalProfile.bucket) {
           snapBoundsToBucket(
-            passDomain, profile.bucket, this.workWidth, this.workHeight,
+            passDomain, experimentalProfile.bucket, this.workWidth, this.workHeight,
             padLimitX, padLimitY,
           );
         }
-        const passPair = this.F(passDomain.w, passDomain.h, 'fx:pass:');
-        let passNextTarget = currentTexture === passPair.a.tex ? passPair.b : passPair.a;
+        const passPair = this.acquireRenderTarget(passDomain.w, passDomain.h, 'fx:pass:');
+        let passNextTarget = currentTexture === passPair.surfaceA.tex ? passPair.surfaceB : passPair.surfaceA;
         const definitionPasses = (definition && definition.passes) || [];
         const passBuffers = new Map();
-        const groupNames = effect.be == null
+        const groupNames = effect.shaderGroupNames == null
           ? [programEntry.groupOrder[0]]
-          : effect.be;
+          : effect.shaderGroupNames;
         const runOne = (passDefinition, groupName, passIndex) => {
           const groupEntry = programEntry.programsByGroup.get(String(groupName));
           if (!groupEntry) return false;
@@ -306,7 +306,7 @@ export function installPassMethods(WebGLRenderEngine) {
           } else {
             currentTexture = passNextTarget.tex;
             currentDomain = passDomain;
-            passNextTarget = passNextTarget === passPair.a ? passPair.b : passPair.a;
+            passNextTarget = passNextTarget === passPair.surfaceA ? passPair.surfaceB : passPair.surfaceA;
           }
           return true;
         };
@@ -332,12 +332,12 @@ export function installPassMethods(WebGLRenderEngine) {
   };
 
   const blending = {
-    ['dn'](mode) {
+    getBlendFactors(mode) {
       return WEBGL_BLEND_FACTORS[normalizeBlendMode(mode)] || WEBGL_BLEND_FACTORS.normal;
     },
 
-    ['fn'](mode) {
-      if (this.ke.has(mode)) return this.ke.get(mode);
+    getBlendProgram(mode) {
+      if (this.blendProgramCache.has(mode)) return this.blendProgramCache.get(mode);
       const blendDefinition = GLSL_BLEND_MODES[mode];
       const body = typeof blendDefinition === 'string'
         ? blendDefinition
@@ -367,11 +367,11 @@ export function installPassMethods(WebGLRenderEngine) {
           + body
           + '\n ' + outputName + ' = vec4(result, texColor.a);\n}\n';
         try {
-          const program = this.K(this.de(), fragmentSource);
+          const program = this.linkProgram(this.getBlitVertexShaderSource(), fragmentSource);
           compiled = {
             program,
-            uniforms: this.J(program),
-            attribs: this.Z(program),
+            uniforms: this.collectUniformLocations(program),
+            attribs: this.collectAttribLocations(program),
           };
         } catch (error) {
           this.log(
@@ -381,20 +381,20 @@ export function installPassMethods(WebGLRenderEngine) {
           compiled = null;
         }
       }
-      this.ke.set(mode, compiled);
+      this.blendProgramCache.set(mode, compiled);
       return compiled;
     },
 
-    ['mn'](texture, mode, width, height) {
-      const blendPass = this.fn(mode);
+    applyShaderBlend(texture, mode, width, height) {
+      const blendPass = this.getBlendProgram(mode);
       if (!blendPass) return texture;
       const gl = this.gl;
-      const pair = this.F(width, height, 'blend:');
-      gl.bindFramebuffer(gl.FRAMEBUFFER, pair.a.fbo);
+      const pair = this.acquireRenderTarget(width, height, 'blend:');
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pair.surfaceA.fbo);
       gl.viewport(0, 0, width, height);
       gl.disable(gl.BLEND);
       gl.useProgram(blendPass.program);
-      this.E(blendPass.attribs);
+      this.bindQuadAttribs(blendPass.attribs);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.activeTexture(gl.TEXTURE1);
@@ -404,18 +404,18 @@ export function installPassMethods(WebGLRenderEngine) {
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       this.stats.passes += 1;
       gl.activeTexture(gl.TEXTURE0);
-      return pair.a.tex;
+      return pair.surfaceA.tex;
     },
   };
 
   const scriptState = {
-    ['te'](layer, progress, layerTimeSec) {
-      let state = layer.hn;
+    evaluateLayerTransform(layer, progress, layerTimeSec) {
+      let state = layer.scriptState;
       if (!state) {
         const element = makeTextState('');
-        state = layer.hn = {
-          el: element,
-          loc: element.transform.location,
+        state = layer.scriptState = {
+          element,
+          location: element.transform.location,
           scale: element.transform.scale,
           env: {
             time: 0,
@@ -428,17 +428,17 @@ export function installPassMethods(WebGLRenderEngine) {
             scaleVelocity: 0,
             angularVelocity: 0,
           },
-          vel: { x: 0, y: 0, scale: 0, angle: 0 },
-          vec: [0, 0, 0, 0],
+          velocity: { x: 0, y: 0, scale: 0, angle: 0 },
+          scratch: [0, 0, 0, 0],
           size: [0, 0],
           pivot: { x: 0, y: 0 },
           skew: { x: 0, y: 0 },
         };
       }
-      const element = state.el;
-      const scratch = state.vec;
-      if (element.transform.location !== state.loc) {
-        element.transform.location = state.loc;
+      const element = state.element;
+      const scratch = state.scratch;
+      if (element.transform.location !== state.location) {
+        element.transform.location = state.location;
       }
       if (element.transform.scale !== state.scale) {
         element.transform.scale = state.scale;
@@ -451,9 +451,9 @@ export function installPassMethods(WebGLRenderEngine) {
       }
 
       evaluateChannelInto(layer.transform.location, progress, scratch);
-      state.loc.x = scratch[0];
-      state.loc.y = scratch[1];
-      state.loc.z = scratch[2];
+      state.location.x = scratch[0];
+      state.location.y = scratch[1];
+      state.location.z = scratch[2];
       evaluateChannelInto(layer.transform.scale, progress, scratch);
       state.scale.x = scratch[0];
       state.scale.y = scratch[1];
@@ -477,19 +477,19 @@ export function installPassMethods(WebGLRenderEngine) {
       element.transform.angle = evaluateScalarChannel(layer.transform.rotation, progress);
       if (layer.size) {
         evaluateChannelInto(layer.size, progress, state.size);
-        layer.Fe = state.size;
+        layer.evaluatedSize = state.size;
       } else {
-        layer.Fe = null;
+        layer.evaluatedSize = null;
       }
-      layer.Ae = this.R;
+      layer.sizeEvaluatedFrame = this.frameCounter;
       if (element.shaderGroups) element.shaderGroups = null;
 
       for (const effect of layer.effects) {
         const programEntry = this.programs.get(effect.id);
         if (!programEntry || !programEntry.animator) continue;
-        if (this.u && !shouldRunEffectCategory(programEntry.definition, this.u)) continue;
+        if (this.experimentalProfile && !shouldRunEffectCategory(programEntry.definition, this.experimentalProfile)) continue;
         try {
-          const params = this.pn(programEntry, effect, progress, layerTimeSec);
+          const params = this.buildScriptParamValues(programEntry, effect, progress, layerTimeSec);
           const env = state.env;
           const fps = (this.scene && this.scene.fps) || 30;
           env.time = progress;
@@ -500,93 +500,93 @@ export function installPassMethods(WebGLRenderEngine) {
           env.inTime = 0;
           const sceneWidth = (this.scene && this.scene.width) || 1;
           const sceneHeight = (this.scene && this.scene.height) || 1;
-          env.velocity.x = state.vel.x / sceneWidth;
-          env.velocity.y = state.vel.y / sceneHeight;
-          env.scaleVelocity = state.vel.scale;
-          env.angularVelocity = state.vel.angle;
+          env.velocity.x = state.velocity.x / sceneWidth;
+          env.velocity.y = state.velocity.y / sceneHeight;
+          env.scaleVelocity = state.velocity.scale;
+          env.angularVelocity = state.velocity.angle;
 
           const angleBeforeScript = element.transform.angle;
           programEntry.animator.animate(env, element, params);
-          if (effect.ot === undefined) {
-            effect.ot = effect.params.some((param) => param.id === 'rpm');
+          if (effect.hasRpmParam === undefined) {
+            effect.hasRpmParam = effect.params.some((param) => param.id === 'rpm');
           }
-          if (effect.ot && element.transform.angle !== angleBeforeScript) {
-            const rpm = this.gn(programEntry, effect, 'rpm', progress);
+          if (effect.hasRpmParam && element.transform.angle !== angleBeforeScript) {
+            const rpm = this.readEffectParamValue(programEntry, effect, 'rpm', progress);
             element.transform.angle = angleBeforeScript + rpm * layerTimeSec;
           }
-          effect.be = Array.isArray(element.shaderGroups)
+          effect.shaderGroupNames = Array.isArray(element.shaderGroups)
             ? element.shaderGroups.map(String)
             : null;
           element.shaderGroups = null;
         } catch (error) {
-          if (!layer.bn) {
-            layer.bn = true;
+          if (!layer.scriptErrorLogged) {
+            layer.scriptErrorLogged = true;
             this.log('[SCENE] Script ' + effect.id + ' gagal: ' + error.message);
           }
         }
       }
-      this.yn(layer, state, element.transform.angle, layerTimeSec);
-      element.xn = state.vel;
+      this.updateLayerVelocity(layer, state, element.transform.angle, layerTimeSec);
+      element.velocity = state.velocity;
       return element;
     },
 
-    ['yn'](layer, state, angle, layerTimeSec) {
-      const velocity = state.vel;
-      const previous = layer.vn || (layer.vn = {
-        t: NaN,
-        x: 0,
-        y: 0,
-        sx: 0,
-        a: 0,
+    updateLayerVelocity(layer, state, angle, layerTimeSec) {
+      const velocity = state.velocity;
+      const previous = layer.velocityHistory || (layer.velocityHistory = {
+        timeMs: NaN,
+        locationX: 0,
+        locationY: 0,
+        scaleX: 0,
+        angle: 0,
       });
       const absoluteMs = layer.startTime + layerTimeSec * 1000;
       const frameMs = 1000 / ((this.scene && this.scene.fps) || 30);
-      const elapsedMs = absoluteMs - previous.t;
-      const withinWindow = previous.t === previous.t
+      const elapsedMs = absoluteMs - previous.timeMs;
+      const withinWindow = previous.timeMs === previous.timeMs
         && elapsedMs >= frameMs * 0.25
         && elapsedMs <= frameMs * 4;
       if (withinWindow) {
-        velocity.x = state.loc.x - previous.x;
-        velocity.y = state.loc.y - previous.y;
-        velocity.scale = state.scale.x - previous.sx;
-        velocity.angle = angle - previous.a;
+        velocity.x = state.location.x - previous.locationX;
+        velocity.y = state.location.y - previous.locationY;
+        velocity.scale = state.scale.x - previous.scaleX;
+        velocity.angle = angle - previous.angle;
       } else {
         velocity.x = 0;
         velocity.y = 0;
         velocity.scale = 0;
         velocity.angle = 0;
       }
-      previous.t = absoluteMs;
-      previous.x = state.loc.x;
-      previous.y = state.loc.y;
-      previous.sx = state.scale.x;
-      previous.a = angle;
+      previous.timeMs = absoluteMs;
+      previous.locationX = state.location.x;
+      previous.locationY = state.location.y;
+      previous.scaleX = state.scale.x;
+      previous.angle = angle;
     },
 
-    ['gn'](programEntry, effect, paramId, progress) {
-      for (const item of this.Le(effect, programEntry).items) {
+    readEffectParamValue(programEntry, effect, paramId, progress) {
+      for (const item of this.getParamBindings(effect, programEntry).items) {
         if (item.id !== paramId || item.type === 'texture') continue;
         if (item.channel) {
-          return evaluateChannelInto(item.channel, progress, this.ve)[0] || 0;
+          return evaluateChannelInto(item.channel, progress, this.channelValueScratch)[0] || 0;
         }
         return item.fallback;
       }
       return 0;
     },
 
-    ['pn'](programEntry, effect, progress, layerTimeSec) {
-      const items = this.Le(effect, programEntry).items;
-      const values = effect.it || (effect.it = {});
-      const scratch = this.ve;
-      if (programEntry.st === undefined) {
+    buildScriptParamValues(programEntry, effect, progress, layerTimeSec) {
+      const items = this.getParamBindings(effect, programEntry).items;
+      const values = effect.scriptParamValues || (effect.scriptParamValues = {});
+      const scratch = this.channelValueScratch;
+      if (programEntry.scriptUsesEnvTime === undefined) {
         const scriptCode = programEntry.definition
           && programEntry.definition.script
           && programEntry.definition.script.code
           ? programEntry.definition.script.code
           : '';
-        programEntry.st = /env\s*\.\s*(time|absTime|duration)/.test(scriptCode);
+        programEntry.scriptUsesEnvTime = /env\s*\.\s*(time|absTime|duration)/.test(scriptCode);
       }
-      const scaleHzByTime = !programEntry.st;
+      const scaleHzByTime = !programEntry.scriptUsesEnvTime;
 
       for (const item of items) {
         if (item.type === 'texture' || item.type === 'tip') continue;
@@ -656,7 +656,7 @@ export function installPassMethods(WebGLRenderEngine) {
   }
 
   const layerTiming = {
-    ['kn'](layer) {
+    getLayerParentChain(layer) {
       const chain = [layer];
       let ancestor = parentOf(this, layer, true);
       let depth = 0;
@@ -675,7 +675,7 @@ export function installPassMethods(WebGLRenderEngine) {
       return shapedProgress(layer, (timeMs - layer.startTime) / durationMs);
     },
 
-    ['X'](layer, timeMs) {
+    layerProgressAtTime(layer, timeMs) {
       if (timeMs < layer.startTime || timeMs > layer.endTime) return null;
       const durationMs = layer.endTime - layer.startTime;
       const rawProgress = durationMs > 0
@@ -686,15 +686,15 @@ export function installPassMethods(WebGLRenderEngine) {
   };
 
   const layerRendering = {
-    ['tt'](layer, progress, layerTimeSec) {
-      if (layer.hidden || layer.re) return;
+    renderLayer(layer, progress, layerTimeSec) {
+      if (layer.hidden || layer.hiddenFlag) return;
       const scene = this.scene;
-      const element = this.te(layer, progress, layerTimeSec);
+      const element = this.evaluateLayerTransform(layer, progress, layerTimeSec);
       if (clamp01(element.alpha) <= 0.002) return;
-      const effectiveAlpha = clamp01(element.alpha * this.We(layer, layerTimeSec));
+      const effectiveAlpha = clamp01(element.alpha * this.combinedAncestorAlpha(layer, layerTimeSec));
       if (effectiveAlpha <= 0.002) return;
 
-      const layerSize = this.se(layer, scene);
+      const layerSize = this.measureLayerSize(layer, scene);
       const sceneScale = this.workHeight / scene.height;
       const ctx = this.rasterCtx;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -706,16 +706,16 @@ export function installPassMethods(WebGLRenderEngine) {
       ctx.save();
       if (this.padX || this.padY) ctx.translate(this.padX, this.padY);
 
-      const layerMatrix = this.En(this.ae);
-      this.Ce(ctx, layer, element, sceneScale, layerTimeSec);
-      if (this.G) {
+      const layerMatrix = this.getLayerMatrixSlot(this.embeddedSceneLevel);
+      this.applyLayerChainTransform(ctx, layer, element, sceneScale, layerTimeSec);
+      if (this.cameraActive) {
         let depthMatrix = IDENTITY_AFFINE_2D;
-        const layerZ = (element.loc && element.loc.z) || 0;
+        const layerZ = (element.transform.location && element.transform.location.z) || 0;
         if (this.activeCamera && this.activeCamera.cameraType !== 'orthographic' && layerZ !== 0) {
-          const cameraZ = this.camZ || 500;
+          const cameraZ = this.cameraDistance || 500;
           const depthScale = cameraZ / Math.max(1, cameraZ - layerZ);
-          const centerX = this.camLoc ? this.camLoc[0] : scene.width / 2;
-          const centerY = this.camLoc ? this.camLoc[1] : scene.height / 2;
+          const centerX = this.cameraLocation ? this.cameraLocation[0] : scene.width / 2;
+          const centerY = this.cameraLocation ? this.cameraLocation[1] : scene.height / 2;
           depthMatrix = [
             IDENTITY_AFFINE_2D[0] * depthScale,
             IDENTITY_AFFINE_2D[1] * depthScale,
@@ -725,32 +725,32 @@ export function installPassMethods(WebGLRenderEngine) {
             centerY + (IDENTITY_AFFINE_2D[5] - centerY) * depthScale,
           ];
         }
-        multiplyAffine2D(layerMatrix, this.k, depthMatrix);
+        multiplyAffine2D(layerMatrix, this.cameraMatrix, depthMatrix);
       } else {
         for (let index = 0; index < 6; index += 1) {
           layerMatrix[index] = IDENTITY_AFFINE_2D[index];
         }
       }
 
-      layer.N = scene;
-      layer.B = Math.max(0, layerTimeSec * 1000);
-      layer.he = layer.endTime - layer.startTime;
-      const scaledSize = this.fe(layer, layerSize);
+      layer.ownerScene = scene;
+      layer.localTimeMs = Math.max(0, layerTimeSec * 1000);
+      layer.durationMs = layer.endTime - layer.startTime;
+      const scaledSize = this.scaleSizeToWorkHeight(layer, layerSize);
       const drawWidth = scaledSize[0];
       const drawHeight = scaledSize[1];
-      const expandedInfo = this.oe(layer) > 0
+      const expandedInfo = this.layerOverdrawReach(layer) > 0
         ? {
-          m: [
+          matrix: [
             layerMatrix[0], layerMatrix[1], layerMatrix[2],
             layerMatrix[3], layerMatrix[4], layerMatrix[5],
           ],
-          w: drawWidth,
-          h: drawHeight,
+          width: drawWidth,
+          height: drawHeight,
         }
         : null;
       const bounds = computeTransformedBounds(
         layerMatrix, drawWidth, drawHeight,
-        this.workWidth, this.workHeight, this.oe(layer), this.padX, this.padY,
+        this.workWidth, this.workHeight, this.layerOverdrawReach(layer), this.padX, this.padY,
       );
       if (bounds.empty) {
         ctx.restore();
@@ -758,11 +758,11 @@ export function installPassMethods(WebGLRenderEngine) {
       }
 
       let focusBlurApplied = false;
-      if (this.G && this.activeCamera && this.activeCamera.focusBlur
+      if (this.cameraActive && this.activeCamera && this.activeCamera.focusBlur
         && this.activeCamera.focusBlur.enabled) {
         const focusBlur = this.activeCamera.focusBlur;
-        const layerZ = (element.loc && element.loc.z) || 0;
-        const distance = Math.abs((this.camZ || 500) - layerZ);
+        const layerZ = (element.transform.location && element.transform.location.z) || 0;
+        const distance = Math.abs((this.cameraDistance || 500) - layerZ);
         const focusDistance = focusBlur.distance != null ? focusBlur.distance : 500;
         const depthOfField = focusBlur.depthOfField != null ? focusBlur.depthOfField : 100;
         const strength = focusBlur.strength != null ? focusBlur.strength : 0.5;
@@ -785,7 +785,7 @@ export function installPassMethods(WebGLRenderEngine) {
           layer, layer.scene, embeddedWidth, embeddedHeight, embeddedTimeMs,
         );
         if (embedded) {
-          const embeddedMatrix = this.wn || (this.wn = [0, 0, 0, 0, 0, 0]);
+          const embeddedMatrix = this.embeddedPlacementMatrix || (this.embeddedPlacementMatrix = [0, 0, 0, 0, 0, 0]);
           embeddedMatrix[0] = layerMatrix[0];
           embeddedMatrix[1] = layerMatrix[1];
           embeddedMatrix[2] = layerMatrix[2];
@@ -793,26 +793,26 @@ export function installPassMethods(WebGLRenderEngine) {
           embeddedMatrix[4] = layerMatrix[4] + this.padX;
           embeddedMatrix[5] = layerMatrix[5] + this.padY;
           placed = {
-            at: embedded.tex,
-            m: embeddedMatrix,
-            w: embeddedWidth,
-            h: embeddedHeight,
+            texture: embedded.tex,
+            matrix: embeddedMatrix,
+            width: embeddedWidth,
+            height: embeddedHeight,
           };
         } else {
-          this.Se(layer, layerSize, ctx);
+          this.drawLayerContent(layer, layerSize, ctx);
         }
       } else {
-        const rasterStart = this.i ? performance.now() : 0;
-        placed = this.Se(layer, layerSize, ctx);
-        if (this.i) this.i.raster += performance.now() - rasterStart;
+        const rasterStart = this.profiler ? performance.now() : 0;
+        placed = this.drawLayerContent(layer, layerSize, ctx);
+        if (this.profiler) this.profiler.raster += performance.now() - rasterStart;
       }
       if (focusBlurApplied) ctx.filter = 'none';
 
-      if (this.G && this.activeCamera && this.activeCamera.fog
+      if (this.cameraActive && this.activeCamera && this.activeCamera.fog
         && this.activeCamera.fog.enabled) {
         const fog = this.activeCamera.fog;
-        const layerZ = (element.loc && element.loc.z) || 0;
-        const distance = Math.abs((this.camZ || 500) - layerZ);
+        const layerZ = (element.transform.location && element.transform.location.z) || 0;
+        const distance = Math.abs((this.cameraDistance || 500) - layerZ);
         const nearZ = fog.nearZ != null ? fog.nearZ : 0;
         const farZ = fog.farZ != null ? fog.farZ : 500;
         if (farZ > nearZ && distance > nearZ) {
@@ -833,27 +833,27 @@ export function installPassMethods(WebGLRenderEngine) {
       }
 
       computeLayerScreenSpace(
-        this.o, layerMatrix, drawWidth, drawHeight, this.workWidth, this.workHeight,
+        this.layerScreenSpace, layerMatrix, drawWidth, drawHeight, this.workWidth, this.workHeight,
       );
       ctx.restore();
 
-      const chainStart = this.i ? performance.now() : 0;
-      const chainResult = this.un(
+      const chainStart = this.profiler ? performance.now() : 0;
+      const chainResult = this.runEffectChain(
         layer, progress, layerTimeSec, surfaceWidth, surfaceHeight,
-        element.xn, placed, expandedInfo,
+        element.velocity, placed, expandedInfo,
       );
-      if (this.i) this.i.chain += performance.now() - chainStart;
+      if (this.profiler) this.profiler.chain += performance.now() - chainStart;
 
       let resultTexture = chainResult.texture;
       if (chainResult.expanded && chainResult.domain) {
-        resultTexture = this.ln(
+        resultTexture = this.placeTextureInSurface(
           resultTexture, chainResult.domain, surfaceWidth, surfaceHeight,
         );
       }
       const normalizedMode = normalizeBlendMode(layer.blendMode);
       const shaderBlendMode = GLSL_BLEND_MODES[normalizedMode] ? normalizedMode : null;
       if (shaderBlendMode) {
-        resultTexture = this.mn(
+        resultTexture = this.applyShaderBlend(
           resultTexture, shaderBlendMode, surfaceWidth, surfaceHeight,
         );
       }
@@ -862,10 +862,10 @@ export function installPassMethods(WebGLRenderEngine) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneTarget.fbo);
       gl.viewport(0, 0, surfaceWidth, surfaceHeight);
       gl.enable(gl.BLEND);
-      const blendFactors = this.dn(shaderBlendMode ? 'normal' : layer.blendMode);
+      const blendFactors = this.getBlendFactors(shaderBlendMode ? 'normal' : layer.blendMode);
       gl.blendFunc(blendFactors[0], blendFactors[1]);
       gl.useProgram(this.blitProgram);
-      this.E(this.blitAttribs);
+      this.bindQuadAttribs(this.blitAttribs);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, resultTexture);
       if (this.blitUniforms.u_image) gl.uniform1i(this.blitUniforms.u_image, 0);
@@ -879,10 +879,10 @@ export function installPassMethods(WebGLRenderEngine) {
       gl.disable(gl.BLEND);
     },
 
-    ['Ce'](ctx, layer, element, sceneScale, layerTimeSec) {
-      const chain = this.kn(layer);
+    applyLayerChainTransform(ctx, layer, element, sceneScale, layerTimeSec) {
+      const chain = this.getLayerParentChain(layer);
       if (!chain) {
-        this.ct(ctx, element, sceneScale, IDENTITY_AFFINE_2D);
+        this.applyElementTransform(ctx, element, sceneScale, IDENTITY_AFFINE_2D);
         return IDENTITY_AFFINE_2D;
       }
       IDENTITY_AFFINE_2D[0] = 1;
@@ -895,18 +895,18 @@ export function installPassMethods(WebGLRenderEngine) {
       for (const chainLayer of chain) {
         const chainElement = chainLayer === layer
           ? element
-          : this.te(
+          : this.evaluateLayerTransform(
             chainLayer,
             this.resolveEffectTime(chainLayer, absoluteMs),
             (absoluteMs - chainLayer.startTime) / 1000,
           );
-        this.ct(ctx, chainElement, sceneScale, SCRATCH_AFFINE_A);
+        this.applyElementTransform(ctx, chainElement, sceneScale, SCRATCH_AFFINE_A);
         multiplyAffine2D(IDENTITY_AFFINE_2D, IDENTITY_AFFINE_2D, SCRATCH_AFFINE_A);
       }
       return IDENTITY_AFFINE_2D;
     },
 
-    ['ct'](ctx, element, sceneScale, matrixOut) {
+    applyElementTransform(ctx, element, sceneScale, matrixOut) {
       const transform = element.transform;
       const translateX = transform.location.x * sceneScale;
       const translateY = transform.location.y * sceneScale;
@@ -939,14 +939,14 @@ export function installPassMethods(WebGLRenderEngine) {
       return matrixOut;
     },
 
-    ['We'](layer, layerTimeSec) {
+    combinedAncestorAlpha(layer, layerTimeSec) {
       let ancestor = parentOf(this, layer, true);
       let combinedAlpha = 1;
       let depth = 0;
       while (ancestor && depth < 16) {
         depth += 1;
         const absoluteMs = layer.startTime + layerTimeSec * 1000;
-        const ancestorElement = this.te(
+        const ancestorElement = this.evaluateLayerTransform(
           ancestor,
           this.resolveEffectTime(ancestor, absoluteMs),
           (absoluteMs - ancestor.startTime) / 1000,
@@ -957,20 +957,20 @@ export function installPassMethods(WebGLRenderEngine) {
       return combinedAlpha;
     },
 
-    ['En'](slot) {
-      let matrix = this._e[slot];
+    getLayerMatrixSlot(slot) {
+      let matrix = this.layerMatrixSlots[slot];
       if (!matrix) {
         matrix = new Float32Array(6);
-        this._e[slot] = matrix;
+        this.layerMatrixSlots[slot] = matrix;
       }
       return matrix;
     },
   };
 
   const frameRendering = {
-    ['et'](timeMs) {
+    updateActiveCamera(timeMs) {
       const clearCamera = () => {
-        this.G = false;
+        this.cameraActive = false;
         this.activeCamera = null;
         return false;
       };
@@ -985,7 +985,7 @@ export function installPassMethods(WebGLRenderEngine) {
       const durationMs = camera.endTime - camera.startTime;
       const rawProgress = durationMs > 0 ? (timeMs - camera.startTime) / durationMs : 0;
       const progress = clamp01(rawProgress);
-      const location = evaluateChannelInto(camera.transform.location, progress, this.ht);
+      const location = evaluateChannelInto(camera.transform.location, progress, this.cameraLocationScratch);
       const fov = camera.fov > 0 ? camera.fov : 60;
       const cameraDistance = Math.max(0.001, Math.abs(location[2]));
       let viewScale = camera.cameraType === 'orthographic'
@@ -993,40 +993,40 @@ export function installPassMethods(WebGLRenderEngine) {
         : scene.height / 2 / Math.tan(fov * Math.PI / 360) / cameraDistance;
       const sceneScale = this.workHeight / scene.height;
       const cameraScale = camera.transform && camera.transform.scale
-        ? evaluateChannelInto(camera.transform.scale, progress, this.ht)
+        ? evaluateChannelInto(camera.transform.scale, progress, this.cameraLocationScratch)
         : [1, 1];
       viewScale *= cameraScale[0] || 1;
       const rotationRad = (evaluateScalarChannel(camera.transform.rotation, progress) || 0)
         * Math.PI / 180;
       const rotatedX = Math.cos(-rotationRad) * viewScale;
       const rotatedY = Math.sin(-rotationRad) * viewScale;
-      this.k[0] = rotatedX;
-      this.k[1] = rotatedY;
-      this.k[2] = -rotatedY;
-      this.k[3] = rotatedX;
+      this.cameraMatrix[0] = rotatedX;
+      this.cameraMatrix[1] = rotatedY;
+      this.cameraMatrix[2] = -rotatedY;
+      this.cameraMatrix[3] = rotatedX;
       const originX = scene.width / 2;
       const originY = scene.height / 2;
       const cameraX = location[0];
       const cameraY = location[1];
-      this.k[4] = (originX - (cameraX * rotatedX - cameraY * rotatedY)) * sceneScale;
-      this.k[5] = (originY - (cameraX * rotatedY + cameraY * rotatedX)) * sceneScale;
-      this.G = true;
+      this.cameraMatrix[4] = (originX - (cameraX * rotatedX - cameraY * rotatedY)) * sceneScale;
+      this.cameraMatrix[5] = (originY - (cameraX * rotatedY + cameraY * rotatedX)) * sceneScale;
+      this.cameraActive = true;
       this.activeCamera = camera;
-      this.camZ = cameraDistance;
-      this.camLoc = [cameraX, cameraY, cameraDistance];
-      this.camFov = fov;
+      this.cameraDistance = cameraDistance;
+      this.cameraLocation = [cameraX, cameraY, cameraDistance];
+      this.cameraFov = fov;
       return true;
     },
 
     renderAt(timeMs) {
       if (!this.scene) return;
       const gl = this.gl;
-      const frameStart = this.i ? performance.now() : 0;
-      if (this.i) this.xt();
-      this.R += 1;
+      const frameStart = this.profiler ? performance.now() : 0;
+      if (this.profiler) this.collectGpuTimerResults();
+      this.frameCounter += 1;
       this.workWidth = this.baseWidth;
       this.workHeight = this.baseHeight;
-      this.Mt();
+      this.updateOverscanForScene();
       this.timeMs = timeMs;
       this.stats = {
         layers: 0,
@@ -1036,36 +1036,36 @@ export function installPassMethods(WebGLRenderEngine) {
         videoPasses: 0,
         videoAudioOnly: 0,
       };
-      this.sceneTarget = this.F(this.surfWidth, this.surfHeight, 'scene:', true).a;
+      this.sceneTarget = this.acquireRenderTarget(this.surfWidth, this.surfHeight, 'scene:', true).surfaceA;
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneTarget.fbo);
       gl.viewport(0, 0, this.surfWidth, this.surfHeight);
       gl.disable(gl.BLEND);
       const background = this.scene.bgcolor;
       gl.clearColor(background[0], background[1], background[2], background[3]);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      this.et(timeMs);
+      this.updateActiveCamera(timeMs);
 
       for (const layer of this.scene.layers) {
         if (this.hiddenLayers && this.hiddenLayers.has(layer.id)) continue;
-        const progress = this.X(layer, timeMs);
+        const progress = this.layerProgressAtTime(layer, timeMs);
         if (progress !== null) {
           this.stats.layers += 1;
-          this.tt(layer, progress, (timeMs - layer.startTime) / 1000);
+          this.renderLayer(layer, progress, (timeMs - layer.startTime) / 1000);
         }
       }
-      this.$t(timeMs);
-      this.De();
+      this.syncActiveVideos(timeMs);
+      this.evictRenderTargetsOverBudget();
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, this.workWidth, this.workHeight);
       gl.disable(gl.BLEND);
       gl.useProgram(this.blitProgram);
-      this.E(this.blitAttribs);
+      this.bindQuadAttribs(this.blitAttribs);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.sceneTarget.tex);
       if (this.blitUniforms.u_image) gl.uniform1i(this.blitUniforms.u_image, 0);
       if (this.blitUniforms.u_alpha) gl.uniform1f(this.blitUniforms.u_alpha, 1);
-      const presentMatrix = this.pt;
+      const presentMatrix = this.presentMatrixScratch;
       presentMatrix[0] = this.surfWidth / this.workWidth;
       presentMatrix[1] = 0;
       presentMatrix[2] = 0;
@@ -1079,14 +1079,14 @@ export function installPassMethods(WebGLRenderEngine) {
         gl.uniformMatrix3fv(this.blitUniforms.u_transform, false, presentMatrix);
       }
       gl.drawArrays(gl.TRIANGLES, 0, 6);
-      if (this.i) {
-        this.i.frame += performance.now() - frameStart;
-        this.i.frames += 1;
+      if (this.profiler) {
+        this.profiler.frame += performance.now() - frameStart;
+        this.profiler.frames += 1;
       }
-      if (this.debugMode) this.Tn(timeMs);
+      if (this.debugMode) this.drawDebugLayerBoxes(timeMs);
     },
 
-    ['Tn'](timeMs) {
+    drawDebugLayerBoxes(timeMs) {
       if (!this.scene || !this.scene.layers) return;
       const debugCanvas = this.debugCanvas;
       if (!debugCanvas || !this.canvas.getBoundingClientRect) return;
@@ -1121,21 +1121,21 @@ export function installPassMethods(WebGLRenderEngine) {
       const visitScene = (scene, timeOffsetMs) => {
         if (!scene || !scene.layers) return;
         for (const layer of scene.layers) {
-          if (layer.hidden || layer.re) continue;
+          if (layer.hidden || layer.hiddenFlag) continue;
           if (this.hiddenLayers && this.hiddenLayers.has(layer.id)) continue;
           const sceneTimeMs = timeMs - timeOffsetMs;
-          const progress = this.X(layer, sceneTimeMs);
+          const progress = this.layerProgressAtTime(layer, sceneTimeMs);
           if (progress === null) continue;
           if (layer.tag === 'embedScene' && layer.scene) {
             visitScene(layer.scene, timeOffsetMs + (layer.startTime || 0));
             continue;
           }
           const layerTimeSec = (sceneTimeMs - layer.startTime) / 1000;
-          const element = this.te(layer, progress, layerTimeSec);
+          const element = this.evaluateLayerTransform(layer, progress, layerTimeSec);
           if (clamp01(element.alpha) <= 0.002) continue;
           ctx.save();
-          this.Ce(ctx, layer, element, sceneScale, layerTimeSec);
-          const layerSize = this.se(layer, scene);
+          this.applyLayerChainTransform(ctx, layer, element, sceneScale, layerTimeSec);
+          const layerSize = this.measureLayerSize(layer, scene);
           const boxWidth = layerSize[0] * sceneScale;
           const boxHeight = layerSize[1] * sceneScale;
           const isSelected = this.debugSelectedLayerId != null

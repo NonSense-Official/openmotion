@@ -8,8 +8,8 @@ function summarizeGpuBuckets(buckets, frameCount) {
   const summary = {};
   for (const key of Object.keys(buckets)) {
     summary[key] = {
-      ms: roundToTwoDecimals(buckets[key].ns / 1000000 / frameCount),
-      passes: buckets[key].n
+      ms: roundToTwoDecimals(buckets[key].totalNs / 1000000 / frameCount),
+      passes: buckets[key].count
     };
   }
   return summary;
@@ -125,7 +125,7 @@ void main() {
 
 export function installProgramMethods(WebGLRenderEngine, getFetcher) {
   Object.assign(WebGLRenderEngine.prototype, {
-    Be() {
+    createProfilerState() {
       const gl = this.gl;
       return {
         frames: 0,
@@ -134,9 +134,9 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
         frame: 0,
         targetCreates: 0,
         passes: 0,
-        ext: this.webglVersion === 2 && gl ? gl.getExtension('EXT_disjoint_timer_query_webgl2') : null,
+        timerQueryExt: this.webglVersion === 2 && gl ? gl.getExtension('EXT_disjoint_timer_query_webgl2') : null,
         pending: [],
-        gpuByCat: {},
+        gpuByCategory: {},
         gpuByEffect: {},
         gpuTotalNs: 0,
         gpuSamples: 0
@@ -144,11 +144,11 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
     },
 
     resetProfile() {
-      if (this.i) this.i = this.Be();
+      if (this.profiler) this.profiler = this.createProfilerState();
     },
 
     profileSummary() {
-      const profile = this.i;
+      const profile = this.profiler;
       if (!profile || !profile.frames) return null;
       const frameCount = profile.frames;
       return {
@@ -160,63 +160,63 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
         },
         passesPerFrame: roundToTwoDecimals(profile.passes / frameCount),
         targetCreatesPerFrame: roundToTwoDecimals(profile.targetCreates / frameCount),
-        gpuTimer: profile.ext ? 'EXT_disjoint_timer_query_webgl2' : 'unavailable',
+        gpuTimer: profile.timerQueryExt ? 'EXT_disjoint_timer_query_webgl2' : 'unavailable',
         gpuEffectPassMsPerFrame: roundToTwoDecimals(profile.gpuTotalNs / 1000000 / frameCount),
-        gpuByCategory: summarizeGpuBuckets(profile.gpuByCat, frameCount),
+        gpuByCategory: summarizeGpuBuckets(profile.gpuByCategory, frameCount),
         gpuByEffect: summarizeGpuBuckets(profile.gpuByEffect, frameCount),
         surf: [this.surfWidth, this.surfHeight],
         overscan: this.overscan,
         targetMB: Math.round(this.targetBytes / 1048576),
-        skippedEffectsPerFrame: roundToTwoDecimals(this.W.skipped / frameCount),
-        active: this.u ? this.u.active : []
+        skippedEffectsPerFrame: roundToTwoDecimals(this.frameStats.skipped / frameCount),
+        active: this.experimentalProfile ? this.experimentalProfile.active : []
       };
     },
 
-    le() {
-      const profile = this.i;
-      if (!profile || !profile.ext || profile.pending.length > 256) return null;
+    beginGpuTimerQuery() {
+      const profile = this.profiler;
+      if (!profile || !profile.timerQueryExt || profile.pending.length > 256) return null;
       const query = this.gl.createQuery();
-      this.gl.beginQuery(profile.ext.TIME_ELAPSED_EXT, query);
+      this.gl.beginQuery(profile.timerQueryExt.TIME_ELAPSED_EXT, query);
       return query;
     },
 
-    ue(query, info) {
-      const profile = this.i;
-      this.gl.endQuery(profile.ext.TIME_ELAPSED_EXT);
+    endGpuTimerQuery(query, info) {
+      const profile = this.profiler;
+      this.gl.endQuery(profile.timerQueryExt.TIME_ELAPSED_EXT);
       profile.pending.push({
-        q: query,
-        cat: (info && info.category) || 'other',
+        query,
+        category: (info && info.category) || 'other',
         id: (info && info.id) || '?'
       });
     },
 
-    xt() {
-      const profile = this.i;
-      if (!profile || !profile.ext || !profile.pending.length) return;
+    collectGpuTimerResults() {
+      const profile = this.profiler;
+      if (!profile || !profile.timerQueryExt || !profile.pending.length) return;
       const gl = this.gl;
-      const disjoint = gl.getParameter(profile.ext.GPU_DISJOINT_EXT);
+      const disjoint = gl.getParameter(profile.timerQueryExt.GPU_DISJOINT_EXT);
       while (profile.pending.length) {
         const entry = profile.pending[0];
-        if (!gl.getQueryParameter(entry.q, gl.QUERY_RESULT_AVAILABLE)) break;
+        if (!gl.getQueryParameter(entry.query, gl.QUERY_RESULT_AVAILABLE)) break;
         profile.pending.shift();
         if (!disjoint) {
-          const elapsedNs = gl.getQueryParameter(entry.q, gl.QUERY_RESULT);
+          const elapsedNs = gl.getQueryParameter(entry.query, gl.QUERY_RESULT);
           profile.gpuTotalNs += elapsedNs;
           profile.gpuSamples += 1;
           const categoryBucket =
-            profile.gpuByCat[entry.cat] || (profile.gpuByCat[entry.cat] = { ns: 0, n: 0 });
-          categoryBucket.ns += elapsedNs;
-          categoryBucket.n += 1;
+            profile.gpuByCategory[entry.category] || (profile.gpuByCategory[entry.category] = { totalNs: 0, count: 0 });
+          categoryBucket.totalNs += elapsedNs;
+          categoryBucket.count += 1;
           const effectBucket =
-            profile.gpuByEffect[entry.id] || (profile.gpuByEffect[entry.id] = { ns: 0, n: 0 });
-          effectBucket.ns += elapsedNs;
-          effectBucket.n += 1;
+            profile.gpuByEffect[entry.id] || (profile.gpuByEffect[entry.id] = { totalNs: 0, count: 0 });
+          effectBucket.totalNs += elapsedNs;
+          effectBucket.count += 1;
         }
-        gl.deleteQuery(entry.q);
+        gl.deleteQuery(entry.query);
       }
     },
 
-    yt() {
+    initGlResources() {
       const gl = this.gl;
 
       this.positionBuffer = gl.createBuffer();
@@ -248,34 +248,34 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
         gl.UNSIGNED_BYTE,
         new Uint8Array([30, 30, 40, 255])
       );
-      this.we();
+      this.applyLinearClampTextureParams();
 
-      this.blitProgram = this.K(this.de(), this.Ne());
-      this.blitUniforms = this.J(this.blitProgram);
-      this.blitAttribs = this.Z(this.blitProgram);
+      this.blitProgram = this.linkProgram(this.getBlitVertexShaderSource(), this.getBlitFragmentShaderSource());
+      this.blitUniforms = this.collectUniformLocations(this.blitProgram);
+      this.blitAttribs = this.collectAttribLocations(this.blitProgram);
 
-      this.videoProgram = this.K(this.vt(), this.kt());
-      this.videoUniforms = this.J(this.videoProgram);
-      this.videoAttribs = this.Z(this.videoProgram);
+      this.videoProgram = this.linkProgram(this.getVideoVertexShaderSource(), this.getVideoFragmentShaderSource());
+      this.videoUniforms = this.collectUniformLocations(this.videoProgram);
+      this.videoAttribs = this.collectAttribLocations(this.videoProgram);
     },
 
-    vt() {
+    getVideoVertexShaderSource() {
       return videoVertexShader(this.webglVersion >= 2);
     },
 
-    kt() {
+    getVideoFragmentShaderSource() {
       return videoFragmentShader(this.webglVersion >= 2);
     },
 
-    de() {
+    getBlitVertexShaderSource() {
       return blitVertexShader(this.webglVersion >= 2);
     },
 
-    Ne() {
+    getBlitFragmentShaderSource() {
       return blitFragmentShader(this.webglVersion >= 2);
     },
 
-    we() {
+    applyLinearClampTextureParams() {
       const gl = this.gl;
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -283,7 +283,7 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     },
 
-    Ue(shaderType, source) {
+    compileShader(shaderType, source) {
       const gl = this.gl;
       const shader = gl.createShader(shaderType);
       gl.shaderSource(shader, source);
@@ -296,10 +296,10 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       return shader;
     },
 
-    K(vertexSource, fragmentSource) {
+    linkProgram(vertexSource, fragmentSource) {
       const gl = this.gl;
-      const vertexShader = this.Ue(gl.VERTEX_SHADER, vertexSource);
-      const fragmentShader = this.Ue(gl.FRAGMENT_SHADER, fragmentSource);
+      const vertexShader = this.compileShader(gl.VERTEX_SHADER, vertexSource);
+      const fragmentShader = this.compileShader(gl.FRAGMENT_SHADER, fragmentSource);
       const program = gl.createProgram();
       gl.attachShader(program, vertexShader);
       gl.attachShader(program, fragmentShader);
@@ -314,7 +314,7 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       return program;
     },
 
-    J(program) {
+    collectUniformLocations(program) {
       const gl = this.gl;
       const locations = {};
       const uniformCount = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
@@ -327,14 +327,14 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       return locations;
     },
 
-    Z(program) {
+    collectAttribLocations(program) {
       return {
         a_position: this.gl.getAttribLocation(program, 'a_position'),
         a_texCoord: this.gl.getAttribLocation(program, 'a_texCoord')
       };
     },
 
-    E(attribs) {
+    bindQuadAttribs(attribs) {
       const gl = this.gl;
       if (attribs.a_position >= 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
@@ -348,23 +348,23 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       }
     },
 
-    F(width, height, keyPrefix = '', singleSurface = false) {
+    acquireRenderTarget(width, height, keyPrefix = '', singleSurface = false) {
       const key = keyPrefix + width + 'x' + height;
       const cached = this.targets.get(key);
       if (cached) {
-        cached.lastFrame = this.R;
+        cached.lastFrame = this.frameCounter;
         if (!singleSurface) cached.wantB = true;
         return cached;
       }
 
       const gl = this.gl;
-      if (this.i) this.i.targetCreates += 1;
+      if (this.profiler) this.profiler.targetCreates += 1;
 
       const createSurface = () => {
         const texture = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-        this.we();
+        this.applyLinearClampTextureParams();
         const framebuffer = gl.createFramebuffer();
         gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
@@ -372,54 +372,54 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       };
 
       const target = {
-        make: createSurface,
-        w: width,
-        h: height,
+        createSurface,
+        width,
+        height,
         wantB: !singleSurface,
-        lastFrame: this.R,
-        a: createSurface(),
-        ee: null
+        lastFrame: this.frameCounter,
+        surfaceA: createSurface(),
+        surfaceBStorage: null
       };
 
-      Object.defineProperty(target, 'b', {
+      Object.defineProperty(target, 'surfaceB', {
         enumerable: true,
         configurable: true,
         get() {
-          if (!this.ee) {
-            this.ee = this.make();
-            this.Et();
+          if (!this.surfaceBStorage) {
+            this.surfaceBStorage = this.createSurface();
+            this.refreshByteCount();
           }
-          return this.ee;
+          return this.surfaceBStorage;
         }
       });
 
-      target.Et = () => {
-        const totalBytes = (target.ee ? 2 : 1) * width * height * 4;
-        if (target.wt) {
-          target.wt.targetBytes += totalBytes - target.bytes;
+      target.refreshByteCount = () => {
+        const totalBytes = (target.surfaceBStorage ? 2 : 1) * width * height * 4;
+        if (target.ownerEngine) {
+          target.ownerEngine.targetBytes += totalBytes - target.bytes;
         }
         target.bytes = totalBytes;
       };
-      target.wt = this;
+      target.ownerEngine = this;
       target.bytes = width * height * 4;
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       this.targets.set(key, target);
       this.targetBytes += target.bytes;
-      if (this.targetBytes > this.targetBudget) this.De();
+      if (this.targetBytes > this.targetBudget) this.evictRenderTargetsOverBudget();
       return target;
     },
 
-    De() {
+    evictRenderTargetsOverBudget() {
       if (this.targetBytes <= this.targetBudget) return;
       const gl = this.gl;
       const evictableKeys = [...this.targets.keys()]
-        .filter((key) => this.targets.get(key).lastFrame !== this.R)
+        .filter((key) => this.targets.get(key).lastFrame !== this.frameCounter)
         .sort((left, right) => this.targets.get(left).lastFrame - this.targets.get(right).lastFrame);
       for (const key of evictableKeys) {
         if (this.targetBytes <= this.targetBudget) break;
         const target = this.targets.get(key);
-        for (const surface of [target.a, target.ee]) {
+        for (const surface of [target.surfaceA, target.surfaceBStorage]) {
           if (surface) {
             gl.deleteTexture(surface.tex);
             gl.deleteFramebuffer(surface.fbo);
@@ -430,10 +430,10 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       }
     },
 
-    Tt() {
+    disposeRenderTargets() {
       const gl = this.gl;
       for (const target of this.targets.values()) {
-        for (const surface of [target.a, target.ee]) {
+        for (const surface of [target.surfaceA, target.surfaceBStorage]) {
           if (surface) {
             gl.deleteTexture(surface.tex);
             gl.deleteFramebuffer(surface.fbo);
@@ -466,11 +466,11 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       this.canvas.height = this.workHeight;
       this.baseWidth = this.workWidth;
       this.baseHeight = this.workHeight;
-      this.Oe();
+      this.applyOverscanSurfaceSize();
       this.log('[SCENE] Resolusi render: ' + this.workWidth + 'x' + this.workHeight);
     },
 
-    Oe() {
+    applyOverscanSurfaceSize() {
       const overscan = Math.max(0, this.overscan || 0);
       this.padX = overscan > 0 ? Math.round(this.baseWidth * overscan) : 0;
       this.padY = overscan > 0 ? Math.round(this.baseHeight * overscan) : 0;
@@ -478,33 +478,33 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       this.surfHeight = this.baseHeight + 2 * this.padY;
       this.raster.width = this.surfWidth;
       this.raster.height = this.surfHeight;
-      if (this.targets) this.Tt();
+      if (this.targets) this.disposeRenderTargets();
       this.rasterCache = new Map();
       this.rasterCache.set(this.surfWidth + 'x' + this.surfHeight, {
         canvas: this.raster,
         ctx: this.rasterCtx
       });
-      this.O = {
+      this.compRegion = {
         origin: [-this.padX / this.baseWidth, -this.padY / this.baseHeight],
         size: [this.surfWidth / this.baseWidth, this.surfHeight / this.baseHeight]
       };
-      this.P = null;
-      this.Ee = null;
+      this.shadowCanvas = null;
+      this.shadowCanvasCtx = null;
     },
 
-    Mt() {
+    updateOverscanForScene() {
       const scene = this.scene;
       const hiddenCount = this.hiddenLayers ? this.hiddenLayers.size : 0;
-      if (this.He !== scene || this.St !== hiddenCount || this.At !== this.ye) {
-        this.He = scene;
-        this.St = hiddenCount;
-        this.At = this.ye;
-        this.Ft = this.Ct(scene);
+      if (this.overscanSceneCache !== scene || this.overscanHiddenCountCache !== hiddenCount || this.overscanExperimentalVersionCache !== this.experimentalVersion) {
+        this.overscanSceneCache = scene;
+        this.overscanHiddenCountCache = hiddenCount;
+        this.overscanExperimentalVersionCache = this.experimentalVersion;
+        this.cachedRequiredOverscan = this.computeRequiredOverscan(scene);
       }
-      const requiredOverscan = this.Ft;
+      const requiredOverscan = this.cachedRequiredOverscan;
       if (requiredOverscan !== this.overscan) {
         this.overscan = requiredOverscan;
-        this.Oe();
+        this.applyOverscanSurfaceSize();
         this.log(
           '[SCENE] Overscan ' +
             (requiredOverscan ? Math.round(requiredOverscan * 100) + '%' : 'mati') +
@@ -516,19 +516,19 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       }
     },
 
-    Ct(scene) {
+    computeRequiredOverscan(scene) {
       let required = 0;
       for (const layer of scene.layers) {
         if (this.hiddenLayers && this.hiddenLayers.has(layer.id)) continue;
-        const layerReach = this.oe(layer);
+        const layerReach = this.layerOverdrawReach(layer);
         if (!(layerReach > 0)) continue;
-        const layerSize = this.fe(layer, this.se(layer, scene));
+        const layerSize = this.scaleSizeToWorkHeight(layer, this.measureLayerSize(layer, scene));
         const sizeRatio = Math.max(layerSize[0] / this.baseWidth, layerSize[1] / this.baseHeight, 0.5);
         required = Math.max(required, layerReach * sizeRatio);
       }
       const rounded = Math.ceil(required * 20) / 20;
-      if (this.u && this.u.overdrawCap < this.overscanMax) {
-        return Math.min(this.overscanMax, this.u.overdrawCap, rounded);
+      if (this.experimentalProfile && this.experimentalProfile.overdrawCap < this.overscanMax) {
+        return Math.min(this.overscanMax, this.experimentalProfile.overdrawCap, rounded);
       }
       return Math.min(this.overscanMax, rounded);
     },
@@ -542,7 +542,7 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
           this.attachVideoElement(media);
         }
       }
-      for (const video of [...this.ie]) {
+      for (const video of [...this.trackedVideos]) {
         if (!currentVideos.has(video)) this.detachVideoElement(video);
       }
       for (const [video, textureEntry] of [...this.videoTextures]) {
@@ -559,66 +559,66 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
 
     attachVideoElement(video) {
       if (!video || video.tagName !== 'VIDEO') return;
-      this.ie.add(video);
+      this.trackedVideos.add(video);
       if (typeof video.requestVideoFrameCallback !== 'function') return;
-      let state = this.j.get(video);
+      let state = this.videoFrameCallbackStates.get(video);
       if (!state) {
-        state = { active: true, id: 0 };
-        this.j.set(video, state);
+        state = { active: true, callbackId: 0 };
+        this.videoFrameCallbackStates.set(video, state);
       }
-      if (!state.id) this.ze(video, state);
+      if (!state.callbackId) this.scheduleVideoFrameCallback(video, state);
     },
 
-    ze(video, state) {
+    scheduleVideoFrameCallback(video, state) {
       if (!state.active) return;
       try {
-        state.id = video.requestVideoFrameCallback((_now, metadata) => {
+        state.callbackId = video.requestVideoFrameCallback((_now, metadata) => {
           if (!state.active) return;
-          state.id = 0;
+          state.callbackId = 0;
           this.videoFramePending = true;
           this.videoFramesSeen += 1;
           if (!video.paused && metadata && Number.isFinite(metadata.mediaTime)) {
-            const previousMediaTime = video.WebGLRenderEngine;
+            const previousMediaTime = video.mcLastPresentedMediaTime;
             if (Number.isFinite(previousMediaTime) && metadata.mediaTime > previousMediaTime) {
               const frameInterval = metadata.mediaTime - previousMediaTime;
               if (frameInterval > 0.001 && frameInterval < 1) {
-                const knownInterval = video.Ve;
-                video.Ve =
+                const knownInterval = video.frameIntervalSec;
+                video.frameIntervalSec =
                   Number.isFinite(knownInterval) && knownInterval > 0
                     ? Math.min(knownInterval, frameInterval)
                     : frameInterval;
               }
             }
-            video.WebGLRenderEngine = metadata.mediaTime;
+            video.mcLastPresentedMediaTime = metadata.mediaTime;
           }
-          if (!video.paused) this.ze(video, state);
+          if (!video.paused) this.scheduleVideoFrameCallback(video, state);
         });
       } catch {
         state.active = false;
-        this.j.delete(video);
+        this.videoFrameCallbackStates.delete(video);
       }
     },
 
     disposeLayerResources(video) {
-      const state = this.j.get(video);
+      const state = this.videoFrameCallbackStates.get(video);
       if (!state) return;
-      if (typeof video.cancelVideoFrameCallback === 'function' && state.id) {
+      if (typeof video.cancelVideoFrameCallback === 'function' && state.callbackId) {
         try {
-          video.cancelVideoFrameCallback(state.id);
+          video.cancelVideoFrameCallback(state.callbackId);
         } catch {}
       }
-      state.id = 0;
+      state.callbackId = 0;
     },
 
     detachVideoElement(video) {
-      this.ie.delete(video);
-      const state = this.j.get(video);
+      this.trackedVideos.delete(video);
+      const state = this.videoFrameCallbackStates.get(video);
       if (!state) return;
       state.active = false;
-      this.j.delete(video);
-      if (typeof video.cancelVideoFrameCallback === 'function' && state.id) {
+      this.videoFrameCallbackStates.delete(video);
+      if (typeof video.cancelVideoFrameCallback === 'function' && state.callbackId) {
         try {
-          video.cancelVideoFrameCallback(state.id);
+          video.cancelVideoFrameCallback(state.callbackId);
         } catch {}
       }
     },
@@ -633,7 +633,7 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       this.mediaMode = mode === 'export' ? 'export' : 'preview';
     },
 
-    Xe() {
+    collectSceneVideos() {
       const videos = new Set();
       for (const media of this.images.values()) {
         if (media && media.tagName === 'VIDEO') videos.add(media);
@@ -641,7 +641,7 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       return videos;
     },
 
-    me(layer) {
+    resolveLayerMedia(layer) {
       const fillKey = layer.fillVideo || layer.fillImage;
       return (
         this.images.get(fillKey) ||
@@ -651,7 +651,7 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
       );
     },
 
-    Ge(timeMs) {
+    collectActiveVideos(timeMs) {
       const activeVideos = new Set();
       const collectFromScene = (scene, sceneTimeMs) => {
         if (!scene || !scene.layers) return;
@@ -661,14 +661,14 @@ export function installProgramMethods(WebGLRenderEngine, getFetcher) {
             continue;
           }
           if (layer.fillType !== 'media') continue;
-          const media = this.me(layer);
+          const media = this.resolveLayerMedia(layer);
           if (!media || media.tagName !== 'VIDEO') continue;
-          if (layer.hidden || layer.re) continue;
+          if (layer.hidden || layer.hiddenFlag) continue;
           if (this.hiddenLayers && this.hiddenLayers.has(layer.id)) continue;
-          const layerTime = this.X(layer, sceneTimeMs);
+          const layerTime = this.layerProgressAtTime(layer, sceneTimeMs);
           if (layerTime === null) continue;
           if (evaluateScalarChannel(layer.transform.opacity, layerTime) <= 0.002) continue;
-          if (this.We(layer, (sceneTimeMs - layer.startTime) / 1000) <= 0.002) continue;
+          if (this.combinedAncestorAlpha(layer, (sceneTimeMs - layer.startTime) / 1000) <= 0.002) continue;
           activeVideos.add(media);
         }
       };

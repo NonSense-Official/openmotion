@@ -153,7 +153,7 @@ function renderCameraOptions(panel, layer) {
     }
     host.isDirty = true;
     host.renderEngine?.renderAt?.(host.playheadTimeMs || 0);
-    host.mcScheduleSave?.();
+    host.scheduleProjectSave?.();
   };
 
   function viewMarkup() {
@@ -467,7 +467,7 @@ function renderSpeedControl(panel, layer) {
     return Math.max(0, end - start);
   };
   const applySpeed = () => {
-    host.mcSetLayerSpeed?.(layer, state.speed, state.stretchMode === 'stretch');
+    host.setLayerSpeed?.(layer, state.speed, state.stretchMode === 'stretch');
   };
 
   function paint() {
@@ -605,7 +605,7 @@ function renderSpeedControl(panel, layer) {
   function wireControls() {
     panel.querySelectorAll('[data-retime]').forEach((button) => {
       button.addEventListener('click', () => {
-        host.mcRetime?.(button.dataset.retime, layer);
+        host.retimeLayer?.(button.dataset.retime, layer);
         state.speed = layer.speed || 1;
         paint();
       });
@@ -646,12 +646,12 @@ function renderSpeedControl(panel, layer) {
     });
 
     panel.querySelector('#mc-speed-freeze-btn')?.addEventListener('click', () => {
-      host.mcToggleFreezeFrame?.(layer);
+      host.toggleFreezeFrame?.(layer);
       state.frozen = layer.freezeTime != null || Boolean(layer.freezeFrame);
       paint();
     });
     panel.querySelector('#mc-speed-reverse-btn')?.addEventListener('click', () => {
-      host.mcToggleReverse?.(layer);
+      host.toggleReverse?.(layer);
       state.reversed = Boolean(layer.reversed);
       paint();
     });
@@ -664,7 +664,7 @@ function renderSpeedControl(panel, layer) {
     panel.querySelectorAll('.mc-speed-curve-item').forEach((item) => {
       item.addEventListener('click', () => {
         state.curve = item.dataset.curve;
-        host.mcSetSpeedCurve?.(layer, state.curve);
+        host.setSpeedCurve?.(layer, state.curve);
         paint();
       });
     });

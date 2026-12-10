@@ -358,7 +358,7 @@ function readPathCommands(pathData) {
   }
   const argumentCounts = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7 };
   let cursor = 0;
-  let active = null;
+  let currentCommand = null;
   let previousKind = '';
   let pointX = 0;
   let pointY = 0;
@@ -389,16 +389,16 @@ function readPathCommands(pathData) {
 
   while (cursor < tokens.length) {
     if (typeof tokens[cursor] === 'string') {
-      active = tokens[cursor++];
-    } else if (active) {
-      if (active === 'M') active = 'L';
-      else if (active === 'm') active = 'l';
+      currentCommand = tokens[cursor++];
+    } else if (currentCommand) {
+      if (currentCommand === 'M') currentCommand = 'L';
+      else if (currentCommand === 'm') currentCommand = 'l';
     } else {
       cursor += 1;
       continue;
     }
-    const kind = active.toUpperCase();
-    const relative = active !== kind;
+    const kind = currentCommand.toUpperCase();
+    const relative = currentCommand !== kind;
     if (kind === 'Z') {
       commands.push(['Z']);
       pointX = subpathX;

@@ -499,10 +499,10 @@ function initAnimationCurveEditor() {
       ? property.kfs.findIndex((frame) => Math.abs(Number(frame.t) - now) < 0.002)
       : -1;
     if (existingIndex >= 0) {
-      if (mcInternal.mcKfRemoveAt && typeof editor.property === 'string') mcInternal.mcKfRemoveAt(editor.property);
+      if (mcInternal.removeKeyframeAtPlayhead && typeof editor.property === 'string') mcInternal.removeKeyframeAtPlayhead(editor.property);
       else property.kfs.splice(existingIndex, 1);
-    } else if (mcInternal.mcKfInsert && typeof editor.property === 'string') {
-      mcInternal.mcKfInsert(editor.property);
+    } else if (mcInternal.insertKeyframe && typeof editor.property === 'string') {
+      mcInternal.insertKeyframe(editor.property);
     } else if (property.kfs) {
       const value = Array.isArray(property.value) ? property.value.slice() : [Number(property.value) || 0];
       property.kfs.push({ t: now, v: value, e: editor.easingValue, easing: null });
@@ -558,7 +558,7 @@ function initAnimationCurveEditor() {
 function openAnimationCurvePanel(options = {}) {
   editor.property = options.prop || 'loc';
   editor.layer = options.layer || uiState.currentSelectedLayer
-    || (mcInternal.mcLayerCur && mcInternal.mcLayerCur()) || null;
+    || (mcInternal.currentLayer && mcInternal.currentLayer()) || null;
   editor.channel = options.channel || null;
   editor.returnHandler = options.onBack || null;
 

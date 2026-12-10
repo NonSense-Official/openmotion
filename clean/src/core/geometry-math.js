@@ -9,18 +9,18 @@ function mediaTrimWindow(layer, durationSec) {
 
 function mediaTimeAt(layer, localTimeMs, durationSec) {
   if (!(Number.isFinite(durationSec) && durationSec > 0)) return null;
-  const window = mediaTrimWindow(layer, durationSec);
-  const trimLengthMs = window.endMs - window.startMs;
-  if (!(trimLengthMs > 1)) return window.startMs / 1000;
+  const trimWindow = mediaTrimWindow(layer, durationSec);
+  const trimLengthMs = trimWindow.endMs - trimWindow.startMs;
+  if (!(trimLengthMs > 1)) return trimWindow.startMs / 1000;
   if (layer && layer.freezeTime != null) {
-    const frozenSec = (window.startMs + layer.freezeTime * trimLengthMs) / 1000;
+    const frozenSec = (trimWindow.startMs + layer.freezeTime * trimLengthMs) / 1000;
     return Math.max(0, Math.min(durationSec - 0.001, frozenSec));
   }
   let rate = 1;
   if (layer && typeof layer.speed === 'number' && layer.speed > 0) rate = layer.speed;
   else if (layer && typeof layer.timeScale === 'number' && layer.timeScale > 0) rate = layer.timeScale;
-  let progress = window.spanMs > 0
-    ? Math.max(0, Math.min(1, localTimeMs / window.spanMs))
+  let progress = trimWindow.spanMs > 0
+    ? Math.max(0, Math.min(1, localTimeMs / trimWindow.spanMs))
     : 0;
   if (layer && layer.speedCurve && typeof layer.speedCurve.evaluate === 'function') {
     progress = layer.speedCurve.evaluate(progress);
@@ -31,9 +31,9 @@ function mediaTimeAt(layer, localTimeMs, durationSec) {
   );
   let offsetMs = normalized ? progress * trimLengthMs : localTimeMs * rate;
   if (offsetMs >= trimLengthMs) {
-    offsetMs = window.spanMs > trimLengthMs + 1 ? offsetMs % trimLengthMs : trimLengthMs;
+    offsetMs = trimWindow.spanMs > trimLengthMs + 1 ? offsetMs % trimLengthMs : trimLengthMs;
   }
-  return Math.max(0, Math.min(durationSec - 0.001, (window.startMs + offsetMs) / 1000));
+  return Math.max(0, Math.min(durationSec - 0.001, (trimWindow.startMs + offsetMs) / 1000));
 }
 
 function sceneSize(scene) {

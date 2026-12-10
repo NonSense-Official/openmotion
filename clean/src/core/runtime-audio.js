@@ -34,7 +34,7 @@ export function initRuntimeAudio() {
 
   function escapeHtml(value) {
     const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-    return String(value).replace(/[&<>"']/g, (ch) => entities[ch]);
+    return String(value).replace(/[&<>"']/g, (character) => entities[character]);
   }
 
   function layerKey(layer, index) {
@@ -206,17 +206,17 @@ export function initRuntimeAudio() {
       tracks.push({
         id: "main-audio",
         label: "Audio utama",
-        src: state.activeCursorPos,
+        src: state.mainAudioUrl,
         startTime: 0,
         endTime: state.activeScene ? state.activeScene.totalTime : 0
       });
     }
 
     tracks.forEach((track, index) => {
-      const resolved = state.activeDirtyFlag(track);
+      const resolved = state.resolveLayerAudioSource(track);
       const resolvedName = resolved.name;
-      if (!state.pendingBlendSpec.has(track.id) && resolvedName) {
-        state.pendingBlendSpec.set(track.id, resolvedName);
+      if (!state.chosenAudioByLayerId.has(track.id) && resolvedName) {
+        state.chosenAudioByLayerId.set(track.id, resolvedName);
       }
 
       const row = document.createElement("div");
@@ -238,24 +238,24 @@ export function initRuntimeAudio() {
 
       const picker = document.createElement("select");
       picker.setAttribute("aria-label", "File audio untuk track " + (index + 1));
-      for (const option of state.mediaSlotListEl) {
+      for (const option of state.audioFileOptions) {
         const optionEl = document.createElement("option");
         optionEl.value = option.name;
         optionEl.textContent = option.name;
         picker.appendChild(optionEl);
       }
-      picker.value = state.pendingBlendSpec.get(track.id) || state.mediaSlotListEl[0]?.name || "";
+      picker.value = state.chosenAudioByLayerId.get(track.id) || state.audioFileOptions[0]?.name || "";
       picker.addEventListener("change", () => {
         const chosenName = picker.value;
-        state.pendingBlendSpec.set(track.id, chosenName);
-        state.activeToolbarEl();
-        state.showRuntimeToast({ force: true });
+        state.chosenAudioByLayerId.set(track.id, chosenName);
+        state.rebuildAudioTracks();
+        state.syncAllAudio({ force: true });
         state.appendLogMessage("[AUDIO] Layer Audio " + (index + 1) + " (\"" + track.label + "\") menggunakan: " + chosenName);
       });
 
       const uploadLabel = document.createElement("label");
       uploadLabel.className = "btn sm";
-      uploadLabel.innerHTML = state.iconMarkupMap.upload + "<span>Unggah audio baru</span>";
+      uploadLabel.innerHTML = state.iconMarkup.upload + "<span>Unggah audio baru</span>";
       const fileInput = document.createElement("input");
       fileInput.type = "file";
       fileInput.accept = "audio/*,video/*";
@@ -264,8 +264,8 @@ export function initRuntimeAudio() {
         const file = event.target.files[0];
         event.target.value = "";
         if (!file) return;
-        state.pendingBlendSpec.set(track.id, file.name);
-        state.activeAudioBuf(file);
+        state.chosenAudioByLayerId.set(track.id, file.name);
+        state.addAudioFile(file);
         state.appendLogMessage("[AUDIO] Layer Audio " + (index + 1) + " (\"" + track.label + "\") diganti file: " + file.name);
       });
       uploadLabel.appendChild(fileInput);
@@ -276,7 +276,7 @@ export function initRuntimeAudio() {
       rowsEl.appendChild(row);
     });
 
-    if (state.isSimpleMode) state.activeCharOffset(tracks);
+    if (state.isSimpleMode) state.renderAudioSlots(tracks);
   }
 
   function setTimelineZoom(level, fromUser) {
@@ -284,7 +284,7 @@ export function initRuntimeAudio() {
     if (fromUser) autoFitZoom = true;
     const zoomInput = document.getElementById("tl-zoom");
     zoomInput.value = String(zoomLevel);
-    state.syncRangeInputFill(zoomInput);
+    state.syncRangeFill(zoomInput);
     document.getElementById("tl-zoom-label").textContent = zoomLevel.toFixed(1) + "x";
     if (state.activeScene) state.renderTimeline();
   }
@@ -354,7 +354,7 @@ export function initRuntimeAudio() {
     button.title = allExpanded
       ? "Kembali " + groups.length + " grup ke tampilan ringkas"
       : "Tampilkan isi " + groups.length + " grup sekaligus";
-    button.classList.toggle("SIMPLEX_PERM_TABLE", allExpanded);
+    button.classList.toggle("on", allExpanded);
   }
 
   function clearLayerInspector() {
@@ -368,7 +368,7 @@ export function initRuntimeAudio() {
     if (state.renderEngine.hiddenLayers.has(layer.id)) state.renderEngine.hiddenLayers.delete(layer.id);
     else state.renderEngine.hiddenLayers.add(layer.id);
     try {
-      state.showRuntimeToast();
+      state.syncAllAudio();
     } catch {}
     state.renderTimeline();
     state.isDirty = true;
@@ -386,7 +386,7 @@ export function initRuntimeAudio() {
     document.querySelectorAll(".st-row").forEach((el) => {
       el.classList.toggle("st-sel", !!(selectedLayerKey && el.dataset.key === selectedLayerKey));
     });
-    if (layer) state.inspectLayerDetails(layer, index, layer.ce || 0);
+    if (layer) state.inspectLayerDetails(layer, index, layer.timelineOffsetMs || 0);
     else clearLayerInspector();
     state.isDirty = true;
     try {
@@ -429,7 +429,7 @@ export function initRuntimeAudio() {
   function navigationPoints(layer, includeStart) {
     const points = new Set([includeStart ? 0 : (state.activeScene.totalTime || 0)]);
     for (const bookmark of bookmarksMs) points.add(bookmark);
-    const targetLayer = layer || (typeof state.mcLayerCur === "function" ? state.mcLayerCur() : null);
+    const targetLayer = layer || (typeof state.currentLayer === "function" ? state.currentLayer() : null);
     if (targetLayer) {
       points.add(targetLayer.startTime || 0);
       if (targetLayer.endTime != null) points.add(targetLayer.endTime);
@@ -449,7 +449,7 @@ export function initRuntimeAudio() {
     const earlier = [...navigationPoints(layer, true)]
       .filter((point) => point < state.playheadTimeMs - 20)
       .sort((a, b) => b - a);
-    state.seekPlayheadMs(earlier.length ? earlier[0] : 0);
+    state.seekTo(earlier.length ? earlier[0] : 0);
     scrollPlayheadIntoView();
     return true;
   }
@@ -459,7 +459,7 @@ export function initRuntimeAudio() {
     const later = [...navigationPoints(layer, false)]
       .filter((point) => point > state.playheadTimeMs + 20)
       .sort((a, b) => a - b);
-    state.seekPlayheadMs(later.length ? later[0] : (state.activeScene.totalTime || 0));
+    state.seekTo(later.length ? later[0] : (state.activeScene.totalTime || 0));
     scrollPlayheadIntoView();
     return true;
   }
@@ -492,7 +492,7 @@ export function initRuntimeAudio() {
       flag.setAttribute("aria-label", flag.title);
       flag.addEventListener("click", (event) => {
         event.stopPropagation();
-        state.seekPlayheadMs(bookmarkMs);
+        state.seekTo(bookmarkMs);
         scrollPlayheadIntoView();
       });
       flag.addEventListener("contextmenu", (event) => {
@@ -642,7 +642,7 @@ export function initRuntimeAudio() {
       const clearDrop = () => row.classList.remove("tl-drop");
       const onDrop = (event) => {
         clearDrop();
-        state.inspectorToggleBtn = 0;
+        state.inspectorToggleValue = 0;
         document.body.classList.remove("dragging");
         if (!event || !event.dataTransfer) return;
         const files = [...(event.dataTransfer.files || [])];
@@ -652,7 +652,7 @@ export function initRuntimeAudio() {
         if (!slot) return;
         event.preventDefault();
         event.stopPropagation();
-        state.replaceMediaForLayer(layer, files[0]);
+        state.replaceLayerMedia(layer, files[0]);
       };
       for (const el of [row, labelEl, block, thumb]) {
         el.addEventListener("dragover", onDragOver);
@@ -700,7 +700,7 @@ export function initRuntimeAudio() {
           }
           state.pushUndo(snapshot);
           state.isDirty = true;
-          state.mcExtendTotal(Math.max(layer.startTime || 0, layer.endTime || 0));
+          state.extendTimelineDuration(Math.max(layer.startTime || 0, layer.endTime || 0));
           state.appendLogMessage("[EDIT] Layer \"" + (layer.label || layer.id) + "\" durasi " + Math.round(originalStart) + "→" + Math.round(originalEnd) + " ms  (" + Math.round(layer.startTime) + "–" + Math.round(layer.endTime) + " ms)");
           state.renderTimeline();
           if (state.renderEngine) state.renderEngine.renderAt(state.playheadTimeMs);
@@ -739,7 +739,7 @@ export function initRuntimeAudio() {
           if (!moved) return;
           state.pushUndo(snapshot);
           state.isDirty = true;
-          state.mcExtendTotal(Math.max(layer.startTime || 0, layer.endTime || 0));
+          state.extendTimelineDuration(Math.max(layer.startTime || 0, layer.endTime || 0));
           state.appendLogMessage("[EDIT] Layer \"" + (layer.label || layer.id) + "\" dipindah ke " + Math.round(layer.startTime) + " ms");
           state.renderTimeline();
           if (state.renderEngine) state.renderEngine.renderAt(state.playheadTimeMs);
@@ -776,7 +776,7 @@ export function initRuntimeAudio() {
           const parentArray = state.findParentArray(layer);
           if (!parentArray || parentArray.length < 2) return;
           const siblingRows = [...document.querySelectorAll(".tl-track")]
-            .filter((candidate) => candidate.__layer && state.findParentArray(candidate.__layer) === parentArray && candidate !== row);
+            .filter((candidate) => candidate.layerRef && state.findParentArray(candidate.layerRef) === parentArray && candidate !== row);
           if (!siblingRows.length) return;
           let insertAt = 0;
           while (insertAt < siblingRows.length) {
@@ -784,7 +784,7 @@ export function initRuntimeAudio() {
             if (upEvent.clientY < rect.top + rect.height / 2) break;
             insertAt++;
           }
-          const domOrder = siblingRows.map((candidate) => candidate.__layer);
+          const domOrder = siblingRows.map((candidate) => candidate.layerRef);
           domOrder.splice(insertAt, 0, layer);
           const reordered = domOrder.slice().reverse().filter((entry) => parentArray.indexOf(entry) >= 0);
           for (const entry of parentArray) {
@@ -811,7 +811,7 @@ export function initRuntimeAudio() {
       const hidden = isLayerHidden(layer);
       const selected = key === selectedLayerKey;
       if (selected) selectedEntry = { layer, xmlIndex: index };
-      layer.ce = offsetMs;
+      layer.timelineOffsetMs = offsetMs;
 
       const absoluteStartMs = offsetMs + (layer.startTime || 0);
       const absoluteEndMs = offsetMs + (layer.endTime || totalMs);
@@ -824,7 +824,7 @@ export function initRuntimeAudio() {
 
       const row = document.createElement("div");
       row.className = "tl-track" + (depth > 0 ? " tl-sub-track" : "");
-      row.__layer = layer;
+      row.layerRef = layer;
 
       const labelEl = document.createElement("div");
       labelEl.className = "tl-label" + (hidden ? " tl-hidden" : "") + (selected ? " sel" : "") + (depth > 0 ? " tl-sub-label" : "");
@@ -836,7 +836,7 @@ export function initRuntimeAudio() {
       eyeButton.type = "button";
       eyeButton.className = "tl-eye" + (hidden ? " off" : "");
       eyeButton.setAttribute("aria-label", hidden ? "Tampilkan layer" : "Sembunyikan layer");
-      eyeButton.innerHTML = hidden ? state.iconMarkupMap.eyeOff : state.iconMarkupMap.eye;
+      eyeButton.innerHTML = hidden ? state.iconMarkup.eyeOff : state.iconMarkup.eye;
       eyeButton.addEventListener("click", (event) => {
         event.stopPropagation();
         toggleLayerVisibility(layer);
@@ -877,8 +877,8 @@ export function initRuntimeAudio() {
       }
       thumb.addEventListener("click", (event) => {
         event.stopPropagation();
-        state.activeSlotIndex(layer, index);
-        state.seekPlayheadMs(absoluteStartMs);
+        state.selectLayer(layer, index);
+        state.seekTo(absoluteStartMs);
       });
       labelEl.appendChild(thumb);
 
@@ -916,7 +916,7 @@ export function initRuntimeAudio() {
         </svg>
       `;
         block.title = `${background} [${timeText}]`;
-        const resolved = state.activeDirtyFlag(layer);
+        const resolved = state.resolveLayerAudioSource(layer);
         if (resolved.url && !layer.peaks) decodeAudioPeaks(layer, resolved.url);
       } else if (widthPx > 28) {
         block.textContent = displayName;
@@ -960,10 +960,10 @@ export function initRuntimeAudio() {
       if (keyframeTimes.length) {
         block.title = displayName + " - " + keyframeTimes.length + " keyframe";
       }
-      block.addEventListener("click", () => state.activeSlotIndex(layer, index));
+      block.addEventListener("click", () => state.selectLayer(layer, index));
       labelEl.addEventListener("click", () => {
-        state.activeSlotIndex(layer, index);
-        state.seekPlayheadMs(absoluteStartMs);
+        state.selectLayer(layer, index);
+        state.seekTo(absoluteStartMs);
       });
 
       canvasArea.appendChild(block);
@@ -1002,7 +1002,7 @@ export function initRuntimeAudio() {
 
   function enterGroupScene(layer) {
     if (!layer || !layer.scene) return;
-    layer.scene.Sn = layer.label || layer.id || "Scene";
+    layer.scene.displayName = layer.label || layer.id || "Scene";
     groupStack.push({ layer });
     rerenderTimeline();
   }
@@ -1053,7 +1053,7 @@ export function initRuntimeAudio() {
   function appendSceneTreeRow(listEl, layer, offsetMs, depth, index) {
     const key = layerKey(layer, index);
     const absoluteStartMs = offsetMs + (layer.startTime || 0);
-    layer.ce = offsetMs;
+    layer.timelineOffsetMs = offsetMs;
     const group = isGroupLayer(layer);
     const hidden = isLayerHidden(layer);
     const expanded = expandedGroupKeys.has(key);
@@ -1113,7 +1113,7 @@ export function initRuntimeAudio() {
     eyeButton.type = "button";
     eyeButton.className = "st-eye" + (hidden ? "" : " on");
     eyeButton.title = hidden ? "Tampilkan layer" : "Sembunyikan layer";
-    eyeButton.innerHTML = hidden ? state.iconMarkupMap.eyeOff : state.iconMarkupMap.eye;
+    eyeButton.innerHTML = hidden ? state.iconMarkup.eyeOff : state.iconMarkup.eye;
     eyeButton.addEventListener("click", (event) => {
       event.stopPropagation();
       toggleLayerVisibility(layer);
@@ -1121,8 +1121,8 @@ export function initRuntimeAudio() {
     row.appendChild(eyeButton);
 
     row.addEventListener("click", () => {
-      state.activeSlotIndex(layer, index);
-      state.seekPlayheadMs(absoluteStartMs);
+      state.selectLayer(layer, index);
+      state.seekTo(absoluteStartMs);
     });
     listEl.appendChild(row);
 
@@ -1187,7 +1187,7 @@ export function initRuntimeAudio() {
 
   function collectLayerEffectSummaries(layer) {
     return (layer.effects || []).map((effect) => {
-      const definition = state.activeRowEl.get(effect.id) || null;
+      const definition = state.effectDefinitionCache.get(effect.id) || null;
       let status = "";
       if (effect.hidden) status = "mati";
       else if (state.renderEngine && state.renderEngine.failedEffects && state.renderEngine.failedEffects.has(effect.id)) status = "dilewati";
@@ -1221,47 +1221,47 @@ export function initRuntimeAudio() {
     return ((paramDefinition && paramDefinition.label) ? paramDefinition.label : param.id) + " " + valueText;
   }
 
-  defineRuntimeProperty("timelineLeftPadPx", () => labelWidthPx, (value) => { labelWidthPx = value; });
-  defineRuntimeProperty("pendingCodecInfo", () => liveThumbnails, (value) => { liveThumbnails = value; });
+  defineRuntimeProperty("labelWidthPx", () => labelWidthPx, (value) => { labelWidthPx = value; });
+  defineRuntimeProperty("liveThumbnails", () => liveThumbnails, (value) => { liveThumbnails = value; });
   defineRuntimeProperty("timelineZoomLevel", () => zoomLevel, (value) => { zoomLevel = value; });
   defineRuntimeProperty("autoFitZoomEnabled", () => autoFitZoom, (value) => { autoFitZoom = value; });
-  defineRuntimeProperty("activeWidthPx", () => selectedLayerKey, (value) => { selectedLayerKey = value; });
+  defineRuntimeProperty("selectedLayerKey", () => selectedLayerKey, (value) => { selectedLayerKey = value; });
   defineRuntimeProperty("isScrubbingRuler", () => scrubbingRuler, (value) => { scrubbingRuler = value; });
-  defineRuntimeProperty("activeHandlerFn", () => escapeHtml, (value) => { escapeHtml = value; });
+  defineRuntimeProperty("escapeHtml", () => escapeHtml, (value) => { escapeHtml = value; });
   defineRuntimeProperty("bookmarkList", () => bookmarksMs, (value) => { bookmarksMs = value; });
   defineRuntimeProperty("groupStack", () => groupStack, (value) => { groupStack = value; });
-  defineRuntimeProperty("hiddenLayerIds", () => expandedGroupKeys, (value) => { expandedGroupKeys = value; });
+  defineRuntimeProperty("expandedGroupKeys", () => expandedGroupKeys, (value) => { expandedGroupKeys = value; });
   defineRuntimeProperty("liveInspectorBindings", () => liveInspectorBindings, (value) => { liveInspectorBindings = value; });
   defineRuntimeProperty("inspectedLayer", () => inspectedLayer, (value) => { inspectedLayer = value; });
   defineRuntimeProperty("inspectedLayerIndex", () => inspectedLayerIndex, (value) => { inspectedLayerIndex = value; });
   registerRuntimeExports({
-    refreshTimelineAndInspector: renderAudioTrackRows,
-    getLayerPreviewStyle: colorForLayer,
-    getPixelsPerMs: pixelsPerMs,
+    renderAudioTrackRows: renderAudioTrackRows,
+    colorForLayer: colorForLayer,
+    pixelsPerMs: pixelsPerMs,
     isLayerHidden,
-    pendingParentRef: setTimelineZoom,
-    pendingParamEntry: refreshTimelineLayout,
-    activeStepMs: scrollPlayheadIntoView,
-    openGroupsDialog: toggleAllGroups,
+    setTimelineZoom: setTimelineZoom,
+    refreshTimelineLayout: refreshTimelineLayout,
+    scrollPlayheadIntoView: scrollPlayheadIntoView,
+    toggleAllGroups: toggleAllGroups,
     toggleLayerVisibility,
-    activeSlotIndex: selectLayer,
-    syncBookmarkList: normalizeBookmarks,
-    activeRenderFn: loadBookmarksFromScene,
-    activeMatrixBuf: toggleBookmarkAtPlayhead,
+    selectLayer: selectLayer,
+    normalizeBookmarks: normalizeBookmarks,
+    loadBookmarksFromScene: loadBookmarksFromScene,
+    toggleBookmarkAtPlayhead: toggleBookmarkAtPlayhead,
     jumpPrevKeyframeOrBookmark,
     jumpNextKeyframeOrBookmark,
-    activePanelEl: jumpKeyframeDirection,
-    refreshBookmarkIndicators: renderBookmarkMarkers,
+    jumpKeyframeDirection: jumpKeyframeDirection,
+    renderBookmarkMarkers: renderBookmarkMarkers,
     decodeAudioPeaks,
     renderTimeline: renderTimelineTracks,
-    activeParentRef: currentSceneContext,
-    activeParamEntry: rerenderTimeline,
+    currentSceneContext: currentSceneContext,
+    rerenderTimeline: rerenderTimeline,
     enterGroupScene,
-    activeOverlayEl: exitGroupScene,
-    isGroupContainerLayer: isGroupLayer,
-    activeButtonEl: updatePlayheadPosition,
-    activeStageEl: describeEffectParam,
-    join: sceneBreadcrumbText
+    exitGroupScene: exitGroupScene,
+    isGroupLayer: isGroupLayer,
+    updatePlayheadPosition: updatePlayheadPosition,
+    describeEffectParam: describeEffectParam,
+    sceneBreadcrumbText
   });
   registerRuntimeExports({ collectLayerEffectSummaries });
 }

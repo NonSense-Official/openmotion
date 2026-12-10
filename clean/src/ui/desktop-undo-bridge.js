@@ -1,5 +1,5 @@
 import { registerRuntimeExports } from '../core/runtime-shared.js';
-import { parseHexColor, createElasticEasing, SIMPLEX_PERM_TABLE, parseEasingExpression, resolveEasingFunction } from '../core/easing.js';
+import { parseHexColor, createElasticEasing, parseEasingExpression, resolveEasingFunction } from '../core/easing.js';
 import { evaluateLayerGain, indexSceneHierarchy, formatRgbaString } from '../core/geometry.js';
 import { WebGLRenderEngine, probeExportCapabilities } from '../effects/webgl-engine.js';
 import { getActiveScene, groupStackRef, getRuntimeState } from '../core/engine-runtime.js';
@@ -31,13 +31,13 @@ export function createDesktopUndoBridge(context) {
     undoStack.push(snapshot);
     if (undoStack.length > 60) undoStack.shift();
     redoStack.length = 0;
-    live.mcScheduleSave();
+    live.scheduleProjectSave();
   }
 
   function remapGroupStack() {
     if (!groupStackRef.value.length) return;
     const layersById = new Map();
-    live.mcWalkScenes(getActiveScene(), scene => {
+    live.walkSceneTree(getActiveScene(), scene => {
       for (const layer of scene.layers || []) layersById.set(layer.id, layer);
     });
     groupStackRef.value = groupStackRef.value
@@ -46,7 +46,7 @@ export function createDesktopUndoBridge(context) {
         return layer ? { layer } : null;
       })
       .filter(Boolean);
-    if (!groupStackRef.value.length) live.activeParamEntry();
+    if (!groupStackRef.value.length) live.rerenderTimeline();
   }
 
   function applySceneSnapshot(snapshot) {
@@ -56,15 +56,15 @@ export function createDesktopUndoBridge(context) {
     Object.assign(scene, snapshot);
     remapGroupStack();
     try { if (live.renderEngine) live.renderEngine.setScene(scene); } catch {}
-    try { if (live.renderEngine) live.renderEngine.setImages(live.collectImageMediaMap()); } catch {}
+    try { if (live.renderEngine) live.renderEngine.setImages(live.buildImageMediaMap()); } catch {}
     live.isDirty = true;
     try {
       live.renderTimeline();
-      live.updateGroupBreadcrumbs();
-      live.populateLayerSelector();
+      live.renderMediaSlots();
+      live.renderGallery();
     } catch {}
     try { if (live.renderEngine) live.renderEngine.renderAt(live.playheadTimeMs); } catch {}
-    live.mcScheduleSave();
+    live.scheduleProjectSave();
     return true;
   }
 
@@ -128,13 +128,13 @@ export function createDesktopUndoBridge(context) {
     window.addEventListener("error", event => {
       if (!event || !event.message) return;
       live.appendLogMessage("[ERROR] " + event.message);
-      live.pendingScrollOffset(event.message);
+      live.showBusyError(event.message);
     });
     window.addEventListener("unhandledrejection", event => {
       const reason = event && event.reason;
       const message = reason && reason.message ? reason.message : String(reason);
       live.appendLogMessage("[ERROR] " + message);
-      live.pendingScrollOffset(message);
+      live.showBusyError(message);
     });
   }
 
@@ -163,7 +163,7 @@ export function createDesktopUndoBridge(context) {
   }
 
   function mediaPreviewUrl(fileName) {
-    const element = live.activeAudioBufferMap.get(fileName) ||
+    const element = live.mediaElementCache.get(fileName) ||
       (live.renderEngine && live.renderEngine.images ? live.renderEngine.images.get(fileName) : null);
     if (!element) return "";
     try {
@@ -185,7 +185,7 @@ export function createDesktopUndoBridge(context) {
   const publicApi = {
     async waitReady(timeoutMs = 60000) {
       const startedAt = Date.now();
-      while (live.activeEffectFilter) {
+      while (live.busyActive) {
         if (Date.now() - startedAt > timeoutMs) throw new Error("Timeout waiting for player idle");
         await sleep(50);
       }
@@ -195,28 +195,28 @@ export function createDesktopUndoBridge(context) {
     getState() {
       const scene = getActiveScene();
       return {
-        isBusy: Boolean(live.activeEffectFilter),
-        busyLabel: live.layerSelectEl ? live.layerSelectEl.textContent : "",
-        busyDetail: live.sceneStatusEl ? live.sceneStatusEl.textContent : "",
+        isBusy: Boolean(live.busyActive),
+        busyLabel: live.busyLabelEl ? live.busyLabelEl.textContent : "",
+        busyDetail: live.busyDetailEl ? live.busyDetailEl.textContent : "",
         title: scene ? scene.title || live.loadedSceneFilename : "",
         width: scene ? scene.width : 0,
         height: scene ? scene.height : 0,
         durationMs: scene ? scene.totalTime : 0,
         fps: (scene && scene.fps) || 30,
-        hasAudio: Boolean(live.audioElement && !live.playheadTimeBadgeEl),
-        exporting: Boolean(live.timelineTracksEl),
+        hasAudio: Boolean(live.mainAudioEl && !live.mainAudioBlocked),
+        exporting: Boolean(live.exportRunning),
         availableProjects: this.getAvailableProjects()
       };
     },
 
     stopDefaultLoad() {
-      if (typeof live.activeParseFn === "function") live.activeParseFn();
-      if (live.audioElement) {
-        try { live.audioElement.pause(); } catch {}
-        live.audioElement = null;
+      if (typeof live.cancelVideoWait === "function") live.cancelVideoWait();
+      if (live.mainAudioEl) {
+        try { live.mainAudioEl.pause(); } catch {}
+        live.mainAudioEl = null;
       }
       for (const kind of ["boot", "xml", "media", "fx", "video", "audio"]) {
-        live.activeLayerCount(kind);
+        live.finishBusyTask(kind);
       }
       live.appendLogMessage("[MC] Default preset load cancelled for automation.");
     },
@@ -254,19 +254,19 @@ export function createDesktopUndoBridge(context) {
           const response = await fetch(value);
           if (!response.ok) throw new Error("HTTP " + response.status + " fetching XML");
           const xmlText = await response.text();
-          await live.activeDepthLevel([new File([xmlText], "preset.xml", { type: "text/xml" })]);
+          await live.importXmlFiles([new File([xmlText], "preset.xml", { type: "text/xml" })]);
         } else if (
           value.includes("drive.google.com") ||
           value.includes("/api/drive-xml") ||
           /^[a-zA-Z0-9_-]{25,50}$/.test(value)
         ) {
-          await live.pendingDirtyFlag(value);
+          await live.loadDriveXml(value);
         } else {
-          if (live.linkInputEl) live.linkInputEl.value = value;
-          await live.activePassIndex(option, value);
+          if (live.shareUrlEl) live.shareUrlEl.value = value;
+          await live.loadShareLink(option, value);
         }
       } else if (source instanceof File) {
-        await live.activeDepthLevel([source]);
+        await live.importXmlFiles([source]);
       } else {
         throw new Error("Invalid preset source: must be URL string or File object");
       }
@@ -275,8 +275,8 @@ export function createDesktopUndoBridge(context) {
     },
 
     getAvailableProjects() {
-      if (!live.layerInspectorEl || live.layerInspectorEl.options.length === 0) return [];
-      return [...live.layerInspectorEl.options].map(option => ({
+      if (!live.sharePickEl || live.sharePickEl.options.length === 0) return [];
+      return [...live.sharePickEl.options].map(option => ({
         name: option.value,
         title: option.textContent,
         selected: option.selected
@@ -285,9 +285,9 @@ export function createDesktopUndoBridge(context) {
 
     async selectProject(projectName) {
       await this.waitReady();
-      if (!live.linkInputEl.value) throw new Error("Belum ada link MotionCraft yang dimuat");
-      live.layerInspectorEl.value = projectName;
-      await live.activePassIndex(projectName);
+      if (!live.shareUrlEl.value) throw new Error("Belum ada link MotionCraft yang dimuat");
+      live.sharePickEl.value = projectName;
+      await live.loadShareLink(projectName);
       await this.waitReady();
       return this.getState();
     },
@@ -302,8 +302,8 @@ export function createDesktopUndoBridge(context) {
           return type.startsWith("image") || type.startsWith("video") || Boolean(item.uri);
         })
         .map((item, index) => {
-          const fileName = live.mediaUriMap.get(item.uri) ||
-            (live.sampleImageNames && live.sampleImageNames[0]) ||
+          const fileName = live.mediaChoiceByUri.get(item.uri) ||
+            (live.sampleNames && live.sampleNames[0]) ||
             item.uri;
           return {
             index,
@@ -328,18 +328,18 @@ export function createDesktopUndoBridge(context) {
       const file = await fileFromMediaInput(input, slot.name);
       if (!file) throw new Error("Invalid media input");
       const mediaEntry = { name: file.name, src: URL.createObjectURL(file) };
-      live.activeRateVal.set(file.name, mediaEntry);
-      live.layerTimeOffsetMs.push(mediaEntry);
-      if (!live.sampleImageNames.includes(file.name)) live.sampleImageNames.push(file.name);
-      live.mediaUriMap.set(slot.id, file.name);
+      live.mediaByName.set(file.name, mediaEntry);
+      live.sampleEntries.push(mediaEntry);
+      if (!live.sampleNames.includes(file.name)) live.sampleNames.push(file.name);
+      live.mediaChoiceByUri.set(slot.id, file.name);
 
-      await live.runBusyIndicatorTask("media:pick", "Memuat " + file.name + "…", async () => {
-        await live.activeItemIndex(file.name);
-        live.renderEngine.setImages(live.collectImageMediaMap());
+      await live.runWithBusyIndicator("media:pick", "Memuat " + file.name + "…", async () => {
+        await live.waitMediaReady(file.name);
+        live.renderEngine.setImages(live.buildImageMediaMap());
         live.isDirty = true;
       });
-      live.updateGroupBreadcrumbs();
-      live.populateLayerSelector();
+      live.renderMediaSlots();
+      live.renderGallery();
       await this.waitReady();
       return { success: true, slotId: slot.id };
     },
@@ -349,50 +349,50 @@ export function createDesktopUndoBridge(context) {
       if (typeof input === "string") {
         const value = input.trim();
         if (value.includes("tiktok.com") || value.includes("/api/tiktok")) {
-          live.tiktokLinkInputEl.value = value;
+          live.tiktokUrlEl.value = value;
           await live.loadTikTokMedia();
         } else if (value.includes("drive.google.com") || value.includes("/api/drive-media")) {
-          live.driveLinkInputEl.value = value;
-          await live.loadDriveMedia();
+          live.driveAudioUrlEl.value = value;
+          await live.loadDriveAudio();
         } else {
-          live.loadPresetFromUrl(value, value.split("/").pop());
+          live.loadProjectAudio(value, value.split("/").pop());
         }
       } else if (input instanceof File || input instanceof Blob) {
         const url = URL.createObjectURL(input);
         const name = input.name || "custom-audio.mp3";
-        live.mediaSlotListEl.push({ name, src: url });
-        live.uploadedFileUrlMap.set(name, url);
-        live.loadPresetFromUrl(url, name);
+        live.audioFileOptions.push({ name, src: url });
+        live.audioUrlByName.set(name, url);
+        live.loadProjectAudio(url, name);
       } else {
         throw new Error("Invalid audio input");
       }
       await this.waitReady();
-      return { success: true, audioSrc: live.activeCursorPos };
+      return { success: true, audioSrc: live.mainAudioUrl };
     },
 
-    $e: [],
+    logListeners: [],
     onLog(listener) {
-      if (typeof listener === "function") this.$e.push(listener);
+      if (typeof listener === "function") this.logListeners.push(listener);
     },
 
     getRenderProgress() {
       const summary = {
-        status: live.activeAudioTracks,
-        error: live.playheadLineEl || null,
-        statsText: live.audioTrackListEl ? live.audioTrackListEl.textContent : ""
+        status: live.exportStateText,
+        error: live.exportErrorMessage || null,
+        statsText: live.exportStatsEl ? live.exportStatsEl.textContent : ""
       };
-      if (!live.timelineTracksEl) {
+      if (!live.exportRunning) {
         return {
           exporting: false,
-          progressPct: live.activeAudioTracks === "success" ? 100 : 0,
+          progressPct: live.exportStateText === "success" ? 100 : 0,
           currentFrame: 0,
           totalFrames: 0,
-          phase: live.activeAudioTracks === "idle" ? "idle" : live.activeAudioTracks,
+          phase: live.exportStateText === "idle" ? "idle" : live.exportStateText,
           ...summary
         };
       }
-      const totalFrames = Number(live.playbackRafId.max) || 1;
-      const currentFrame = Number(live.playbackRafId.value) || 0;
+      const totalFrames = Number(live.exportBarEl.max) || 1;
+      const currentFrame = Number(live.exportBarEl.value) || 0;
       return {
         exporting: true,
         phase: "running",
@@ -411,7 +411,7 @@ export function createDesktopUndoBridge(context) {
       const width = Math.round(height * aspectRatio);
       const needAudio = options.needAudio !== undefined
         ? Boolean(options.needAudio)
-        : Boolean(live.missingMediaList.length > 0 || live.activeCursorPos);
+        : Boolean(live.audioTracks.length > 0 || live.mainAudioUrl);
       return probeExportCapabilities({
         width,
         height,
@@ -422,9 +422,9 @@ export function createDesktopUndoBridge(context) {
     },
 
     cancelRender() {
-      if (!live.timelineTracksEl) return false;
-      live.timelineContentWidth = true;
-      if (live.exportStatusTextEl) live.exportStatusTextEl.click();
+      if (!live.exportRunning) return false;
+      live.exportCancelRequested = true;
+      if (live.exportCancelEl) live.exportCancelEl.click();
       live.appendLogMessage("[MC] Rendering video dibatalkan via API window.MC.cancelRender()");
       return true;
     },
@@ -440,34 +440,34 @@ export function createDesktopUndoBridge(context) {
         : options.quality === "high" ? 0.12
         : options.quality === "low" ? 0.04
         : 0.08;
-      live.exportDialogEl.value = String(resolution);
-      live.exportProgressEl.value = String(fps);
-      live.exportCancelBtn.value = String(quality);
+      live.exportResolutionEl.value = String(resolution);
+      live.exportFpsEl.value = String(fps);
+      live.exportBitrateEl.value = String(quality);
 
       const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
-      const renderPromise = live.pendingShapeDef();
-      while (live.timelineTracksEl) {
+      const renderPromise = live.runExport();
+      while (live.exportRunning) {
         if (onProgress) {
           try { onProgress(this.getRenderProgress()); } catch {}
         }
         await sleep(100);
       }
       await renderPromise;
-      if (live.activeAudioTracks === "cancelled") {
+      if (live.exportStateText === "cancelled") {
         throw new Error("Render video dibatalkan oleh pengguna/skrip");
       }
-      if (live.activeAudioTracks === "failed") {
-        throw new Error(live.playheadLineEl || "Render video gagal");
+      if (live.exportStateText === "failed") {
+        throw new Error(live.exportErrorMessage || "Render video gagal");
       }
-      if (live.activeAudioTracks !== "success" || !live.timelinePixelsPerSec) {
-        throw new Error("Render video gagal: status " + live.activeAudioTracks);
+      if (live.exportStateText !== "success" || !live.exportResultUrl) {
+        throw new Error("Render video gagal: status " + live.exportStateText);
       }
 
-      const blob = await (await fetch(live.timelinePixelsPerSec)).blob();
+      const blob = await (await fetch(live.exportResultUrl)).blob();
       const result = {
         success: true,
         durationSec: scene.totalTime / 1000,
-        blobUrl: live.timelinePixelsPerSec,
+        blobUrl: live.exportResultUrl,
         base64: await blobToDataUrl(blob),
         sizeBytes: blob.size,
         type: blob.type
@@ -477,7 +477,7 @@ export function createDesktopUndoBridge(context) {
           onProgress({
             exporting: false,
             progressPct: 100,
-            statsText: live.audioTrackListEl ? live.audioTrackListEl.textContent : ""
+            statsText: live.exportStatsEl ? live.exportStatsEl.textContent : ""
           });
         } catch {}
       }
@@ -492,14 +492,14 @@ export function createDesktopUndoBridge(context) {
     if (axis === "width") {
       scene.width = rounded;
       scene.exportWidth = rounded;
-      if (live.stageCanvasEl) live.stageCanvasEl.width = rounded;
+      if (live.viewCanvasEl) live.viewCanvasEl.width = rounded;
       if (live.renderEngine && typeof live.renderEngine.setResolution === "function") {
         live.renderEngine.setResolution(scene.height || 720);
       }
     } else {
       scene.height = rounded;
       scene.exportHeight = rounded;
-      if (live.stageCanvasEl) live.stageCanvasEl.height = rounded;
+      if (live.viewCanvasEl) live.viewCanvasEl.height = rounded;
       if (live.renderEngine && typeof live.renderEngine.setResolution === "function") {
         live.renderEngine.setResolution(rounded);
       }
@@ -509,16 +509,16 @@ export function createDesktopUndoBridge(context) {
   function canvasDimension(axis) {
     const scene = getActiveScene();
     if (scene) return axis === "width" ? scene.width : scene.height;
-    if (!live.stageCanvasEl) return 0;
-    return axis === "width" ? live.stageCanvasEl.width : live.stageCanvasEl.height;
+    if (!live.viewCanvasEl) return 0;
+    return axis === "width" ? live.viewCanvasEl.width : live.viewCanvasEl.height;
   }
 
   function syncBookmarksToScene() {
-    live.syncBookmarkList();
+    live.normalizeBookmarks();
     live.isDirty = true;
     const scene = getActiveScene();
     if (scene) scene.bookmarks = live.bookmarkList.slice();
-    live.refreshBookmarkIndicators();
+    live.renderBookmarkMarkers();
   }
 
   function addAudioLayer(file, optionalName, optionalDurationMs) {
@@ -540,10 +540,10 @@ export function createDesktopUndoBridge(context) {
       return;
     }
 
-    live.uploadedFileUrlMap.set(audioName, audioUrl);
-    live.uploadedFileUrlMap.set(audioUrl, audioUrl);
-    live.mediaSlotListEl.push({ name: audioName, src: audioUrl });
-    live.pendingBlendSpec.set(audioId, audioName);
+    live.audioUrlByName.set(audioName, audioUrl);
+    live.audioUrlByName.set(audioUrl, audioUrl);
+    live.audioFileOptions.push({ name: audioName, src: audioUrl });
+    live.chosenAudioByLayerId.set(audioId, audioName);
 
     const commitLayer = durationMs => {
       const startTime = live.playheadTimeMs || 0;
@@ -572,10 +572,10 @@ export function createDesktopUndoBridge(context) {
       if (snapshot) pushUndo(snapshot);
       live.isDirty = true;
       if (scene.totalTime < layer.endTime) scene.totalTime = layer.endTime;
-      try { live.activeToolbarEl(); } catch {}
-      try { live.showRuntimeToast({ force: true }); } catch {}
+      try { live.rebuildAudioTracks(); } catch {}
+      try { live.syncAllAudio({ force: true }); } catch {}
       if (live.renderTimeline) live.renderTimeline();
-      if (live.activeSlotIndex) live.activeSlotIndex(layer);
+      if (live.selectLayer) live.selectLayer(layer);
       if (live.renderEngine && live.renderEngine.renderAt) {
         live.renderEngine.renderAt(live.playheadTimeMs);
       }
@@ -602,11 +602,11 @@ export function createDesktopUndoBridge(context) {
     else layer.gain = { value: [gain], kfs: [] };
     layer.userTouched = true;
 
-    for (const track of live.missingMediaList) {
+    for (const track of live.audioTracks) {
       if (track.layer !== layer && track.id !== layer.id) continue;
       const fallbackVolume = Math.max(0, Math.min(1, gain));
       if (!track.gainNode) {
-        track.el.volume = fallbackVolume;
+        track.audioElement.volume = fallbackVolume;
         continue;
       }
       try {
@@ -614,9 +614,9 @@ export function createDesktopUndoBridge(context) {
           window.__MC_AUDIO_CTX.resume();
         }
         track.gainNode.gain.value = gain;
-        track.el.volume = 1;
+        track.audioElement.volume = 1;
       } catch {
-        track.el.volume = fallbackVolume;
+        track.audioElement.volume = fallbackVolume;
       }
     }
     live.isDirty = true;
@@ -626,18 +626,18 @@ export function createDesktopUndoBridge(context) {
     const scene = getActiveScene();
     if (!live.renderEngine || !scene) return null;
     const totalMs = scene.totalTime || 0;
-    const fps = live.activeRowIndex() || 30;
+    const fps = live.selectedExportFps() || 30;
     const stepMs = 1000 / fps;
     const frameCount = Math.max(1, Math.round(totalMs / stepMs));
     const entries = [];
     const originalPlayhead = live.playheadTimeMs;
-    const cancelled = isCancelled || (() => live.timelineContentWidth);
+    const cancelled = isCancelled || (() => live.exportCancelRequested);
     try {
       live.renderEngine.setMediaMode("export");
       for (let index = 0; index < frameCount; index++) {
         if (cancelled()) break;
         live.renderEngine.renderAt(Math.min(totalMs, index * stepMs));
-        const canvas = live.stageCanvasEl || document.getElementById("view");
+        const canvas = live.viewCanvasEl || document.getElementById("view");
         const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
         entries.push({
           name: "frame_" + String(index + 1).padStart(5, "0") + ".png",
@@ -736,7 +736,7 @@ export function createDesktopUndoBridge(context) {
       live.playheadTimeMs = value;
       live.isDirty = true;
       if (typeof live.updatePlayheadCursor === "function") live.updatePlayheadCursor(live.playheadTimeMs);
-      if (typeof live.activeButtonEl === "function") live.activeButtonEl();
+      if (typeof live.updatePlayheadPosition === "function") live.updatePlayheadPosition();
       if (typeof window.mcOnTimeUpdate === "function") {
         const scene = getActiveScene();
         window.mcOnTimeUpdate(live.playheadTimeMs, scene ? scene.totalTime : 0, scene ? scene.fps || 30 : 30);
@@ -744,7 +744,7 @@ export function createDesktopUndoBridge(context) {
     },
     get isDirty() { return live.isDirty; },
     set isDirty(value) { live.isDirty = value; },
-    get mcMulti() { return live.mcMulti; },
+    get selectedLayerIds() { return live.selectedLayerIds; },
     sceneSnapshot,
     undoScene,
     redoScene,
@@ -752,43 +752,43 @@ export function createDesktopUndoBridge(context) {
     applySceneSnapshot,
     parseHexColor,
     formatRgbaString,
-    mcHexFrom: forward("mcHexFrom"),
-    mcLayerCur: forward("mcLayerCur"),
-    mcPropsRefresh: forward("mcPropsRefresh"),
-    mcSetKeyable: forward("mcSetKeyable"),
+    colorChannelToHex: forward("colorChannelToHex"),
+    currentLayer: forward("currentLayer"),
+    refreshPropsPanel: forward("refreshPropsPanel"),
+    setKeyableValue: forward("setKeyableValue"),
     parseEasingExpression,
     resolveEasingFunction,
     appendLogMessage: forward("appendLogMessage"),
     renderTimeline: forward("renderTimeline"),
-    refreshInspector: forward("activeToolbarEl"),
+    refreshInspector: forward("rebuildAudioTracks"),
     findParentArray,
-    mcId: forward("mcId"),
-    mcMeta: forward("mcMeta"),
-    mcParseLayer: forward("mcParseLayer"),
-    mcAddLayer: forward("mcAddLayer"),
-    mcTransformXml: forward("mcTransformXml"),
-    mcInitMediaInContext: forward("mcInitMediaInContext"),
-    mcScheduleSave: forward("mcScheduleSave"),
-    selectLayer: layer => live.activeSlotIndex(layer),
-    deselectLayer: () => live.activeSlotIndex(null),
+    shortLayerId: forward("shortLayerId"),
+    currentSceneDimensions: forward("currentSceneDimensions"),
+    layerFromMarkup: forward("layerFromMarkup"),
+    appendLayerToScene: forward("appendLayerToScene"),
+    centeredTransformMarkup: forward("centeredTransformMarkup"),
+    refreshMediaKeepingGroup: forward("refreshMediaKeepingGroup"),
+    scheduleProjectSave: forward("scheduleProjectSave"),
+    selectLayer: layer => live.selectLayer(layer),
+    deselectLayer: () => live.selectLayer(null),
     get isPlaying() { return live.isPlayingState; },
-    togglePlay: () => live.activeColorRgba(!live.isPlayingState),
-    play: () => live.activeColorRgba(true),
-    pause: () => live.activeColorRgba(false),
-    seek: timeMs => live.seekPlayheadMs(timeMs),
-    splitLayerAt: forward("splitLayerAt"),
-    deleteLayer: forward("deleteLayer"),
-    duplicateLayer: forward("duplicateLayer"),
-    mcAddMediaFile: file => live.mcAddMediaFile(file),
-    mcAddNull: () => live.mcAddNull(),
-    mcAddCamera: () => live.mcAddCamera(),
+    togglePlay: () => live.setPlaying(!live.isPlayingState),
+    play: () => live.setPlaying(true),
+    pause: () => live.setPlaying(false),
+    seek: timeMs => live.seekTo(timeMs),
+    splitLayersAtPlayhead: forward("splitLayersAtPlayhead"),
+    removeLayer: forward("removeLayer"),
+    duplicateLayers: forward("duplicateLayers"),
+    addMediaFileLayer: file => live.addMediaFileLayer(file),
+    addNullLayer: () => live.addNullLayer(),
+    addCameraLayer: () => live.addCameraLayer(),
     setCameraViewEnabled: enabled => {
       if (!live.renderEngine) return;
       live.renderEngine.cameraViewEnabled = Boolean(enabled);
       live.isDirty = true;
       if (live.renderEngine.renderAt) live.renderEngine.renderAt(live.playheadTimeMs);
     },
-    mcAddGroup: () => live.mcAddGroup(),
+    addGroupLayer: () => live.addGroupLayer(),
     resolveHierarchy: scene => indexSceneHierarchy(scene || getActiveScene()),
     setLayerParent: (layer, parentId) => {
       if (!layer) return;
@@ -800,21 +800,21 @@ export function createDesktopUndoBridge(context) {
       if (live.renderEngine && live.renderEngine.renderAt) {
         live.renderEngine.renderAt(live.playheadTimeMs);
       }
-      if (typeof live.mcScheduleSave === "function") live.mcScheduleSave();
+      if (typeof live.scheduleProjectSave === "function") live.scheduleProjectSave();
     },
-    mcCopyLayers: layers => live.mcCopyLayers(layers),
-    mcPasteLayers: () => live.mcPasteLayers(),
-    mcCopyStyle: layer => live.mcCopyStyle(layer),
-    mcPasteStyle: options => live.mcPasteStyle(options),
-    mcMultiSelectAll: () => live.mcMultiSelectAll(),
-    mcTrimSide: forward("mcTrimSide"),
-    mcSetLayerSpeed: forward("mcSetLayerSpeed"),
-    mcRetime: forward("mcRetime"),
-    mcToggleFreezeFrame: forward("mcToggleFreezeFrame"),
-    mcToggleReverse: forward("mcToggleReverse"),
-    mcSetSpeedCurve: forward("mcSetSpeedCurve"),
-    mcMuteToggle: forward("mcMuteToggle"),
-    mcOpenTextDlg: forward("mcOpenTextDlg"),
+    copyLayersToClipboard: layers => live.copyLayersToClipboard(layers),
+    pasteLayersFromClipboard: () => live.pasteLayersFromClipboard(),
+    captureLayerStyle: layer => live.captureLayerStyle(layer),
+    applyClipboardStyle: options => live.applyClipboardStyle(options),
+    selectEveryLayer: () => live.selectEveryLayer(),
+    trimLayerSide: forward("trimLayerSide"),
+    setLayerSpeed: forward("setLayerSpeed"),
+    retimeLayer: forward("retimeLayer"),
+    toggleFreezeFrame: forward("toggleFreezeFrame"),
+    toggleReverse: forward("toggleReverse"),
+    setSpeedCurve: forward("setSpeedCurve"),
+    toggleLayerMute: forward("toggleLayerMute"),
+    openTextDialog: forward("openTextDialog"),
     get bookmarks() { return live.bookmarkList; },
     addBookmark: timeMs => {
       live.bookmarkList.push(timeMs);
@@ -824,46 +824,46 @@ export function createDesktopUndoBridge(context) {
       live.bookmarkList = live.bookmarkList.filter(bookmark => Math.abs(bookmark - timeMs) > 100);
       syncBookmarksToScene();
     },
-    toggleBookmark: () => live.activeMatrixBuf(),
+    toggleBookmark: () => live.toggleBookmarkAtPlayhead(),
     jumpPrevKeyframeOrBookmark: forward("jumpPrevKeyframeOrBookmark"),
     jumpNextKeyframeOrBookmark: forward("jumpNextKeyframeOrBookmark"),
-    mcMultiGroup: mode => live.mcMultiGroup(mode),
-    mcUngroup: layer => live.mcUngroup(layer),
-    mcEnterGroup: layer => live.mcEnterGroup(layer),
-    mcExitGroup: () => live.mcExitGroup(),
-    mcMultiToggle: id => live.mcMultiToggle(id),
-    mcMultiClear: () => live.mcMultiClear(),
-    mcMultiIds: () => live.mcMultiIds(),
-    mcMultiDelete: () => live.mcMultiDelete(),
-    mcMultiAlignScreen: mode => live.mcMultiAlignScreen(mode),
-    mcMultiAlignTimeline: mode => live.mcMultiAlignTimeline(mode),
-    mcMultiTrimLeft: () => live.mcTrimSide("l"),
-    mcMultiTrimRight: () => live.mcTrimSide("r"),
-    mcMultiSplit: () => live.splitLayerAt(),
-    isGroup: layer => live.isGroupContainerLayer(layer),
+    groupSelectedLayers: mode => live.groupSelectedLayers(mode),
+    ungroupLayer: layer => live.ungroupLayer(layer),
+    enterGroup: layer => live.enterGroup(layer),
+    exitGroup: () => live.exitGroup(),
+    toggleSelection: id => live.toggleSelection(id),
+    clearSelection: () => live.clearSelection(),
+    selectedIdList: () => live.selectedIdList(),
+    deleteSelectedLayers: () => live.deleteSelectedLayers(),
+    alignLayersOnCanvas: mode => live.alignLayersOnCanvas(mode),
+    alignLayersOnTimeline: mode => live.alignLayersOnTimeline(mode),
+    trimSelectedLeft: () => live.trimLayerSide("l"),
+    trimSelectedRight: () => live.trimLayerSide("r"),
+    splitSelectedLayers: () => live.splitLayersAtPlayhead(),
+    isGroup: layer => live.isGroupLayer(layer),
     get groupStack() { return groupStackRef.value; },
     stepFrame: frameDelta => {
       const scene = getActiveScene();
       const fps = scene ? scene.fps || 30 : 30;
       const target = live.playheadTimeMs + frameDelta * 1000 / fps;
-      live.seekPlayheadMs(Math.max(0, Math.min(scene ? scene.totalTime : 0, target)));
+      live.seekTo(Math.max(0, Math.min(scene ? scene.totalTime : 0, target)));
     },
-    buildTimeline: () => { try { live.pendingParamEntry(); } catch {} },
-    fitCanvas: () => { try { live.getPos(); } catch {} },
-    refreshScene: () => { try { live.initSceneMediaElements(); } catch {} },
-    mcSerializeScene: () => {
-      try { return live.mcSerializeScene(); } catch { return ""; }
+    buildTimeline: () => { try { live.refreshTimelineLayout(); } catch {} },
+    fitCanvas: () => { try { live.fitPreviewStage(); } catch {} },
+    refreshScene: () => { try { live.prepareScene(); } catch {} },
+    serializeActiveScene: () => {
+      try { return live.serializeActiveScene(); } catch { return ""; }
     },
-    mcOpenProject: id => live.mcOpenProject(id),
-    mcProjectXml: config => live.mcProjectXml(config),
-    mcNewId: () => live.mcNewId(),
-    mcSaveProject: () => live.mcSaveProject(),
+    openProjectById: id => live.openProjectById(id),
+    blankProjectMarkup: config => live.blankProjectMarkup(config),
+    makeProjectId: () => live.makeProjectId(),
+    saveProjectToServer: () => live.saveProjectToServer(),
     openEffectPicker: layer => live.openAddEffectModal(layer, 0, 0),
     addAudioLayer,
-    mcSetAudioGain: setAudioGain,
-    replaceMediaForLayer: (layer, file) => live.replaceMediaForLayer(layer, file),
-    get mcProjectId() { return live.mcProjectId; },
-    set mcProjectId(value) { live.mcProjectId = value; },
+    setAudioGain: setAudioGain,
+    replaceLayerMedia: (layer, file) => live.replaceLayerMedia(layer, file),
+    get currentProjectId() { return live.currentProjectId; },
+    set currentProjectId(value) { live.currentProjectId = value; },
     startVideoExport: async (options = {}) => {
       const fields = [
         ["resolution", "expRes"],
@@ -877,50 +877,50 @@ export function createDesktopUndoBridge(context) {
         const element = document.getElementById(elementId);
         if (element) element.value = String(options[optionName]);
       }
-      return live.pendingShapeDef();
+      return live.runExport();
     },
     cancelVideoExport: () => {
-      live.timelineContentWidth = true;
+      live.exportCancelRequested = true;
       const cancelButton = document.getElementById("expCancel");
       if (cancelButton) cancelButton.click();
     },
     exportCurrentFrameBlob: async () => {
       if (!live.renderEngine) return null;
       live.renderEngine.renderAt(live.playheadTimeMs);
-      const canvas = live.stageCanvasEl || document.getElementById("view");
+      const canvas = live.viewCanvasEl || document.getElementById("view");
       if (!canvas) return null;
       return new Promise(resolve => canvas.toBlob(resolve, "image/png"));
     },
     exportImageSequenceZip: exportFrameSequence,
-    mcEffectObjFromXml: forward("mcEffectObjFromXml"),
-    mcAddFxToLayer: forward("mcAddFxToLayer"),
-    mcFxWriteChannel: forward("mcFxWriteChannel"),
-    mcFxParamDef: forward("mcFxParamDef"),
+    buildEffectFromXml: forward("buildEffectFromXml"),
+    addEffectToLayer: forward("addEffectToLayer"),
+    writeChannelValue: forward("writeChannelValue"),
+    readParamDefinition: forward("readParamDefinition"),
     loadEffect: async id => {
       if (live.renderEngine && typeof live.renderEngine.loadEffect === "function") {
         return live.renderEngine.loadEffect(id);
       }
       return false;
     },
-    getLastExport: () => window.__MC_INTERNAL._lastExport || null
+    getLastExport: () => window.__MC_INTERNAL.lastExport || null
   };
 
   bindUndoKeys();
-  live.timelineContainerEl.addEventListener("change", live.pendingSceneNode);
-  live.pendingSceneNode();
-  live.activeHeightPx("proyek");
+  live.wideLayoutQuery.addEventListener("change", live.placeLayerPane);
+  live.placeLayerPane();
+  live.activateTab("proyek");
   bindGlobalErrorLogging();
   assignPublicApi(publicApi);
   assignInternalState(internalState);
 
-  window.mcKfInsert = forward("mcKfInsert");
-  window.mcKfRemoveAt = forward("mcKfRemoveAt");
-  window.mcResolveLayer = forward("mcResolveLayer");
-  window.mcMultiDelete = forward("mcMultiDelete");
-  window.mcMultiClear = forward("mcMultiClear");
-  Object.defineProperty(window, "mcPropsLayerId", {
-    get: () => live.mcPropsLayerId,
-    set: value => { live.mcPropsLayerId = value; },
+  window.insertKeyframe = forward("insertKeyframe");
+  window.removeKeyframeAtPlayhead = forward("removeKeyframeAtPlayhead");
+  window.resolveLayer = forward("resolveLayer");
+  window.deleteSelectedLayers = forward("deleteSelectedLayers");
+  window.clearSelection = forward("clearSelection");
+  Object.defineProperty(window, "selectedLayerId", {
+    get: () => live.selectedLayerId,
+    set: value => { live.selectedLayerId = value; },
     configurable: true,
     enumerable: true
   });
@@ -939,8 +939,8 @@ export function createDesktopUndoBridge(context) {
   const originalAppendLogMessage = live.appendLogMessage;
   live.appendLogMessage = message => {
     originalAppendLogMessage(message);
-    if (!window.MC || !Array.isArray(window.MC.$e)) return;
-    for (const listener of window.MC.$e) {
+    if (!window.MC || !Array.isArray(window.MC.logListeners)) return;
+    for (const listener of window.MC.logListeners) {
       try { listener(message); } catch {}
     }
   };

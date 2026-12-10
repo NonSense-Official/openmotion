@@ -133,7 +133,7 @@ async function runStillFrameExport() {
 }
 
 function serializedScene() {
-  return engine()?.mcSerializeScene ? engine().mcSerializeScene() : '';
+  return engine()?.serializeActiveScene ? engine().serializeActiveScene() : '';
 }
 
 function runXmlExport() {
@@ -536,7 +536,7 @@ function buildPreviewModal() {
     if (player.duration) player.currentTime = (seekBar.value / 100) * player.duration;
   });
   saveButton.addEventListener('click', () => {
-    const result = modal._curData;
+    const result = modal.exportResultData;
     if (!result?.blob) return;
     const link = document.createElement('a');
     link.href = result.url || URL.createObjectURL(result.blob);
@@ -546,7 +546,7 @@ function buildPreviewModal() {
     setTimeout(() => { saveLabel.textContent = 'Simpan ke Galeri'; }, 2000);
   });
   modal.querySelector('#mc-prev-btn-share').addEventListener('click', async () => {
-    const result = modal._curData;
+    const result = modal.exportResultData;
     if (!result?.blob) return;
     const filename = result.filename || `${sceneTitle('video')}.mp4`;
     const file = new File([result.blob], filename, { type: 'video/mp4' });
@@ -567,7 +567,7 @@ function buildPreviewModal() {
 
 function showExportPreviewModal(exportData) {
   const modal = document.getElementById('mc-export-preview-modal') || buildPreviewModal();
-  modal._curData = exportData;
+  modal.exportResultData = exportData;
   const heading = modal.querySelector('#mc-prev-title');
   if (heading) heading.textContent = exportData.filename || `${sceneTitle('Proyek')} - Hasil Ekspor`;
   const player = modal.querySelector('#mc-prev-video');

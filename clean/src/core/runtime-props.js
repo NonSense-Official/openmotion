@@ -34,7 +34,7 @@ export function initRuntimeProps() {
   function resolveLayer(id) {
     if (!runtime.activeScene) return null;
     let found = null;
-    runtime.mcWalkScenes(runtime.activeScene, (scene) => {
+    runtime.walkSceneTree(runtime.activeScene, (scene) => {
       for (const layer of scene.layers || []) {
         if (!found && String(layer.id) === String(id)) found = layer;
       }
@@ -64,7 +64,7 @@ export function initRuntimeProps() {
       renderAtPlayhead();
     } catch {}
     try {
-      runtime.mcKfRefresh();
+      runtime.refreshKeyframeButtons();
     } catch {}
   }
 
@@ -172,7 +172,7 @@ export function initRuntimeProps() {
     if (border) {
       field('#mc-propBordSize').value = border.size || 0;
       field('#mc-propBordDir').value = border.direction || 'outside';
-      field('#mc-propBordColor').value = colorInputValue(runtime.mcHexFrom(border.color));
+      field('#mc-propBordColor').value = colorInputValue(runtime.colorChannelToHex(border.color));
     }
 
     const shadow = layer.shadow;
@@ -185,7 +185,7 @@ export function initRuntimeProps() {
       field('#mc-propShadSize').value = shadow.size || 0;
       field('#mc-propShadX').value = (shadow.offset || [0, 0])[0];
       field('#mc-propShadY').value = (shadow.offset || [0, 0])[1];
-      field('#mc-propShadColor').value = colorInputValue(runtime.mcHexFrom(shadow.color));
+      field('#mc-propShadColor').value = colorInputValue(runtime.colorChannelToHex(shadow.color));
     }
   }
 
@@ -221,7 +221,7 @@ export function initRuntimeProps() {
     const hideFill = layer.tag === 'audio' || layer.fillType === 'media';
     panel.querySelector('#mc-propFillRow').style.display = hideFill ? 'none' : '';
     if (hideFill) return;
-    const hex = runtime.mcHexFrom(layer.fillColor);
+    const hex = runtime.colorChannelToHex(layer.fillColor);
     panel.querySelector('#mc-propFill').value = hex;
     if (/^#[0-9a-f]{8}$/i.test(hex)) {
       panel.querySelector('#mc-propColor').value = hex.slice(0, 3) === '#ff' || hex.length === 9
@@ -240,7 +240,7 @@ export function initRuntimeProps() {
       panel.classList.remove('on');
       if (elementBar) elementBar.classList.remove('on');
       try {
-        runtime.mcBarUpdate(null);
+        runtime.refreshElementBar(null);
       } catch {}
       return;
     }
@@ -248,12 +248,12 @@ export function initRuntimeProps() {
     panel.classList.add('on');
     if (elementBar) elementBar.classList.add('on');
     try {
-      runtime.mcBarUpdate(layer);
+      runtime.refreshElementBar(layer);
     } catch {}
 
     fillTransformFields(panel, layer);
     try {
-      runtime.mcKfRefresh();
+      runtime.refreshKeyframeButtons();
     } catch {}
     fillBorderAndShadowFields(panel, layer);
 
@@ -351,7 +351,7 @@ export function initRuntimeProps() {
     opacityInput.addEventListener('input', () => {
       const layer = selectedLayer();
       if (!layer || !layer.transform) return;
-      runtime.mcActProp = 'op';
+      runtime.activeCurveProperty = 'op';
       beginEdit();
       layer.transform.opacity = layer.transform.opacity || { value: [1], kfs: [] };
       setKeyableValue(layer.transform.opacity, Number(opacityInput.value) / 100);
@@ -402,7 +402,7 @@ export function initRuntimeProps() {
     };
     const bindTransformChange = (selector, activeProperty, applyChange) => {
       field(selector).addEventListener('change', () => {
-        runtime.mcActProp = activeProperty;
+        runtime.activeCurveProperty = activeProperty;
         const layer = selectedLayer();
         if (layer) layer.userTouched = true;
         const transform = selectedTransform();
@@ -632,12 +632,12 @@ export function initRuntimeProps() {
     for (const [label, property] of keyframeButtons) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.dataset.kfp = property;
+      button.dataset.keyframeProperty = property;
       button.textContent = `◇ ${label}`;
       button.title = 'Tambah keyframe';
       button.addEventListener('click', () => {
-        runtime.mcActProp = property;
-        runtime.mcKfInsert(property);
+        runtime.activeCurveProperty = property;
+        runtime.insertKeyframe(property);
       });
       keyframeRow.appendChild(button);
     }
@@ -649,7 +649,7 @@ export function initRuntimeProps() {
     curveButton.textContent = 'Curve…';
     curveButton.disabled = true;
     curveButton.title = 'Buka curve editor';
-    curveButton.addEventListener('click', () => runtime.mcOpenCurve());
+    curveButton.addEventListener('click', () => runtime.openCurveEditor());
     keyframeRow.appendChild(curveButton);
 
     panel.appendChild(keyframeHeading);
@@ -658,8 +658,8 @@ export function initRuntimeProps() {
 
   buildPropsPanel();
 
-  const previousSelectionHandler = runtime.activeSlotIndex;
-  runtime.activeSlotIndex = function wrappedSelectionHandler(layer, secondArgument) {
+  const previousSelectionHandler = runtime.selectLayer;
+  runtime.selectLayer = function wrappedSelectionHandler(layer, secondArgument) {
     const result = previousSelectionHandler(layer, secondArgument);
     try {
       selectedLayerId = layer ? layer.id : null;
@@ -679,16 +679,16 @@ export function initRuntimeProps() {
   };
 
   defineRuntimeProperty(
-    'mcPropsLayerId',
+    'selectedLayerId',
     () => selectedLayerId,
     (value) => { selectedLayerId = value; },
   );
   registerRuntimeExports({
-    mcResolveLayer: resolveLayer,
-    mcSetKeyable: setKeyableValue,
-    mcGetFontList: getFontList,
-    mcEnsureGoogleFont: ensureGoogleFont,
-    mcImportFontFile: importFontFile,
-    mcPropsRefresh: refreshPropsPanel,
+    resolveLayer: resolveLayer,
+    setKeyableValue: setKeyableValue,
+    getFontList: getFontList,
+    ensureGoogleFont: ensureGoogleFont,
+    importFontFile: importFontFile,
+    refreshPropsPanel: refreshPropsPanel,
   });
 }

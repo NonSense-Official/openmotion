@@ -9,9 +9,9 @@ export function initRuntimeSceneLoader() {
   let mediaSummary = '';
 
   function isVideoSlot(key) {
-    const resolved = runtime.mediaUriMap.get(key) || key;
-    const media = runtime.activeSliderEl(resolved);
-    return Boolean(media && runtime.pendingMatrixBuf(media.name || resolved, media));
+    const resolved = runtime.mediaChoiceByUri.get(key) || key;
+    const media = runtime.lookupMedia(resolved);
+    return Boolean(media && runtime.isVideoMedia(media.name || resolved, media));
   }
 
   function layerGainAt(layer, progress) {
@@ -40,8 +40,8 @@ export function initRuntimeSceneLoader() {
       inTimeMs: layer.inTime || 0,
       layerStartMs: offsetMs + layer.startTime,
       layerEndMs: offsetMs + layer.endTime,
-      offsetMs: runtime.activeExportCfg,
-      rate: runtime.audioPlaybackRate,
+      offsetMs: runtime.audioOffsetMs,
+      rate: runtime.audioRate,
       gainPoints,
     };
   }
@@ -86,10 +86,10 @@ export function initRuntimeSceneLoader() {
   function collectExportAudioTracks() {
     if (!runtime.activeScene) return null;
 
-    const tracks = runtime.activeEntryList(runtime.activeScene, 0, [])
+    const tracks = runtime.collectAudioLayers(runtime.activeScene, 0, [])
       .map(({ layer, offsetMs }) => {
-        if (runtime.activePassCount(layer)) return null;
-        const { url } = runtime.activeDirtyFlag(layer);
+        if (runtime.isLayerMuted(layer)) return null;
+        const { url } = runtime.resolveLayerAudioSource(layer);
         return url ? buildAudioTrack(layer, offsetMs, url) : null;
       })
       .filter(Boolean);
@@ -97,12 +97,12 @@ export function initRuntimeSceneLoader() {
     const videoAudioToggle = document.getElementById('videoAudioMute');
     const includeVideoAudio = videoAudioToggle ? videoAudioToggle.checked : true;
     if (includeVideoAudio) {
-      for (const { layer, offsetMs, key } of runtime.activeInputList(runtime.activeScene, 0, [])) {
+      for (const { layer, offsetMs, key } of runtime.collectMediaLayers(runtime.activeScene, 0, [])) {
         if (!isVideoSlot(key)) {
-          runtime.appendLogMessage(`[EXPORT][AUDIO] Lewati "${layer.label || layer.id}": slot media "${key}" belum berisi file video (terpasang: ${runtime.mediaUriMap.get(key) || '-'}).`);
+          runtime.appendLogMessage(`[EXPORT][AUDIO] Lewati "${layer.label || layer.id}": slot media "${key}" belum berisi file video (terpasang: ${runtime.mediaChoiceByUri.get(key) || '-'}).`);
           continue;
         }
-        const { url } = runtime.activeShaderProg(key);
+        const { url } = runtime.resolvePresetAudio(key);
         if (url) tracks.push(buildAudioTrack(layer, offsetMs, url));
       }
     }
@@ -117,37 +117,37 @@ export function initRuntimeSceneLoader() {
 
   function refreshSceneAudio() {
     const videoEntries = runtime.activeScene
-      ? runtime.activeInputList(runtime.activeScene, 0, [])
+      ? runtime.collectMediaLayers(runtime.activeScene, 0, [])
       : [];
-    runtime.activeEndMs = videoEntries;
+    runtime.videoAudioEntries = videoEntries;
 
     const missingSlots = [...new Set(videoEntries
       .filter((entry) => !isVideoSlot(entry.key))
-      .map((entry) => `${entry.key} -> ${runtime.mediaUriMap.get(entry.key) || '-'}`))];
+      .map((entry) => `${entry.key} -> ${runtime.mediaChoiceByUri.get(entry.key) || '-'}`))];
     if (missingSlots.length) {
       runtime.appendLogMessage(`[AUDIO] PERHATIAN: ${missingSlots.length} slot video belum berisi file video (diganti gambar contoh), jadi tidak ada suaranya. Tambahkan file mp4 aslinya di tab Media: ${missingSlots.join(' | ')}`);
     }
 
-    for (const entry of runtime.activeEndMs) {
-      entry.el = runtime.pendingMediaAsset(entry.key);
+    for (const entry of runtime.videoAudioEntries) {
+      entry.videoElement = runtime.findVideoElement(entry.key);
     }
-    runtime.activeMediaAsset = [...new Set(videoEntries.map((entry) => entry.key))];
+    runtime.videoAudioSlotKeys = [...new Set(videoEntries.map((entry) => entry.key))];
 
     const audioEntries = runtime.activeScene
-      ? runtime.activeEntryList(runtime.activeScene, 0, [])
+      ? runtime.collectAudioLayers(runtime.activeScene, 0, [])
       : [];
     runtime.isInstantMode = videoEntries.length > 0;
 
     if (audioEntries.length) {
-      runtime.activeThumbEl();
-      runtime.activeToolbarEl();
+      runtime.stopProjectAudio();
+      runtime.rebuildAudioTracks();
       const labels = audioEntries.map((entry) => (
         `${entry.layer.label || entry.layer.id || 'audio'} ${entryRangeText(entry)}`
       ));
       if (labels.length) runtime.appendLogMessage(`[AUDIO] Layer audio: ${labels.join(', ')}`);
     } else {
-      runtime.pendingZoomRatio();
-      if (runtime.isInstantMode) runtime.activeThumbEl();
+      runtime.disposeAudioTracks();
+      if (runtime.isInstantMode) runtime.stopProjectAudio();
     }
 
     if (runtime.isInstantMode) {
@@ -157,14 +157,14 @@ export function initRuntimeSceneLoader() {
       runtime.appendLogMessage(`[AUDIO] Layer video sumber suara: ${labels.join(', ')}`);
     }
 
-    runtime.pendingTargetRect();
-    runtime.showRuntimeToast({ force: true });
+    runtime.refreshVideoMuteState();
+    runtime.syncAllAudio({ force: true });
     return runtime.isInstantMode;
   }
 
   async function loadLibrary({ kind, heading, ids, loadOne, labelFor }) {
     if (kind !== 'fx' && !ids.length) return;
-    runtime.pendingKeyframeRec(kind, heading);
+    runtime.startBusyTask(kind, heading);
     try {
       let done = 0;
       const loader = kind === 'fx'
@@ -173,80 +173,80 @@ export function initRuntimeSceneLoader() {
       await loader.call(runtime.renderEngine, ids, async (id) => {
         const loaded = await loadOne(id);
         done += 1;
-        runtime.activeFooterEl(kind, heading, `${done}/${ids.length} ${labelFor(id)}`);
+        runtime.updateBusyTask(kind, heading, `${done}/${ids.length} ${labelFor(id)}`);
         return loaded;
       });
     } finally {
-      runtime.activeLayerCount(kind);
+      runtime.finishBusyTask(kind);
     }
   }
 
   async function prepareScene() {
     const scene = runtime.activeScene;
-    runtime.pendingGroupNode();
-    await runtime.activeInputEl();
+    runtime.collectSceneMediaEntries();
+    await runtime.preloadSceneMedia();
     runtime.groupStack = [];
-    runtime.hiddenLayerIds.clear();
+    runtime.expandedGroupKeys.clear();
     runtime.appendLogMessage(`[SCENE] "${scene.title}" ${scene.width}x${scene.height} ${(scene.totalTime / 1000).toFixed(2)}s @ ${scene.fps}fps`);
-    runtime.activeRenderFn();
+    runtime.loadBookmarksFromScene();
     runtime.appendLogMessage(`[SCENE] ${scene.layers.length} layer, ${scene.media.length} media, ${scene.audio.length} audio, ${scene.bookmarks.length} bookmark`);
-    runtime.audioDecodeContext.textContent = `${scene.title} - ${scene.layers.length} layer - ${(scene.totalTime / 1000).toFixed(1)}s`;
+    runtime.subtitleEl.textContent = `${scene.title} - ${scene.layers.length} layer - ${(scene.totalTime / 1000).toFixed(1)}s`;
     runtime.renderEngine.setScene(scene);
-    runtime.renderEngine.setImages(runtime.collectImageMediaMap());
+    runtime.renderEngine.setImages(runtime.buildImageMediaMap());
 
-    const effectIds = [...runtime.activeTokenList(scene, new Set())];
+    const effectIds = [...runtime.collectEffectIds(scene, new Set())];
     runtime.appendLogMessage(`[SCENE] ${effectIds.length} efek unik dipakai preset ini`);
     await loadLibrary({
       kind: 'fx',
       heading: 'Menyiapkan efek shader…',
       ids: effectIds,
-      loadOne: (id) => runtime.pendingMuteState(id),
+      loadOne: (id) => runtime.fetchEffectDefinition(id),
       labelFor: (id) => String(id).split('.').pop(),
     });
 
-    const shapeIds = [...runtime.activeFieldList(scene, new Set())];
+    const shapeIds = [...runtime.collectShapeIds(scene, new Set())];
     await loadLibrary({
       kind: 'shape',
       heading: 'Menyiapkan bentuk bawaan…',
       ids: shapeIds,
-      loadOne: (id) => runtime.activePreviewEl(id),
+      loadOne: (id) => runtime.fetchShapeDefinition(id),
       labelFor: (id) => id,
     });
 
-    runtime.updateGroupBreadcrumbs();
-    runtime.refreshTimelineAndInspector();
+    runtime.renderMediaSlots();
+    runtime.renderAudioTrackRows();
     renderGallery();
     if (runtime.isSimpleMode) {
       runtime.setLandingVisible(false);
-      runtime.activePlayState = -1;
-      runtime.activeLineOffset();
+      runtime.selectedTextIndex = -1;
+      runtime.renderTextSlots();
       const titleEl = document.getElementById('sTitle');
       if (titleEl) titleEl.textContent = scene.title || 'Preset';
     }
 
-    runtime.activeWidthPx = null;
-    runtime.pendingParamEntry();
+    runtime.selectedLayerKey = null;
+    runtime.refreshTimelineLayout();
     refreshSceneAudio();
-    runtime.activeParseFn();
-    runtime.sceneTitleEl = false;
+    runtime.cancelVideoWait();
+    runtime.skipVideoWait = false;
 
-    const blockers = runtime.activeRetryCount();
+    const blockers = runtime.listPendingVideoElements();
     if (blockers.length) runtime.updateClock(blockers);
-    runtime.videoExportActive.max = String(Math.round(scene.totalTime));
+    runtime.seekEl.max = String(Math.round(scene.totalTime));
     if (runtime.playheadTimeMs > scene.totalTime) runtime.playheadTimeMs = 0;
-    runtime.videoExportActive.value = String(Math.round(runtime.playheadTimeMs));
-    runtime.syncRangeInputFill(runtime.videoExportActive);
+    runtime.seekEl.value = String(Math.round(runtime.playheadTimeMs));
+    runtime.syncRangeFill(runtime.seekEl);
     runtime.isRenderLoopIdle = false;
-    runtime.getPos();
+    runtime.fitPreviewStage();
     const frameMs = Math.min(runtime.playheadTimeMs, scene.totalTime);
     await runtime.renderEngine.prepareMedia(frameMs);
     runtime.renderEngine.renderAt(frameMs);
-    runtime.getPos();
-    runtime.pendingExportCfg.textContent = `${runtime.renderEngine.workWidth}x${runtime.renderEngine.workHeight} (canvas ${runtime.stageCanvasEl.width}x${runtime.stageCanvasEl.height})`;
-    runtime.activeErrorList.value = 'auto';
+    runtime.fitPreviewStage();
+    runtime.resolutionLabelEl.textContent = `${runtime.renderEngine.workWidth}x${runtime.renderEngine.workHeight} (canvas ${runtime.viewCanvasEl.width}x${runtime.viewCanvasEl.height})`;
+    runtime.sizeScaleEl.value = 'auto';
     runtime.isDirty = true;
-    runtime.activeButtonEl();
-    if (typeof runtime.pendingChildNode === 'function') runtime.pendingChildNode();
+    runtime.updatePlayheadPosition();
+    if (typeof runtime.syncExportRange === 'function') runtime.syncExportRange();
   }
 
   function updateImportSummary(extraMessage) {
@@ -259,7 +259,7 @@ export function initRuntimeSceneLoader() {
       parts.push(`${scene.layers.length} layer, ${(scene.totalTime / 1000).toFixed(1)}s, ${scene.width}x${scene.height}`);
     }
     if (extraMessage) parts.push(extraMessage);
-    runtime.activeSpanMs.textContent = parts.join('\n')
+    runtime.importStateEl.textContent = parts.join('\n')
       || 'pilih file .xml (boleh 2: preset + grup), audio (mp4 boleh), dan foto sendiri';
   }
 
@@ -269,18 +269,18 @@ export function initRuntimeSceneLoader() {
   }
 
   function uploadedPresetAt(index) {
-    return index >= 0 && runtime.pendingScaleVal[index]
-      ? runtime.pendingScaleVal[index]
+    return index >= 0 && runtime.uploadedSceneFiles[index]
+      ? runtime.uploadedSceneFiles[index]
       : null;
   }
 
   async function assembleScene(selectedIndex, extraMessages) {
     const problems = [];
-    runtime.pendingKeyframeRec('scene', 'Menyusun scene…');
+    runtime.startBusyTask('scene', 'Menyusun scene…');
     try {
-      await runtime.sceneFpsEl();
+      await runtime.waitNextFrame();
 
-      const uploaded = uploadedPresetAt(selectedIndex) || uploadedPresetAt(runtime.activeCommitFn);
+      const uploaded = uploadedPresetAt(selectedIndex) || uploadedPresetAt(runtime.selectedSceneFileIndex);
       let scene;
       let chosenName = '';
       if (uploaded) {
@@ -293,7 +293,7 @@ export function initRuntimeSceneLoader() {
       }
 
       let addedGroupLayers = 0;
-      for (const groupFile of runtime.pendingTexHandle) {
+      for (const groupFile of runtime.uploadedGroupFiles) {
         if (groupFile.name === chosenName) continue;
         try {
           const groupScene = parseSceneXml(
@@ -312,25 +312,25 @@ export function initRuntimeSceneLoader() {
         }
       }
 
-      runtime.activeColorRgba(false);
+      runtime.setPlaying(false);
       runtime.activeScene = scene;
-      runtime.activeCommitFn = selectedIndex >= 0 ? selectedIndex : runtime.activeCommitFn;
-      runtime.mediaUriMap.clear();
-      runtime.pendingBlendSpec.clear();
-      if (runtime.mcUploads && runtime.mcUploads.length
-        && typeof runtime.mcRestoreMediaUploads === 'function') {
-        runtime.mcRestoreMediaUploads(runtime.mcUploads);
+      runtime.selectedSceneFileIndex = selectedIndex >= 0 ? selectedIndex : runtime.selectedSceneFileIndex;
+      runtime.mediaChoiceByUri.clear();
+      runtime.chosenAudioByLayerId.clear();
+      if (runtime.uploadedFiles && runtime.uploadedFiles.length
+        && typeof runtime.restoreUploadedMedia === 'function') {
+        runtime.restoreUploadedMedia(runtime.uploadedFiles);
       }
       runtime.playheadTimeMs = 0;
       runtime.updatePlayheadCursor(0);
       await prepareScene();
-      if (runtime.audioElement && !runtime.playheadTimeBadgeEl) runtime.activeDialogEl();
+      if (runtime.mainAudioEl && !runtime.mainAudioBlocked) runtime.seekMainAudioToPlayhead();
       if (runtime.renderEngine) runtime.renderEngine.renderAt(0);
       runtime.isDirty = true;
 
       presetSummary = chosenName;
-      if (runtime.pendingScaleVal.length > 1) {
-        presetSummary += ` + ${runtime.pendingScaleVal.length - 1} xml lain`;
+      if (runtime.uploadedSceneFiles.length > 1) {
+        presetSummary += ` + ${runtime.uploadedSceneFiles.length - 1} xml lain`;
       }
       if (addedGroupLayers) presetSummary += ` + ${addedGroupLayers} layer grup`;
       updateImportSummary(problems.concat(extraMessages || []).join('\n'));
@@ -339,10 +339,10 @@ export function initRuntimeSceneLoader() {
     } catch (error) {
       updateImportSummary(`gagal memuat: ${error.message}`);
       runtime.appendLogMessage(`[IMPORT] Gagal: ${error.message}`);
-      runtime.pendingScrollOffset(`Gagal menyusun scene: ${error.message}`);
+      runtime.showBusyError(`Gagal menyusun scene: ${error.message}`);
       return false;
     } finally {
-      runtime.activeLayerCount('scene');
+      runtime.finishBusyTask('scene');
     }
   }
 
@@ -350,16 +350,16 @@ export function initRuntimeSceneLoader() {
     const list = [...files];
     if (!list.length) return;
 
-    runtime.pendingKeyframeRec('read', 'Membaca file XML…');
+    runtime.startBusyTask('read', 'Membaca file XML…');
     const sceneFiles = [];
     const groupFiles = [];
     const problems = [];
     try {
-      await runtime.sceneFpsEl();
+      await runtime.waitNextFrame();
       let done = 0;
       for (const file of list) {
         done += 1;
-        runtime.activeFooterEl('read', 'Membaca file XML…', `${done}/${list.length} ${file.name}`);
+        runtime.updateBusyTask('read', 'Membaca file XML…', `${done}/${list.length} ${file.name}`);
         let text = '';
         try {
           text = await file.text();
@@ -372,7 +372,7 @@ export function initRuntimeSceneLoader() {
         else groupFiles.push(entry);
       }
     } finally {
-      runtime.activeLayerCount('read');
+      runtime.finishBusyTask('read');
     }
 
     if (!sceneFiles.length && !groupFiles.length) {
@@ -380,16 +380,16 @@ export function initRuntimeSceneLoader() {
       return;
     }
 
-    runtime.pendingScaleVal = sceneFiles;
-    runtime.pendingTexHandle = groupFiles;
-    runtime.activeLoopState.innerHTML = '';
+    runtime.uploadedSceneFiles = sceneFiles;
+    runtime.uploadedGroupFiles = groupFiles;
+    runtime.importPickEl.innerHTML = '';
     sceneFiles.forEach((entry, index) => {
       const option = document.createElement('option');
       option.value = String(index);
       option.textContent = entry.name;
-      runtime.activeLoopState.appendChild(option);
+      runtime.importPickEl.appendChild(option);
     });
-    runtime.activeSourceVec.style.display = sceneFiles.length > 1 ? '' : 'none';
+    runtime.importPickRowEl.style.display = sceneFiles.length > 1 ? '' : 'none';
 
     let bestIndex = -1;
     let bestShapeCount = -1;
@@ -400,7 +400,7 @@ export function initRuntimeSceneLoader() {
         bestIndex = index;
       }
     });
-    if (bestIndex >= 0) runtime.activeLoopState.value = String(bestIndex);
+    if (bestIndex >= 0) runtime.importPickEl.value = String(bestIndex);
     runtime.appendLogMessage(`[IMPORT] ${sceneFiles.length} preset + ${groupFiles.length} grup XML dibaca.`);
     await assembleScene(bestIndex, problems);
   }
@@ -417,8 +417,8 @@ export function initRuntimeSceneLoader() {
     const list = [...files];
     if (!list.length) return;
 
-    runtime.pendingKeyframeRec('photo', 'Menambah media ke galeri…');
-    await runtime.sceneFpsEl();
+    runtime.startBusyTask('photo', 'Menambah media ke galeri…');
+    await runtime.waitNextFrame();
     try {
       const added = [];
       let position = 0;
@@ -429,7 +429,7 @@ export function initRuntimeSceneLoader() {
           continue;
         }
         let name = file.name || `media-${position}`;
-        while (runtime.activeRateVal.has(name) || runtime.activePathCmds.has(name)) {
+        while (runtime.mediaByName.has(name) || runtime.mediaRegistry.has(name)) {
           name = `${position}-${name}`;
         }
         const entry = {
@@ -438,20 +438,20 @@ export function initRuntimeSceneLoader() {
           isVideo: isVideoFile(file),
         };
         added.push(entry);
-        runtime.activeRateVal.set(name, entry);
-        runtime.activeColumnEl.push(entry.src);
+        runtime.mediaByName.set(name, entry);
+        runtime.ownedObjectUrls.push(entry.src);
       }
 
       if (added.length) {
-        runtime.pendingPitchFlag(runtime.layerTimeOffsetMs.concat(added));
-        mediaSummary = `${runtime.layerTimeOffsetMs.length} media tersedia (+${added.length} baru: ${added.map((entry) => entry.name).join(', ')})`;
+        runtime.setSampleEntries(runtime.sampleEntries.concat(added));
+        mediaSummary = `${runtime.sampleEntries.length} media tersedia (+${added.length} baru: ${added.map((entry) => entry.name).join(', ')})`;
         updateImportSummary();
-        runtime.updateGroupBreadcrumbs();
+        runtime.renderMediaSlots();
         renderGallery();
-        runtime.appendLogMessage(`[IMPORT] ${added.length} media ditambahkan (total ${runtime.layerTimeOffsetMs.length} media di Galeri).`);
+        runtime.appendLogMessage(`[IMPORT] ${added.length} media ditambahkan (total ${runtime.sampleEntries.length} media di Galeri).`);
       }
     } finally {
-      runtime.activeLayerCount('photo');
+      runtime.finishBusyTask('photo');
     }
   }
 
@@ -461,47 +461,47 @@ export function initRuntimeSceneLoader() {
     entry.isVideo = isVideoFile(file);
     if (oldSrc.startsWith('blob:')) {
       URL.revokeObjectURL(oldSrc);
-      runtime.activeColumnEl = runtime.activeColumnEl.filter((url) => url !== oldSrc);
+      runtime.ownedObjectUrls = runtime.ownedObjectUrls.filter((url) => url !== oldSrc);
     }
-    runtime.activeColumnEl.push(entry.src);
-    runtime.activeAudioBufferMap.delete(oldSrc);
-    await runtime.runBusyIndicatorTask('media:replace', `Memuat ${entry.name}…`, async () => {
-      await runtime.activeItemIndex(entry.name);
-      runtime.renderEngine.setImages(runtime.collectImageMediaMap());
+    runtime.ownedObjectUrls.push(entry.src);
+    runtime.mediaElementCache.delete(oldSrc);
+    await runtime.runWithBusyIndicator('media:replace', `Memuat ${entry.name}…`, async () => {
+      await runtime.waitMediaReady(entry.name);
+      runtime.renderEngine.setImages(runtime.buildImageMediaMap());
       runtime.isDirty = true;
       renderGallery();
-      runtime.updateGroupBreadcrumbs();
+      runtime.renderMediaSlots();
     });
-    mediaSummary = `${runtime.layerTimeOffsetMs.length} media tersedia (terakhir diganti: ${entry.name})`;
+    mediaSummary = `${runtime.sampleEntries.length} media tersedia (terakhir diganti: ${entry.name})`;
     updateImportSummary();
     runtime.appendLogMessage(`[IMPORT] Media "${entry.name}" diganti manual.`);
   }
 
   function renderGallery() {
-    if (!runtime.activePitchFlag) return;
-    runtime.activePitchFlag.innerHTML = '';
+    if (!runtime.photoGalleryEl) return;
+    runtime.photoGalleryEl.innerHTML = '';
 
     const galleryCount = document.getElementById('galleryCount');
-    const remoteItems = runtime.activePathCmds.list().filter((item) => (
+    const remoteItems = runtime.mediaRegistry.list().filter((item) => (
       item.kind && !item.isAudio
-      && !runtime.layerTimeOffsetMs.some((local) => local.name === item.name)
+      && !runtime.sampleEntries.some((local) => local.name === item.name)
     ));
     const items = [
-      ...runtime.layerTimeOffsetMs.map((item) => ({ item, local: true })),
+      ...runtime.sampleEntries.map((item) => ({ item, local: true })),
       ...remoteItems.map((item) => ({ item, local: false })),
     ];
 
     if (galleryCount) galleryCount.textContent = items.length ? `${items.length} file` : '';
     if (!items.length) {
-      runtime.activePitchFlag.innerHTML = '<div class="empty" style="grid-column:1/-1">Belum ada media. Ketuk tombol di atas untuk menambah foto atau video.</div>';
+      runtime.photoGalleryEl.innerHTML = '<div class="empty" style="grid-column:1/-1">Belum ada media. Ketuk tombol di atas untuk menambah foto atau video.</div>';
       return;
     }
 
-    const usedNames = new Set(runtime.mediaUriMap.values());
+    const usedNames = new Set(runtime.mediaChoiceByUri.values());
     for (const { item, local } of items) {
       const card = document.createElement('div');
       card.className = 'g-item';
-      const isVideo = runtime.pendingMatrixBuf(item.name, item);
+      const isVideo = runtime.isVideoMedia(item.name, item);
       card.appendChild(runtime.createMediaThumbnail(item.name, 'g-thumb'));
 
       const badges = document.createElement('div');
@@ -522,7 +522,7 @@ export function initRuntimeSceneLoader() {
         actions.className = 'g-actions';
         const label = document.createElement('label');
         label.className = 'btn sm';
-        label.innerHTML = `${runtime.iconMarkupMap.upload}<span>Perbarui file</span>`;
+        label.innerHTML = `${runtime.iconMarkup.upload}<span>Perbarui file</span>`;
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = 'image/*,video/*';
@@ -539,71 +539,71 @@ export function initRuntimeSceneLoader() {
         actions.appendChild(label);
         card.appendChild(actions);
       }
-      runtime.activePitchFlag.appendChild(card);
+      runtime.photoGalleryEl.appendChild(card);
     }
   }
 
   function addAudioFile(file) {
     if (!file) return;
     const url = URL.createObjectURL(file);
-    if (runtime.activeByteCount) URL.revokeObjectURL(runtime.activeByteCount);
-    runtime.activeByteCount = url;
+    if (runtime.uploadedAudioUrl) URL.revokeObjectURL(runtime.uploadedAudioUrl);
+    runtime.uploadedAudioUrl = url;
     audioSummary = file.name + (/^video\//.test(file.type) ? ' (audio dari video)' : '');
 
-    if (!runtime.uploadedFileUrlMap.has(file.name)) {
-      runtime.mediaSlotListEl.push({ name: file.name, src: url });
-      runtime.uploadedFileUrlMap.set(file.name, url);
+    if (!runtime.audioUrlByName.has(file.name)) {
+      runtime.audioFileOptions.push({ name: file.name, src: url });
+      runtime.audioUrlByName.set(file.name, url);
     }
 
     const firstAudio = runtime.activeScene
-      ? runtime.activeEntryList(runtime.activeScene, 0, [])[0]
+      ? runtime.collectAudioLayers(runtime.activeScene, 0, [])[0]
       : null;
-    runtime.pendingBlendSpec.set(
+    runtime.chosenAudioByLayerId.set(
       firstAudio ? firstAudio.layer.id || 'audio-0' : 'main-audio',
       file.name,
     );
-    if (firstAudio || runtime.missingMediaList.length) {
-      runtime.activeToolbarEl();
-      runtime.showRuntimeToast({ force: true });
+    if (firstAudio || runtime.audioTracks.length) {
+      runtime.rebuildAudioTracks();
+      runtime.syncAllAudio({ force: true });
     } else {
-      runtime.loadPresetFromUrl(url, audioSummary);
+      runtime.loadProjectAudio(url, audioSummary);
     }
-    runtime.refreshTimelineAndInspector();
+    runtime.renderAudioTrackRows();
     updateImportSummary();
     runtime.appendLogMessage(`[IMPORT] Audio ditambahkan: ${file.name} (${file.type || 'tipe tidak dikenal'}).`);
   }
 
   async function resetToSamplePreset() {
-    runtime.pendingKeyframeRec('reset', 'Kembali ke preset contoh…');
-    await runtime.sceneFpsEl();
+    runtime.startBusyTask('reset', 'Kembali ke preset contoh…');
+    await runtime.waitNextFrame();
     try {
-      runtime.activeColorRgba(false);
-      runtime.pendingScaleVal = [];
-      runtime.pendingTexHandle = [];
-      runtime.activeTexHandle();
-      runtime.activeLoopState.innerHTML = '';
-      runtime.activeSourceVec.style.display = 'none';
-      runtime.activeCommitFn = -1;
+      runtime.setPlaying(false);
+      runtime.uploadedSceneFiles = [];
+      runtime.uploadedGroupFiles = [];
+      runtime.clearPackageMedia();
+      runtime.importPickEl.innerHTML = '';
+      runtime.importPickRowEl.style.display = 'none';
+      runtime.selectedSceneFileIndex = -1;
       presetSummary = '';
       audioSummary = '';
       mediaSummary = '';
-      for (const url of runtime.activeColumnEl) URL.revokeObjectURL(url);
-      runtime.activeColumnEl = [];
-      if (runtime.activeByteCount) {
-        URL.revokeObjectURL(runtime.activeByteCount);
-        runtime.activeByteCount = null;
+      for (const url of runtime.ownedObjectUrls) URL.revokeObjectURL(url);
+      runtime.ownedObjectUrls = [];
+      if (runtime.uploadedAudioUrl) {
+        URL.revokeObjectURL(runtime.uploadedAudioUrl);
+        runtime.uploadedAudioUrl = null;
       }
       await runtime.preloadSampleMedia();
-      runtime.mediaUriMap.clear();
-      runtime.pendingBlendSpec.clear();
+      runtime.mediaChoiceByUri.clear();
+      runtime.chosenAudioByLayerId.clear();
       runtime.activeScene = parseSceneXml(runtime.loadedSceneXmlText, runtime.loadedSceneFilename);
       await prepareScene();
-      runtime.loadPresetFromUrl(runtime.pendingCanvasCtx, runtime.pendingCanvasCtx.split('/').pop());
+      runtime.loadProjectAudio(runtime.pendingAudioUrl, runtime.pendingAudioUrl.split('/').pop());
       renderGallery();
       updateImportSummary();
       runtime.appendLogMessage('[IMPORT] Kembali ke preset contoh (foto + audio bawaan).');
     } finally {
-      runtime.activeLayerCount('reset');
+      runtime.finishBusyTask('reset');
     }
   }
 
@@ -621,40 +621,40 @@ export function initRuntimeSceneLoader() {
   }
 
   async function loadTikTokMedia() {
-    const url = runtime.tiktokLinkInputEl.value.trim();
+    const url = runtime.tiktokUrlEl.value.trim();
     if (!url) {
-      runtime.activeLookupMap.textContent = 'isi URL TikTok dulu';
+      runtime.tiktokStateEl.textContent = 'isi URL TikTok dulu';
       return;
     }
-    runtime.activeNotifyFn.disabled = true;
-    runtime.activeLookupMap.textContent = 'mengambil...';
+    runtime.tiktokGoEl.disabled = true;
+    runtime.tiktokStateEl.textContent = 'mengambil...';
     try {
       const mediaUrl = (await fetchJsonForUrl('/api/tiktok', url)).media;
-      runtime.activeLookupMap.textContent = mediaUrl;
+      runtime.tiktokStateEl.textContent = mediaUrl;
       audioSummary = `TikTok: ${url}`;
-      runtime.loadPresetFromUrl(mediaUrl, `TikTok ${url.split('/').pop()}`);
+      runtime.loadProjectAudio(mediaUrl, `TikTok ${url.split('/').pop()}`);
       updateImportSummary();
       runtime.appendLogMessage(`[URL] Media TikTok didapat: ${mediaUrl}`);
     } catch (error) {
-      runtime.activeLookupMap.textContent = `gagal: ${error.message}`;
+      runtime.tiktokStateEl.textContent = `gagal: ${error.message}`;
       runtime.appendLogMessage(`[URL] TikTok gagal: ${error.message}`);
     } finally {
-      runtime.activeNotifyFn.disabled = false;
+      runtime.tiktokGoEl.disabled = false;
     }
   }
 
   async function loadShareLink(projectName = null, directUrl = null) {
     const url = directUrl
       ? directUrl.trim()
-      : runtime.linkInputEl ? runtime.linkInputEl.value.trim() : '';
+      : runtime.shareUrlEl ? runtime.shareUrlEl.value.trim() : '';
     if (!url) {
-      if (runtime.pendingCursorPos) runtime.pendingCursorPos.textContent = 'isi link MotionCraft dulu';
+      if (runtime.shareStateEl) runtime.shareStateEl.textContent = 'isi link MotionCraft dulu';
       throw new Error('Link MotionCraft kosong');
     }
 
-    if (runtime.activeCleanupFn) runtime.activeCleanupFn.disabled = true;
-    if (runtime.pendingCursorPos) runtime.pendingCursorPos.textContent = 'mengambil XML + media...';
-    runtime.pendingKeyframeRec('xml', 'Mengambil XML + media dari link share…');
+    if (runtime.shareGoEl) runtime.shareGoEl.disabled = true;
+    if (runtime.shareStateEl) runtime.shareStateEl.textContent = 'mengambil XML + media...';
+    runtime.startBusyTask('xml', 'Mengambil XML + media dari link share…');
     try {
       const payload = await fetchJsonForUrl(
         '/api/project-xml',
@@ -665,74 +665,74 @@ export function initRuntimeSceneLoader() {
         throw new Error((payload && payload.error) || 'Format respon proyek tidak valid');
       }
       const xml = payload.xml;
-      runtime.activeFooterEl('xml', 'Mendaftarkan media package…', `${(payload.media || []).length} file`);
-      const mediaCount = runtime.pendingSourceVec(payload.media);
+      runtime.updateBusyTask('xml', 'Mendaftarkan media package…', `${(payload.media || []).length} file`);
+      const mediaCount = runtime.registerPackageMedia(payload.media);
 
       if (Array.isArray(payload.projects) && payload.projects.length > 1) {
-        runtime.layerInspectorEl.innerHTML = '';
+        runtime.sharePickEl.innerHTML = '';
         for (const project of payload.projects) {
           const option = document.createElement('option');
           option.value = project.name;
           option.textContent = project.title || project.name;
           if (project.name === payload.xmlName) option.selected = true;
-          runtime.layerInspectorEl.appendChild(option);
+          runtime.sharePickEl.appendChild(option);
         }
-        if (runtime.pendingAlphaVal) runtime.pendingAlphaVal.style.display = '';
-      } else if (runtime.pendingAlphaVal) {
-        runtime.pendingAlphaVal.style.display = 'none';
+        if (runtime.sharePickRowEl) runtime.sharePickRowEl.style.display = '';
+      } else if (runtime.sharePickRowEl) {
+        runtime.sharePickRowEl.style.display = 'none';
       }
 
-      if (runtime.pendingCursorPos) {
-        runtime.pendingCursorPos.textContent = `XML ${payload.xmlName} (${xml.length.toLocaleString('id-ID')} karakter) + ${mediaCount} media`;
+      if (runtime.shareStateEl) {
+        runtime.shareStateEl.textContent = `XML ${payload.xmlName} (${xml.length.toLocaleString('id-ID')} karakter) + ${mediaCount} media`;
       }
       runtime.appendLogMessage(`[URL] XML "${payload.xmlName}" dari link MotionCraft didapat (${xml.length} karakter, ${mediaCount} media).`);
       await importXmlFiles([new File([xml], payload.xmlName || 'motioncraft-url.xml', {
         type: 'application/xml',
       })]);
     } catch (error) {
-      if (runtime.pendingCursorPos) runtime.pendingCursorPos.textContent = `gagal: ${error.message}`;
+      if (runtime.shareStateEl) runtime.shareStateEl.textContent = `gagal: ${error.message}`;
       runtime.appendLogMessage(`[URL] MotionCraft gagal: ${error.message}`);
-      runtime.pendingScrollOffset(`Gagal mengambil link MotionCraft: ${error.message}`);
+      runtime.showBusyError(`Gagal mengambil link MotionCraft: ${error.message}`);
       throw error;
     } finally {
-      if (runtime.activeCleanupFn) runtime.activeCleanupFn.disabled = false;
-      runtime.activeLayerCount('xml');
+      if (runtime.shareGoEl) runtime.shareGoEl.disabled = false;
+      runtime.finishBusyTask('xml');
     }
   }
 
   async function loadDriveXml(directUrl = null) {
     const url = directUrl
       ? directUrl.trim()
-      : runtime.audioMasterGain ? runtime.audioMasterGain.value.trim() : '';
+      : runtime.driveUrlEl ? runtime.driveUrlEl.value.trim() : '';
     if (!url) {
-      if (runtime.pendingOffsetVec) runtime.pendingOffsetVec.textContent = 'isi link Google Drive dulu';
+      if (runtime.driveStateEl) runtime.driveStateEl.textContent = 'isi link Google Drive dulu';
       throw new Error('Link Google Drive kosong');
     }
 
-    if (runtime.pendingTileSize) runtime.pendingTileSize.disabled = true;
-    if (runtime.pendingOffsetVec) runtime.pendingOffsetVec.textContent = 'mengambil XML dari Drive...';
-    runtime.pendingKeyframeRec('xml', 'Mengambil XML dari Google Drive…');
+    if (runtime.driveGoEl) runtime.driveGoEl.disabled = true;
+    if (runtime.driveStateEl) runtime.driveStateEl.textContent = 'mengambil XML dari Drive...';
+    runtime.startBusyTask('xml', 'Mengambil XML dari Google Drive…');
     try {
       const payload = await fetchJsonForUrl('/api/drive-xml', url);
       if (!payload || !payload.xml) {
         throw new Error((payload && payload.error) || 'Gagal mengambil XML dari Google Drive');
       }
       const xml = payload.xml;
-      if (runtime.pendingOffsetVec) {
-        runtime.pendingOffsetVec.textContent = `XML ${payload.name} (${xml.length.toLocaleString('id-ID')} karakter)`;
+      if (runtime.driveStateEl) {
+        runtime.driveStateEl.textContent = `XML ${payload.name} (${xml.length.toLocaleString('id-ID')} karakter)`;
       }
       runtime.appendLogMessage(`[DRIVE] XML "${payload.name}" dari Google Drive didapat (${xml.length} karakter).`);
       await importXmlFiles([new File([xml], payload.name || 'drive.xml', {
         type: 'application/xml',
       })]);
     } catch (error) {
-      if (runtime.pendingOffsetVec) runtime.pendingOffsetVec.textContent = `gagal: ${error.message}`;
+      if (runtime.driveStateEl) runtime.driveStateEl.textContent = `gagal: ${error.message}`;
       runtime.appendLogMessage(`[DRIVE] gagal: ${error.message}`);
-      runtime.pendingScrollOffset(`Gagal mengambil XML dari Google Drive: ${error.message}`);
+      runtime.showBusyError(`Gagal mengambil XML dari Google Drive: ${error.message}`);
       throw error;
     } finally {
-      if (runtime.pendingTileSize) runtime.pendingTileSize.disabled = false;
-      runtime.activeLayerCount('xml');
+      if (runtime.driveGoEl) runtime.driveGoEl.disabled = false;
+      runtime.finishBusyTask('xml');
     }
   }
 
@@ -750,13 +750,13 @@ export function initRuntimeSceneLoader() {
   }
 
   async function loadDriveAudio() {
-    const url = runtime.driveLinkInputEl.value.trim();
+    const url = runtime.driveAudioUrlEl.value.trim();
     if (!url) {
-      runtime.activeCacheMap.textContent = 'isi link Google Drive dulu';
+      runtime.driveAudioStateEl.textContent = 'isi link Google Drive dulu';
       return;
     }
-    runtime.activeMuteState.disabled = true;
-    runtime.activeCacheMap.textContent = 'mengambil audio dari Drive...';
+    runtime.driveAudioGoEl.disabled = true;
+    runtime.driveAudioStateEl.textContent = 'mengambil audio dari Drive...';
     try {
       const params = new URLSearchParams({ url, kind: 'audio', start: '0', end: '0' });
       const response = await fetch(`/api/drive-media?${params.toString()}`);
@@ -771,100 +771,100 @@ export function initRuntimeSceneLoader() {
       const name = filenameFromContentDisposition(response.headers.get('content-disposition'))
         || 'audio dari Drive';
       const mediaUrl = `/api/drive-media?url=${encodeURIComponent(url)}&kind=audio`;
-      if (!runtime.uploadedFileUrlMap.has(name)) {
-        runtime.mediaSlotListEl.push({ name, src: mediaUrl });
+      if (!runtime.audioUrlByName.has(name)) {
+        runtime.audioFileOptions.push({ name, src: mediaUrl });
       }
-      runtime.uploadedFileUrlMap.set(name, mediaUrl);
+      runtime.audioUrlByName.set(name, mediaUrl);
 
       const firstAudioId = runtime.activeScene && runtime.activeScene.audio && runtime.activeScene.audio[0]
         ? runtime.activeScene.audio[0].id || 'audio-0'
         : 'main-audio';
-      runtime.pendingBlendSpec.set(firstAudioId, name);
+      runtime.chosenAudioByLayerId.set(firstAudioId, name);
       audioSummary = `${name} (Google Drive)`;
-      runtime.activeCacheMap.textContent = `audio ${name} siap dimuat`;
+      runtime.driveAudioStateEl.textContent = `audio ${name} siap dimuat`;
       runtime.appendLogMessage(`[DRIVE] Audio "${name}" dari Google Drive dipakai sebagai track project.`);
-      runtime.loadPresetFromUrl(mediaUrl, audioSummary);
-      runtime.refreshTimelineAndInspector();
+      runtime.loadProjectAudio(mediaUrl, audioSummary);
+      runtime.renderAudioTrackRows();
       updateImportSummary();
     } catch (error) {
-      runtime.activeCacheMap.textContent = `gagal: ${error.message}`;
+      runtime.driveAudioStateEl.textContent = `gagal: ${error.message}`;
       runtime.appendLogMessage(`[DRIVE] audio gagal: ${error.message}`);
-      runtime.pendingScrollOffset(`Gagal mengambil audio dari Google Drive: ${error.message}`);
+      runtime.showBusyError(`Gagal mengambil audio dari Google Drive: ${error.message}`);
     } finally {
-      runtime.activeMuteState.disabled = false;
+      runtime.driveAudioGoEl.disabled = false;
     }
   }
 
   function describeAudioState() {
     if (runtime.isInstantMode) {
-      const names = runtime.activeMediaAsset.join(', ');
+      const names = runtime.videoAudioSlotKeys.join(', ');
       return `audio: dari layer video${names ? ` (${names})` : ''} - Putar`;
     }
-    if (runtime.missingMediaList.length) {
-      const playing = runtime.missingMediaList.filter((item) => !item.broken && !item.el.paused).length;
-      const broken = runtime.missingMediaList.filter((item) => item.broken).length;
-      const rateText = runtime.audioPlaybackRate === 1
+    if (runtime.audioTracks.length) {
+      const playing = runtime.audioTracks.filter((item) => !item.broken && !item.audioElement.paused).length;
+      const broken = runtime.audioTracks.filter((item) => item.broken).length;
+      const rateText = runtime.audioRate === 1
         ? ''
-        : ` @ ${runtime.audioPlaybackRate.toFixed(3)}x`;
+        : ` @ ${runtime.audioRate.toFixed(3)}x`;
       const positionText = runtime.isPlayingState
         ? ` - ${(runtime.playheadTimeMs / 1000).toFixed(2)}s`
         : ' - siap';
-      return `audio: ${runtime.missingMediaList.length} layer (${playing} main${broken ? `, ${broken} gagal` : ''})${rateText}${positionText}`;
+      return `audio: ${runtime.audioTracks.length} layer (${playing} main${broken ? `, ${broken} gagal` : ''})${rateText}${positionText}`;
     }
-    if (!runtime.audioElement) return 'audio: belum dibuat';
-    if (runtime.playheadTimeBadgeEl) {
-      const code = runtime.audioElement.error ? ` (kode ${runtime.audioElement.error.code})` : '';
+    if (!runtime.mainAudioEl) return 'audio: belum dibuat';
+    if (runtime.mainAudioBlocked) {
+      const code = runtime.mainAudioEl.error ? ` (kode ${runtime.mainAudioEl.error.code})` : '';
       return `audio: GAGAL dimuat${code} - timeline jalan tanpa suara`;
     }
-    const rateText = runtime.audioPlaybackRate === 1
+    const rateText = runtime.audioRate === 1
       ? ''
-      : ` @ ${runtime.audioPlaybackRate.toFixed(3)}x`;
-    const durationText = Number.isFinite(runtime.audioElement.duration)
-      ? ` / ${runtime.audioElement.duration.toFixed(2)}s`
+      : ` @ ${runtime.audioRate.toFixed(3)}x`;
+    const durationText = Number.isFinite(runtime.mainAudioEl.duration)
+      ? ` / ${runtime.mainAudioEl.duration.toFixed(2)}s`
       : '';
-    if (runtime.audioElement.paused) {
-      return `audio: siap${durationText} (readyState ${runtime.audioElement.readyState})${rateText} - tekan Putar`;
+    if (runtime.mainAudioEl.paused) {
+      return `audio: siap${durationText} (readyState ${runtime.mainAudioEl.readyState})${rateText} - tekan Putar`;
     }
-    return `audio: main @ ${runtime.audioElement.currentTime.toFixed(2)}s${durationText} (readyState ${runtime.audioElement.readyState})${rateText}`;
+    return `audio: main @ ${runtime.mainAudioEl.currentTime.toFixed(2)}s${durationText} (readyState ${runtime.mainAudioEl.readyState})${rateText}`;
   }
 
   function resolveMediaUrl(value) {
     const name = String(value || '').trim();
     if (!name) return '';
-    if (runtime.uploadedFileUrlMap.has(name)) return runtime.uploadedFileUrlMap.get(name);
+    if (runtime.audioUrlByName.has(name)) return runtime.audioUrlByName.get(name);
 
-    const media = runtime.activeSliderEl(name);
+    const media = runtime.lookupMedia(name);
     if (media) {
       const src = media.src || media.url;
-      if (!runtime.uploadedFileUrlMap.has(media.name)) {
-        runtime.mediaSlotListEl.push({ name: media.name, src });
-        runtime.uploadedFileUrlMap.set(media.name, src);
+      if (!runtime.audioUrlByName.has(media.name)) {
+        runtime.audioFileOptions.push({ name: media.name, src });
+        runtime.audioUrlByName.set(media.name, src);
       }
       return src;
     }
     if (/^(blob:|data:|https?:|\.\/|\/)/i.test(name)) return name;
     return /^[a-z][a-z0-9+.-]*:/i.test(name)
       ? ''
-      : runtime.activeTileSize + encodeURIComponent(name);
+      : runtime.presetBaseUrl + encodeURIComponent(name);
   }
 
   registerRuntimeExports({
-    activeRulerEl: layerGainAt,
-    pendingLoopState: askAudioProblem,
-    activeFormatFn: collectExportAudioTracks,
-    initSceneMediaElements: prepareScene,
-    resetSceneWorkspace: updateImportSummary,
-    activeTrackEl: assembleScene,
-    activeDepthLevel: importXmlFiles,
-    pendingPlayState: importMediaFiles,
-    populateLayerSelector: renderGallery,
-    activeAudioBuf: addAudioFile,
-    activeStatusEl: resetToSamplePreset,
+    layerGainAt: layerGainAt,
+    askAudioProblem: askAudioProblem,
+    collectExportAudioTracks: collectExportAudioTracks,
+    prepareScene: prepareScene,
+    updateImportSummary: updateImportSummary,
+    assembleScene: assembleScene,
+    importXmlFiles: importXmlFiles,
+    importMediaFiles: importMediaFiles,
+    renderGallery: renderGallery,
+    addAudioFile: addAudioFile,
+    resetToSamplePreset: resetToSamplePreset,
     loadTikTokMedia,
-    activePassIndex: loadShareLink,
-    pendingDirtyFlag: loadDriveXml,
-    loadDriveMedia: loadDriveAudio,
-    activeTrackItem: describeAudioState,
-    activeBadgeEl: resolveMediaUrl,
+    loadShareLink: loadShareLink,
+    loadDriveXml: loadDriveXml,
+    loadDriveAudio: loadDriveAudio,
+    describeAudioState: describeAudioState,
+    resolveMediaUrl: resolveMediaUrl,
   });
 }

@@ -3,7 +3,7 @@ import { EFFECT_CATEGORY_IDS, saveExpConfig, compileExpProfile, DEFAULT_EXP_CONF
 
 export function initRuntimeControls() {
   const state = sharedRuntimeState;
-  const escapeHtml = (value) => state.activeHandlerFn(value);
+  const escapeHtml = (value) => state.escapeHtml(value);
   const log = (message) => state.appendLogMessage(message);
   const markDirty = () => { state.isDirty = true; };
   const byId = (id) => document.getElementById(id);
@@ -33,70 +33,70 @@ export function initRuntimeControls() {
     const tagName = target && target.tagName;
     const editingField = ['INPUT', 'SELECT', 'TEXTAREA', 'DIALOG', 'BUTTON'].includes(tagName)
       || (target && target.isContentEditable);
-    if (editingField || state.timelineTracksEl || !state.activeScene) return;
+    if (editingField || state.exportRunning || !state.activeScene) return;
 
     const frameStepMs = 1000 / (state.activeScene.fps || 30);
     const stepMs = event.shiftKey ? 1000 : frameStepMs;
-    const stopPlayback = () => state.activeColorRgba(false);
+    const stopPlayback = () => state.setPlaying(false);
 
     switch (event.key) {
       case ' ':
       case 'Spacebar':
         event.preventDefault();
-        state.activeColorRgba(!state.isPlayingState);
+        state.setPlaying(!state.isPlayingState);
         break;
       case 'ArrowLeft':
         event.preventDefault();
         stopPlayback();
-        state.pendingShaderProg(-stepMs);
+        state.nudgePlayhead(-stepMs);
         break;
       case 'ArrowRight':
         event.preventDefault();
         stopPlayback();
-        state.pendingShaderProg(stepMs);
+        state.nudgePlayhead(stepMs);
         break;
       case 'Home':
         event.preventDefault();
-        state.pendingShaderProg(-state.playheadTimeMs);
+        state.nudgePlayhead(-state.playheadTimeMs);
         break;
       case 'End':
         event.preventDefault();
-        state.seekPlayheadMs(state.activeScene.totalTime);
+        state.seekTo(state.activeScene.totalTime);
         break;
       case '+':
       case '=':
         event.preventDefault();
-        state.pendingParentRef(state.timelineZoomLevel * 1.5, true);
+        state.setTimelineZoom(state.timelineZoomLevel * 1.5, true);
         break;
       case '-':
       case '_':
         event.preventDefault();
-        state.pendingParentRef(state.timelineZoomLevel / 1.5, true);
+        state.setTimelineZoom(state.timelineZoomLevel / 1.5, true);
         break;
       case 'l':
       case 'L':
         event.preventDefault();
-        state.activeFrameCount.click();
+        state.loopButtonEl.click();
         break;
       case 'b':
       case 'B':
-        state.activeMatrixBuf();
+        state.toggleBookmarkAtPlayhead();
         break;
       case 'n':
       case 'N':
-        state.activePanelEl(event.shiftKey ? -1 : 1);
+        state.jumpKeyframeDirection(event.shiftKey ? -1 : 1);
         break;
       case 'f':
       case 'F':
         event.preventDefault();
         state.autoFitZoomEnabled = false;
-        state.pendingParamEntry(true);
+        state.refreshTimelineLayout(true);
         break;
       case 'r':
       case 'R':
         event.preventDefault();
         stopPlayback();
-        state.seekPlayheadMs(0);
+        state.seekTo(0);
         break;
       case 'm':
       case 'M': {
@@ -114,76 +114,76 @@ export function initRuntimeControls() {
   }
 
   window.addEventListener('keydown', handlePlaybackKeys);
-  state.activeStateMap.addEventListener('click', () => state.pendingShapeDef());
-  state.exportStatusTextEl.addEventListener('click', () => {
-    state.timelineContentWidth = true;
+  state.exportStartEl.addEventListener('click', () => state.runExport());
+  state.exportCancelEl.addEventListener('click', () => {
+    state.exportCancelRequested = true;
   });
-  state.exportProgressEl.addEventListener('change', () => {
-    const custom = state.exportProgressEl.value === 'custom';
-    state.activeShapeDef.style.display = custom ? '' : 'none';
-    if (custom) state.pendingColorRgba.value = String(state.activeRowIndex());
+  state.exportFpsEl.addEventListener('change', () => {
+    const custom = state.exportFpsEl.value === 'custom';
+    state.exportFpsCustomRowEl.style.display = custom ? '' : 'none';
+    if (custom) state.exportFpsCustomEl.value = String(state.selectedExportFps());
   });
-  state.audioSpeedSlider.addEventListener('input', () => {
-    state.pendingCurveSpec(Number(state.audioSpeedSlider.value), true);
+  state.rateEl.addEventListener('input', () => {
+    state.setAudioRate(Number(state.rateEl.value), true);
   });
-  state.audioSpeedSlider.addEventListener('change', () => {
-    state.pendingCurveSpec(Number(state.audioSpeedSlider.value), false);
+  state.rateEl.addEventListener('change', () => {
+    state.setAudioRate(Number(state.rateEl.value), false);
   });
-  state.preservePitchCheckbox.addEventListener('change', () => {
-    state.pendingCurveSpec(state.audioPlaybackRate, false);
+  state.pitchKeepEl.addEventListener('change', () => {
+    state.setAudioRate(state.audioRate, false);
   });
   byId('videoAudioMute')?.addEventListener('change', (event) => {
-    state.pendingTargetRect();
+    state.refreshVideoMuteState();
     const suffix = state.isInstantMode ? ' - suara project tetap dari layer video' : '';
     log(`[AUDIO] Suara video layer: ${event.target.checked ? 'Unmuted (suara video aktif)' : 'Muted (di-bisu)'}${suffix}`);
   });
-  state.activeSampleCount.addEventListener('click', () => {
-    const audio = state.audioElement;
+  state.rateAutoEl.addEventListener('click', () => {
+    const audio = state.mainAudioEl;
     if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) {
       log('[SYNC] Durasi file audio belum terbaca; tunggu audio siap dulu.');
       return;
     }
-    const projectMs = state.activeEffectSpec();
+    const projectMs = state.firstAudioDurationMs();
     const fileMs = audio.duration * 1000;
-    state.pendingCurveSpec(fileMs / projectMs, true);
-    state.activeDockEl();
-    log(`[SYNC] Dicocokkan: file ${(fileMs / 1000).toFixed(2)}s -> project ${(projectMs / 1000).toFixed(2)}s, kecepatan audio ${state.audioPlaybackRate.toFixed(3)}x`);
+    state.setAudioRate(fileMs / projectMs, true);
+    state.updateSyncStatus();
+    log(`[SYNC] Dicocokkan: file ${(fileMs / 1000).toFixed(2)}s -> project ${(projectMs / 1000).toFixed(2)}s, kecepatan audio ${state.audioRate.toFixed(3)}x`);
   });
-  state.activeAlphaVal.addEventListener('input', () => {
-    state.activeExportCfg = Number(state.activeAlphaVal.value);
-    const sign = state.activeExportCfg > 0 ? '+' : '';
-    state.activeFrameData.textContent = `${sign}${state.activeExportCfg} ms`;
-    state.activeDialogEl();
+  state.offsetEl.addEventListener('input', () => {
+    state.audioOffsetMs = Number(state.offsetEl.value);
+    const sign = state.audioOffsetMs > 0 ? '+' : '';
+    state.offsetLabelEl.textContent = `${sign}${state.audioOffsetMs} ms`;
+    state.seekMainAudioToPlayhead();
     state.updatePlayheadCursor(state.playheadTimeMs);
     markDirty();
   });
-  byId('restart').addEventListener('click', () => state.seekPlayheadMs(0));
-  state.activeFrameCount.addEventListener('click', () => {
+  byId('restart').addEventListener('click', () => state.seekTo(0));
+  state.loopButtonEl.addEventListener('click', () => {
     state.isLoopEnabled = !state.isLoopEnabled;
-    state.activeFrameCount.classList.toggle('on', state.isLoopEnabled);
-    state.activeFrameCount.title = state.isLoopEnabled ? 'Ulangi otomatis: nyala' : 'Ulangi otomatis: mati';
-    state.activeGroupNode.textContent = state.isLoopEnabled ? 'Loop' : 'Loop mati';
+    state.loopButtonEl.classList.toggle('on', state.isLoopEnabled);
+    state.loopButtonEl.title = state.isLoopEnabled ? 'Ulangi otomatis: nyala' : 'Ulangi otomatis: mati';
+    state.loopLabelEl.textContent = state.isLoopEnabled ? 'Loop' : 'Loop mati';
   });
 
-  const endScrub = () => { state.activeOffsetVec = false; };
-  state.videoExportActive.addEventListener('pointerdown', () => { state.activeOffsetVec = true; });
-  state.videoExportActive.addEventListener('pointerup', endScrub);
-  state.videoExportActive.addEventListener('pointercancel', endScrub);
+  const endScrub = () => { state.isScrubbingSeek = false; };
+  state.seekEl.addEventListener('pointerdown', () => { state.isScrubbingSeek = true; });
+  state.seekEl.addEventListener('pointerup', endScrub);
+  state.seekEl.addEventListener('pointercancel', endScrub);
   window.addEventListener('pointerup', endScrub);
-  state.videoExportActive.addEventListener('input', () => {
-    state.seekPlayheadMs(Number(state.videoExportActive.value));
+  state.seekEl.addEventListener('input', () => {
+    state.seekTo(Number(state.seekEl.value));
   });
 
-  state.pendingPixelSpan.addEventListener('input', () => {
-    state.renderEngine.mediaScale = Number(state.pendingPixelSpan.value);
-    state.activeStartMs.textContent = `${Number(state.pendingPixelSpan.value).toFixed(2)}x`;
+  state.scaleEl.addEventListener('input', () => {
+    state.renderEngine.mediaScale = Number(state.scaleEl.value);
+    state.scaleLabelEl.textContent = `${Number(state.scaleEl.value).toFixed(2)}x`;
     markDirty();
   });
-  state.activeErrorList.addEventListener('change', () => {
+  state.sizeScaleEl.addEventListener('change', () => {
     const engine = state.renderEngine;
-    engine.sizeScale = state.activeErrorList.value === 'auto'
+    engine.sizeScale = state.sizeScaleEl.value === 'auto'
       ? engine.autoSizeScale
-      : Number(state.activeErrorList.value);
+      : Number(state.sizeScaleEl.value);
     const detail = engine.sizeScale === 2
       ? ' -> size XML dikali 2, jadi layer yang size-nya setengah layar akan menutupi seluruh layar (efek tile/mirror jadi tidak kelihatan).'
       : ' -> size XML dipakai apa adanya, jadi kotak layer setengah layar kalau size = setengah comp (efek tile/mirror kelihatan).';
@@ -208,27 +208,27 @@ export function initRuntimeControls() {
   });
 
   function applyFrameRateSelection(keepCustomValue) {
-    state.stageFitSize = state.fitStageViewport();
-    if (state.activeColIndex.value === 'custom' && !keepCustomValue) {
-      state.activeZoomRatio.value = String(state.stageFitSize);
+    state.targetFpsValue = state.targetFps();
+    if (state.fpsTargetEl.value === 'custom' && !keepCustomValue) {
+      state.fpsCustomEl.value = String(state.targetFpsValue);
     }
-    state.activeCurveSpec = 0;
-    state.pendingPathCmds.length = 0;
-    const suffix = state.activeColIndex.value === 'custom' ? ' (custom)' : '';
-    log(`[PERF] Target FPS: ${state.stageFitSize}${suffix}`);
+    state.smoothedFrameMs = 0;
+    state.recentFrameTimestamps.length = 0;
+    const suffix = state.fpsTargetEl.value === 'custom' ? ' (custom)' : '';
+    log(`[PERF] Target FPS: ${state.targetFpsValue}${suffix}`);
   }
 
-  state.activeColIndex.addEventListener('change', () => {
-    state.activeHeaderEl.style.display = state.activeColIndex.value === 'custom' ? '' : 'none';
+  state.fpsTargetEl.addEventListener('change', () => {
+    state.fpsCustomRowEl.style.display = state.fpsTargetEl.value === 'custom' ? '' : 'none';
     applyFrameRateSelection(false);
   });
-  state.activeZoomRatio.addEventListener('input', () => {
-    state.stageFitSize = state.fitStageViewport();
+  state.fpsCustomEl.addEventListener('input', () => {
+    state.targetFpsValue = state.targetFps();
   });
-  state.activeZoomRatio.addEventListener('change', () => applyFrameRateSelection(true));
-  state.effectsEnabledToggle.addEventListener('change', () => {
-    state.renderEngine.effectsEnabled = state.effectsEnabledToggle.checked;
-    log(`[PERF] Rantai efek: ${state.effectsEnabledToggle.checked ? 'ON' : 'OFF'}`);
+  state.fpsCustomEl.addEventListener('change', () => applyFrameRateSelection(true));
+  state.effectsToggleEl.addEventListener('change', () => {
+    state.renderEngine.effectsEnabled = state.effectsToggleEl.checked;
+    log(`[PERF] Rantai efek: ${state.effectsToggleEl.checked ? 'ON' : 'OFF'}`);
     markDirty();
   });
 
@@ -273,11 +273,11 @@ export function initRuntimeControls() {
     let evaluated;
     let contentSize;
     try {
-      const localTimeMs = Math.max(0, state.playheadTimeMs - (layer.ce || 0));
-      const progress = state.renderEngine.X(layer, localTimeMs);
-      evaluated = state.renderEngine.te(layer, progress ?? 0, localTimeMs / 1000);
-      const sceneState = state.renderEngine.se(layer, layer.N || state.activeScene);
-      contentSize = state.renderEngine.fe(layer, sceneState);
+      const localTimeMs = Math.max(0, state.playheadTimeMs - (layer.timelineOffsetMs || 0));
+      const progress = state.renderEngine.layerProgressAtTime(layer, localTimeMs);
+      evaluated = state.renderEngine.evaluateLayerTransform(layer, progress ?? 0, localTimeMs / 1000);
+      const sceneState = state.renderEngine.measureLayerSize(layer, layer.ownerScene || state.activeScene);
+      contentSize = state.renderEngine.scaleSizeToWorkHeight(layer, sceneState);
     } catch (error) {
       debugContentEl.innerHTML = `<div style="color:#ff8a8a;">Gagal baca state layer: ${escapeHtml(String(error.message || error))}</div>`;
       return;
@@ -304,7 +304,7 @@ export function initRuntimeControls() {
       html += '<div style="color:#888;">(Layer ini tidak memiliki efek)</div>';
     } else {
       layer.effects.forEach((effect, index) => {
-        const definition = state.activeRowEl.get(effect.id);
+        const definition = state.effectDefinitionCache.get(effect.id);
         const off = effectIsOff(effect);
         const name = (definition && definition.name) || effect.id;
         html += `<div style="background:rgba(255,255,255,0.06); padding:4px 6px; border-radius:4px; margin-top:2px; display:flex; justify-content:space-between; align-items:center;">
@@ -312,7 +312,7 @@ export function initRuntimeControls() {
                     <span style="color:${off ? '#ff8a8a' : '#79dc98'};">${off ? 'OFF' : 'ON'}</span>
                     <strong>#${index + 1} ${escapeHtml(name)}</strong>
                 </div>
-                <button type="button" class="btn sm dbg-fx-btn" data-fx-idx="${index}" style="min-height:22px; padding:0 6px; font-size:10px;">${off ? 'Aktifkan' : 'Matikan'}</button>
+                <button type="button" class="btn sm dbg-fx-btn" data-effect-index="${index}" style="min-height:22px; padding:0 6px; font-size:10px;">${off ? 'Aktifkan' : 'Matikan'}</button>
             </div>`;
       });
     }
@@ -320,14 +320,14 @@ export function initRuntimeControls() {
     debugContentEl.innerHTML = html;
     debugContentEl.querySelectorAll('.dbg-fx-btn').forEach((button) => {
       button.addEventListener('click', (event) => {
-        const index = Number(event.target.dataset.fxIdx);
+        const index = Number(event.target.dataset.effectIndex);
         if (!layer.effects || !layer.effects[index]) return;
         const nextOff = !effectIsOff(layer.effects[index]);
         layer.effects[index].disabled = nextOff;
         layer.effects[index].hidden = nextOff;
         markDirty();
         renderDebugInspector(layer);
-        state.inspectLayerDetails(layer, state.inspectedLayerIndex || 0, layer.ce || 0);
+        state.inspectLayerDetails(layer, state.inspectedLayerIndex || 0, layer.timelineOffsetMs || 0);
       });
     });
   }
@@ -342,17 +342,17 @@ export function initRuntimeControls() {
       state.inspectLayerDetails(
         state.inspectedLayer,
         state.inspectedLayerIndex,
-        state.inspectedLayer.ce || 0,
+        state.inspectedLayer.timelineOffsetMs || 0,
       );
     } else if (debugOverlayEl) {
       debugOverlayEl.style.display = debugToggle.checked ? 'block' : 'none';
     }
   });
 
-  state.activeScaleVal.addEventListener('change', () => {
-    state.renderEngine.setResolution(Number(state.activeScaleVal.value));
-    state.pendingExportCfg.textContent = `${state.renderEngine.workWidth}x${state.renderEngine.workHeight} (canvas ${state.stageCanvasEl.width}x${state.stageCanvasEl.height})`;
-    state.getPos();
+  state.qualityEl.addEventListener('change', () => {
+    state.renderEngine.setResolution(Number(state.qualityEl.value));
+    state.resolutionLabelEl.textContent = `${state.renderEngine.workWidth}x${state.renderEngine.workHeight} (canvas ${state.viewCanvasEl.width}x${state.viewCanvasEl.height})`;
+    state.fitPreviewStage();
     markDirty();
   });
 
@@ -362,70 +362,70 @@ export function initRuntimeControls() {
   const engineSettings = [
     {
       key: 'directVideoEnabled', label: 'Video lewat tekstur GPU',
-      hint: 'Mati = paksa kanvas 2D (fallback)', kind: 'bool', def: true,
+      hint: 'Mati = paksa kanvas 2D (fallback)', kind: 'bool', defaultValue: true,
       get: (engine) => engine.directVideoEnabled,
       set: (engine, value) => { engine.directVideoEnabled = value; },
     },
     {
       key: 'force2DSubScene', label: 'Paksa embedScene lewat kanvas 2D',
-      kind: 'bool', def: false,
+      kind: 'bool', defaultValue: false,
       get: (engine) => engine.force2DSubScene,
       set: (engine, value) => { engine.force2DSubScene = value; },
     },
     {
       key: 'effectsEnabled', label: 'Jalankan efek shader',
-      kind: 'bool', def: true,
+      kind: 'bool', defaultValue: true,
       get: (engine) => engine.effectsEnabled,
       set: (engine, value) => { engine.effectsEnabled = value; },
     },
     {
       key: 'overscanMax', label: 'Batas overscan efek',
       hint: '0-2; makin besar makin boros', kind: 'num',
-      min: 0, max: 2, step: 0.05, def: 0.5,
+      min: 0, max: 2, step: 0.05, defaultValue: 0.5,
       get: (engine) => engine.overscanMax,
       set: (engine, value) => { engine.overscanMax = value; },
     },
     {
       key: 'mediaScale', label: 'Skala media global', kind: 'num',
-      min: 0.1, max: 4, step: 0.05, def: 1,
+      min: 0.1, max: 4, step: 0.05, defaultValue: 1,
       get: (engine) => engine.mediaScale,
       set: (engine, value) => { engine.mediaScale = value; },
     },
     {
       key: 'videoDriftMs', label: 'Koreksi drift video (ms)', kind: 'num',
-      min: 10, max: 2000, step: 10, def: 300,
+      min: 10, max: 2000, step: 10, defaultValue: 300,
       get: (engine) => engine.videoDriftMs,
       set: (engine, value) => { engine.videoDriftMs = value; },
     },
     {
       key: 'targetBudgetMB', label: 'Batas cache FBO (MB)', kind: 'num',
-      min: 32, max: 1024, step: 16, def: 192,
+      min: 32, max: 1024, step: 16, defaultValue: 192,
       get: (engine) => Math.round((engine.targetBudget || 0) / 1048576),
       set: (engine, value) => { engine.targetBudget = value * 1048576; },
     },
     {
       key: 'forceWebGL1', label: 'Paksa WebGL1 (GLSL ES 1.00)',
-      kind: 'bool', store: 'mc.forceWebGL1', def: false, reload: true,
+      kind: 'bool', storageKey: 'mc.forceWebGL1', defaultValue: false, reload: true,
     },
     {
       key: 'engineAntialias', label: 'Antialias kanvas',
-      kind: 'bool', store: 'mc.engineAntialias', def: false, reload: true,
+      kind: 'bool', storageKey: 'mc.engineAntialias', defaultValue: false, reload: true,
     },
     {
       key: 'engineOpaque', label: 'Kanvas opaque (tanpa alpha)',
-      kind: 'bool', store: 'mc.engineOpaque', def: false, reload: true,
+      kind: 'bool', storageKey: 'mc.engineOpaque', defaultValue: false, reload: true,
     },
     {
       key: 'enginePower', label: 'Power preference GPU', kind: 'select',
-      store: 'mc.enginePower',
+      storageKey: 'mc.enginePower',
       options: ['high-performance', 'low-power', 'default'],
-      def: 'high-performance', reload: true,
+      defaultValue: 'high-performance', reload: true,
     },
   ];
 
   function readStoredSetting(setting) {
     try {
-      return localStorage.getItem(setting.store);
+      return localStorage.getItem(setting.storageKey);
     } catch {
       return null;
     }
@@ -433,19 +433,19 @@ export function initRuntimeControls() {
 
   function writeStoredSetting(setting, value) {
     try {
-      localStorage.setItem(setting.store, value);
+      localStorage.setItem(setting.storageKey, value);
     } catch {
       return;
     }
   }
 
   function currentEngineValue(setting) {
-    if (setting.store) {
+    if (setting.storageKey) {
       const stored = readStoredSetting(setting);
-      if (stored === null) return setting.def;
+      if (stored === null) return setting.defaultValue;
       return setting.kind === 'bool' ? stored === '1' : stored;
     }
-    return state.renderEngine ? setting.get(state.renderEngine) : setting.def;
+    return state.renderEngine ? setting.get(state.renderEngine) : setting.defaultValue;
   }
 
   function buildSettingRow(setting, idPrefix, labelHtml, inputMode, onChange) {
@@ -505,7 +505,7 @@ export function initRuntimeControls() {
   }
 
   function applyEngineSetting(setting, control) {
-    if (setting.store) {
+    if (setting.storageKey) {
       const storedValue = setting.kind === 'bool'
         ? (control.checked ? '1' : '0')
         : control.value;
@@ -521,13 +521,13 @@ export function initRuntimeControls() {
 
     let value = setting.kind === 'bool' ? control.checked : Number(control.value);
     if (setting.kind === 'num') {
-      value = clampNumber(value, setting, setting.def);
+      value = clampNumber(value, setting, setting.defaultValue);
       control.value = String(value);
     }
     setting.set(state.renderEngine, value);
-    if (setting.key === 'mediaScale' && state.pendingPixelSpan) {
-      state.pendingPixelSpan.value = String(value);
-      state.syncRangeInputFill(state.pendingPixelSpan);
+    if (setting.key === 'mediaScale' && state.scaleEl) {
+      state.scaleEl.value = String(value);
+      state.syncRangeFill(state.scaleEl);
     }
     const shown = setting.kind === 'bool' ? (value ? 'ON' : 'OFF') : value;
     log(`[ENGINE] ${setting.label}: ${shown}`);
@@ -562,13 +562,13 @@ export function initRuntimeControls() {
 
   byId('engineReset')?.addEventListener('click', () => {
     for (const setting of engineSettings) {
-      if (setting.store) {
+      if (setting.storageKey) {
         const value = setting.kind === 'bool'
-          ? (setting.def ? '1' : '0')
-          : setting.def;
+          ? (setting.defaultValue ? '1' : '0')
+          : setting.defaultValue;
         writeStoredSetting(setting, value);
       } else if (state.renderEngine) {
-        setting.set(state.renderEngine, setting.def);
+        setting.set(state.renderEngine, setting.defaultValue);
       }
     }
     refreshEngineControls();
@@ -587,9 +587,9 @@ export function initRuntimeControls() {
   };
 
   function applyExperimentConfig() {
-    saveExpConfig(state.activePixelSpan);
+    saveExpConfig(state.experimentConfig);
     if (state.renderEngine) {
-      state.renderEngine.setExperimental(compileExpProfile(state.activePixelSpan));
+      state.renderEngine.setExperimental(compileExpProfile(state.experimentConfig));
     }
     markDirty();
     renderExperimentHint();
@@ -600,13 +600,13 @@ export function initRuntimeControls() {
     if (!experimentHintEl) return;
     const experiment = state.renderEngine && state.renderEngine.exp;
     experimentHintEl.textContent = experiment
-      ? `EKSPERIMEN AKTIF: ${experiment.active.join(' | ')} - efek dilewati: ${state.renderEngine.W ? state.renderEngine.W.skipped : 0}`
+      ? `EKSPERIMEN AKTIF: ${experiment.active.join(' | ')} - efek dilewati: ${state.renderEngine.frameStats ? state.renderEngine.frameStats.skipped : 0}`
       : 'Eksperimen mati (perilaku normal)';
   }
 
   function applyExperimentField(field, control) {
     if (field.kind === 'bool') {
-      state.activePixelSpan[field.key] = control.checked;
+      state.experimentConfig[field.key] = control.checked;
     } else if (field.kind === 'num') {
       const value = clampNumber(
         Number(control.value),
@@ -614,9 +614,9 @@ export function initRuntimeControls() {
         DEFAULT_EXP_CONFIG[field.key],
       );
       control.value = String(value);
-      state.activePixelSpan[field.key] = value;
+      state.experimentConfig[field.key] = value;
     } else {
-      state.activePixelSpan[field.key] = control.value;
+      state.experimentConfig[field.key] = control.value;
     }
     applyExperimentConfig();
   }
@@ -655,12 +655,12 @@ export function initRuntimeControls() {
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.id = `exp-cat-${category}`;
-      checkbox.checked = state.activePixelSpan.categorySet.includes(category);
+      checkbox.checked = state.experimentConfig.categorySet.includes(category);
       checkbox.addEventListener('change', () => {
-        const selected = new Set(state.activePixelSpan.categorySet);
+        const selected = new Set(state.experimentConfig.categorySet);
         if (checkbox.checked) selected.add(category);
         else selected.delete(category);
-        state.activePixelSpan.categorySet = [...selected];
+        state.experimentConfig.categorySet = [...selected];
         applyExperimentConfig();
       });
       const caption = document.createElement('span');
@@ -676,15 +676,15 @@ export function initRuntimeControls() {
 
   function refreshExperimentControls() {
     if (experimentEnabledEl) {
-      experimentEnabledEl.checked = Boolean(state.activePixelSpan.enabled);
+      experimentEnabledEl.checked = Boolean(state.experimentConfig.enabled);
     }
     for (const field of EXP_CONFIG_FIELDS) {
       const control = byId(`exp-${field.key}`);
       if (!control) continue;
       if (field.kind === 'bool') {
-        control.checked = Boolean(state.activePixelSpan[field.key]);
+        control.checked = Boolean(state.experimentConfig[field.key]);
       } else {
-        control.value = String(state.activePixelSpan[field.key]);
+        control.value = String(state.experimentConfig[field.key]);
       }
     }
     buildExperimentCategories();
@@ -692,7 +692,7 @@ export function initRuntimeControls() {
   }
 
   experimentEnabledEl?.addEventListener('change', () => {
-    state.activePixelSpan.enabled = experimentEnabledEl.checked;
+    state.experimentConfig.enabled = experimentEnabledEl.checked;
     applyExperimentConfig();
   });
 
@@ -705,7 +705,7 @@ export function initRuntimeControls() {
   for (const [buttonId, presetName] of experimentPresets) {
     byId(buttonId)?.addEventListener('click', () => {
       const preset = EXP_CONFIG_PRESETS[presetName];
-      state.activePixelSpan = {
+      state.experimentConfig = {
         ...DEFAULT_EXP_CONFIG,
         ...preset,
         categorySet: [...(preset.categorySet || [])],
@@ -718,7 +718,7 @@ export function initRuntimeControls() {
   }
 
   byId('expReset')?.addEventListener('click', () => {
-    state.activePixelSpan = { ...DEFAULT_EXP_CONFIG, categorySet: [] };
+    state.experimentConfig = { ...DEFAULT_EXP_CONFIG, categorySet: [] };
     refreshExperimentControls();
     applyExperimentConfig();
     log('[EXP] Eksperimen direset (mati).');
@@ -748,10 +748,10 @@ export function initRuntimeControls() {
   state.bindTimelineControls();
   document.addEventListener('input', (event) => {
     if (event.target && event.target.type === 'range') {
-      state.syncRangeInputFill(event.target);
+      state.syncRangeFill(event.target);
     }
   });
-  document.querySelectorAll('input[type=range]').forEach(state.syncRangeInputFill);
+  document.querySelectorAll('input[type=range]').forEach(state.syncRangeFill);
 
   let settingsDialogEl = byId('settingsDlg');
 
@@ -780,7 +780,7 @@ export function initRuntimeControls() {
     });
     modeButton.addEventListener('click', () => {
       dismissHint();
-      state.pendingEffectSpec(true);
+      state.setSimpleModeInUrl(true);
     });
   }
 
@@ -802,10 +802,10 @@ export function initRuntimeControls() {
   byId('lightbox').addEventListener('close', () => {
     byId('lightboxBody').innerHTML = '';
   });
-  byId('hdrOpen').addEventListener('click', () => state.activeResolveFn.click());
-  state.playButtonEl.addEventListener('click', (event) => {
+  byId('hdrOpen').addEventListener('click', () => state.importXmlEl.click());
+  state.stageEl.addEventListener('click', (event) => {
     if (!event.target.closest('#stageBusy, .stage-btn')) {
-      state.activeColorRgba(!state.isPlayingState);
+      state.setPlaying(!state.isPlayingState);
     }
   });
   byId('stageBtnSize').addEventListener('click', (event) => {
@@ -813,18 +813,18 @@ export function initRuntimeControls() {
     document.body.classList.toggle('stage-big');
   });
   if (typeof ResizeObserver === 'function') {
-    new ResizeObserver(() => state.getPos()).observe(state.playButtonEl);
+    new ResizeObserver(() => state.fitPreviewStage()).observe(state.stageEl);
   }
 
   let inspectorToggleValue = 0;
 
-  defineRuntimeProperty('inspectorEmptyStateEl', () => debugOverlayEl, (value) => { debugOverlayEl = value; });
-  defineRuntimeProperty('inspectorPanelEl', () => settingsDialogEl, (value) => { settingsDialogEl = value; });
-  defineRuntimeProperty('inspectorToggleBtn', () => inspectorToggleValue, (value) => { inspectorToggleValue = value; });
+  defineRuntimeProperty('debugOverlayEl', () => debugOverlayEl, (value) => { debugOverlayEl = value; });
+  defineRuntimeProperty('settingsDialogEl', () => settingsDialogEl, (value) => { settingsDialogEl = value; });
+  defineRuntimeProperty('inspectorToggleValue', () => inspectorToggleValue, (value) => { inspectorToggleValue = value; });
   registerRuntimeExports({
-    isInspectorAdvanced: isDebugInspectorEnabled,
-    activeGainVal: renderDebugInspector,
-    activeSelectEl: refreshEngineControls,
+    isDebugInspectorEnabled: isDebugInspectorEnabled,
+    renderDebugInspector: renderDebugInspector,
+    refreshEngineControls: refreshEngineControls,
   });
-  defineRuntimeProperty('advancedModeCheckbox', () => engineRowsEl, (value) => { engineRowsEl = value; });
+  defineRuntimeProperty('engineRowsEl', () => engineRowsEl, (value) => { engineRowsEl = value; });
 }

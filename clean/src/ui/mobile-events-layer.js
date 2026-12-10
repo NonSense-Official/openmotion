@@ -46,7 +46,7 @@ function iconImage(file, alt) {
 export function bindLayerEvents(shared) {
   const engine = window.__MC_INTERNAL || {};
   const formatTimecodeMs = (...args) => shared.formatTimecodeMsRef.fn(...args);
-  const { navDefault, navElem, closeCopyPastePopup } = shared;
+  const { defaultNavigationBar, elementNavigationBar, closeCopyPastePopup } = shared;
   const selected = () => uiState.currentSelectedLayer;
 
   let parentPopup = null;
@@ -215,7 +215,7 @@ export function bindLayerEvents(shared) {
         layer.label = title;
         engine.isDirty = true;
         engine.renderTimeline?.();
-        engine.mcScheduleSave?.();
+        engine.scheduleProjectSave?.();
       };
       titleInput.addEventListener('change', saveTitle);
       titleInput.addEventListener('blur', saveTitle);
@@ -233,8 +233,8 @@ export function bindLayerEvents(shared) {
     });
 
     on('mc-btn-elem-delete', 'click', () => {
-      if (!selected() || !engine.deleteLayer) return;
-      engine.deleteLayer(selected());
+      if (!selected() || !engine.removeLayer) return;
+      engine.removeLayer(selected());
       engine.deselectLayer?.();
     });
 
@@ -248,12 +248,12 @@ export function bindLayerEvents(shared) {
         {
           label: 'Edit Isi Grup',
           file: 'mc_groupelements.svg',
-          run: () => engine.mcEnterGroup?.(layer),
+          run: () => engine.enterGroup?.(layer),
         },
         {
           label: 'Buka Grup (Ungroup)',
           file: 'mc_exclude_group.svg',
-          run: () => engine.mcUngroup?.(layer),
+          run: () => engine.ungroupLayer?.(layer),
         },
       );
     }
@@ -261,14 +261,14 @@ export function bindLayerEvents(shared) {
       {
         label: 'Duplikat Layer',
         file: 'mc_layer_copy_paste_menu.svg',
-        run: () => engine.duplicateLayer?.(layer),
+        run: () => engine.duplicateLayers?.(layer),
       },
       {
         label: 'Hapus Layer',
         file: 'mc_delete.svg',
         danger: true,
         run: () => {
-          engine.deleteLayer?.(layer);
+          engine.removeLayer?.(layer);
           engine.deselectLayer?.();
           uiState.currentSelectedLayer = null;
         },
@@ -337,8 +337,8 @@ export function bindLayerEvents(shared) {
       const layer = selected();
       if (!layer) return;
       if (elementPanel) elementPanel.style.display = 'none';
-      if (navElem) navElem.style.display = 'none';
-      if (navDefault) navDefault.style.display = 'none';
+      if (elementNavigationBar) elementNavigationBar.style.display = 'none';
+      if (defaultNavigationBar) defaultNavigationBar.style.display = 'none';
       if (settingBar) {
         settingBar.style.display = 'flex';
         if (settingTitle) settingTitle.textContent = title;
@@ -357,16 +357,16 @@ export function bindLayerEvents(shared) {
       container?.classList.remove('open');
       if (settingBar) settingBar.style.display = 'none';
       if (selected()) {
-        if (navElem) navElem.style.display = 'flex';
+        if (elementNavigationBar) elementNavigationBar.style.display = 'flex';
         if (elementPanel) elementPanel.style.display = 'flex';
-      } else if (navDefault) {
-        navDefault.style.display = 'flex';
+      } else if (defaultNavigationBar) {
+        defaultNavigationBar.style.display = 'flex';
       }
       syncDockBadge('');
     }
 
     on('mc-btn-setting-back', 'click', close);
-    window.mcCloseSubpanel = close;
+    window.closeSubpanel = close;
     return { open, close, container };
   }
 
@@ -404,7 +404,7 @@ export function bindLayerEvents(shared) {
       effectSheet.remove();
       return;
     }
-    if (typeof window.mcCloseMoveTransform === 'function') window.mcCloseMoveTransform();
+    if (typeof window.closeMoveTransform === 'function') window.closeMoveTransform();
     engine.deselectLayer?.();
     uiState.currentSelectedLayer = null;
   }
@@ -413,9 +413,9 @@ export function bindLayerEvents(shared) {
     const debugId = engine.renderEngine?.debugSelectedLayerId;
     const target = selected()
       || (debugId && engine.activeScene?.layers?.find((layer) => layer.id === debugId));
-    if (!target || !engine.deleteLayer) return;
+    if (!target || !engine.removeLayer) return;
     event.preventDefault();
-    engine.deleteLayer(target);
+    engine.removeLayer(target);
     engine.deselectLayer?.();
     uiState.currentSelectedLayer = null;
   }
@@ -451,9 +451,9 @@ export function bindLayerEvents(shared) {
       on(id, 'click', () => subpanel.open(title, render));
     }
 
-    on('mc-btn-trim-left', 'click', () => engine.mcTrimSide?.('l', selected()));
-    on('mc-btn-split', 'click', () => engine.splitLayerAt?.(selected()));
-    on('mc-btn-trim-right', 'click', () => engine.mcTrimSide?.('r', selected()));
+    on('mc-btn-trim-left', 'click', () => engine.trimLayerSide?.('l', selected()));
+    on('mc-btn-split', 'click', () => engine.splitLayersAtPlayhead?.(selected()));
+    on('mc-btn-trim-right', 'click', () => engine.trimLayerSide?.('r', selected()));
 
     on('mc-btn-camera', 'click', () => {
       if (selected()) subpanel.open('Opsi Kamera', renderCameraOptions);
@@ -463,7 +463,7 @@ export function bindLayerEvents(shared) {
       const layer = selected();
       if (!layer) return;
       if (layer.tag === 'camera') subpanel.open('Opsi Kamera', renderCameraOptions);
-      else if (engine.isGroup?.(layer)) engine.mcEnterGroup?.(layer);
+      else if (engine.isGroup?.(layer)) engine.enterGroup?.(layer);
       else if (layer.tag === 'text') openTextEditor(layer);
       else if (layer.path || layer.points || layer.tag === 'drawing' || layer.tag === 'vector') openEditPoints(layer);
       else openLiveShape(layer);
@@ -517,7 +517,7 @@ export function bindLayerEvents(shared) {
       .map(byId).filter(Boolean);
 
     const setMode = (keyframeMode) => {
-      liveShapeState.epIsKeyframeMode = keyframeMode;
+      liveShapeState.isEditPointsKeyframeMode = keyframeMode;
       keyframeModeButton.classList.toggle('active', keyframeMode);
       pointModeButton.classList.toggle('active', !keyframeMode);
       for (const tool of pointTools) tool.style.display = keyframeMode ? 'none' : 'flex';
@@ -529,7 +529,7 @@ export function bindLayerEvents(shared) {
   }
 
   function togglePointCurve() {
-    const point = liveShapeState.epPoints[liveShapeState.epActiveIdx];
+    const point = liveShapeState.editPoints[liveShapeState.activeEditPointIndex];
     if (!point) return;
     const image = byId('mc-ep-img-curvetype');
 
@@ -539,8 +539,8 @@ export function bindLayerEvents(shared) {
       point.out = null;
       if (image) image.src = './icons/mc_vertex_sharp.svg';
     } else {
-      const points = liveShapeState.epPoints;
-      const index = liveShapeState.epActiveIdx;
+      const points = liveShapeState.editPoints;
+      const index = liveShapeState.activeEditPointIndex;
       const previous = points[(index - 1 + points.length) % points.length];
       const next = points[(index + 1) % points.length];
       const reachX = (next.x - previous.x) * 0.25;
@@ -554,11 +554,11 @@ export function bindLayerEvents(shared) {
   }
 
   function addOrRemovePoint() {
-    const points = liveShapeState.epPoints;
-    const index = liveShapeState.epActiveIdx;
+    const points = liveShapeState.editPoints;
+    const index = liveShapeState.activeEditPointIndex;
     if (points.length > 3) {
       points.splice(index, 1);
-      liveShapeState.epActiveIdx = Math.max(0, index - 1);
+      liveShapeState.activeEditPointIndex = Math.max(0, index - 1);
     } else {
       const current = points[index];
       const next = points[(index + 1) % points.length];
@@ -569,7 +569,7 @@ export function bindLayerEvents(shared) {
         in: null,
         out: null,
       });
-      liveShapeState.epActiveIdx = index + 1;
+      liveShapeState.activeEditPointIndex = index + 1;
     }
     applyPointsToLayer();
     updateEditPointsUI();
@@ -577,9 +577,9 @@ export function bindLayerEvents(shared) {
   }
 
   function moveActivePoint(step) {
-    const count = liveShapeState.epPoints.length;
+    const count = liveShapeState.editPoints.length;
     if (!count) return;
-    liveShapeState.epActiveIdx = (liveShapeState.epActiveIdx + step + count) % count;
+    liveShapeState.activeEditPointIndex = (liveShapeState.activeEditPointIndex + step + count) % count;
     updateEditPointsUI();
     renderCanvasOverlay();
   }
@@ -596,7 +596,7 @@ export function bindLayerEvents(shared) {
         const deltaY = (moveEvent.clientY - lastY) * 1.5;
         lastX = moveEvent.clientX;
         lastY = moveEvent.clientY;
-        const point = liveShapeState.epPoints[liveShapeState.epActiveIdx];
+        const point = liveShapeState.editPoints[liveShapeState.activeEditPointIndex];
         if (!point) return;
         point.x += deltaX;
         point.y += deltaY;
@@ -629,10 +629,10 @@ export function bindLayerEvents(shared) {
     bindPointModes();
 
     on('mc-ep-btn-kf-curve', 'click', () => {
-      if (typeof window.mcOpenCurveEditor !== 'function') return;
+      if (typeof window.openAnimationCurvePanel !== 'function') return;
       const panel = byId('mc-editpoints-panel');
       panel?.classList.remove('open');
-      window.mcOpenCurveEditor({
+      window.openAnimationCurvePanel({
         prop: 'points',
         layer: liveShapeState.activeEditPointsLayer,
         title: 'Edit Poin',
@@ -641,10 +641,10 @@ export function bindLayerEvents(shared) {
     });
 
     on('mc-ep-btn-openclose', 'click', () => {
-      liveShapeState.epIsClosed = !liveShapeState.epIsClosed;
+      liveShapeState.isEditPathClosed = !liveShapeState.isEditPathClosed;
       const image = byId('mc-ep-img-openclose');
       if (image) {
-        image.src = liveShapeState.epIsClosed
+        image.src = liveShapeState.isEditPathClosed
           ? './icons/mc_path_close.svg'
           : './icons/mc_path_open.svg';
       }

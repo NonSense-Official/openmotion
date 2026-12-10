@@ -1,5 +1,5 @@
 import { registerRuntimeExports } from '../core/runtime-shared.js';
-import { parseHexColor, createElasticEasing, SIMPLEX_PERM_TABLE, parseEasingExpression, resolveEasingFunction } from '../core/easing.js';
+import { parseHexColor, createElasticEasing, parseEasingExpression, resolveEasingFunction } from '../core/easing.js';
 import { evaluateLayerGain, indexSceneHierarchy, formatRgbaString } from '../core/geometry.js';
 import { WebGLRenderEngine, probeExportCapabilities } from '../effects/webgl-engine.js';
 import { getActiveScene, groupStackRef, getRuntimeState } from '../core/engine-runtime.js';
@@ -89,12 +89,12 @@ export function initDesktopMultiSelect(context) {
   }
 
   function resolveSelectedLayers() {
-    return selectedIdList().map(id => live.mcResolveLayer(id)).filter(Boolean);
+    return selectedIdList().map(id => live.resolveLayer(id)).filter(Boolean);
   }
 
   function layersForAlignment() {
     if (selectedIds.size) return resolveSelectedLayers();
-    const current = live.mcLayerCur();
+    const current = live.currentLayer();
     return current ? [current] : [];
   }
 
@@ -105,22 +105,22 @@ export function initDesktopMultiSelect(context) {
     if (options.refreshSelection) refreshSelectionUi();
     if (options.timeline) live.renderTimeline();
     if (live.renderEngine) live.renderEngine.renderAt(live.playheadTimeMs);
-    if (options.save) live.mcScheduleSave();
+    if (options.save) live.scheduleProjectSave();
   }
 
   function buildGroupFromXml(layers, meta, startMs, endMs) {
     const layerXml = layers.map(layer => layer.sourceXml || "");
     if (layerXml.some(xml => !xml)) return null;
     const innerScene =
-      `<scene title="Grup" width="${meta.w}" height="${meta.h}" exportWidth="${meta.w}" exportHeight="${meta.h}" ` +
+      `<scene title="Grup" width="${meta.width}" height="${meta.height}" exportWidth="${meta.width}" exportHeight="${meta.height}" ` +
       `precompose="dynamicResolution" bgcolor="#ff000000" totalTime="${endMs - startMs}" fps="${meta.fps}">` +
       `${layerXml.join("")}</scene>`;
     const groupXml =
-      `<embedScene id="${live.mcId()}" label="Grup" startTime="${startMs}" endTime="${endMs}">` +
+      `<embedScene id="${live.shortLayerId()}" label="Grup" startTime="${startMs}" endTime="${endMs}">` +
       innerScene +
-      live.mcTransformXml(Math.round(meta.w / 2), Math.round(meta.h / 2), 1) +
+      live.centeredTransformMarkup(Math.round(meta.width / 2), Math.round(meta.height / 2), 1) +
       `</embedScene>`;
-    return live.mcParseLayer(groupXml);
+    return live.layerFromMarkup(groupXml);
   }
 
   function buildGroupObject(layers, meta, startMs, endMs) {
@@ -133,19 +133,19 @@ export function initDesktopMultiSelect(context) {
       inTime: 0,
       outTime: endMs - startMs,
       transform: {
-        location: { value: [meta.w / 2, meta.h / 2, 0], kfs: [] },
+        location: { value: [meta.width / 2, meta.height / 2, 0], kfs: [] },
         scale: { value: [1, 1], kfs: [] },
         rotation: { value: [0], kfs: [] },
         opacity: { value: [1], kfs: [] }
       },
       scene: {
         title: "Grup",
-        width: meta.w,
-        height: meta.h,
+        width: meta.width,
+        height: meta.height,
         totalTime: endMs - startMs,
         fps: meta.fps,
         layers: layers.map(layer => {
-          const copy = live.cloneLayerSafe(layer);
+          const copy = live.copyLayer(layer);
           copy.startTime = Math.max(0, (copy.startTime || 0) - startMs);
           if (copy.endTime != null) copy.endTime = Math.max(0, copy.endTime - startMs);
           return copy;
@@ -191,10 +191,10 @@ export function initDesktopMultiSelect(context) {
       return;
     }
 
-    const meta = live.mcMeta();
+    const meta = live.currentSceneDimensions();
     const snapshot = sceneSnapshot();
     const startMs = Math.min(...layers.map(layer => layer.startTime || 0));
-    const endMs = Math.max(...layers.map(layer => layer.endTime != null ? layer.endTime : meta.total));
+    const endMs = Math.max(...layers.map(layer => layer.endTime != null ? layer.endTime : meta.totalTimeMs));
     const group = buildGroupFromXml(layers, meta, startMs, endMs) || buildGroupObject(layers, meta, startMs, endMs);
     applyGroupMode(group, mode);
 
@@ -210,16 +210,16 @@ export function initDesktopMultiSelect(context) {
 
     finishSceneEdit(snapshot, { clearSelection: true, refreshSelection: true, timeline: true });
     live.appendLogMessage(`[GRUP] ${layers.length} layer digabung jadi "${group.label}"`);
-    live.activeSlotIndex(group);
+    live.selectLayer(group);
   }
 
   function measureLayer(layer, meta) {
     let width = 100;
     let height = 100;
     try {
-      if (live.renderEngine && typeof live.renderEngine.se === "function") {
-        const measured = live.renderEngine.se(layer, layer.N || getActiveScene());
-        const fitted = typeof live.renderEngine.fe === "function" ? live.renderEngine.fe(layer, measured) : measured;
+      if (live.renderEngine && typeof live.renderEngine.measureLayerSize === "function") {
+        const measured = live.renderEngine.measureLayerSize(layer, layer.ownerScene || getActiveScene());
+        const fitted = typeof live.renderEngine.scaleSizeToWorkHeight === "function" ? live.renderEngine.scaleSizeToWorkHeight(layer, measured) : measured;
         if (fitted && fitted[0] > 0 && fitted[1] > 0) {
           width = fitted[0];
           height = fitted[1];
@@ -233,8 +233,8 @@ export function initDesktopMultiSelect(context) {
         height = sizeValues[1] || height;
       }
     }
-    let centerX = meta.w / 2;
-    let centerY = meta.h / 2;
+    let centerX = meta.width / 2;
+    let centerY = meta.height / 2;
     const location = layer.transform && layer.transform.location;
     if (location) {
       const values = Array.isArray(location.value) ? location.value : location;
@@ -261,7 +261,7 @@ export function initDesktopMultiSelect(context) {
     layer.transform = layer.transform || {};
     if (!layer.transform.location) {
       layer.transform.location = {
-        value: [Math.round(meta.w / 2 + deltaX), Math.round(meta.h / 2 + deltaY), 0],
+        value: [Math.round(meta.width / 2 + deltaX), Math.round(meta.height / 2 + deltaY), 0],
         kfs: []
       };
       return;
@@ -290,7 +290,7 @@ export function initDesktopMultiSelect(context) {
       live.appendLogMessage("[ALIGN] Pilih layer terlebih dahulu");
       return;
     }
-    const meta = live.mcMeta();
+    const meta = live.currentSceneDimensions();
     const snapshot = sceneSnapshot();
     const boxes = layers.map(layer => measureLayer(layer, meta));
     const single = boxes.length === 1 ? boxes[0] : null;
@@ -314,13 +314,13 @@ export function initDesktopMultiSelect(context) {
       }
       case "center-h": {
         const target = single
-          ? meta.w / 2
+          ? meta.width / 2
           : (Math.min(...boxes.map(box => box.left)) + Math.max(...boxes.map(box => box.right))) / 2;
         boxes.forEach(box => moveBox(box, target - box.centerX, 0));
         break;
       }
       case "right": {
-        const target = single ? meta.w : Math.max(...boxes.map(box => box.right));
+        const target = single ? meta.width : Math.max(...boxes.map(box => box.right));
         boxes.forEach(box => moveBox(box, target - box.right, 0));
         break;
       }
@@ -331,13 +331,13 @@ export function initDesktopMultiSelect(context) {
       }
       case "center-v": {
         const target = single
-          ? meta.h / 2
+          ? meta.height / 2
           : (Math.min(...boxes.map(box => box.top)) + Math.max(...boxes.map(box => box.bottom))) / 2;
         boxes.forEach(box => moveBox(box, 0, target - box.centerY));
         break;
       }
       case "bottom": {
-        const target = single ? meta.h : Math.max(...boxes.map(box => box.bottom));
+        const target = single ? meta.height : Math.max(...boxes.map(box => box.bottom));
         boxes.forEach(box => moveBox(box, 0, target - box.bottom));
         break;
       }
@@ -345,7 +345,7 @@ export function initDesktopMultiSelect(context) {
       case "distribute-v": {
         const horizontal = kind === "distribute-h";
         if (single) {
-          moveBox(single, horizontal ? meta.w / 2 - single.centerX : 0, horizontal ? 0 : meta.h / 2 - single.centerY);
+          moveBox(single, horizontal ? meta.width / 2 - single.centerX : 0, horizontal ? 0 : meta.height / 2 - single.centerY);
         } else if (boxes.length > 2) {
           const axis = horizontal ? "centerX" : "centerY";
           const ordered = [...boxes].sort((a, b) => a[axis] - b[axis]);
@@ -378,8 +378,8 @@ export function initDesktopMultiSelect(context) {
       live.appendLogMessage("[ALIGN] Pilih layer terlebih dahulu");
       return;
     }
-    const meta = live.mcMeta();
-    const totalMs = meta.total || (getActiveScene() ? getActiveScene().totalTime : 3000);
+    const meta = live.currentSceneDimensions();
+    const totalMs = meta.totalTimeMs || (getActiveScene() ? getActiveScene().totalTime : 3000);
     const snapshot = sceneSnapshot();
 
     if (mode === "left") {
@@ -418,8 +418,8 @@ export function initDesktopMultiSelect(context) {
   }
 
   function ungroupLayer(groupLayer) {
-    const group = groupLayer || live.mcLayerCur();
-    if (!group || !live.isGroupContainerLayer(group)) {
+    const group = groupLayer || live.currentLayer();
+    if (!group || !live.isGroupLayer(group)) {
       live.appendLogMessage("[GRUP] Pilih layer grup terlebih dahulu");
       return;
     }
@@ -432,7 +432,7 @@ export function initDesktopMultiSelect(context) {
     const children = (group.scene && group.scene.layers) || [];
     const groupStart = group.startTime || 0;
     const released = children.map(child => {
-      const copy = live.cloneLayerSafe(child);
+      const copy = live.copyLayer(child);
       copy.startTime = (copy.startTime || 0) + groupStart;
       if (copy.endTime != null) copy.endTime += groupStart;
       return copy;
@@ -441,23 +441,23 @@ export function initDesktopMultiSelect(context) {
 
     finishSceneEdit(snapshot, { timeline: true });
     live.appendLogMessage(`[GRUP] Grup dibubarkan menjadi ${children.length} layer`);
-    live.activeSlotIndex(null);
+    live.selectLayer(null);
   }
 
   function enterGroup(groupLayer) {
-    const group = groupLayer || live.mcLayerCur();
-    if (!group || !live.isGroupContainerLayer(group)) return;
+    const group = groupLayer || live.currentLayer();
+    if (!group || !live.isGroupLayer(group)) return;
     live.enterGroupScene(group);
     if (typeof window.mcOnGroupStateChanged === "function") {
-      window.mcOnGroupStateChanged(groupStackRef.value.length, live.join());
+      window.mcOnGroupStateChanged(groupStackRef.value.length, live.sceneBreadcrumbText());
     }
   }
 
   function exitGroup() {
     if (!groupStackRef.value.length) return;
-    live.activeOverlayEl();
+    live.exitGroupScene();
     if (typeof window.mcOnGroupStateChanged === "function") {
-      window.mcOnGroupStateChanged(groupStackRef.value.length, live.join());
+      window.mcOnGroupStateChanged(groupStackRef.value.length, live.sceneBreadcrumbText());
     }
   }
 
@@ -566,25 +566,25 @@ export function initDesktopMultiSelect(context) {
     const needsAddButton =
       document.querySelector("#pane-layer .tl-toolbar") &&
       !document.getElementById("mc-add") &&
-      typeof window.mcInitAddButton === "function";
+      typeof window.initializeAddButton === "function";
     if (!needsAddButton) return;
     try {
-      window.mcInitAddButton();
+      window.initializeAddButton();
     } catch {}
   }, 1200);
 
   registerRuntimeExports({
-    mcMulti: selectedIds,
-    mcMultiRefresh: refreshSelectionUi,
-    mcMultiIds: selectedIdList,
-    mcMultiToggle: toggleSelection,
-    mcMultiClear: clearSelection,
-    mcMultiGroup: groupSelectedLayers,
-    mcMultiAlignScreen: alignLayersOnCanvas,
-    mcMultiAlignTimeline: alignLayersOnTimeline,
-    mcUngroup: ungroupLayer,
-    mcEnterGroup: enterGroup,
-    mcExitGroup: exitGroup,
-    mcMultiDelete: deleteSelectedLayers
+    selectedLayerIds: selectedIds,
+    refreshSelectionUi: refreshSelectionUi,
+    selectedIdList: selectedIdList,
+    toggleSelection: toggleSelection,
+    clearSelection: clearSelection,
+    groupSelectedLayers: groupSelectedLayers,
+    alignLayersOnCanvas: alignLayersOnCanvas,
+    alignLayersOnTimeline: alignLayersOnTimeline,
+    ungroupLayer: ungroupLayer,
+    enterGroup: enterGroup,
+    exitGroup: exitGroup,
+    deleteSelectedLayers: deleteSelectedLayers
   });
 }
