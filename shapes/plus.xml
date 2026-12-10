@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.plus" name="Plus">
+<shape id="com.motioncraft.shapes.plus" name="Plus">
 
     <params>
         <point id="size" label="Size" default="100,100" type="size" />

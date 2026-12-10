@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.noise" name="@string/name" desc="@string/desc" category="procedural" thumb="thumb/noise.webp" deprecated="true" tags="auto">
+<effect id="com.motioncraft.effects.noise" name="@string/name" desc="Synthesizes a procedural @string/name pattern over the layer." category="procedural" thumb="thumb/noise.webp" deprecated="true" tags="auto">
 
     <strings>
         <locale lang="en">
@@ -19,10 +19,10 @@
     <params>
         <texture id="inputImg" srcType="content" />
         <slider id="amount" default="0.5" min="0.0" max="1.0" label="@string/strength" />
-        <!--<slider id="feather" default="0.05" min="0.01" max="0.75" label="@string/feather" />-->
+        
         <slider id="overshoot" default="1.0" min="0.5" max="2.0" label="@string/overshoot" />
         <switch id="mono" default="true" label="@string/mono" />
-        <!--<switch id="clampRange" default="false" label="@string/clamp" />-->
+        
         <switch id="freeze" default="false" label="@string/freeze" />
         <switch id="extremes" default="false" label="@string/extremes" />
         <slider id="offsetx" default="0.0" min="0.0" max="4000.0" label="@string/offsetx" logscale="3.0"/>

@@ -1,10 +1,10 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.tilerotate" name="Tile Rotate" desc="Divides the layer into a grid of tiles and rotates the pixels in each tile independently." category="distort" tags="distort,geometric,raster" thumb="thumb/tilerotation.webp" deprecated="true">
+<effect id="com.motioncraft.effects.tilerotate" name="Tile Rotate" desc="Deforms layer coordinates with a Tile Rotate spatial warp." category="distort" tags="distort,geometric,raster" thumb="thumb/tilerotation.webp" deprecated="true">
 
     <params>
         <texture id="inputImg" srcType="content" />
         <spinner id="rotation" default="45" min="0.0" max="3600.0" label="Rotation" type="angle" ticks="0,45,90,135,180,225,270,315,360" step="0.5" />
-        <!--<spinner id="offset" default="0.0" min="-2.0" max="2.0" step="0.01" label="Offset" />-->
+        
         <point id="position" label="Offset" />
         <spinner id="amount" default="10.0" min="0.5" max="200.0" label="Count" step="0.1" ticks="10" />
         <spinner id="stretch" default="1.0" min="0.01" max="10.0" label="Stretch" step="0.01" ticks="1" />
@@ -81,14 +81,10 @@
                 sin(ra), cos(ra)
             );
             sampCoord += pcenter ;
-            //float dx = rand(vec2(px,py+3937.7249*seed));
-            //float dy = rand(vec2(px+328.7319+432.7249*seed,py-971.382));
-            //vec2 dv = (vec2(dx,dy) - 0.5)*2.0;
-            //vec2 sampCoord = acScreenNorm+dv*strength;
+
             sampCoord = abs(mod(sampCoord-1.0,2.0)-1.0);
             vec4 sampColor = texture2DCv(inputImg.texture,sampCoord);
-            //sampColor.r = length(acScreenNorm-pcenter);
-            //sampColor.g = length(acScreenNorm-pcenter);
+
             gl_FragColor = sampColor * texColor.a;
         }
 

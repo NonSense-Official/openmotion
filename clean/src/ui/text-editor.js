@@ -1,504 +1,424 @@
-import { escapeHtml, generateOmId, getAspectClass, calcDimensions } from '../utils/ui-helpers.js';
-import { I, uiState, registerUiAction, callUiAction, getUiAction } from './ui-store.js';
-import { AM_FONTS } from '../catalog/fonts-catalog.js';
+import { mcInternal, uiState, registerUiAction } from './ui-store.js';
+import { MC_FONTS } from '../catalog/fonts-catalog.js';
 
-  let activeTextEditorLayer = null;
-  let textEditSnapBefore = null;
-  let currentActiveTextPopup = null;
+const ALIGNMENT_ICONS = {
+  left: './icons/mc_textalign_left.svg',
+  center: './icons/mc_textalign_center.svg',
+  right: './icons/mc_textalign_right.svg',
+  justify: './icons/mc_textalign_justify.svg',
+};
+const ALIGNMENT_ORDER = ['left', 'center', 'right', 'justify'];
+const TEXT_SWATCHES = [
+  '#ffffff', '#000000', '#808080', '#c0c0c0',
+  '#ff3b30', '#ff9500', '#ffcc00', '#34c759',
+  '#00ffa8', '#00c7be', '#30b0c7', '#007aff',
+  '#5856d6', '#af52de', '#ff2d55', '#a2845e',
+];
+const POPUP_IDS = {
+  font: 'mc-text-font-popup',
+  size: 'mc-text-size-popup',
+  spacing: 'mc-text-spacing-popup',
+  color: 'mc-text-color-popup',
+};
 
-  function ensureGoogleFont(fontName) {
-    if (!fontName || fontName === "Roboto" || fontName === "sans-serif") return;
-    if (document.querySelector(`link[data-font="${fontName}"]`)) return;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.dataset.font = fontName;
-    link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(fontName).replace(/%20/g, "+")}:wght@300;400;500;600;700;800;900&display=swap`;
-    document.head.appendChild(link);
-    if (document.fonts && document.fonts.load) {
-      document.fonts.load(`16px "${fontName}"`).then(() => {
-        if (I && I.val2) I.val2.renderAt(I.H);
-      }).catch(() => {});
-    }
-  }
+const editing = {
+  layer: null,
+  snapshotBefore: null,
+  openPopup: null,
+};
 
-  function openTextPopup(type, triggerBtn) {
-    if (currentActiveTextPopup === type) {
-      closeTextPopups();
-      return;
-    }
-    closeTextPopups();
-    if (type === "font") {
-      populateMiniFontList();
-    }
-    const popupMap = {
-      font: document.getElementById("am-text-font-popup"),
-      size: document.getElementById("am-text-size-popup"),
-      spacing: document.getElementById("am-text-spacing-popup"),
-      color: document.getElementById("am-text-color-popup")
-    };
-    const targetPopup = popupMap[type];
-    const backdrop = document.getElementById("am-text-popup-backdrop");
-    if (!targetPopup) return;
+const byId = (id) => document.getElementById(id);
 
-    if (triggerBtn) {
-      const rect = triggerBtn.getBoundingClientRect();
-      const connector = targetPopup.querySelector(".am-text-popup-connector");
-      if (connector) {
-        const offset = Math.max(12, Math.min(window.innerWidth - 30, rect.left + rect.width / 2 - 8));
-        connector.style.left = offset + "px";
+function markChanged() {
+  mcInternal.isDirty = true;
+  if (mcInternal.renderEngine) mcInternal.renderEngine.renderAt(mcInternal.playheadTimeMs);
+}
+
+function setText(id, value) {
+  const node = byId(id);
+  if (node) node.textContent = value;
+}
+
+function setInputValue(id, value) {
+  const node = byId(id);
+  if (node) node.value = value;
+}
+
+function ensureGoogleFont(fontName) {
+  if (!fontName || fontName === 'Roboto' || fontName === 'sans-serif') return;
+  if (document.querySelector(`link[data-font="${fontName}"]`)) return;
+  const stylesheet = document.createElement('link');
+  stylesheet.rel = 'stylesheet';
+  stylesheet.dataset.font = fontName;
+  const family = encodeURIComponent(fontName).replace(/%20/g, '+');
+  stylesheet.href = `https://fonts.googleapis.com/css2?family=${family}:wght@300;400;500;600;700;800;900&display=swap`;
+  document.head.appendChild(stylesheet);
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load(`16px "${fontName}"`).then(() => {
+      if (mcInternal && mcInternal.renderEngine) {
+        mcInternal.renderEngine.renderAt(mcInternal.playheadTimeMs);
       }
-    }
-
-    if (backdrop) backdrop.style.display = "block";
-    targetPopup.classList.add("open");
-    currentActiveTextPopup = type;
+    }).catch(() => {});
   }
+}
 
-  function closeTextPopups() {
-    const popups = document.querySelectorAll(".am-text-popup");
-    popups.forEach(p => p.classList.remove("open"));
-    const backdrop = document.getElementById("am-text-popup-backdrop");
-    if (backdrop) backdrop.style.display = "none";
-    currentActiveTextPopup = null;
-  }
+function closeTextPopups() {
+  document.querySelectorAll('.mc-text-popup').forEach((popup) => popup.classList.remove('open'));
+  const backdrop = byId('mc-text-popup-backdrop');
+  if (backdrop) backdrop.style.display = 'none';
+  editing.openPopup = null;
+}
 
-  function populateMiniFontList() {
-    const container = document.getElementById("am-text-minifont-list");
-    if (!container) return;
-    container.innerHTML = "";
-    const activeFont = (activeTextEditorLayer && activeTextEditorLayer.font) || "Roboto";
-
-    AM_FONTS.slice(0, 12).forEach(f => {
-      ensureGoogleFont(f.family);
-      const item = document.createElement("div");
-      item.className = "am-mini-font-item" + (f.name === activeFont ? " active" : "");
-      item.innerHTML = `
-        <div class="am-mini-font-preview" style="font-family:'${f.family}', sans-serif;">Ag</div>
-        <div class="am-mini-font-name">${f.name}</div>
-      `;
-      item.addEventListener("click", () => {
-        applyFont(f.name);
-        closeTextPopups();
-      });
-      container.appendChild(item);
-    });
-  }
-
-  function populateFontBrowserGrid(filterText = "") {
-    const grid = document.getElementById("am-fb-grid");
-    if (!grid) return;
-    grid.innerHTML = "";
-    const activeFont = (activeTextEditorLayer && activeTextEditorLayer.font) || "Roboto";
-    const q = filterText.toLowerCase().trim();
-
-    const filtered = AM_FONTS.filter(f => !q || f.name.toLowerCase().includes(q));
-
-    filtered.forEach(f => {
-      ensureGoogleFont(f.family);
-      const card = document.createElement("div");
-      card.className = "am-fb-card" + (f.name === activeFont ? " active" : "");
-      card.innerHTML = `
-        <div class="am-fb-card-preview" style="font-family:'${f.family}', sans-serif;">Open Motion</div>
-        <div class="am-fb-card-name">${f.name}</div>
-      `;
-      card.addEventListener("click", () => {
-        applyFont(f.name);
-        const modal = document.getElementById("am-font-browser-modal");
-        if (modal) modal.classList.remove("open");
-      });
-      grid.appendChild(card);
-    });
-  }
-
-  function applyFont(fontName) {
-    if (!activeTextEditorLayer) return;
-    activeTextEditorLayer.font = fontName;
-    ensureGoogleFont(fontName);
-    const fontLabel = document.getElementById("am-text-font-label");
-    if (fontLabel) fontLabel.textContent = fontName;
-    populateMiniFontList();
-    I.V = true;
-    if (I.val2) I.val2.renderAt(I.H);
-  }
-
-  function applyFontSize(sz) {
-    if (!activeTextEditorLayer) return;
-    const safeSize = Math.max(6, Math.min(300, sz));
-    activeTextEditorLayer.fontSize = safeSize;
-    const label = document.getElementById("am-text-size-label");
-    const stepperVal = document.getElementById("am-text-size-stepper-val");
-    const slider = document.getElementById("am-text-size-slider");
-    if (label) label.textContent = safeSize + " pt";
-    if (stepperVal) stepperVal.textContent = safeSize + " pt";
-    if (slider) slider.value = safeSize;
-    I.V = true;
-    if (I.val2) I.val2.renderAt(I.H);
-  }
-
-  function applyTextAlign(align) {
-    if (!activeTextEditorLayer) return;
-    activeTextEditorLayer.align = align;
-    const img = document.getElementById("am-img-text-align");
-    const iconMap = {
-      left: "./icons/ac_ic_textalign_left.svg",
-      center: "./icons/ac_ic_textalign_center.svg",
-      right: "./icons/ac_ic_textalign_right.svg",
-      justify: "./icons/ac_ic_textalign_justify.svg"
-    };
-    if (img) img.src = iconMap[align] || iconMap.center;
-    I.V = true;
-    if (I.val2) I.val2.renderAt(I.H);
-  }
-
-  function applyLetterSpacing(val) {
-    if (!activeTextEditorLayer) return;
-    activeTextEditorLayer.letterSpacing = val;
-    const display = document.getElementById("am-letter-spacing-val");
-    if (display) display.textContent = (val > 0 ? "+" : "") + val.toFixed(2) + " em";
-    const slider = document.getElementById("am-letter-spacing-slider");
-    if (slider) slider.value = val;
-    I.V = true;
-    if (I.val2) I.val2.renderAt(I.H);
-  }
-
-  function applyLineSpacing(val) {
-    if (!activeTextEditorLayer) return;
-    activeTextEditorLayer.lineSpacing = val;
-    const display = document.getElementById("am-line-spacing-val");
-    if (display) display.textContent = val.toFixed(2) + "×";
-    const slider = document.getElementById("am-line-spacing-slider");
-    if (slider) slider.value = val;
-    I.V = true;
-    if (I.val2) I.val2.renderAt(I.H);
-  }
-
-  function parseHexToRgbaArr(hexStr) {
-    let hex = String(hexStr || "#ffffffff").trim().replace(/^#/, "");
-    if (hex.length === 3) hex = hex.split("").map(c => c + c).join("") + "ff";
-    else if (hex.length === 6) hex += "ff";
-    else if (hex.length === 8) {}
-    else hex = "ffffffff";
-    const r = (parseInt(hex.slice(0, 2), 16) || 0) / 255;
-    const g = (parseInt(hex.slice(2, 4), 16) || 0) / 255;
-    const b = (parseInt(hex.slice(4, 6), 16) || 0) / 255;
-    const a = (parseInt(hex.slice(6, 8), 16) || 255) / 255;
-    return [r, g, b, a];
-  }
-
-  function applyTextColor(hex) {
-    if (!activeTextEditorLayer) return;
-    activeTextEditorLayer.color = hex;
-    activeTextEditorLayer.fillColor = parseHexToRgbaArr(hex);
-
-    const swatchCircle = document.getElementById("am-text-color-swatch");
-    if (swatchCircle) swatchCircle.style.background = hex;
-
-    const hexIn = document.getElementById("am-text-hex-input");
-    if (hexIn) hexIn.value = hex.toUpperCase();
-
-    const nativePicker = document.getElementById("am-text-native-picker");
-    if (nativePicker) nativePicker.value = hex.slice(0, 7);
-
-    const swatches = document.querySelectorAll(".am-text-swatch");
-    swatches.forEach(s => {
-      s.classList.toggle("active", s.dataset.color.toLowerCase() === hex.toLowerCase());
-    });
-
-    I.V = true;
-    if (I.val2) I.val2.renderAt(I.H);
-  }
-
-  function populateColorSwatches() {
-    const grid = document.getElementById("am-text-swatches-grid");
-    if (!grid) return;
-    grid.innerHTML = "";
-    const colorSwatches = [
-      "#ffffff", "#000000", "#808080", "#c0c0c0",
-      "#ff3b30", "#ff9500", "#ffcc00", "#34c759",
-      "#00ffa8", "#00c7be", "#30b0c7", "#007aff",
-      "#5856d6", "#af52de", "#ff2d55", "#a2845e"
-    ];
-    const curColor = (activeTextEditorLayer && (activeTextEditorLayer.color || "#ffffff")).toLowerCase();
-
-    colorSwatches.forEach(c => {
-      const s = document.createElement("div");
-      s.className = "am-text-swatch" + (c.toLowerCase() === curColor ? " active" : "");
-      s.dataset.color = c;
-      s.style.background = c;
-      s.addEventListener("click", () => applyTextColor(c));
-      grid.appendChild(s);
-    });
-  }
-
-  function openTextEditor(layer) {
-    if (!layer || layer.tag !== "text") return;
-    activeTextEditorLayer = layer;
-    textEditSnapBefore = I.sceneSnapshot ? I.sceneSnapshot() : null;
-
-    const navDefault = document.getElementById("am-navbar-default");
-    const navElem = document.getElementById("am-navbar-element");
-    const navLiveShape = document.getElementById("am-navbar-liveshape");
-    const navEditPoints = document.getElementById("am-navbar-editpoints");
-    const navDrawing = document.getElementById("am-navbar-drawing");
-    const navTextEdit = document.getElementById("am-navbar-textedit");
-    const elemPanel = document.getElementById("am-element-edit-panel");
-    const tlView = document.getElementById("am-timeline-view");
-    const textEditBar = document.getElementById("am-text-edit-bar");
-    const inputBox = document.getElementById("am-text-input-box");
-
-    if (navDefault) navDefault.style.display = "none";
-    if (navElem) navElem.style.display = "none";
-    if (navLiveShape) navLiveShape.style.display = "none";
-    if (navEditPoints) navEditPoints.style.display = "none";
-    if (navDrawing) navDrawing.style.display = "none";
-    if (navTextEdit) navTextEdit.style.display = "flex";
-
-    if (elemPanel) elemPanel.style.display = "none";
-    if (tlView) tlView.style.display = "none";
-    if (textEditBar) textEditBar.style.display = "block";
-
-    if (inputBox) {
-      inputBox.value = layer.textContent || "";
-      setTimeout(() => {
-        inputBox.focus();
-        inputBox.setSelectionRange(inputBox.value.length, inputBox.value.length);
-      }, 50);
-    }
-
-    applyTextAlign(layer.align || "center");
-    const fontName = layer.font || "Roboto";
-    ensureGoogleFont(fontName);
-    const fontLabel = document.getElementById("am-text-font-label");
-    if (fontLabel) fontLabel.textContent = fontName;
-
-    const sz = layer.fontSize || 28;
-    applyFontSize(sz);
-
-    const letSp = layer.letterSpacing !== undefined ? layer.letterSpacing : 0;
-    applyLetterSpacing(letSp);
-
-    const lineSp = layer.lineSpacing !== undefined ? layer.lineSpacing : 1;
-    applyLineSpacing(lineSp);
-
-    let hexColor = "#ffffff";
-    if (layer.color) hexColor = layer.color;
-    else if (Array.isArray(layer.fillColor)) {
-      const r = Math.round((layer.fillColor[0] || 0) * 255).toString(16).padStart(2, "0");
-      const g = Math.round((layer.fillColor[1] || 0) * 255).toString(16).padStart(2, "0");
-      const b = Math.round((layer.fillColor[2] || 0) * 255).toString(16).padStart(2, "0");
-      hexColor = `#${r}${g}${b}`;
-    }
-    applyTextColor(hexColor);
-
-    populateMiniFontList();
-    populateColorSwatches();
+function openTextPopup(kind, trigger) {
+  if (editing.openPopup === kind) {
     closeTextPopups();
+    return;
   }
-
-  function closeTextEditor(commit = true) {
-    if (!activeTextEditorLayer) return;
-    if (commit && textEditSnapBefore && I.pushUndo) {
-      I.pushUndo(textEditSnapBefore);
-      if (I.handle9) I.handle9(`[EDIT] Selesai edit teks: ${activeTextEditorLayer.label || "Teks"}`);
+  closeTextPopups();
+  if (kind === 'font') buildQuickFontList();
+  const popup = byId(POPUP_IDS[kind]);
+  if (!popup) return;
+  if (trigger) {
+    const connector = popup.querySelector('.mc-text-popup-connector');
+    if (connector) {
+      const triggerRect = trigger.getBoundingClientRect();
+      const center = triggerRect.left + triggerRect.width / 2 - 8;
+      connector.style.left = `${Math.max(12, Math.min(window.innerWidth - 30, center))}px`;
     }
-
-    closeTextPopups();
-    const modal = document.getElementById("am-font-browser-modal");
-    if (modal) modal.classList.remove("open");
-
-    const navTextEdit = document.getElementById("am-navbar-textedit");
-    const navElem = document.getElementById("am-navbar-element");
-    const navDefault = document.getElementById("am-navbar-default");
-    const elemPanel = document.getElementById("am-element-edit-panel");
-    const tlView = document.getElementById("am-timeline-view");
-    const textEditBar = document.getElementById("am-text-edit-bar");
-
-    if (navTextEdit) navTextEdit.style.display = "none";
-    if (textEditBar) textEditBar.style.display = "none";
-
-    if (uiState.currentSelectedLayer) {
-      if (navElem) navElem.style.display = "flex";
-      if (elemPanel) elemPanel.style.display = "flex";
-    } else {
-      if (navDefault) navDefault.style.display = "flex";
-      if (tlView) tlView.style.display = "flex";
-    }
-
-    activeTextEditorLayer = null;
-    textEditSnapBefore = null;
   }
+  const backdrop = byId('mc-text-popup-backdrop');
+  if (backdrop) backdrop.style.display = 'block';
+  popup.classList.add('open');
+  editing.openPopup = kind;
+}
 
-  function initTextEditorEvents() {
-    const btnAlign = document.getElementById("am-btn-text-align");
-    const btnFont = document.getElementById("am-btn-text-font");
-    const btnSize = document.getElementById("am-btn-text-size");
-    const btnSpacing = document.getElementById("am-btn-text-spacing");
-    const btnColor = document.getElementById("am-btn-text-color");
-    const btnOk = document.getElementById("am-btn-text-ok");
-    const backdrop = document.getElementById("am-text-popup-backdrop");
-    const inputBox = document.getElementById("am-text-input-box");
+function fontChoiceNode(font, className, previewClass, nameClass, previewText, onPick) {
+  ensureGoogleFont(font.family);
+  const activeName = (editing.layer && editing.layer.font) || 'Roboto';
+  const node = document.createElement('div');
+  node.className = `${className}${font.name === activeName ? ' active' : ''}`;
+  const preview = document.createElement('div');
+  preview.className = previewClass;
+  preview.style.fontFamily = `'${font.family}', sans-serif`;
+  preview.textContent = previewText;
+  const name = document.createElement('div');
+  name.className = nameClass;
+  name.textContent = font.name;
+  node.append(preview, name);
+  node.addEventListener('click', onPick);
+  return node;
+}
 
-    if (btnAlign) {
-      btnAlign.addEventListener("click", () => {
-        if (!activeTextEditorLayer) return;
-        const cycle = ["left", "center", "right", "justify"];
-        const curIdx = cycle.indexOf(activeTextEditorLayer.align || "center");
-        const next = cycle[(curIdx + 1) % cycle.length];
-        applyTextAlign(next);
-      });
-    }
-
-    if (btnFont) btnFont.addEventListener("click", () => openTextPopup("font", btnFont));
-    if (btnSize) btnSize.addEventListener("click", () => openTextPopup("size", btnSize));
-    if (btnSpacing) btnSpacing.addEventListener("click", () => openTextPopup("spacing", btnSpacing));
-    if (btnColor) btnColor.addEventListener("click", () => openTextPopup("color", btnColor));
-    if (backdrop) backdrop.addEventListener("click", closeTextPopups);
-    if (btnOk) btnOk.addEventListener("click", () => closeTextEditor(true));
-
-    if (inputBox) {
-      inputBox.addEventListener("input", function() {
-        if (!activeTextEditorLayer) return;
-        activeTextEditorLayer.textContent = this.value;
-        I.V = true;
-        if (I.val2) I.val2.renderAt(I.H);
-      });
-    }
-
-    const btnSizeMinus = document.getElementById("am-btn-size-minus");
-    const btnSizePlus = document.getElementById("am-btn-size-plus");
-    const sliderSize = document.getElementById("am-text-size-slider");
-
-    if (btnSizeMinus) {
-      btnSizeMinus.addEventListener("click", () => {
-        if (!activeTextEditorLayer) return;
-        applyFontSize((activeTextEditorLayer.fontSize || 28) - 2);
-      });
-    }
-    if (btnSizePlus) {
-      btnSizePlus.addEventListener("click", () => {
-        if (!activeTextEditorLayer) return;
-        applyFontSize((activeTextEditorLayer.fontSize || 28) + 2);
-      });
-    }
-    if (sliderSize) {
-      sliderSize.addEventListener("input", function() {
-        applyFontSize(parseInt(this.value, 10));
-      });
-    }
-
-    const sliderLetter = document.getElementById("am-letter-spacing-slider");
-    const sliderLine = document.getElementById("am-line-spacing-slider");
-    const btnResetSpacing = document.getElementById("am-btn-spacing-reset");
-
-    if (sliderLetter) {
-      sliderLetter.addEventListener("input", function() {
-        applyLetterSpacing(parseFloat(this.value));
-      });
-    }
-    if (sliderLine) {
-      sliderLine.addEventListener("input", function() {
-        applyLineSpacing(parseFloat(this.value));
-      });
-    }
-    if (btnResetSpacing) {
-      btnResetSpacing.addEventListener("click", () => {
-        applyLetterSpacing(0);
-        applyLineSpacing(1);
-      });
-    }
-
-    const btnEyedropper = document.getElementById("am-btn-text-eyedropper");
-    const nativePicker = document.getElementById("am-text-native-picker");
-    const hexInput = document.getElementById("am-text-hex-input");
-
-    if (btnEyedropper) {
-      btnEyedropper.addEventListener("click", async () => {
-        if (window.EyeDropper) {
-          try {
-            const res = await new window.EyeDropper().open();
-            if (res && res.sRGBHex) applyTextColor(res.sRGBHex);
-          } catch (e) {}
-        } else if (nativePicker) {
-          nativePicker.click();
-        }
-      });
-    }
-
-    if (nativePicker) {
-      nativePicker.addEventListener("input", function() {
-        applyTextColor(this.value);
-      });
-    }
-
-    if (hexInput) {
-      hexInput.addEventListener("input", function() {
-        let v = this.value.trim();
-        if (!v.startsWith("#")) v = "#" + v;
-        if (/^#[0-9a-fA-F]{6}$/.test(v) || /^#[0-9a-fA-F]{8}$/.test(v)) {
-          applyTextColor(v);
-        }
-      });
-    }
-
-    const btnViewAllFonts = document.getElementById("am-btn-view-all-fonts");
-    const modalFontBrowser = document.getElementById("am-font-browser-modal");
-    const btnFbBack = document.getElementById("am-btn-fb-back");
-    const fbSearch = document.getElementById("am-fb-search-input");
-    const btnFbImport = document.getElementById("am-btn-fb-import");
-    const fbFileInput = document.getElementById("am-fb-file-input");
-
-    if (btnViewAllFonts) {
-      btnViewAllFonts.addEventListener("click", () => {
+function buildQuickFontList() {
+  const host = byId('mc-text-minifont-list');
+  if (!host) return;
+  host.innerHTML = '';
+  MC_FONTS.slice(0, 12).forEach((font) => {
+    host.appendChild(fontChoiceNode(
+      font,
+      'mc-mini-font-item',
+      'mc-mini-font-preview',
+      'mc-mini-font-name',
+      'Ag',
+      () => {
+        chooseFont(font.name);
         closeTextPopups();
-        if (modalFontBrowser) {
-          modalFontBrowser.classList.add("open");
-          populateFontBrowserGrid();
-        }
-      });
-    }
+      },
+    ));
+  });
+}
 
-    if (btnFbBack && modalFontBrowser) {
-      btnFbBack.addEventListener("click", () => {
-        modalFontBrowser.classList.remove("open");
-      });
-    }
+function buildFontBrowser(filterText = '') {
+  const grid = byId('mc-fb-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const query = filterText.toLowerCase().trim();
+  MC_FONTS
+    .filter((font) => !query || font.name.toLowerCase().includes(query))
+    .forEach((font) => {
+      grid.appendChild(fontChoiceNode(
+        font,
+        'mc-fb-card',
+        'mc-fb-card-preview',
+        'mc-fb-card-name',
+        'Sample',
+        () => {
+          chooseFont(font.name);
+          const modal = byId('mc-font-browser-modal');
+          if (modal) modal.classList.remove('open');
+        },
+      ));
+    });
+}
 
-    if (fbSearch) {
-      fbSearch.addEventListener("input", function() {
-        populateFontBrowserGrid(this.value);
-      });
-    }
+function chooseFont(fontName) {
+  if (!editing.layer) return;
+  editing.layer.font = fontName;
+  ensureGoogleFont(fontName);
+  setText('mc-text-font-label', fontName);
+  buildQuickFontList();
+  markChanged();
+}
 
-    if (btnFbImport && fbFileInput) {
-      btnFbImport.addEventListener("click", () => fbFileInput.click());
-      fbFileInput.addEventListener("change", async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const fontName = file.name.replace(/\.[^/.]+$/, "");
-        const reader = new FileReader();
-        reader.onload = async (ev) => {
-          try {
-            const font = new FontFace(fontName, ev.target.result);
-            await font.load();
-            document.fonts.add(font);
-            if (I.val2) {
-              if (!I.val2.customFonts) I.val2.customFonts = new Map();
-              I.val2.customFonts.set(fontName, fontName);
-            }
-            AM_FONTS.unshift({ name: fontName, family: fontName, popular: true });
-            applyFont(fontName);
-            if (modalFontBrowser) modalFontBrowser.classList.remove("open");
-          } catch (err) {
-            alert("Gagal memuat file font: " + err.message);
-          }
-        };
-        reader.readAsArrayBuffer(file);
-      });
-    }
+function chooseFontSize(size) {
+  if (!editing.layer) return;
+  const bounded = Math.max(6, Math.min(300, size));
+  editing.layer.fontSize = bounded;
+  setText('mc-text-size-label', `${bounded} pt`);
+  setText('mc-text-size-stepper-val', `${bounded} pt`);
+  setInputValue('mc-text-size-slider', bounded);
+  markChanged();
+}
+
+function chooseAlignment(alignment) {
+  if (!editing.layer) return;
+  editing.layer.align = alignment;
+  const icon = byId('mc-img-text-align');
+  if (icon) icon.src = ALIGNMENT_ICONS[alignment] || ALIGNMENT_ICONS.center;
+  markChanged();
+}
+
+function chooseLetterSpacing(value) {
+  if (!editing.layer) return;
+  editing.layer.letterSpacing = value;
+  setText('mc-letter-spacing-val', `${value > 0 ? '+' : ''}${value.toFixed(2)} em`);
+  setInputValue('mc-letter-spacing-slider', value);
+  markChanged();
+}
+
+function chooseLineSpacing(value) {
+  if (!editing.layer) return;
+  editing.layer.lineSpacing = value;
+  setText('mc-line-spacing-val', `${value.toFixed(2)}×`);
+  setInputValue('mc-line-spacing-slider', value);
+  markChanged();
+}
+
+function hexToRgba(hexValue) {
+  let digits = String(hexValue || '#ffffffff').trim().replace(/^#/, '');
+  if (digits.length === 3) digits = `${digits.split('').map((digit) => digit + digit).join('')}ff`;
+  else if (digits.length === 6) digits += 'ff';
+  else if (digits.length !== 8) digits = 'ffffffff';
+  const channel = (start, fallback) => (parseInt(digits.slice(start, start + 2), 16) || fallback) / 255;
+  return [channel(0, 0), channel(2, 0), channel(4, 0), channel(6, 255)];
+}
+
+function chooseTextColor(hex) {
+  if (!editing.layer) return;
+  editing.layer.color = hex;
+  editing.layer.fillColor = hexToRgba(hex);
+  const preview = byId('mc-text-color-swatch');
+  if (preview) preview.style.background = hex;
+  setInputValue('mc-text-hex-input', hex.toUpperCase());
+  setInputValue('mc-text-native-picker', hex.slice(0, 7));
+  document.querySelectorAll('.mc-text-swatch').forEach((swatch) => {
+    swatch.classList.toggle('active', swatch.dataset.color.toLowerCase() === hex.toLowerCase());
+  });
+  markChanged();
+}
+
+function buildColorSwatches() {
+  const grid = byId('mc-text-swatches-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const current = ((editing.layer && editing.layer.color) || '#ffffff').toLowerCase();
+  TEXT_SWATCHES.forEach((color) => {
+    const swatch = document.createElement('div');
+    swatch.className = `mc-text-swatch${color.toLowerCase() === current ? ' active' : ''}`;
+    swatch.dataset.color = color;
+    swatch.style.background = color;
+    swatch.addEventListener('click', () => chooseTextColor(color));
+    grid.appendChild(swatch);
+  });
+}
+
+function layerColorAsHex(layer) {
+  if (layer.color) return layer.color;
+  if (!Array.isArray(layer.fillColor)) return '#ffffff';
+  const part = (value) => Math.round((value || 0) * 255).toString(16).padStart(2, '0');
+  return `#${part(layer.fillColor[0])}${part(layer.fillColor[1])}${part(layer.fillColor[2])}`;
+}
+
+function setDisplay(id, display) {
+  const node = byId(id);
+  if (node) node.style.display = display;
+}
+
+function openTextEditor(layer) {
+  if (!layer || layer.tag !== 'text') return;
+  editing.layer = layer;
+  editing.snapshotBefore = mcInternal.sceneSnapshot ? mcInternal.sceneSnapshot() : null;
+
+  ['mc-navbar-default', 'mc-navbar-element', 'mc-navbar-liveshape', 'mc-navbar-editpoints', 'mc-navbar-drawing']
+    .forEach((id) => setDisplay(id, 'none'));
+  setDisplay('mc-navbar-textedit', 'flex');
+  setDisplay('mc-element-edit-panel', 'none');
+  setDisplay('mc-timeline-view', 'none');
+  setDisplay('mc-text-edit-bar', 'block');
+
+  const input = byId('mc-text-input-box');
+  if (input) {
+    input.value = layer.textContent || '';
+    setTimeout(() => {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }, 50);
   }
 
-  
-export function getActiveTextEditorLayer() { return activeTextEditorLayer; }
+  chooseAlignment(layer.align || 'center');
+  const fontName = layer.font || 'Roboto';
+  ensureGoogleFont(fontName);
+  setText('mc-text-font-label', fontName);
+  chooseFontSize(layer.fontSize || 28);
+  chooseLetterSpacing(layer.letterSpacing !== undefined ? layer.letterSpacing : 0);
+  chooseLineSpacing(layer.lineSpacing !== undefined ? layer.lineSpacing : 1);
+  chooseTextColor(layerColorAsHex(layer));
+  buildQuickFontList();
+  buildColorSwatches();
+  closeTextPopups();
+}
+
+function closeTextEditor(commit = true) {
+  if (!editing.layer) return;
+  if (commit && editing.snapshotBefore && mcInternal.pushUndo) {
+    mcInternal.pushUndo(editing.snapshotBefore);
+    if (mcInternal.appendLogMessage) {
+      mcInternal.appendLogMessage(`[EDIT] Text editing finished: ${editing.layer.label || 'Text'}`);
+    }
+  }
+  closeTextPopups();
+  const modal = byId('mc-font-browser-modal');
+  if (modal) modal.classList.remove('open');
+  setDisplay('mc-navbar-textedit', 'none');
+  setDisplay('mc-text-edit-bar', 'none');
+  if (uiState.currentSelectedLayer) {
+    setDisplay('mc-navbar-element', 'flex');
+    setDisplay('mc-element-edit-panel', 'flex');
+  } else {
+    setDisplay('mc-navbar-default', 'flex');
+    setDisplay('mc-timeline-view', 'flex');
+  }
+  editing.layer = null;
+  editing.snapshotBefore = null;
+}
+
+function onClick(id, handler) {
+  const node = byId(id);
+  if (node) node.addEventListener('click', handler);
+  return node;
+}
+
+function onInput(id, handler) {
+  const node = byId(id);
+  if (node) node.addEventListener('input', handler);
+  return node;
+}
+
+function importFontFile(file, modal) {
+  if (!file) return;
+  const fontName = file.name.replace(/\.[^/.]+$/, '');
+  const reader = new FileReader();
+  reader.onload = async (event) => {
+    try {
+      const face = new FontFace(fontName, event.target.result);
+      await face.load();
+      document.fonts.add(face);
+      if (mcInternal.renderEngine) {
+        if (!mcInternal.renderEngine.customFonts) mcInternal.renderEngine.customFonts = new Map();
+        mcInternal.renderEngine.customFonts.set(fontName, fontName);
+      }
+      MC_FONTS.unshift({ name: fontName, family: fontName, popular: true });
+      chooseFont(fontName);
+      if (modal) modal.classList.remove('open');
+    } catch (error) {
+      alert(`Could not load the font file: ${error.message}`);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function initTextEditorEvents() {
+  onClick('mc-btn-text-align', () => {
+    if (!editing.layer) return;
+    const current = ALIGNMENT_ORDER.indexOf(editing.layer.align || 'center');
+    chooseAlignment(ALIGNMENT_ORDER[(current + 1) % ALIGNMENT_ORDER.length]);
+  });
+  [['mc-btn-text-font', 'font'], ['mc-btn-text-size', 'size'], ['mc-btn-text-spacing', 'spacing'], ['mc-btn-text-color', 'color']]
+    .forEach(([id, kind]) => {
+      const button = byId(id);
+      if (button) button.addEventListener('click', () => openTextPopup(kind, button));
+    });
+  onClick('mc-text-popup-backdrop', closeTextPopups);
+  onClick('mc-btn-text-ok', () => closeTextEditor(true));
+
+  onInput('mc-text-input-box', (event) => {
+    if (!editing.layer) return;
+    editing.layer.textContent = event.target.value;
+    markChanged();
+  });
+
+  onClick('mc-btn-size-minus', () => {
+    if (editing.layer) chooseFontSize((editing.layer.fontSize || 28) - 2);
+  });
+  onClick('mc-btn-size-plus', () => {
+    if (editing.layer) chooseFontSize((editing.layer.fontSize || 28) + 2);
+  });
+  onInput('mc-text-size-slider', (event) => chooseFontSize(parseInt(event.target.value, 10)));
+  onInput('mc-letter-spacing-slider', (event) => chooseLetterSpacing(parseFloat(event.target.value)));
+  onInput('mc-line-spacing-slider', (event) => chooseLineSpacing(parseFloat(event.target.value)));
+  onClick('mc-btn-spacing-reset', () => {
+    chooseLetterSpacing(0);
+    chooseLineSpacing(1);
+  });
+
+  const nativePicker = byId('mc-text-native-picker');
+  onClick('mc-btn-text-eyedropper', async () => {
+    if (window.EyeDropper) {
+      try {
+        const picked = await new window.EyeDropper().open();
+        if (picked && picked.sRGBHex) chooseTextColor(picked.sRGBHex);
+      } catch { /* picker dismissed */ }
+    } else if (nativePicker) {
+      nativePicker.click();
+    }
+  });
+  if (nativePicker) {
+    nativePicker.addEventListener('input', (event) => chooseTextColor(event.target.value));
+  }
+  onInput('mc-text-hex-input', (event) => {
+    let value = event.target.value.trim();
+    if (!value.startsWith('#')) value = `#${value}`;
+    if (/^#[0-9a-fA-F]{6}$/.test(value) || /^#[0-9a-fA-F]{8}$/.test(value)) {
+      chooseTextColor(value);
+    }
+  });
+
+  const fontBrowser = byId('mc-font-browser-modal');
+  onClick('mc-btn-view-all-fonts', () => {
+    closeTextPopups();
+    if (fontBrowser) {
+      fontBrowser.classList.add('open');
+      buildFontBrowser();
+    }
+  });
+  onClick('mc-btn-fb-back', () => {
+    if (fontBrowser) fontBrowser.classList.remove('open');
+  });
+  onInput('mc-fb-search-input', (event) => buildFontBrowser(event.target.value));
+
+  const fileInput = byId('mc-fb-file-input');
+  if (fileInput) {
+    onClick('mc-btn-fb-import', () => fileInput.click());
+    fileInput.addEventListener('change', (event) => {
+      importFontFile(event.target.files && event.target.files[0], fontBrowser);
+    });
+  }
+}
+
+export function getActiveTextEditorLayer() {
+  return editing.layer;
+}
+
 registerUiAction('openTextEditor', openTextEditor);
 registerUiAction('closeTextEditor', closeTextEditor);
 export { closeTextPopups, openTextEditor, closeTextEditor, initTextEditorEvents, ensureGoogleFont };

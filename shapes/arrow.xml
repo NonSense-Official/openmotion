@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.arrow" name="Arrow">
+<shape id="com.motioncraft.shapes.arrow" name="Arrow">
 
     <params>
         <point id="start" label="Start" default="0,0" />

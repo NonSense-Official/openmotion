@@ -1,19 +1,19 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.pulsate" name="Pulse Size" desc="Automatically grows and shrinks the layer repeatedly over time, based on a sine wave or triangular wave." auto-transform="true" category="transform" tags="transform,auto,propAdjust" thumb="thumb/pulsate.webp" deprecated="true">
+<effect id="com.motioncraft.effects.pulsate" name="Pulse Size" desc="Applies geometric Pulse Size transforms to the layer." auto-transform="true" category="transform" tags="transform,auto,propAdjust" thumb="thumb/pulsate.webp" deprecated="true">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Pulse Size</string>-->
-            <!--<string name="desc">Grows and shrinks a layer repeatedly over time. The amount of growth and the frequency can be adjusted.</string>-->
-            <!--<string name="freq">Frequency</string>-->
-            <!--<string name="minsize">Shrink</string>-->
-            <!--<string name="maxsize">Grow</string>-->
-            <!--<string name="wave">Wave</string>-->
-            <!--<string name="sine">Sine</string>-->
-            <!--<string name="triangle">Triangle</string>-->
-            <!--<string name="phase">Phase</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <spinner id="freq" default="2.0" min="0.1" max="16.0" label="Frequency" />
@@ -34,14 +34,14 @@
             if( p.type == 0 ) {
                 m = Math.sin(((t * env.duration * p.freq)+p.phase) * 3.14159)
             } else {
-                m = AM.triangle(((t * env.duration * p.freq)+p.phase) / 2.0)
+                m = MC.triangle(((t * env.duration * p.freq)+p.phase) / 2.0)
             }
             let range = (p.maxsize - p.minsize);
             let ds = (range * ((m+1.0)/2.0) ) + p.minsize;
-            //AM.log("EffectsPulse(A) " + el.transform.scale.x + "," + el.transform.scale.y + "   ds=" + ds + " range=" + range + " m=" + m + " p.minsize=" + p.minsize + " p.maxsize=" + p.maxsize + " dur=" + env.duration + " freq=" + p.freq + " t=" + t);
+
             el.transform.scale.x *= ds;
             el.transform.scale.y *= ds;
-            //AM.log("EffectsPulse(B) " + el.transform.scale.x + "," + el.transform.scale.y);
+
             return el;
         }
 

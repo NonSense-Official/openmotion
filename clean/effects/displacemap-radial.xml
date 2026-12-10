@@ -1,24 +1,23 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.displacemaprad" name="Polar Displacement Map" desc="Angularly displaces pixels in the background based on the color of pixels in the layer." category="distort" tags="warp,lumaMap,raster,membersOnly,distortion" thumb="thumb/displacemapr.png">
-
+<effect id="com.motioncraft.effects.displacemaprad" name="Polar Displacement Map" desc="Memutar dan menggeser piksel mengelilingi titik pusat mengikuti kanal warna layer." category="distort" tags="warp,lumaMap,raster,distortion" thumb="thumb/displacemapr.png">
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="comp" srcType="comp" />
         <spinner id="offsAngle" default="0" max="3600" min="-3600" step="0.1" ticks="-360,-180,0,180,360" label="Angle" type="angle" />
         <spinner id="offsRadius" default="0" max="1000" min="-1000" step="0.1" ticks="0" label="Inset/Outset" />
-        <selector id="typex" default="1" style="radio" label="φ" >
+        <selector id="typex" default="1" style="radio" label="φ">
             <choice label="Lum" value="0" />
             <choice label="R" value="1" />
             <choice label="G" value="2" />
             <choice label="B" value="3" />
         </selector>
-        <selector id="typey" default="2" style="radio" label="ρ" >
+        <selector id="typey" default="2" style="radio" label="ρ">
             <choice label="Lum" value="0" />
             <choice label="R" value="1" />
             <choice label="G" value="2" />
             <choice label="B" value="3" />
         </selector>
-        <selector id="edges" default="1" style="radio" label="Edges" >
+        <selector id="edges" default="1" style="radio" label="Edges">
             <choice label="Repeat" value="0" />
             <choice label="Mirror" value="1" />
             <choice label="Clear" value="2" />
@@ -28,98 +27,43 @@
         <switch id="fromctr" default="false" label="From Center" />
         <switch id="invert" default="false" label="Invert" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        const vec3 luminanceWeighting = vec3(0.2126, 0.7152, 0.0722);
-
-        mat2 rot(float a) {
-            float c = cos(a);
-            float s = sin(a);
-            return mat2(
-                c, -s,
-                s, c
-            );
+        float channelValue(vec4 pixel, int which) {
+            if (which == 1) return pixel.r;
+            if (which == 2) return pixel.g;
+            if (which == 3) return pixel.b;
+            return dot(pixel.rgb, vec3(0.2126, 0.7152, 0.0722));
         }
-
         void main() {
-
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            float luminance = dot(texColor.rgb, luminanceWeighting);
-            float px;
-            float py;
-
-            vec2 offs = vec2(offsAngle, offsRadius);
-
-            if( typex==0 ) {
-                px = luminance;
-            } else if( typex == 1 ) {
-                px = texColor.r;
-            } else if( typex == 2 ) {
-                px= texColor.g;
-            } else if( typex == 3 ) {
-                px = texColor.b;
-            } else {
-                offs *= 0.0;
+            vec4 source = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec2 drive = vec2(channelValue(source, typex), channelValue(source, typey));
+            vec2 amounts = vec2(offsAngle, offsRadius);
+            if (typex < 0 || typex > 3 || typey < 0 || typey > 3) amounts = vec2(0.0);
+            if (fromctr) drive = drive * 2.0 - 1.0;
+            if (invert) drive = 1.0 - drive;
+            vec2 polarShift = amounts * drive * source.a;
+            vec2 pivot = mcLayerCenterUv - centerPoint / 1000.0 * vec2(-1.0, 1.0);
+            vec2 rel = mcScreenUv - pivot;
+            float squash = mcScreenPx.y / mcScreenPx.x;
+            rel.y *= squash;
+            float turn = polarShift.x * 0.0174533;
+            float cs = cos(turn);
+            float sn = sin(turn);
+            rel = vec2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
+            rel += normalize(rel) * (polarShift.y / length(mcScreenPx));
+            rel.y /= squash;
+            vec2 uv = rel + pivot;
+            if (edges == 0) {
+                gl_FragColor = mcSampleTex(comp.texture, uv);
+                return;
             }
-
-            if( typey==0 ) {
-                py = luminance;
-            } else if( typey == 1 ) {
-                py = texColor.r;
-            } else if( typey == 2 ) {
-                py= texColor.g;
-            } else if( typey == 3 ) {
-                py = texColor.b;
-            } else {
-                offs *= 0.0;
+            if (edges == 2 && (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)) {
+                gl_FragColor = vec4(0.0);
+                return;
             }
-
-            if( fromctr ) {
-                px = (px-0.5)*2.0;
-                py = (py-0.5)*2.0;
-            }
-            if( invert ) {
-                px = 1.0-px;
-                py = 1.0-py;
-            }
-
-            vec2 p = vec2(px,py);
-
-            vec2 adjOffs = offs * p * texColor.a;
-
-            vec2 uv = acScreenNorm;
-            vec2 center = centerPoint/1000. * vec2(-1.,1.);
-            uv -= acLayerCenterNorm-center;
-            uv.y *= (acScreenSize.y/acScreenSize.x);
-
-            uv *= rot(adjOffs.x * 0.0174533);
-            uv += normalize(uv) * (adjOffs.y/length(acScreenSize));
-
-            uv.y /= (acScreenSize.y/acScreenSize.x);
-            uv += acLayerCenterNorm-center;
-            vec2 sample = uv; //(acLayerCenterNorm-acScreenNorm)/acLayerSizeNorm;
-
-            if(edges==0) {
-                gl_FragColor = texture2DCv(comp.texture,sample);
-            } else if(edges==1) {
-                sample = vec2(1.0,1.0) - abs(mod(sample,vec2(2.0,2.0))-vec2(1.0,1.0));
-                gl_FragColor = texture2DCv(comp.texture,sample) * texColor.a;
-            } else if(edges==2) {
-                if( sample.x < 0.0 || sample.x > 1.0 || sample.y < 0.0 || sample.y > 1.0 ) {
-                    gl_FragColor = vec4(0.0,0.0,0.0,0.0);
-                } else {
-                    gl_FragColor = texture2DCv(comp.texture,sample) * texColor.a;
-                }
-            } else if(edges==3) {
-                sample = mod(sample,vec2(1.0,1.0));
-                gl_FragColor = texture2DCv(comp.texture,sample) * texColor.a;
-            } else {
-                gl_FragColor = texture2DCv(comp.texture,sample) * texColor.a;
-            }
-
+            if (edges == 1) uv = 1.0 - abs(mod(uv, 2.0) - 1.0);
+            else if (edges == 3) uv = mod(uv, 1.0);
+            gl_FragColor = mcSampleTex(comp.texture, uv) * source.a;
         }
-
     ]]></shader>
-
 </effect>

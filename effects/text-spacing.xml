@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.textspacing" name="Text Spacing" desc="Adjusts the spacing between individual letters or between lines of text in a text layer." affinity="text!" type="text" category="text" tags="text,membersOnly" experimental="false" thumb="thumb/textspacing.webp">
+<effect id="com.motioncraft.effects.textspacing" name="Text Spacing" desc="Modifies glyph layout or animation via Text Spacing." affinity="text!" type="text" category="text" tags="text,membersOnly" experimental="false" thumb="thumb/textspacing.webp">
 
     <params>
 

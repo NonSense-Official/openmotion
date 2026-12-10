@@ -1,14 +1,14 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.mosaic" name="Mosaic" desc="Divides the layer into array of squares and averages the color of each square, resulting in a pixelated look." category="blur" tags="blur,block,raster" thumb="thumb/mosaic.png">
+<effect id="com.motioncraft.effects.mosaic" name="Mosaic" desc="Applies a customizable Mosaic blur pass across the layer." category="blur" tags="blur,block,raster" thumb="thumb/mosaic.png">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Mosaic</string>-->
-            <!--<string name="desc">Divides the layer into square blocks, using the average color from the original layer.</string>-->
-            <!--<string name="size">Size</string>-->
-            <!--<string name="phase">Phase</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -37,7 +37,6 @@
                 st -= vec2(.5,.5);
                 st.x -= mod(st.x+adjPhase.x/acLayerSize.x, tileSize.x);
                 st += vec2(.5,.5);
-                //st.x += tileSize.x / 2.;
 
                 float blur = (tileSize.x/texelSize.x)/2.;
                 int nSamples = int(clamp(blur, 1.01, 100.01));
@@ -57,7 +56,6 @@
                 st -= vec2(.5,.5);
                 st.y -= mod(st.y+adjPhase.y/acLayerSize.y, tileSize.y);
                 st += vec2(.5,.5);
-                //st.y += tileSize.y / 2.;
 
                 float blur = tileSize.y/texelSize.y;
                 int nSamples = int(clamp(blur, 1.01, 100.01));

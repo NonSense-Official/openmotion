@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.roundrect"  name="Rounded Rectangle">
+<shape id="com.motioncraft.shapes.roundrect"  name="Rounded Rectangle">
 
     <params>
         <point id="size" label="Size" default="100,100" type="size" />

@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.hexrotate" name="Hexagon Tile Rotate" desc="Divides the layer into a grid of hexagonal tiles and rotates the pixels in each tile independently." category="distort" tags="distort,geometric,raster" thumb="thumb/hexarray.webp">
-
+<effect id="com.motioncraft.effects.hexrotate" name="Hexagon Tile Rotate" desc="Memotong gambar menjadi ubin segi enam lalu memutar isi tiap ubin." category="distort" tags="distort,geometric,raster" thumb="thumb/hexarray.webp">
     <params>
         <texture id="inputImg" srcType="content" />
         <spinner id="rotate" default="45.0" min="0.0" max="3600.0" label="Rotation" type="angle" ticks="0,45,90,135,180,225,270,315,360" step="0.5" />
@@ -15,125 +14,63 @@
         <spinner id="seed" default="0.0" min="0.0" max="5.0" step="0.01" label="Seed" />
         <switch id="maskToLayer" label="Mask To Layer" default="false" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        const float PI = 3.14159;
-        const float ulp = PI/240.;
-
-        const vec2 hexRatio = vec2(1.0, 1.73);
-        const vec2 hexRatioNorm = normalize(hexRatio);
-
-        float hexDist(vec2 p) {
-            return max(dot(abs(p), hexRatioNorm), abs(p.x));
+        const vec2 NISBAH_HEX = vec2(1.0, 1.73);
+        vec2 putarKanan(vec2 titik, float rad) {
+            float c = cos(rad);
+            float s = sin(rad);
+            return vec2(titik.x * c + titik.y * s, -titik.x * s + titik.y * c);
         }
-
-        void hexTile(vec2 st, out vec2 uv, out vec2 huv, out vec2 id) {
-            vec2 grid = mod(st, hexRatio)-hexRatio/2.;
-            vec2 offsetGrid = mod(st-hexRatio/2., hexRatio)-hexRatio/2.;
-            uv = length(grid) < length(offsetGrid) ? grid : offsetGrid;
-            huv = vec2(atan(uv.x, uv.y), (.5-hexDist(uv))*2.);
-            id = vec2(st.x-uv.x, st.y-uv.y);
+        vec2 sisaKisi(vec2 titik, vec2 geseran) {
+            return fract((titik - geseran) / NISBAH_HEX) * NISBAH_HEX - NISBAH_HEX * 0.5;
         }
-
-        mat2 rot(float a) {
-            float c = cos(a);
-            float s = sin(a);
-            return mat2(
-                c, -s,
-                s, c
-            );
+        vec2 dariPusatUbin(vec2 titik) {
+            vec2 calonA = sisaKisi(titik, vec2(0.0));
+            vec2 calonB = sisaKisi(titik, NISBAH_HEX * 0.5);
+            return dot(calonA, calonA) < dot(calonB, calonB) ? calonA : calonB;
         }
-
-        vec2 l2s( vec2 v, mat4 acLTS ) {
-            return (vec4(v,0.,1.)*acLTS).xy;
+        float acakUbin(vec2 penanda) {
+            float gabungan = dot(penanda, vec2(719.310, 178.233));
+            return fract(sin(mod(gabungan, 3.14)) * 33758.5453);
         }
-
-        float rand(vec2 co)
-        {
-            float a = 719.310;
-            float b = 178.233;
-            float c = 33758.5453;
-            float dt= dot(co.xy ,vec2(a,b));
-            float sn= mod(dt,3.14);
-            return fract(sin(sn) * c);
+        vec2 pantulkan(vec2 uv) {
+            return abs(fract((uv - 1.0) * 0.5) * 2.0 - 1.0);
         }
-
         void main() {
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec2 st;
-            if(screenSpace) {
-                st = acScreenNorm;
-                st -= 0.5;
-                st.x *= acScreenSize.x/acScreenSize.y;
+            vec4 isi = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec2 titik = screenSpace ? mcScreenUv - 0.5 : mcLayerUv - 0.5;
+            titik.x *= screenSpace ? mcScreenPx.x / mcScreenPx.y
+                                   : mcLayerPx.x / mcLayerPx.y;
+            vec2 skala = stretch * (size * 0.01);
+            float sudutKisi = angle * 0.0174533;
+            vec2 posisi = position * vec2(0.002, -0.002);
+            titik = putarKanan(titik / skala, sudutKisi);
+            posisi = putarKanan(posisi, -sudutKisi);
+            vec2 sisaPosisi = mod(posisi, NISBAH_HEX * 2.0);
+            vec2 dasarPosisi = posisi - sisaPosisi;
+            titik -= sisaPosisi;
+            vec2 dariPusat = dariPusatUbin(titik);
+            vec2 penanda = titik - dariPusat - dasarPosisi + 1000.0;
+            vec2 pusatUbin = titik - dariPusat + sisaPosisi;
+            pusatUbin = putarKanan(pusatUbin, -sudutKisi) * skala;
+            pusatUbin.x /= mcLayerPx.x / mcLayerPx.y;
+            pusatUbin += 0.5;
+            vec2 pusatLayar = (vec4(pusatUbin, 0.0, 1.0) * mcLayerToScreenMat).xy;
+            float sudutAcak = (0.5 - acakUbin(vec2(penanda.x,
+                penanda.y + 1937.7249 * (seed + 0.01)))) * 12.56636;
+            float pusaran = warpAngle * smoothstep(0.0, 1.0, length(dariPusat));
+            vec2 selisih = mcScreenUv - pusatLayar;
+            selisih.x *= mcScreenPx.x / mcScreenPx.y;
+            float putaran = (rotate + pusaran) * 0.0174533 + twirl / 360.0 * sudutAcak;
+            selisih = putarKanan(selisih, putaran);
+            selisih.x /= mcScreenPx.x / mcScreenPx.y;
+            vec4 sampel = mcSampleTex(inputImg.texture, pantulkan(pusatLayar + selisih));
+            if (maskToLayer) {
+                sampel *= isi.a;
+                gl_FragColor = isi * (1.0 - sampel.a) + sampel;
             } else {
-                st = acLayerNorm;
-                st -= 0.5;
-                st.x *= acLayerSize.x/acLayerSize.y;
+                gl_FragColor = sampel;
             }
-            
-            vec2 scale = vec2(size/100. * stretch.x, size/100. * stretch.y);
-            vec2 pos = (position/500.) * vec2(1., -1.);
-
-            st /= scale;
-
-            st *= rot(angle * 0.0174533);
-
-            pos *= rot(-angle * 0.0174533);
-
-            vec2 modPos = mod(pos,hexRatio*2.);
-            vec2 basePos = pos - modPos;
-            vec2 stepPos = basePos;// hexRatio;
-            st -= modPos;
-
-            vec2 uv;
-            vec2 huv;
-            vec2 id;
-            hexTile(st,uv,huv,id);
-
-            id -= stepPos;// * vec2(1.,-1.);
-            id += 1000.;
-
-            vec2 hexCenterScreenCoord;
-            hexCenterScreenCoord = st-uv;
-            hexCenterScreenCoord += modPos;
-            hexCenterScreenCoord *= rot(-angle * 0.0174533);
-            hexCenterScreenCoord *= scale;
-            hexCenterScreenCoord.x /= acLayerSize.x/acLayerSize.y;
-            hexCenterScreenCoord += 0.5;
-            hexCenterScreenCoord = l2s(hexCenterScreenCoord,acLayerToScreen);
-
-            float randAngle = (0.5 - rand( vec2(id.x,id.y+1937.7249*(seed+0.01)) ))*2.0*6.28318;
-
-            float adjWarpAngle = warpAngle*smoothstep(0.,1.,length(uv));
-            vec2 dc = acScreenNorm - hexCenterScreenCoord;
-            dc.x *= acScreenSize.x/acScreenSize.y;
-            dc *= rot( ((rotate+adjWarpAngle) * 0.0174533) + (twirl/360.0 * randAngle) );
-            dc.x /= acScreenSize.x/acScreenSize.y;
-            vec2 sampCoord = hexCenterScreenCoord + dc;
-
-            //float px = id.x;
-            //float py = id.y;
-            //float dx = rand(vec2(px,py+3937.7249*(seed+0.01)));
-            //float dy = rand(vec2(px+328.7319+432.7249*(seed+0.01),py-971.382));
-            //vec2 dv = (vec2(dx,dy) - 0.5)*2.0;
-
-            //vec2 sampCoord = acScreenNorm+dv*strength;
-            //sampCoord = abs(mod(sampCoord-1.0,2.0)-1.0);
-            sampCoord = abs(mod(sampCoord-1.0,2.0)-1.0);
-            vec4 sampColor = texture2DCv(inputImg.texture,sampCoord);
-
-            if( maskToLayer ) {
-                sampColor *= texColor.a;
-                gl_FragColor = texColor * (1.-sampColor.a) + sampColor;
-            } else {
-                gl_FragColor = sampColor;
-            }
-
-            //gl_FragColor = sampColor; // * texColor.a;
-
         }
-
     ]]></shader>
-
 </effect>

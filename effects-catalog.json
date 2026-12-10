@@ -1,11 +1,11 @@
 [
   {
-    "id": "com.alightcreative.effects.chromakey-adv",
+    "id": "com.motioncraft.effects.chromakey-adv",
     "file": "chromakey-advanced.xml",
     "name": "Advanced Chroma Key",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Keys out pixels based on how closely they match or don't match a group of colors, making the keyed out parts of the layer transparent. This is similar to the Chroma Key effect but offers more precise control and more color options. Useful for greenscreening or bluescreening.",
+    "desc": "Controls layer transparency and masking with Advanced Chroma Key.",
     "tags": [
       "key",
       "matte",
@@ -280,12 +280,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.boxblur",
+    "id": "com.motioncraft.effects.boxblur",
     "file": "boxblur.xml",
     "name": "Box Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Blur the layer by averaging the colors of nearby pixels.",
+    "desc": "Applies a customizable Box Blur blur pass across the layer.",
     "tags": [],
     "thumb": "./effect-thumb/box_blur.webp",
     "params": [
@@ -316,12 +316,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.chromakey",
+    "id": "com.motioncraft.effects.chromakey",
     "file": "chromakey.xml",
     "name": "Chroma Key",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Keys out all pixels similar to a particular color, making those parts of the layer transparent. Useful for greenscreening or bluescreening.",
+    "desc": "Controls layer transparency and masking with Chroma Key.",
     "tags": [
       "key",
       "matte",
@@ -387,12 +387,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.dblur",
+    "id": "com.motioncraft.effects.dblur",
     "file": "dblur.xml",
     "name": "Directional Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Blurs the layer by averaging nearby pixel colors along a specified angle, similar to the blur caused by motion in a fixed direction.",
+    "desc": "Applies a customizable Directional Blur blur pass across the layer.",
     "tags": [
       "blur",
       "raster"
@@ -426,12 +426,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.exposure",
+    "id": "com.motioncraft.effects.exposure",
     "file": "exposure.xml",
     "name": "Exposure / Gamma",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Adjusts the exposure, gamma curve, and luminance offset of photo and video layers.",
+    "desc": "Adjusts layer color and tone using Exposure / Gamma processing.",
     "tags": [
       "color",
       "colorGrading",
@@ -491,12 +491,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.gaussianblur",
+    "id": "com.motioncraft.effects.gaussianblur",
     "file": "gaussianblur.xml",
     "name": "Gaussian Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Applies a fast, smooth blur to the layer using a gaussian function, reducing noise and details in the layer.",
+    "desc": "Applies a customizable Gaussian Blur blur pass across the layer.",
     "tags": [
       "blur",
       "essentials",
@@ -519,12 +519,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.glow",
+    "id": "com.motioncraft.glow",
     "file": "glow.xml",
     "name": "Glow",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Draws a glow around the outside of the opaque parts of the layer.",
+    "desc": "Styles vector strokes and outlines using Glow.",
     "tags": [
       "drawing",
       "edge",
@@ -603,12 +603,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.colorhot",
+    "id": "com.motioncraft.effects.colorhot",
     "file": "colorhot.xml",
     "name": "Hot Color",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Remaps a grayscale image (or luminance values of a color image) into an intense color ramp based on two selected hues.",
+    "desc": "Adjusts layer color and tone using Hot Color processing.",
     "tags": [
       "color",
       "energy"
@@ -644,12 +644,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.hueshift",
+    "id": "com.motioncraft.effects.hueshift",
     "file": "hueshift.xml",
     "name": "Hue Shift",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Rotates the color hues in the layer.",
+    "desc": "Adjusts layer color and tone using Hue Shift processing.",
     "tags": [
       "color",
       "raster"
@@ -683,12 +683,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.longshadow",
+    "id": "com.motioncraft.effects.longshadow",
     "file": "longshadow.xml",
     "name": "Long Shadow",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Renders long parallel shadows extending from opaque parts of the layer.",
+    "desc": "Styles vector strokes and outlines using Long Shadow.",
     "tags": [],
     "thumb": "./effect-thumb/long_shadow.webp",
     "params": [
@@ -785,12 +785,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.mirror",
+    "id": "com.motioncraft.effects.mirror",
     "file": "mirror.xml",
     "name": "Mirror",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Overlays the layer with a copy of itself mirrored along either the horizontal or vertical axis, with optional alpha and blending mode control.",
+    "desc": "Deforms layer coordinates with a Mirror spatial warp.",
     "tags": [
       "distort",
       "raster"
@@ -878,12 +878,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.motionblur",
+    "id": "com.motioncraft.effects.motionblur",
     "file": "motionblur.xml",
     "name": "Motion Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Simulates motion blur by blurring the layer based on position, rotation, and scale keyframe animation from the layer's Move &amp; Transform settings, as well as motion from certain other effects that are compatible with motion blur.",
+    "desc": "Applies a customizable Motion Blur blur pass across the layer.",
     "tags": [
       "blur",
       "auto",
@@ -943,12 +943,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.motionblur4",
+    "id": "com.motioncraft.effects.motionblur4",
     "file": "motionblur4.xml",
     "name": "Motion Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Simulates motion blur by blurring the layer based on position, rotation, and scale keyframe animation from the layer's Move &amp; Transform settings, as well as motion from certain other effects that are compatible with motion blur.",
+    "desc": "Applies a customizable Motion Blur blur pass across the layer.",
     "tags": [
       "blur",
       "auto",
@@ -1009,12 +1009,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.outlinebasic",
+    "id": "com.motioncraft.effects.outlinebasic",
     "file": "outline-basic.xml",
     "name": "Outline",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Outline",
+    "desc": "Styles vector strokes and outlines using Outline.",
     "tags": [],
     "thumb": "./effect-thumb/blurthumb_border.webp",
     "params": [
@@ -1033,12 +1033,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.outline",
+    "id": "com.motioncraft.effects.outline",
     "file": "outline.xml",
     "name": "Outline",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Outline",
+    "desc": "Styles vector strokes and outlines using Outline.",
     "tags": [],
     "thumb": "./effect-thumb/blurthumb_border.webp",
     "params": [
@@ -1057,12 +1057,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pinchbulge",
+    "id": "com.motioncraft.effects.pinchbulge",
     "file": "pinchbulge.xml",
     "name": "Pinch/Bulge",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer by pinching it towards the center or expanding it outward.",
+    "desc": "Deforms layer coordinates with a Pinch/Bulge spatial warp.",
     "tags": [
       "distort",
       "fun",
@@ -1109,12 +1109,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pinchbulge2",
+    "id": "com.motioncraft.effects.pinchbulge2",
     "file": "pinchbulge2.xml",
     "name": "Pinch/Bulge",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer by pinching it towards the center or expanding it outward.",
+    "desc": "Deforms layer coordinates with a Pinch/Bulge spatial warp.",
     "tags": [
       "distort",
       "fun",
@@ -1161,12 +1161,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.radialshadow",
+    "id": "com.motioncraft.effects.radialshadow",
     "file": "radialshadow.xml",
     "name": "Radial Shadow",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Renders long shadows radiating away from a point, based on the opaque parts of the layer.",
+    "desc": "Styles vector strokes and outlines using Radial Shadow.",
     "tags": [],
     "thumb": "./effect-thumb/radial_shadow.webp",
     "params": [
@@ -1296,12 +1296,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.rays",
+    "id": "com.motioncraft.effects.rays",
     "file": "rays.xml",
     "name": "Rays",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Renders light rays from bright parts of the layer, based on the threshold setting.",
+    "desc": "Adjusts layer color and tone using Rays processing.",
     "tags": [
       "color",
       "raster"
@@ -1413,12 +1413,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.rgbsep",
+    "id": "com.motioncraft.effects.rgbsep",
     "file": "rgbsep.xml",
     "name": "RGB Split",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Splits the red, green and blue channels of the layer, keeping one fixed in position and shifting the other two channels in opposite directions.",
+    "desc": "Adjusts layer color and tone using RGB Split processing.",
     "tags": [
       "color",
       "pop",
@@ -1473,12 +1473,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.satvib",
+    "id": "com.motioncraft.effects.satvib",
     "file": "vibrance-saturation.xml",
     "name": "Saturation / Vibrance",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Adjusts the saturation or purity of colors in the layer.",
+    "desc": "Adjusts layer color and tone using Saturation / Vibrance processing.",
     "tags": [
       "color",
       "raster"
@@ -1557,12 +1557,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.shadow",
+    "id": "com.motioncraft.effects.shadow",
     "file": "shadow.xml",
     "name": "Shadow",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Shadow",
+    "desc": "Styles vector strokes and outlines using Shadow.",
     "tags": [],
     "thumb": "./effect-thumb/long_shadow.webp",
     "params": [
@@ -1605,12 +1605,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.drawing.strokecolor",
+    "id": "com.motioncraft.effects.drawing.strokecolor",
     "file": "stroke-color.xml",
     "name": "Stroke Color",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Overrides the layer's stroke color.",
+    "desc": "Styles vector strokes and outlines using Stroke Color.",
     "tags": [
       "drawing",
       "stroke",
@@ -1632,12 +1632,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.drawing.stroketaper",
+    "id": "com.motioncraft.effects.drawing.stroketaper",
     "file": "stroke-taper.xml",
     "name": "Stroke Taper",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Tapers the strokes of a freehand drawing layer.",
+    "desc": "Styles vector strokes and outlines using Stroke Taper.",
     "tags": [
       "drawing",
       "stroke",
@@ -1684,12 +1684,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.tile",
+    "id": "com.motioncraft.effects.tile",
     "file": "tile.xml",
     "name": "Tiles",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Repeats the layer in a tile pattern, filling the screen.",
+    "desc": "Deforms layer coordinates with a Tiles spatial warp.",
     "tags": [
       "distort",
       "geometric",
@@ -1755,12 +1755,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.vignette",
+    "id": "com.motioncraft.effects.vignette",
     "file": "vignette.xml",
     "name": "Vignette",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Darkens the edges of the layer.",
+    "desc": "Controls layer transparency and masking with Vignette.",
     "tags": [
       "matte",
       "classic",
@@ -1850,12 +1850,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.wavewarp",
+    "id": "com.motioncraft.effects.wavewarp",
     "file": "wavewarp.xml",
     "name": "Wave Warp",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Wave Warp shader",
+    "desc": "Deforms layer coordinates with a Wave Warp spatial warp.",
     "tags": [],
     "thumb": "./effect-thumb/wave_warp.webp",
     "params": [
@@ -1922,12 +1922,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.wavewarp2",
+    "id": "com.motioncraft.effects.wavewarp2",
     "file": "wavewarp2.xml",
     "name": "Wave Warp",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer based on a sine wave.",
+    "desc": "Deforms layer coordinates with a Wave Warp spatial warp.",
     "tags": [
       "warp",
       "raster",
@@ -2043,12 +2043,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.360-reorient-sphere",
+    "id": "com.motioncraft.effects.360-reorient-sphere",
     "file": "360-reorient-sphere.xml",
     "name": "360º Reorient Sphere",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Reorients a 360º photo or video in equirectangular format.This effect interprets the layer as an equirectangular photo or video, projects it onto a sphere, rotates the sphere, and then projects the sphere back into equirectangular format. The result is as if the original camera that recorded the 360º image or video had been positioned at a different angle.",
+    "desc": "Deforms layer coordinates with a 360º Reorient Sphere spatial warp.",
     "tags": [
       "vr",
       "3d",
@@ -2076,12 +2076,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.vrplayer",
+    "id": "com.motioncraft.effects.vrplayer",
     "file": "vr-player.xml",
     "name": "360º Viewer",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Projects a 360º photo or video onto a flat surface, as if viewed from within the 360º sphere.",
+    "desc": "Deforms layer coordinates with a 360º Viewer spatial warp.",
     "tags": [
       "distort",
       "360",
@@ -2089,7 +2089,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rotate",
@@ -2140,14 +2140,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.layernormtest",
+    "id": "com.motioncraft.effects.layernormtest",
     "file": "layernormtest.xml",
     "name": "A0 Layer Norm Test",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Test",
+    "desc": "Adjusts layer color and tone using A0 Layer Norm Test processing.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "f1",
@@ -2176,19 +2176,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.shake",
+    "id": "com.motioncraft.effects.shake",
     "file": "shake.xml",
     "name": "Auto-Shake",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Moves the layer randomly over time within specified parameters.",
+    "desc": "Applies geometric Auto-Shake transforms to the layer.",
     "tags": [
       "transform",
       "auto",
       "shake",
       "propAdjust"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "mag",
@@ -2265,12 +2265,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.shake2",
+    "id": "com.motioncraft.effects.shake2",
     "file": "shake2.xml",
     "name": "Auto-Shake",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Moves the layer randomly over time within specified parameters.",
+    "desc": "Applies geometric Auto-Shake transforms to the layer.",
     "tags": [
       "transform",
       "auto",
@@ -2279,7 +2279,7 @@
       "parenting",
       "camera"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "mag",
@@ -2380,12 +2380,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.bendwarp",
+    "id": "com.motioncraft.effects.bendwarp",
     "file": "bend.xml",
     "name": "Bend",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Bends the layer along a circular arc.",
+    "desc": "Deforms layer coordinates with a Bend spatial warp.",
     "tags": [
       "distort",
       "raster",
@@ -2464,12 +2464,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.blink",
+    "id": "com.motioncraft.effects.blink",
     "file": "blink.xml",
     "name": "Blink",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Automatically adjusts the opacity of the layer, alternating between its normal value and zero over time.",
+    "desc": "Controls layer transparency and masking with Blink.",
     "tags": [
       "opacity",
       "visibility",
@@ -2493,12 +2493,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.blink2",
+    "id": "com.motioncraft.effects.blink2",
     "file": "blink2.xml",
     "name": "Blink",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Automatically adjusts the opacity of the layer, alternating between its normal value and zero over time.",
+    "desc": "Controls layer transparency and masking with Blink.",
     "tags": [
       "opacity",
       "visibility",
@@ -2522,12 +2522,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.checkerdissolve",
+    "id": "com.motioncraft.effects.checkerdissolve",
     "file": "checkerdissolve.xml",
     "name": "Block Dissolve",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Randomly removes grid-aligned rectangular pieces from the layer by making them transparent. Keyframe animation can be applied to remove progressively more and more rectangles over time.",
+    "desc": "Controls layer transparency and masking with Block Dissolve.",
     "tags": [
       "block",
       "opacity",
@@ -2536,7 +2536,7 @@
       "membersOnly",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "amount",
@@ -2613,12 +2613,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.checkerdissolve2",
+    "id": "com.motioncraft.effects.checkerdissolve2",
     "file": "checkerdissolve2.xml",
     "name": "Block Dissolve",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Randomly removes grid-aligned rectangular pieces from the layer by making them transparent. Keyframe animation can be applied to remove progressively more and more rectangles over time.",
+    "desc": "Controls layer transparency and masking with Block Dissolve.",
     "tags": [
       "block",
       "opacity",
@@ -2627,7 +2627,7 @@
       "membersOnly",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "amount",
@@ -2707,12 +2707,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.blocknoise",
+    "id": "com.motioncraft.effects.blocknoise",
     "file": "blocknoise.xml",
     "name": "Block Noise",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Multiplies randomly generated rectangular blocks of noise with the existing colors of opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Block Noise pattern over the layer.",
     "tags": [
       "random",
       "noise",
@@ -2722,7 +2722,7 @@
       "geometric",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "size",
@@ -2814,12 +2814,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.blocknoise2",
+    "id": "com.motioncraft.effects.blocknoise2",
     "file": "blocknoise2.xml",
     "name": "Block Noise",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Multiplies randomly generated rectangular blocks of noise with the existing colors of opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Block Noise pattern over the layer.",
     "tags": [
       "random",
       "noise",
@@ -2829,7 +2829,7 @@
       "geometric",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "size",
@@ -2936,12 +2936,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.box",
+    "id": "com.motioncraft.effects.box",
     "file": "s3d-box.xml",
     "name": "Box",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D box using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Box.",
     "tags": [
       "3d",
       "shape",
@@ -2949,7 +2949,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rotate",
@@ -3242,17 +3242,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.boxblur3",
+    "id": "com.motioncraft.effects.boxblur3",
     "file": "boxblur3.xml",
     "name": "Box Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Blurs the layer by averaging the colors of nearby pixels in a surrounding rectangular area (hence box blur).",
+    "desc": "Applies a customizable Box Blur blur pass across the layer.",
     "tags": [
       "blur",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -3278,18 +3278,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.brightcont2",
+    "id": "com.motioncraft.effects.brightcont2",
     "file": "brightness-contrast-2.xml",
     "name": "Brightness / Contrast",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Adjusts the brightness or contrast of the layer.",
+    "desc": "Adjusts layer color and tone using Brightness / Contrast processing.",
     "tags": [
       "color",
       "colorGrading",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "brightness",
@@ -3318,12 +3318,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.brightcont",
+    "id": "com.motioncraft.effects.brightcont",
     "file": "brightness-contrast.xml",
     "name": "Brightness / Contrast",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Adjusts the brightness or contrast of the layer.",
+    "desc": "Adjusts layer color and tone using Brightness / Contrast processing.",
     "tags": [
       "color",
       "colorGrading",
@@ -3382,19 +3382,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.bumpmap",
+    "id": "com.motioncraft.effects.bumpmap",
     "file": "bumpmap.xml",
     "name": "Bump Map",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Uses a height map to model bumps or perturbations in the surface of the layer, then applies simulated lighting and shading.",
+    "desc": "Adjusts layer color and tone using Bump Map processing.",
     "tags": [
       "lighting",
       "texture",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "imgNo",
@@ -3639,19 +3639,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.bumpmap2",
+    "id": "com.motioncraft.effects.bumpmap2",
     "file": "bumpmap2.xml",
     "name": "Bump Map",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Uses a height map to model bumps or perturbations in the surface of the layer, then applies simulated lighting and shading.",
+    "desc": "Adjusts layer color and tone using Bump Map processing.",
     "tags": [
       "lighting",
       "texture",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "imgNo",
@@ -3899,14 +3899,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.cartoon",
+    "id": "com.motioncraft.effects.cartoon",
     "file": "cartoon.xml",
     "name": "Cartoon",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "effect_cartoon_desc",
+    "desc": "Adjusts layer color and tone using Cartoon processing.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -3932,12 +3932,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.channelmaphsv",
+    "id": "com.motioncraft.effects.channelmaphsv",
     "file": "channelmaphsv.xml",
     "name": "Channel Remap (HSV)",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Remaps the hue, saturation, value, and alpha channels in the layer.",
+    "desc": "Processes layer pixels with the Channel Remap (HSV) effect.",
     "tags": [
       "color",
       "channel",
@@ -3946,7 +3946,7 @@
       "membersOnly",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "hue",
@@ -3987,12 +3987,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.channelmap",
+    "id": "com.motioncraft.effects.channelmap",
     "file": "channelmap.xml",
     "name": "Channel Remap (RGB)",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Remaps the red, green, blue, and alpha channels in the layer.",
+    "desc": "Processes layer pixels with the Channel Remap (RGB) effect.",
     "tags": [
       "color",
       "channel",
@@ -4000,7 +4000,7 @@
       "raster",
       "lumaMap"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "red",
@@ -4041,12 +4041,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.checker",
+    "id": "com.motioncraft.effects.checker",
     "file": "checker.xml",
     "name": "Checker",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a checkerboard pattern in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Checker pattern over the layer.",
     "tags": [
       "pattern",
       "procedural",
@@ -4145,12 +4145,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.checker2",
+    "id": "com.motioncraft.effects.checker2",
     "file": "checker2.xml",
     "name": "Checker",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a checkerboard pattern in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Checker pattern over the layer.",
     "tags": [
       "pattern",
       "procedural",
@@ -4252,18 +4252,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.chromaticvortexblur",
+    "id": "com.motioncraft.effects.chromaticvortexblur",
     "file": "chromatic-vortexblur.xml",
     "name": "Chromatic Vortex Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Chromatic Aberration on Vortex Blur",
+    "desc": "Applies a customizable Chromatic Vortex Blur blur pass across the layer.",
     "tags": [
       "distort",
       "fun",
       "blur"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "centerPoint",
@@ -4334,18 +4334,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.chromaticzoomblur",
+    "id": "com.motioncraft.effects.chromaticzoomblur",
     "file": "chromatic-zoomblur.xml",
     "name": "Chromatic Zoom Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Applies a radial blur to the layer resulting in a zoom-in and zoom-out effect, dynamically adjusting the strength of the blur for each color channel.",
+    "desc": "Applies a customizable Chromatic Zoom Blur blur pass across the layer.",
     "tags": [
       "blur",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "centerPoint",
@@ -4383,17 +4383,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.circularripple",
+    "id": "com.motioncraft.effects.circularripple",
     "file": "circularripple.xml",
     "name": "Circular Ripple",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer in a pattern concentric circles around a center point, similar to the ripples caused by a pebble dropped in water.",
+    "desc": "Deforms layer coordinates with a Circular Ripple spatial warp.",
     "tags": [
       "warp",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "centerPoint",
@@ -4470,17 +4470,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.circularripple2",
+    "id": "com.motioncraft.effects.circularripple2",
     "file": "circularripple2.xml",
     "name": "Circular Ripple",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer in a pattern concentric circles around a center point, similar to the ripples caused by a pebble dropped in water.",
+    "desc": "Deforms layer coordinates with a Circular Ripple spatial warp.",
     "tags": [
       "warp",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "centerPoint",
@@ -4557,12 +4557,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.clouds",
+    "id": "com.motioncraft.effects.clouds",
     "file": "clouds.xml",
     "name": "Clouds",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Procedurally generated clouds with multiple layers of depth.",
+    "desc": "Synthesizes a procedural Clouds pattern over the layer.",
     "tags": [],
     "thumb": "./effect-thumb/clouds.webp",
     "params": [
@@ -4680,12 +4680,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.clouds2",
+    "id": "com.motioncraft.effects.clouds2",
     "file": "clouds2.xml",
     "name": "Clouds",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a procedurally generated cloud pattern in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Clouds pattern over the layer.",
     "tags": [
       "random",
       "fractal",
@@ -4812,12 +4812,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.clouds3",
+    "id": "com.motioncraft.effects.clouds3",
     "file": "clouds3.xml",
     "name": "Clouds",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a procedurally generated cloud pattern in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Clouds pattern over the layer.",
     "tags": [
       "random",
       "fractal",
@@ -4947,19 +4947,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.halftonedotscmyk",
+    "id": "com.motioncraft.effects.halftonedotscmyk",
     "file": "halftonecmyk.xml",
     "name": "CMYK Halftone Dots",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Replaces continuous tones in the layer with a pattern of dots of varying sizes for each CMYK color channel, similar to the process used in magazine or comic book printing.",
+    "desc": "Styles vector strokes and outlines using CMYK Halftone Dots.",
     "tags": [
       "drawing",
       "color",
       "pop",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "amount",
@@ -5024,14 +5024,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.coloradj",
+    "id": "com.motioncraft.effects.coloradj",
     "file": "coloradj.xml",
     "name": "Color Adjust",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Color Adjust",
+    "desc": "Adjusts layer color and tone using Color Adjust processing.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "brightness",
@@ -5096,16 +5096,16 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.colorbalance",
+    "id": "com.motioncraft.effects.colorbalance",
     "file": "colorbalance.xml",
     "name": "Color Balance",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Makes targeted adjustments to the Red, Green, and Blue channels based on shadows, midtones, and highlights.",
+    "desc": "Adjusts layer color and tone using Color Balance processing.",
     "tags": [
       "color"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "crLow",
@@ -5227,18 +5227,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.colortemperature",
+    "id": "com.motioncraft.effects.colortemperature",
     "file": "colortemperature.xml",
     "name": "Color Temperature",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Corrects a photo or video so it appears as if illuminated by a light source with a different color temperature. Useful for changing the mood of a scene or correcting for the wrong illumination or white balance.",
+    "desc": "Adjusts layer color and tone using Color Temperature processing.",
     "tags": [
       "color",
       "colorGrading",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "temperature",
@@ -5267,18 +5267,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.colortune",
+    "id": "com.motioncraft.effects.colortune",
     "file": "colortune.xml",
     "name": "Color Tune",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Smoothly tune the color of dark and light parts of a photo or video segmented by lift, gamma, and gain. Use this to achieve various color looks, to change the mood of the video, or to match the color of different takes.",
+    "desc": "Adjusts layer color and tone using Color Tune processing.",
     "tags": [
       "color",
       "colorGrading",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "lift",
@@ -5335,19 +5335,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.colortune2",
+    "id": "com.motioncraft.effects.colortune2",
     "file": "colortune2.xml",
     "name": "Color Tune",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Smoothly tune the color of dark and light parts of a photo or video segmented by lift, gamma, and gain. Use this to achieve various color looks, to change the mood of the video, or to match the color of different takes.",
+    "desc": "Adjusts layer color and tone using Color Tune processing.",
     "tags": [
       "color",
       "colorGrading",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "lift",
@@ -5404,12 +5404,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.colorize",
+    "id": "com.motioncraft.effects.colorize",
     "file": "colorize.xml",
     "name": "Colorize",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Changes the color of the layer, keeping the original luminance.",
+    "desc": "Adjusts layer color and tone using Colorize processing.",
     "tags": [
       "color",
       "stylish",
@@ -5433,18 +5433,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.colortint",
+    "id": "com.motioncraft.effects.colortint",
     "file": "colortint.xml",
     "name": "Colorize",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Changes the color of the layer, keeping the original luminance.",
+    "desc": "Adjusts layer color and tone using Colorize processing.",
     "tags": [
       "color",
       "stylish",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "tint",
@@ -5462,12 +5462,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.contourgrad",
+    "id": "com.motioncraft.contourgrad",
     "file": "contour-grad.xml",
     "name": "Contour Gradient",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Renders a gradient around the contours of the opaque parts of the layer.",
+    "desc": "Styles vector strokes and outlines using Contour Gradient.",
     "tags": [
       "edge",
       "gradient",
@@ -5475,7 +5475,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "color1",
@@ -5555,12 +5555,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.contour",
+    "id": "com.motioncraft.contour",
     "file": "contour.xml",
     "name": "Contour Lines",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Draws one or more lines around the contours of the opaque parts of the layer.",
+    "desc": "Styles vector strokes and outlines using Contour Lines.",
     "tags": [
       "edge",
       "contour",
@@ -5663,18 +5663,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.contourstrips",
+    "id": "com.motioncraft.effects.contourstrips",
     "file": "contourstrips.xml",
     "name": "Contour Strips",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders strips of thin paper-like material, layered front to back, using the layer luminance or opacity as a height map for each strip.",
+    "desc": "Synthesizes a procedural Contour Strips pattern over the layer.",
     "tags": [
       "pattern",
       "procedural",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "amount",
@@ -5814,18 +5814,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.lift",
+    "id": "com.motioncraft.effects.lift",
     "file": "lift.xml",
     "name": "Copy Background",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Copies the background into the layer, effectively turning the layer into an adjustment layer. Effects applied to the layer after this will apply to the background pixels covered by the opaque parts of the layer.",
+    "desc": "Processes layer pixels with the Copy Background effect.",
     "tags": [
       "compositing",
       "utility",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "tip_0",
@@ -5851,18 +5851,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.counter",
+    "id": "com.motioncraft.effects.counter",
     "file": "counter.xml",
     "name": "Count Up/Down",
     "category": "text",
     "categoryLabel": "Teks",
-    "desc": "Replaces existing numbers in a text layer with the same number added to or multiplied with a fixed value. Useful for creating animations that count up or down.",
+    "desc": "Modifies glyph layout or animation via Count Up/Down.",
     "tags": [
       "text",
       "utility",
       "propadjust"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "offset",
@@ -5891,12 +5891,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.cube",
+    "id": "com.motioncraft.effects.cube",
     "file": "cube.xml",
     "name": "Cube",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D cube using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Cube.",
     "tags": [
       "3d",
       "shape",
@@ -6047,12 +6047,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.cube2",
+    "id": "com.motioncraft.effects.cube2",
     "file": "cube2.xml",
     "name": "Cube",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D cube using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Cube.",
     "tags": [
       "3d",
       "shape",
@@ -6060,7 +6060,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rotate",
@@ -6242,12 +6242,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.curl",
+    "id": "com.motioncraft.effects.curl",
     "file": "curl.xml",
     "name": "Curl",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Deforms the layer by curling it into a circular shape from one end.",
+    "desc": "Deforms layer coordinates with a Curl spatial warp.",
     "tags": [
       "warp",
       "bend",
@@ -6355,12 +6355,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.cylinder",
+    "id": "com.motioncraft.effects.cylinder",
     "file": "s3d-cylinder.xml",
     "name": "Cylinder",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D cylinder using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Cylinder.",
     "tags": [
       "3d",
       "lighting",
@@ -6638,17 +6638,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.darkglow",
+    "id": "com.motioncraft.effects.darkglow",
     "file": "darkglow.xml",
     "name": "Dark Glow",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Creates dark blooms around darker areas within a photo or video layer based on a luminance threshold.",
+    "desc": "Adjusts layer color and tone using Dark Glow processing.",
     "tags": [
       "color",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -6710,14 +6710,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.differencematte",
+    "id": "com.motioncraft.effects.differencematte",
     "file": "difference-matte.xml",
     "name": "Difference Matte",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "effect_diffmatte_desc",
+    "desc": "Controls layer transparency and masking with Difference Matte.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "threshold",
@@ -6788,14 +6788,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.displacemap",
+    "id": "com.motioncraft.effects.displacemap",
     "file": "displacemap.xml",
     "name": "Displacement Map",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Displaces pixels in the background based on the color of pixels in the layer.",
+    "desc": "Deforms layer coordinates with a Displacement Map spatial warp.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "offs",
@@ -6848,12 +6848,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.displacemap2",
+    "id": "com.motioncraft.effects.displacemap2",
     "file": "displacemap2.xml",
     "name": "Displacement Map",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Displaces pixels in the background based on the color of pixels in the layer.",
+    "desc": "Deforms layer coordinates with a Displacement Map spatial warp.",
     "tags": [
       "warp",
       "lumaMap",
@@ -6861,7 +6861,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "offs",
@@ -6923,12 +6923,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.displacemap3",
+    "id": "com.motioncraft.effects.displacemap3",
     "file": "displacemap3.xml",
     "name": "Displacement Map",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Displaces pixels in the background based on the color of pixels in the layer.",
+    "desc": "Deforms layer coordinates with a Displacement Map spatial warp.",
     "tags": [
       "warp",
       "lumaMap",
@@ -6937,7 +6937,7 @@
       "membersOnly",
       "distortion"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "offs",
@@ -6999,12 +6999,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.dissolve",
+    "id": "com.motioncraft.effects.dissolve",
     "file": "dissolve.xml",
     "name": "Dissolve",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Randomly removes pixels in the layer. This effect can be animated to create a pixel dissolve transition.",
+    "desc": "Controls layer transparency and masking with Dissolve.",
     "tags": [
       "opacity",
       "visibility",
@@ -7042,12 +7042,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.dots",
+    "id": "com.motioncraft.effects.dots",
     "file": "dots.xml",
     "name": "Dots",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Draws a pattern of random dots in the opaque parts of the layer. Each dot is placed randomly, but the randomness is controlled so that the overall distribution of dots when taken together is approximately uniform.",
+    "desc": "Synthesizes a procedural Dots pattern over the layer.",
     "tags": [
       "particle",
       "procedural",
@@ -7173,19 +7173,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.dots2",
+    "id": "com.motioncraft.effects.dots2",
     "file": "dots2.xml",
     "name": "Dots",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Draws a pattern of random dots in the opaque parts of the layer. Each dot is placed randomly, but the randomness is controlled so that the overall distribution of dots when taken together is approximately uniform.",
+    "desc": "Synthesizes a procedural Dots pattern over the layer.",
     "tags": [
       "particle",
       "procedural",
       "random",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "scale",
@@ -7337,12 +7337,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.drawing.progress",
+    "id": "com.motioncraft.effects.drawing.progress",
     "file": "drawing-progress.xml",
     "name": "Drawing Progress",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Clips the beginning and end of the vector outline of the layer so that the outline is only partially drawn.",
+    "desc": "Styles vector strokes and outlines using Drawing Progress.",
     "tags": [
       "drawing",
       "stroke",
@@ -7379,16 +7379,16 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.repeat.echokf",
+    "id": "com.motioncraft.effects.repeat.echokf",
     "file": "echo-keyframe.xml",
     "name": "Echo Keyframes",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Creates one or more copies or echoes of the layer as it appeared or will appear at different points in time, based only on keyframe animation applied to the layer.",
+    "desc": "Processes layer pixels with the Echo Keyframes effect.",
     "tags": [
       "time"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "tip_0",
@@ -7447,12 +7447,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.edgeglow",
+    "id": "com.motioncraft.effects.edgeglow",
     "file": "edgeglow.xml",
     "name": "Edge Glow",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Detects edges in a photo or video and creates a glow around them.",
+    "desc": "Styles vector strokes and outlines using Edge Glow.",
     "tags": [
       "drawing",
       "edge",
@@ -7586,18 +7586,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.electricedges",
+    "id": "com.motioncraft.effects.electricedges",
     "file": "electricedges.xml",
     "name": "Electric Edges",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Creates a glowing energy-like outline and optional contour lines around the opaque parts of the layer, which can be animated to look like arcs of electricity.",
+    "desc": "Styles vector strokes and outlines using Electric Edges.",
     "tags": [
       "drawing",
       "edge",
       "neon"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -7875,12 +7875,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.ellipsoid",
+    "id": "com.motioncraft.effects.ellipsoid",
     "file": "s3d-ellipsoid.xml",
     "name": "Ellipsoid",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D ellipsoid using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Ellipsoid.",
     "tags": [
       "3d",
       "shape",
@@ -8160,12 +8160,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.energybeam",
+    "id": "com.motioncraft.effects.energybeam",
     "file": "energybeam.xml",
     "name": "Energy Beam",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a beam of energy between two points within the layer.",
+    "desc": "Synthesizes a procedural Energy Beam pattern over the layer.",
     "tags": [
       "procedural",
       "neon",
@@ -8417,30 +8417,30 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.facemotion",
+    "id": "com.motioncraft.effects.facemotion",
     "file": "facemotion.xml",
     "name": "Face Towards Motion",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Rotate to face in direction of motion",
+    "desc": "Applies geometric Face Towards Motion transforms to the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": []
   },
   {
-    "id": "com.alightcreative.effects.fade",
+    "id": "com.motioncraft.effects.fade",
     "file": "fade.xml",
     "name": "Fade In/Out",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Automatically animates the layer opacity to fade the layer in at its beginning, and out again at its end.",
+    "desc": "Controls layer transparency and masking with Fade In/Out.",
     "tags": [
       "opacity",
       "visibility",
       "auto",
       "propAdjust"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "inTime",
@@ -8469,14 +8469,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.fastboxblur",
+    "id": "com.motioncraft.effects.fastboxblur",
     "file": "fastboxblur.xml",
     "name": "Fast Box Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "",
+    "desc": "Applies a customizable Fast Box Blur blur pass across the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -8514,12 +8514,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.feather",
+    "id": "com.motioncraft.effects.feather",
     "file": "feather.xml",
     "name": "Feather",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Softens the edges of the opaque part of the layer by blurring the alpha channel.",
+    "desc": "Controls layer transparency and masking with Feather.",
     "tags": [
       "opacity",
       "visibility",
@@ -8563,18 +8563,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.fillbehind",
+    "id": "com.motioncraft.effects.fillbehind",
     "file": "fillbehind.xml",
     "name": "Fill Behind",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Fills the area behind the layer with a modified copy of the layer, with optional adjustments such as blur, saturation, tint, and brightness, providing a convenient way to quickly adapt a photo or video for use in a project with a different aspect ratio or orientation.",
+    "desc": "Processes layer pixels with the Fill Behind effect.",
     "tags": [
       "compositing",
       "raster",
       "blur"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -8777,19 +8777,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.findedges",
+    "id": "com.motioncraft.effects.findedges",
     "file": "findedges.xml",
     "name": "Find Edges",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Finds edges in a photo or video layer by detecting sharp changes in luminance between nearby pixels.",
+    "desc": "Styles vector strokes and outlines using Find Edges.",
     "tags": [
       "edge",
       "drawing",
       "neon",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "smoothing",
@@ -8827,12 +8827,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.flicker",
+    "id": "com.motioncraft.effects.flicker",
     "file": "flicker.xml",
     "name": "Flicker",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Randomly flickers the layer by automatically adjusting the opacity over time.",
+    "desc": "Controls layer transparency and masking with Flicker.",
     "tags": [
       "opacity",
       "visibility",
@@ -8890,12 +8890,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.flicker2",
+    "id": "com.motioncraft.effects.flicker2",
     "file": "flicker2.xml",
     "name": "Flicker",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Randomly flickers the layer by automatically adjusting the opacity over time.",
+    "desc": "Controls layer transparency and masking with Flicker.",
     "tags": [
       "opacity",
       "visibility",
@@ -8953,14 +8953,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.flip",
+    "id": "com.motioncraft.effects.flip",
     "file": "flip.xml",
     "name": "Flip (Compatibility)",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Flips the layer in 3D along a specified axis.",
+    "desc": "Projects and transforms the layer in 3D space using Flip (Compatibility).",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "angle",
@@ -9067,18 +9067,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.flip2",
+    "id": "com.motioncraft.effects.flip2",
     "file": "flip2.xml",
     "name": "Flip Layer",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Flips the layer in 3D along a specified axis.",
+    "desc": "Projects and transforms the layer in 3D space using Flip Layer.",
     "tags": [
       "3d",
       "lighting",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "angle",
@@ -9215,18 +9215,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.flip3",
+    "id": "com.motioncraft.effects.flip3",
     "file": "flip3.xml",
     "name": "Flip Layer",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Flips the layer in 3D along a specified axis.",
+    "desc": "Projects and transforms the layer in 3D space using Flip Layer.",
     "tags": [
       "3d",
       "lighting",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "angle",
@@ -9413,19 +9413,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.fourcolorgradient",
+    "id": "com.motioncraft.fourcolorgradient",
     "file": "fourcolorgradient.xml",
     "name": "Four-color Gradient",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Overlays the opaque parts of the layer with a gradient made between four individually positioned colors.",
+    "desc": "Adjusts layer color and tone using Four-color Gradient processing.",
     "tags": [
       "color",
       "stylish",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "color1",
@@ -9547,12 +9547,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.ridges",
+    "id": "com.motioncraft.effects.ridges",
     "file": "ridges.xml",
     "name": "Fractal Ridges",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a procedurally generated pattern of turbulent ridges in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Fractal Ridges pattern over the layer.",
     "tags": [
       "distort",
       "random",
@@ -9560,7 +9560,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "parr",
@@ -9691,12 +9691,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.ridges2",
+    "id": "com.motioncraft.effects.ridges2",
     "file": "ridges2.xml",
     "name": "Fractal Ridges",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a procedurally generated pattern of turbulent ridges in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Fractal Ridges pattern over the layer.",
     "tags": [
       "distort",
       "random",
@@ -9704,7 +9704,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "parr",
@@ -9838,14 +9838,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.fractalwarp",
+    "id": "com.motioncraft.effects.fractalwarp",
     "file": "fractalwarp.xml",
     "name": "Fractal Warp",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Fractal Warp shader",
+    "desc": "Deforms layer coordinates with a Fractal Warp spatial warp.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "GAIN",
@@ -9872,7 +9872,7 @@
         "isAngle": false
       },
       {
-        "id": "AMP",
+        "id": "MCP",
         "tag": "slider",
         "dataType": "float",
         "label": "Amplitude",
@@ -9922,14 +9922,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.fractalwarp2",
+    "id": "com.motioncraft.effects.fractalwarp2",
     "file": "fractalwarp2.xml",
     "name": "Fractal Warp",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer using a fractal displacement map. For a heatwave effect, keyframe Parallax Y. For a handmade glass window effect, turn up intensity and scale, turn on Screen Space, and keyframe the layer position.",
+    "desc": "Deforms layer coordinates with a Fractal Warp spatial warp.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "mag",
@@ -10048,19 +10048,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.fractalwarp3",
+    "id": "com.motioncraft.effects.fractalwarp3",
     "file": "fractalwarp3.xml",
     "name": "Fractal Warp",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer using a procedurally generated fractal pattern. Useful for simulating distortions caused by real-world phenomena such as fire, water, and heat.",
+    "desc": "Deforms layer coordinates with a Fractal Warp spatial warp.",
     "tags": [
       "distort",
       "fractal",
       "glitch",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "offs",
@@ -10203,19 +10203,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.fractalwarp4",
+    "id": "com.motioncraft.effects.fractalwarp4",
     "file": "fractalwarp4.xml",
     "name": "Fractal Warp",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer using a procedurally generated fractal pattern. Useful for simulating distortions caused by real-world phenomena such as fire, water, and heat.",
+    "desc": "Deforms layer coordinates with a Fractal Warp spatial warp.",
     "tags": [
       "distort",
       "fractal",
       "glitch",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "offs",
@@ -10301,12 +10301,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effect.glass",
+    "id": "com.motioncraft.effect.glass",
     "file": "glass.xml",
     "name": "Glass",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Turns the layer into glass, refracting whatever is behind the layer and adding a glossy shine.",
+    "desc": "Deforms layer coordinates with a Glass spatial warp.",
     "tags": [],
     "thumb": "./effect-thumb/glass.webp",
     "params": [
@@ -10451,12 +10451,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effect.glass2",
+    "id": "com.motioncraft.effect.glass2",
     "file": "glass2.xml",
     "name": "Glass",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Renders the layer as if the opaque parts were made of beveled glass, refracting the background and overlaying specular highlights.",
+    "desc": "Deforms layer coordinates with a Glass spatial warp.",
     "tags": [
       "distort",
       "raster",
@@ -10581,12 +10581,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.glowscan",
+    "id": "com.motioncraft.effects.glowscan",
     "file": "glowscan.xml",
     "name": "Glow Scan",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Renders a blur combined with a smooth glow within a region of the layer defined by a luminance band.",
+    "desc": "Styles vector strokes and outlines using Glow Scan.",
     "tags": [
       "edge",
       "drawing",
@@ -10594,7 +10594,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "threshold",
@@ -10692,14 +10692,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.gradientdisplace",
+    "id": "com.motioncraft.effects.gradientdisplace",
     "file": "gradientdisplace.xml",
     "name": "Gradient Displacement",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "effect_gradientdisplace_desc",
+    "desc": "Deforms layer coordinates with a Gradient Displacement spatial warp.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -10728,12 +10728,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.gradientmap",
+    "id": "com.motioncraft.gradientmap",
     "file": "gradientmap.xml",
     "name": "Gradient Map",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Maps colors in the layer onto a gradient based on their lightness.",
+    "desc": "Adjusts layer color and tone using Gradient Map processing.",
     "tags": [
       "color",
       "gradient",
@@ -10741,7 +10741,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "color1",
@@ -10764,18 +10764,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.gradientoverlay",
+    "id": "com.motioncraft.gradientoverlay",
     "file": "gradientoverlay.xml",
     "name": "Gradient Overlay",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Overlays the opaque parts of the layer with a gradient.",
+    "desc": "Adjusts layer color and tone using Gradient Overlay processing.",
     "tags": [
       "color",
       "gradient",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "color1",
@@ -10864,18 +10864,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.gradientoverlay2",
+    "id": "com.motioncraft.gradientoverlay2",
     "file": "gradientoverlay2.xml",
     "name": "Gradient Overlay",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Overlays the opaque parts of the layer with a gradient.",
+    "desc": "Adjusts layer color and tone using Gradient Overlay processing.",
     "tags": [
       "color",
       "gradient",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "color1",
@@ -10964,12 +10964,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.grid",
+    "id": "com.motioncraft.effects.grid",
     "file": "grid.xml",
     "name": "Grid",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Overlays the opaque parts of the layer with grid lines.",
+    "desc": "Synthesizes a procedural Grid pattern over the layer.",
     "tags": [
       "procedural",
       "pattern",
@@ -11055,18 +11055,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.grid2",
+    "id": "com.motioncraft.effects.grid2",
     "file": "grid2.xml",
     "name": "Grid",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Overlays the opaque parts of the layer with grid lines.",
+    "desc": "Synthesizes a procedural Grid pattern over the layer.",
     "tags": [
       "procedural",
       "pattern",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "position",
@@ -11146,12 +11146,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.repeat.grid",
+    "id": "com.motioncraft.effects.repeat.grid",
     "file": "repeat-grid.xml",
     "name": "Grid Repeat",
     "category": "repeat",
     "categoryLabel": "Ulangi",
-    "desc": "Dynamically generates multiple copies of the layer, arranged in a grid.",
+    "desc": "Generates repeated layer instances using Grid Repeat.",
     "tags": [
       "repeat",
       "pattern",
@@ -11399,14 +11399,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effect.growparts",
+    "id": "com.motioncraft.effect.growparts",
     "file": "grow-parts.xml",
     "name": "Grow Parts",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "effect_growparts_desc",
+    "desc": "Applies geometric Grow Parts transforms to the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "progress",
@@ -11435,12 +11435,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.grunge",
+    "id": "com.motioncraft.effects.grunge",
     "file": "grunge.xml",
     "name": "Grunge",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Builds up multiple layers of simulated grunge, grime, spots, specks, stains and blemishes within the center and inner edges of the layer based on preset textures or grains, creating an aged, worn, or textured look to the layer.",
+    "desc": "Synthesizes a procedural Grunge pattern over the layer.",
     "tags": [
       "texture",
       "lighting",
@@ -13203,18 +13203,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.halftonedots",
+    "id": "com.motioncraft.effects.halftonedots",
     "file": "halftonedots.xml",
     "name": "Halftone Dots",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Replaces continuous tones in the layer with a pattern of monochrome dots of varying sizes, similar to the process used in newspaper or comic book printing.",
+    "desc": "Styles vector strokes and outlines using Halftone Dots.",
     "tags": [
       "drawing",
       "pop",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "amount",
@@ -13285,18 +13285,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.halftonelines",
+    "id": "com.motioncraft.effects.halftonelines",
     "file": "halftonelines.xml",
     "name": "Halftone Lines",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Replaces continuous tones in the layer with a pattern of monochrome lines of varying thickness, a variation of the process used in newspaper or comic book printing.",
+    "desc": "Styles vector strokes and outlines using Halftone Lines.",
     "tags": [
       "drawing",
       "pop",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "amount",
@@ -13367,12 +13367,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.heart",
+    "id": "com.motioncraft.effects.heart",
     "file": "s3d-heart.xml",
     "name": "Heart",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D heart using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Heart.",
     "tags": [
       "3d",
       "shape",
@@ -13640,12 +13640,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.heart2",
+    "id": "com.motioncraft.effects.heart2",
     "file": "s3d-heart2.xml",
     "name": "Heart",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D heart using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Heart.",
     "tags": [
       "3d",
       "shape",
@@ -13916,18 +13916,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.hexarray",
+    "id": "com.motioncraft.effects.hexarray",
     "file": "hexarray.xml",
     "name": "Hexagon Array",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Covers opaque parts of the layer in an array of hexagons.",
+    "desc": "Synthesizes a procedural Hexagon Array pattern over the layer.",
     "tags": [
       "procedural",
       "geometric",
       "retro"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "position",
@@ -14100,18 +14100,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.hexrotate",
+    "id": "com.motioncraft.effects.hexrotate",
     "file": "hexrotate.xml",
     "name": "Hexagon Tile Rotate",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Divides the layer into a grid of hexagonal tiles and rotates the pixels in each tile independently.",
+    "desc": "Deforms layer coordinates with a Hexagon Tile Rotate spatial warp.",
     "tags": [
       "distort",
       "geometric",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rotate",
@@ -14233,18 +14233,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.hexshift",
+    "id": "com.motioncraft.effects.hexshift",
     "file": "hexshift.xml",
     "name": "Hexagon Tile Shift",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Divides the layer into a grid of hexagonal tiles and shifts the contents of each tile in a random direction.",
+    "desc": "Deforms layer coordinates with a Hexagon Tile Shift spatial warp.",
     "tags": [
       "distort",
       "geometric",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -14342,18 +14342,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.hextile",
+    "id": "com.motioncraft.effects.hextile",
     "file": "hextile.xml",
     "name": "Hexagon Tiling",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Repeats the layer in a pattern of hexagonal tiles, filling the screen.",
+    "desc": "Deforms layer coordinates with a Hexagon Tiling spatial warp.",
     "tags": [
       "distort",
       "geometric",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "position",
@@ -14556,18 +14556,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.hexprism",
+    "id": "com.motioncraft.effects.hexprism",
     "file": "s3d-hexprism.xml",
     "name": "Hexagonal Prism",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D hexagonal prism using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Hexagonal Prism.",
     "tags": [
       "3d",
       "shape",
       "lighting"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "position",
@@ -14887,18 +14887,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.highlightshadow",
+    "id": "com.motioncraft.effects.highlightshadow",
     "file": "highlight-shadow.xml",
     "name": "Highlights and Shadows",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Independently adjusts the intensity of the lightest and darkest parts of the layer.",
+    "desc": "Adjusts layer color and tone using Highlights and Shadows processing.",
     "tags": [
       "color",
       "colorGrading",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "highlights",
@@ -14927,12 +14927,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.hollowbox",
+    "id": "com.motioncraft.effects.hollowbox",
     "file": "s3d-hollowbox.xml",
     "name": "Hollow Box",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D hollow box, using the layer as a surface texture, with sides that can be turned on or off, punched out with preset shapes, or offset outward.",
+    "desc": "Projects and transforms the layer in 3D space using Hollow Box.",
     "tags": [
       "3d",
       "shape",
@@ -14940,7 +14940,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rotate",
@@ -15455,17 +15455,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.colorhot2",
+    "id": "com.motioncraft.effects.colorhot2",
     "file": "colorhot2.xml",
     "name": "Hot Color 2",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Remaps a grayscale image (or luminance values of a color image) into an intense color ramp based on two selected hues.",
+    "desc": "Adjusts layer color and tone using Hot Color 2 processing.",
     "tags": [
       "color",
       "energy"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "tint",
@@ -15495,17 +15495,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.innerblur",
+    "id": "com.motioncraft.effects.innerblur",
     "file": "innerblur.xml",
     "name": "Inner Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Blurs the opaque parts of the layer without blurring the opacity.",
+    "desc": "Applies a customizable Inner Blur blur pass across the layer.",
     "tags": [
       "blur",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -15543,19 +15543,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.inner-glow",
+    "id": "com.motioncraft.inner-glow",
     "file": "glow-inner.xml",
     "name": "Inner Glow",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Draws a glow along the inside edges of the opaque parts the layer.",
+    "desc": "Styles vector strokes and outlines using Inner Glow.",
     "tags": [
       "edge",
       "drawing",
       "neon",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "radius",
@@ -15626,18 +15626,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pinchbulgeinside",
+    "id": "com.motioncraft.effects.pinchbulgeinside",
     "file": "pinchbulgeinside.xml",
     "name": "Inner Pinch/Bulge",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer by pinching it towards the center or expanding it outwards, without affecting the edges or opacity of the layer.",
+    "desc": "Deforms layer coordinates with a Inner Pinch/Bulge spatial warp.",
     "tags": [
       "distort",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "centerPoint",
@@ -15699,12 +15699,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.invert",
+    "id": "com.motioncraft.effects.invert",
     "file": "invert.xml",
     "name": "Invert",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Inverts the layer's red, green, or blue channels independently.",
+    "desc": "Adjusts layer color and tone using Invert processing.",
     "tags": [
       "color",
       "glitch",
@@ -15742,14 +15742,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.irridescence",
+    "id": "com.motioncraft.effects.irridescence",
     "file": "irridescence.xml",
     "name": "Iridescence",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "A flowing iridescent fill effect. Use this together with the Hue Shift effect to adjust the color.",
+    "desc": "Synthesizes a procedural Iridescence pattern over the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "GAIN",
@@ -15776,7 +15776,7 @@
         "isAngle": false
       },
       {
-        "id": "AMP",
+        "id": "MCP",
         "tag": "slider",
         "dataType": "float",
         "label": "Amplitude",
@@ -15826,19 +15826,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.irridescence2",
+    "id": "com.motioncraft.effects.irridescence2",
     "file": "irridescence2.xml",
     "name": "Iridescence",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a flowing iridescent pattern in opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Iridescence pattern over the layer.",
     "tags": [
       "procedural",
       "random",
       "fractal",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "POS",
@@ -15889,7 +15889,7 @@
         "isAngle": false
       },
       {
-        "id": "AMP",
+        "id": "MCP",
         "tag": "spinner",
         "dataType": "float",
         "label": "Amplitude",
@@ -15915,12 +15915,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.kaleidoscope",
+    "id": "com.motioncraft.effects.kaleidoscope",
     "file": "kaleidoscope.xml",
     "name": "Kaleidoscope",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Creates symmetric radial reflections of the layer.",
+    "desc": "Deforms layer coordinates with a Kaleidoscope spatial warp.",
     "tags": [
       "distort",
       "fun",
@@ -15976,12 +15976,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.spill-cleanup",
+    "id": "com.motioncraft.effects.spill-cleanup",
     "file": "spill-cleaner.xml",
     "name": "Key Spill Cleaner",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Cleans up greenscreen or bluescreen spill near the edges of a layer, such as the green fringe left over after applying a matte effect such a Chroma Key, by isolating a feathered region around the inside of the edges of the layer and propagating interior hue and saturation outward into the isolated region while maintaining the original luminance.",
+    "desc": "Controls layer transparency and masking with Key Spill Cleaner.",
     "tags": [
       "key",
       "matte",
@@ -16005,14 +16005,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.lensblur",
+    "id": "com.motioncraft.effects.lensblur",
     "file": "lensblur.xml",
     "name": "Lens Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Lens Blur",
+    "desc": "Applies a customizable Lens Blur blur pass across the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -16065,19 +16065,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.lensblur2",
+    "id": "com.motioncraft.effects.lensblur2",
     "file": "lensblur2.xml",
     "name": "Lens Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Applies an angular blur to the layer, excluding the central area.",
+    "desc": "Applies a customizable Lens Blur blur pass across the layer.",
     "tags": [
       "blur",
       "classic",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "centerPoint",
@@ -16142,18 +16142,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.lensflare",
+    "id": "com.motioncraft.effects.lensflare",
     "file": "lensflare.xml",
     "name": "Lens Flare",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a lens flare in the layer.",
+    "desc": "Synthesizes a procedural Lens Flare pattern over the layer.",
     "tags": [
       "procedural",
       "rasster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "position",
@@ -16248,17 +16248,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.lightglow",
+    "id": "com.motioncraft.effects.lightglow",
     "file": "lightglow.xml",
     "name": "Light Glow",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Creates a soft glow and optional halo around the lighter areas within a photo or video layer based on a luminance threshold.",
+    "desc": "Adjusts layer color and tone using Light Glow processing.",
     "tags": [
       "color",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -16344,12 +16344,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.lightning",
+    "id": "com.motioncraft.effects.lightning",
     "file": "lightning.xml",
     "name": "Lightning",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders fractal arcs of lightning between two points in the layer.",
+    "desc": "Synthesizes a procedural Lightning pattern over the layer.",
     "tags": [
       "procedural",
       "random",
@@ -16539,17 +16539,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.repeat.line",
+    "id": "com.motioncraft.effects.repeat.line",
     "file": "repeat-line.xml",
     "name": "Linear Repeat",
     "category": "repeat",
     "categoryLabel": "Ulangi",
-    "desc": "Dynamically generates multiple copies of the layer, arranged along a line.",
+    "desc": "Generates repeated layer instances using Linear Repeat.",
     "tags": [
       "repeat",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "count",
@@ -16779,12 +16779,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.streaks",
+    "id": "com.motioncraft.effects.streaks",
     "file": "streaks-linear.xml",
     "name": "Linear Streaks",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Creates line-shaped streaks by sliding the layer at an angle and blending together overlapping pixels.",
+    "desc": "Applies a customizable Linear Streaks blur pass across the layer.",
     "tags": [
       "blur",
       "raster"
@@ -16878,18 +16878,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.longshadow2",
+    "id": "com.motioncraft.effects.longshadow2",
     "file": "longshadow2.xml",
     "name": "Long Shadow",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Renders long parallel shadows extending from opaque parts of the layer.",
+    "desc": "Adjusts layer color and tone using Long Shadow processing.",
     "tags": [
       "color",
       "pop",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "size",
@@ -16984,12 +16984,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.lumakey",
+    "id": "com.motioncraft.effects.lumakey",
     "file": "lumakey.xml",
     "name": "Luma Key",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Keys out all pixels lighter than or darker than a given threshold, making those parts of the layer transparent.",
+    "desc": "Controls layer transparency and masking with Luma Key.",
     "tags": [],
     "thumb": "./effect-thumb/luma_key.webp",
     "params": [
@@ -17029,12 +17029,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.lumakey2",
+    "id": "com.motioncraft.effects.lumakey2",
     "file": "lumakey2.xml",
     "name": "Luma Key",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Keys out all pixels lighter than or darker than a given threshold, making those parts of the layer transparent.",
+    "desc": "Controls layer transparency and masking with Luma Key.",
     "tags": [
       "matte",
       "mask",
@@ -17103,12 +17103,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.lumakey3",
+    "id": "com.motioncraft.effects.lumakey3",
     "file": "lumakey3.xml",
     "name": "Luma Key",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Keys out all pixels lighter than or darker than a given threshold, making those parts of the layer transparent.",
+    "desc": "Controls layer transparency and masking with Luma Key.",
     "tags": [
       "matte",
       "mask",
@@ -17177,12 +17177,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.lumastamper",
+    "id": "com.motioncraft.effects.lumastamper",
     "file": "lumastamper.xml",
     "name": "Luma Stamper",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Extracts a mask from the layer based on the brightness of pixels in the layer, optionally clipping out noise in the extreme light and dark areas of the layer, then uses the mask to stamp a solid color into the project.",
+    "desc": "Controls layer transparency and masking with Luma Stamper.",
     "tags": [
       "raster",
       "compositing",
@@ -17190,7 +17190,7 @@
       "matte",
       "key"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "color",
@@ -17249,12 +17249,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.magnifybg",
+    "id": "com.motioncraft.effects.magnifybg",
     "file": "magnify-background.xml",
     "name": "Magnify Background",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Makes the layer transparent and magnifies the area behind the layer, as if the layer were a magnifying glass.",
+    "desc": "Processes layer pixels with the Magnify Background effect.",
     "tags": [
       "compositing",
       "utility"
@@ -17294,17 +17294,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.maskblur",
+    "id": "com.motioncraft.effects.maskblur",
     "file": "maskblur.xml",
     "name": "Mask Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Blurs the background behind the layer, with the blur strength based on the layer luminance.",
+    "desc": "Applies a customizable Mask Blur blur pass across the layer.",
     "tags": [
       "blur",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -17351,17 +17351,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.mattechoke",
+    "id": "com.motioncraft.mattechoke",
     "file": "mattechoke.xml",
     "name": "Matte Choker",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Expands the transparent parts of the layer, shrinking the opaque parts.",
+    "desc": "Controls layer transparency and masking with Matte Choker.",
     "tags": [
       "matte",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "choke",
@@ -17399,17 +17399,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.mattechoke",
+    "id": "com.motioncraft.effects.mattechoke",
     "file": "mattechoke2.xml",
     "name": "Matte Choker",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Expands the transparent parts of the layer, shrinking the opaque parts.",
+    "desc": "Controls layer transparency and masking with Matte Choker.",
     "tags": [
       "matte",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "choke",
@@ -17447,18 +17447,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.mattefringe",
+    "id": "com.motioncraft.effects.mattefringe",
     "file": "mattefringe.xml",
     "name": "Matte Fringe",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Isolates a narrow feathered strip around the interior edge of the layer and replaces the hue and saturation in that strip with the hue and saturation behind the layer, keeping the original luminance. Use this after applying a matte or key effect to reduce stray colors in the edge of the matte.",
+    "desc": "Controls layer transparency and masking with Matte Fringe.",
     "tags": [
       "key",
       "matte",
       "mask"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "thickness",
@@ -17550,14 +17550,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effect.morphpath",
+    "id": "com.motioncraft.effect.morphpath",
     "file": "morph-path.xml",
     "name": "Morph Path",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "effect_morphpath_desc",
+    "desc": "Applies geometric Morph Path transforms to the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "progress",
@@ -17574,12 +17574,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.mosaic",
+    "id": "com.motioncraft.effects.mosaic",
     "file": "mosaic.xml",
     "name": "Mosaic",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Divides the layer into array of squares and averages the color of each square, resulting in a pixelated look.",
+    "desc": "Applies a customizable Mosaic blur pass across the layer.",
     "tags": [
       "blur",
       "block",
@@ -17614,19 +17614,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.motionblur2",
+    "id": "com.motioncraft.effects.motionblur2",
     "file": "motionblur2.xml",
     "name": "Motion Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Simulates motion blur by blurring the layer based on position, rotation, and scale keyframe animation from the layer's Move &amp; Transform settings, as well as motion from certain other effects that are compatible with motion blur.",
+    "desc": "Applies a customizable Motion Blur blur pass across the layer.",
     "tags": [
       "blur",
       "auto",
       "essentials",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "tip_0",
@@ -17679,19 +17679,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.motionblur3",
+    "id": "com.motioncraft.effects.motionblur3",
     "file": "motionblur3.xml",
     "name": "Motion Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Simulates motion blur by blurring the layer based on position, rotation, and scale keyframe animation from the layer's Move &amp; Transform settings, as well as motion from certain other effects that are compatible with motion blur.",
+    "desc": "Applies a customizable Motion Blur blur pass across the layer.",
     "tags": [
       "blur",
       "auto",
       "essentials",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "tip_0",
@@ -17744,12 +17744,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effect.movealongpath",
+    "id": "com.motioncraft.effect.movealongpath",
     "file": "move-along-path.xml",
     "name": "Move Along Path",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Positions the layer at a point partway way along the outline path of the layer immediately beneath.",
+    "desc": "Applies geometric Move Along Path transforms to the layer.",
     "tags": [],
     "thumb": "./effect-thumb/move_along_path.webp",
     "params": [
@@ -17813,12 +17813,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effect.movealongpath2",
+    "id": "com.motioncraft.effect.movealongpath2",
     "file": "move-along-path2.xml",
     "name": "Move Along Path",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Positions the layer at a point partway way along the outline path of the layer immediately beneath.",
+    "desc": "Applies geometric Move Along Path transforms to the layer.",
     "tags": [
       "transform",
       "kinetic",
@@ -17826,7 +17826,7 @@
       "propAdjust",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "progress",
@@ -17888,12 +17888,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effect.movealongpath3",
+    "id": "com.motioncraft.effect.movealongpath3",
     "file": "move-along-path3.xml",
     "name": "Move Along Path",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Positions the layer at a point partway way along the outline path of the layer immediately beneath.",
+    "desc": "Applies geometric Move Along Path transforms to the layer.",
     "tags": [
       "transform",
       "kinetic",
@@ -17902,7 +17902,7 @@
       "membersOnly",
       "parenting"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "progress",
@@ -17964,12 +17964,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.noise",
+    "id": "com.motioncraft.effects.noise",
     "file": "noise.xml",
     "name": "Noise",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Random noise that combines with existing layer content. Includes color and monochrome modes. Changes with every frame by default, but includes a \"Freeze\" option to keep the same noise pattern for every frame.",
+    "desc": "Synthesizes a procedural Noise pattern over the layer.",
     "tags": [
       "auto"
     ],
@@ -18074,12 +18074,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.noise2",
+    "id": "com.motioncraft.effects.noise2",
     "file": "noise2.xml",
     "name": "Noise",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Blends random noise with the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Noise pattern over the layer.",
     "tags": [
       "auto",
       "glitch",
@@ -18156,12 +18156,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.noise3",
+    "id": "com.motioncraft.effects.noise3",
     "file": "noise3.xml",
     "name": "Noise",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Blends random noise with the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Noise pattern over the layer.",
     "tags": [
       "auto",
       "glitch",
@@ -18238,12 +18238,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.octahedron",
+    "id": "com.motioncraft.effects.octahedron",
     "file": "s3d-octahedron.xml",
     "name": "Octahedron",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D regular octahedron using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Octahedron.",
     "tags": [
       "3d",
       "shape",
@@ -18596,12 +18596,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.offset",
+    "id": "com.motioncraft.effects.offset",
     "file": "offset.xml",
     "name": "Offset",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Offsets the layer content, wrapping at the edges of the bounding box of the layer.",
+    "desc": "Applies geometric Offset transforms to the layer.",
     "tags": [
       "trasform",
       "raster"
@@ -18656,12 +18656,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.ominodiff",
+    "id": "com.motioncraft.effects.ominodiff",
     "file": "omino-diffusion.xml",
     "name": "Omino Diffusion+",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a photo or video layer with a limited palette using error diffusion, but damping or exaggerating the quantization errors to create intentional distortions. Individual images become unrecognizable, but action can be seen in the moving aggregate. This effect is based on the Omino Suite, with special thanks to David Van Brink.",
+    "desc": "Synthesizes a procedural Omino Diffusion+ pattern over the layer.",
     "tags": [
       "channel",
       "glitch",
@@ -18817,12 +18817,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.ominoglass",
+    "id": "com.motioncraft.effects.ominoglass",
     "file": "omino-glass.xml",
     "name": "Omino Glass",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Renders the layer as though it were made of glass, with refraction and a glossy contour, and chromatic aberration based on segmentation of the visible spectrum into seven regions. The layer luminance may optionally be used as a height map. This effect is based on the Omino Suite, with special thanks to David Van Brink.",
+    "desc": "Deforms layer coordinates with a Omino Glass spatial warp.",
     "tags": [
       "distort"
     ],
@@ -19068,12 +19068,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.oscillate",
+    "id": "com.motioncraft.effects.oscillate",
     "file": "oscillate.xml",
     "name": "Oscillate",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Moves the layer back and forth repeatedly.",
+    "desc": "Applies geometric Oscillate transforms to the layer.",
     "tags": [
       "transform",
       "auto",
@@ -19131,12 +19131,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.oscillate2",
+    "id": "com.motioncraft.effects.oscillate2",
     "file": "oscillate2.xml",
     "name": "Oscillate",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Moves the layer back and forth repeatedly.",
+    "desc": "Applies geometric Oscillate transforms to the layer.",
     "tags": [
       "transform",
       "auto",
@@ -19206,12 +19206,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.oscillate3",
+    "id": "com.motioncraft.effects.oscillate3",
     "file": "oscillate3.xml",
     "name": "Oscillate",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Moves the layer back and forth repeatedly.",
+    "desc": "Applies geometric Oscillate transforms to the layer.",
     "tags": [
       "transform",
       "auto",
@@ -19292,14 +19292,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.outlinebad",
+    "id": "com.motioncraft.effects.outlinebad",
     "file": "outline-bad.xml",
     "name": "Outline Bad",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Outline Bad",
+    "desc": "Processes layer pixels with the Outline Bad effect.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "radius",
@@ -19316,17 +19316,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pagecurl",
+    "id": "com.motioncraft.effects.pagecurl",
     "file": "pagecurl.xml",
     "name": "Page Curl",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Curls a corner of the layer upwards as if the layer were made of paper or thin plastic.",
+    "desc": "Projects and transforms the layer in 3D space using Page Curl.",
     "tags": [
       "raster",
       "3d"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "progress",
@@ -19523,12 +19523,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.palettemap",
+    "id": "com.motioncraft.effects.palettemap",
     "file": "palette-map.xml",
     "name": "Palette Map",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Maps pixel colors in the layer to the closest matching color in a palette.",
+    "desc": "Adjusts layer color and tone using Palette Map processing.",
     "tags": [
       "color",
       "retro",
@@ -19641,19 +19641,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.parenthelper",
+    "id": "com.motioncraft.effects.parenthelper",
     "file": "parenthelper.xml",
     "name": "Parenting Helper",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Adjusts how the layer's scale and rotation react to changes in the parent's scale and rotation.",
+    "desc": "Processes layer pixels with the Parenting Helper effect.",
     "tags": [
       "transform",
       "propAdjust",
       "utility",
       "parenting"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "tip_0",
@@ -19730,12 +19730,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pixelate",
+    "id": "com.motioncraft.effects.pixelate",
     "file": "pixelate.xml",
     "name": "Pixelate",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Decreases the layer resolution so that individual pixels become visible, sampling at the centers of the pixels, and drawing each pixel with an optional vignette.",
+    "desc": "Deforms layer coordinates with a Pixelate spatial warp.",
     "tags": [
       "distort",
       "block",
@@ -19840,12 +19840,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pixelate2",
+    "id": "com.motioncraft.effects.pixelate2",
     "file": "pixelate2.xml",
     "name": "Pixelate",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Decreases the layer resolution so that individual pixels become visible, sampling at the centers of the pixels, and drawing each pixel with an optional vignette.",
+    "desc": "Deforms layer coordinates with a Pixelate spatial warp.",
     "tags": [
       "distort",
       "block",
@@ -19953,18 +19953,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.polar",
+    "id": "com.motioncraft.effects.polar",
     "file": "polar.xml",
     "name": "Polar Coordinates",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Warps the layer by mapping from cartesian coordinates to polar coordinates.",
+    "desc": "Deforms layer coordinates with a Polar Coordinates spatial warp.",
     "tags": [
       "distort",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "angle",
@@ -20083,12 +20083,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.displacemaprad",
+    "id": "com.motioncraft.effects.displacemaprad",
     "file": "displacemap-radial.xml",
     "name": "Polar Displacement Map",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Angularly displaces pixels in the background based on the color of pixels in the layer.",
+    "desc": "Deforms layer coordinates with a Polar Displacement Map spatial warp.",
     "tags": [
       "warp",
       "lumaMap",
@@ -20096,7 +20096,7 @@
       "membersOnly",
       "distortion"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "offsAngle",
@@ -20182,12 +20182,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.posterize",
+    "id": "com.motioncraft.effects.posterize",
     "file": "posterize.xml",
     "name": "Posterize",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Decreases the number of step in the layer's color channels.",
+    "desc": "Adjusts layer color and tone using Posterize processing.",
     "tags": [
       "color",
       "retro",
@@ -20223,14 +20223,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.boxblur2",
+    "id": "com.motioncraft.effects.boxblur2",
     "file": "boxblur2.xml",
     "name": "Precise Box Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "",
+    "desc": "Applies a customizable Precise Box Blur blur pass across the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -20268,12 +20268,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pulseopacity",
+    "id": "com.motioncraft.effects.pulseopacity",
     "file": "pulse-opacity.xml",
     "name": "Pulse Opacity",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Automatically pulses the layer opacity over time, based on a sine wave or triangular wave.",
+    "desc": "Controls layer transparency and masking with Pulse Opacity.",
     "tags": [
       "opacity",
       "visibility",
@@ -20330,19 +20330,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pulseopacity2",
+    "id": "com.motioncraft.effects.pulseopacity2",
     "file": "pulse_opacity2.xml",
     "name": "Pulse Opacity",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Automatically pulses the layer opacity over time, based on a sine wave or triangular wave.",
+    "desc": "Controls layer transparency and masking with Pulse Opacity.",
     "tags": [
       "opacity",
       "visibility",
       "auto",
       "propAdjust"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "freq",
@@ -20392,18 +20392,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pulsate",
+    "id": "com.motioncraft.effects.pulsate",
     "file": "pulsate.xml",
     "name": "Pulse Size",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Automatically grows and shrinks the layer repeatedly over time, based on a sine wave or triangular wave.",
+    "desc": "Applies geometric Pulse Size transforms to the layer.",
     "tags": [
       "transform",
       "auto",
       "propAdjust"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "freq",
@@ -20465,19 +20465,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pulsate2",
+    "id": "com.motioncraft.effects.pulsate2",
     "file": "pulsate2.xml",
     "name": "Pulse Size",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Automatically grows and shrinks the layer repeatedly over time, based on a sine wave or triangular wave.",
+    "desc": "Applies geometric Pulse Size transforms to the layer.",
     "tags": [
       "transform",
       "auto",
       "propAdjust",
       "parenting"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "freq",
@@ -20539,12 +20539,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.pyramid",
+    "id": "com.motioncraft.effects.pyramid",
     "file": "s3d-pyramid.xml",
     "name": "Pyramid",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D regular pyramid with a square base, using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Pyramid.",
     "tags": [
       "3d",
       "lighting",
@@ -20836,12 +20836,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.radialrays",
+    "id": "com.motioncraft.effects.radialrays",
     "file": "radial_rays.xml",
     "name": "Radial Rays",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Overlays multiple solid-color radial rays in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Radial Rays pattern over the layer.",
     "tags": [
       "procedural",
       "retro",
@@ -21015,16 +21015,16 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.repeat.radial",
+    "id": "com.motioncraft.effects.repeat.radial",
     "file": "repeat-radial.xml",
     "name": "Radial Repeat",
     "category": "repeat",
     "categoryLabel": "Ulangi",
-    "desc": "Dynamically generates multiple copies of the layer, arranged in a circular pattern.",
+    "desc": "Generates repeated layer instances using Radial Repeat.",
     "tags": [
       "repeat"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "count",
@@ -21302,19 +21302,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.radialshadow2",
+    "id": "com.motioncraft.effects.radialshadow2",
     "file": "radialshadow2.xml",
     "name": "Radial Shadow",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Renders long shadows radiating away from a point, based on the opaque parts of the layer.",
+    "desc": "Adjusts layer color and tone using Radial Shadow processing.",
     "tags": [
       "color",
       "pop",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "light",
@@ -21454,18 +21454,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.radialwipe",
+    "id": "com.motioncraft.effects.radialwipe",
     "file": "radialwipe.xml",
     "name": "Radial Wipe",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Masks out a region of the layer bounded by two radial lines.",
+    "desc": "Controls layer transparency and masking with Radial Wipe.",
     "tags": [
       "mask",
       "matte",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "progress",
@@ -21572,14 +21572,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.perlindisplace",
+    "id": "com.motioncraft.effects.perlindisplace",
     "file": "perlindisplace.xml",
     "name": "Random Displacement",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Automatically moves the layer smoothly but randomly over time",
+    "desc": "Applies geometric Random Displacement transforms to the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "freq",
@@ -21629,12 +21629,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.randomdisplace",
+    "id": "com.motioncraft.effects.randomdisplace",
     "file": "randomdisplace.xml",
     "name": "Random Displacement",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Automatically moves the layer smoothly but randomly over time",
+    "desc": "Applies geometric Random Displacement transforms to the layer.",
     "tags": [
       "transform",
       "shake",
@@ -21642,7 +21642,7 @@
       "parenting",
       "camera"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "mag",
@@ -21740,12 +21740,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.jitter",
+    "id": "com.motioncraft.effects.jitter",
     "file": "jitter.xml",
     "name": "Random Jitter",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Automatically jumps the layer randomly back and forth over time, along a selected angle.",
+    "desc": "Applies geometric Random Jitter transforms to the layer.",
     "tags": [
       "transform",
       "shake",
@@ -21753,7 +21753,7 @@
       "parenting",
       "camera"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "angle",
@@ -21830,19 +21830,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.extrude",
+    "id": "com.motioncraft.effects.extrude",
     "file": "s3d-extrude.xml",
     "name": "Raster Extrude",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D raster extrusion of the layer based on the opaque and transparent pixels within the layer, using the opaque parts of the layer as a surface texture for the front and back of the extrusion.",
+    "desc": "Projects and transforms the layer in 3D space using Raster Extrude.",
     "tags": [
       "3d",
       "lighting",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rotate",
@@ -22087,17 +22087,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.transform",
+    "id": "com.motioncraft.effects.transform",
     "file": "transform.xml",
     "name": "Raster Transform",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Scales, rotates, or offsets the layer, much like Move &amp; Transform, but after rasterization and after applying any preceding effects on the layer, allowing the output of effects to be transformed.",
+    "desc": "Applies geometric Raster Transform transforms to the layer.",
     "tags": [
       "transform",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "scale",
@@ -22180,12 +22180,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.repeat",
+    "id": "com.motioncraft.effects.repeat",
     "file": "repeat.xml",
     "name": "Repeat",
     "category": "repeat",
     "categoryLabel": "Ulangi",
-    "desc": "Dynamically generates multiple copies of the layer.",
+    "desc": "Generates repeated layer instances using Repeat.",
     "tags": [
       "repeat"
     ],
@@ -22266,18 +22266,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.repeat.path",
+    "id": "com.motioncraft.effects.repeat.path",
     "file": "repeat-path.xml",
     "name": "Repeat Along Path",
     "category": "repeat",
     "categoryLabel": "Ulangi",
-    "desc": "Dynamically generates multiple copies of the layer along the outline path of the layer immediately beneath.",
+    "desc": "Generates repeated layer instances using Repeat Along Path.",
     "tags": [
       "repeat",
       "path",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "count",
@@ -22540,17 +22540,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.replacecolor",
+    "id": "com.motioncraft.replacecolor",
     "file": "replacecolor.xml",
     "name": "Replace Color",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Replaces one color in the layer with another.",
+    "desc": "Adjusts layer color and tone using Replace Color processing.",
     "tags": [
       "color",
       "rasster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "oldcolor",
@@ -22618,17 +22618,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.rgb-gamma",
+    "id": "com.motioncraft.effects.rgb-gamma",
     "file": "rgb-gamma.xml",
     "name": "RGB Gamma",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Adjusts the gamma curve of the red, green, and blue channels independently.",
+    "desc": "Adjusts layer color and tone using RGB Gamma processing.",
     "tags": [
       "raster",
       "blur"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "redGamma",
@@ -22669,17 +22669,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.rgb-mixer",
+    "id": "com.motioncraft.effects.rgb-mixer",
     "file": "rgb-mixer.xml",
     "name": "RGB Mixer",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Remixes the red, green and blue channels in the layer.",
+    "desc": "Adjusts layer color and tone using RGB Mixer processing.",
     "tags": [
       "raster",
       "blur"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rmix",
@@ -22735,12 +22735,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.ribbon",
+    "id": "com.motioncraft.effects.ribbon",
     "file": "ribbon.xml",
     "name": "Ribbon",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a twisted, flowing ribbon of varying width in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Ribbon pattern over the layer.",
     "tags": [
       "procedural",
       "random",
@@ -22875,12 +22875,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.ring",
+    "id": "com.motioncraft.effects.ring",
     "file": "s3d-ring.xml",
     "name": "Ring",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D ring with flat faces, using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Ring.",
     "tags": [
       "3d",
       "lighting",
@@ -23180,19 +23180,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.roughenedges",
+    "id": "com.motioncraft.effects.roughenedges",
     "file": "roughenedges.xml",
     "name": "Roughen Edges",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Roughens the edges of the opaque parts of the layer.",
+    "desc": "Styles vector strokes and outlines using Roughen Edges.",
     "tags": [
       "edge",
       "drawing",
       "glitch",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "parr",
@@ -23335,18 +23335,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.scaleassist",
+    "id": "com.motioncraft.effects.scaleassist",
     "file": "scaleassist.xml",
     "name": "Scale Assist",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Applies additional layer scale on top of the scale set in Move &amp; Transform.",
+    "desc": "Applies geometric Scale Assist transforms to the layer.",
     "tags": [
       "transform",
       "propAdjust",
       "parenting"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "axis",
@@ -23384,18 +23384,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.shapefield",
+    "id": "com.motioncraft.effects.shapefield",
     "file": "shapefield.xml",
     "name": "Scatter Field",
     "category": "repeat",
     "categoryLabel": "Ulangi",
-    "desc": "Scatters copies of the layer within an infinite 3D field while hiding the original layer, and allows simulated motion within the field in three dimensions through keyframe animation.",
+    "desc": "Generates repeated layer instances using Scatter Field.",
     "tags": [
       "particle",
       "repeat",
       "random"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "pos",
@@ -23629,18 +23629,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.repeat.scatter",
+    "id": "com.motioncraft.effects.repeat.scatter",
     "file": "repeat-scatter.xml",
     "name": "Scatter Repeat",
     "category": "repeat",
     "categoryLabel": "Ulangi",
-    "desc": "Dynamically generates multiple copies of the layer, scattered randomly around the original layer location.",
+    "desc": "Generates repeated layer instances using Scatter Repeat.",
     "tags": [
       "repeat",
       "membersOnly",
       "random"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "count",
@@ -23894,14 +23894,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effect.shakeparts",
+    "id": "com.motioncraft.effect.shakeparts",
     "file": "shake-parts.xml",
     "name": "Shake Parts",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "effect_shakeparts_desc",
+    "desc": "Applies geometric Shake Parts transforms to the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "magnitude",
@@ -23930,12 +23930,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.sharpen",
+    "id": "com.motioncraft.effects.sharpen",
     "file": "sharpen.xml",
     "name": "Sharpen",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Enhances details in the layer by increasing the contrast wherever there are abrupt differences in the luminance of nearby pixels in the layer.",
+    "desc": "Applies a customizable Sharpen blur pass across the layer.",
     "tags": [
       "blur",
       "raster"
@@ -23969,18 +23969,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.simplestars",
+    "id": "com.motioncraft.effects.simplestars",
     "file": "simplestars.xml",
     "name": "Simple Starfield",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a simple parallax starfield pattern, with a depth component, in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Simple Starfield pattern over the layer.",
     "tags": [
       "procedural",
       "random",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "starParallax",
@@ -24087,18 +24087,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.simplestars2",
+    "id": "com.motioncraft.effects.simplestars2",
     "file": "simplestars2.xml",
     "name": "Simple Starfield",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a simple parallax starfield pattern, with a depth component, in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Simple Starfield pattern over the layer.",
     "tags": [
       "procedural",
       "random",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "starParallax",
@@ -24206,19 +24206,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.internal.smoothbevel",
+    "id": "com.motioncraft.internal.smoothbevel",
     "file": "smoothbevel.xml",
     "name": "Smooth Bevel",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Draws a smooth curved bevel inside the edges of the opaque parts of the layer.",
+    "desc": "Styles vector strokes and outlines using Smooth Bevel.",
     "tags": [
       "edge",
       "drawing",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "radius",
@@ -24337,12 +24337,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.smoothedges",
+    "id": "com.motioncraft.effects.smoothedges",
     "file": "smoothedges.xml",
     "name": "Smooth Edges",
     "category": "drawing",
     "categoryLabel": "Gambar & Tepi",
-    "desc": "Smooths the edges of the opaque parts of a layer without affecting the pixel colors within the layer.",
+    "desc": "Styles vector strokes and outlines using Smooth Edges.",
     "tags": [
       "drawing",
       "edge"
@@ -24373,17 +24373,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.softglow",
+    "id": "com.motioncraft.effects.softglow",
     "file": "softglow.xml",
     "name": "Soft Glow",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Creates a soft Gaussian-based glow within a photo or video layer, or around the outside edge of any layer.",
+    "desc": "Adjusts layer color and tone using Soft Glow processing.",
     "tags": [
       "color",
       "colorGrading"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -24481,17 +24481,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.solidcolor",
+    "id": "com.motioncraft.solidcolor",
     "file": "solidcolor.xml",
     "name": "Solid Color",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Fills the opaque parts of the layer with a solid color.",
+    "desc": "Adjusts layer color and tone using Solid Color processing.",
     "tags": [
       "color",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "color",
@@ -24526,17 +24526,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.solidmatte",
+    "id": "com.motioncraft.solidmatte",
     "file": "solidmatte.xml",
     "name": "Solid Matte",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Composites the layer on a solid color matte, filling transparent parts of the layer with a solid background color.",
+    "desc": "Controls layer transparency and masking with Solid Matte.",
     "tags": [
       "matte",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "color",
@@ -24580,19 +24580,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.spectralmap",
+    "id": "com.motioncraft.spectralmap",
     "file": "spectralmap.xml",
     "name": "Spectral Map",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Maps each color in the layer into a custom spectrum of colors based on the brightness of the original color.",
+    "desc": "Adjusts layer color and tone using Spectral Map processing.",
     "tags": [
       "color",
       "lumaMap",
       "fun",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "phase",
@@ -24711,12 +24711,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.spherize",
+    "id": "com.motioncraft.effects.spherize",
     "file": "spherize.xml",
     "name": "Spherize",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D sphere, interpreting the layer as an equirectangular projection and using it as a surface texture for the sphere.",
+    "desc": "Projects and transforms the layer in 3D space using Spherize.",
     "tags": [
       "3d",
       "lighting",
@@ -24880,12 +24880,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.spherize2",
+    "id": "com.motioncraft.effects.spherize2",
     "file": "spherize2.xml",
     "name": "Spherize",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D sphere, interpreting the layer as an equirectangular projection and using it as a surface texture for the sphere.",
+    "desc": "Projects and transforms the layer in 3D space using Spherize.",
     "tags": [
       "3d",
       "lighting",
@@ -25142,12 +25142,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.spin",
+    "id": "com.motioncraft.effects.spin",
     "file": "spin.xml",
     "name": "Spin",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Automatically spins the layer at a given speed.",
+    "desc": "Applies geometric Spin transforms to the layer.",
     "tags": [
       "trasform",
       "auto",
@@ -25172,14 +25172,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.spinblur",
+    "id": "com.motioncraft.effects.spinblur",
     "file": "spinblur.xml",
     "name": "Spin Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Spin Blur",
+    "desc": "Applies a customizable Spin Blur blur pass across the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "angle",
@@ -25232,18 +25232,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.spinblur2",
+    "id": "com.motioncraft.effects.spinblur2",
     "file": "spinblur2.xml",
     "name": "Spin Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Applies an angular blur to the layer, as though it were spinning.",
+    "desc": "Applies a customizable Spin Blur blur pass across the layer.",
     "tags": [
       "blur",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "centerPoint",
@@ -25308,12 +25308,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.streaks-spin",
+    "id": "com.motioncraft.effects.streaks-spin",
     "file": "streaks-spin.xml",
     "name": "Spin Streaks",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Creates arc-shaped streaks by spinning the layer around a point and blending together overlapping pixels.",
+    "desc": "Applies a customizable Spin Streaks blur pass across the layer.",
     "tags": [
       "blur",
       "raster",
@@ -25408,17 +25408,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.spotcolor",
+    "id": "com.motioncraft.spotcolor",
     "file": "spotcolor.xml",
     "name": "Spot Color",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Keeps one color while decreasing the saturation of other colors in the layer.",
+    "desc": "Adjusts layer color and tone using Spot Color processing.",
     "tags": [
       "color",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "color",
@@ -25468,17 +25468,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.spotcolor2",
+    "id": "com.motioncraft.spotcolor2",
     "file": "spotcolor2.xml",
     "name": "Spot Color",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Keeps one color while decreasing the saturation of other colors in the layer.",
+    "desc": "Adjusts layer color and tone using Spot Color processing.",
     "tags": [
       "color",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "color",
@@ -25540,12 +25540,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.squeeze",
+    "id": "com.motioncraft.effects.squeeze",
     "file": "squeeze.xml",
     "name": "Squeeze",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer by squeezing it along one axis while expanding it along the other axis.",
+    "desc": "Deforms layer coordinates with a Squeeze spatial warp.",
     "tags": [
       "distort",
       "fun",
@@ -25592,12 +25592,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.star",
+    "id": "com.motioncraft.effects.star",
     "file": "star.xml",
     "name": "Star",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders an individual star in the current layer.",
+    "desc": "Synthesizes a procedural Star pattern over the layer.",
     "tags": [
       "procedural",
       "shape",
@@ -25698,12 +25698,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.starpoly",
+    "id": "com.motioncraft.effects.starpoly",
     "file": "s3d-starpoly.xml",
     "name": "Star Polyhedron",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D star polyhedron using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Star Polyhedron.",
     "tags": [
       "3d",
       "shape",
@@ -26068,19 +26068,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.starprism",
+    "id": "com.motioncraft.effects.starprism",
     "file": "s3d-starprism.xml",
     "name": "Star Prism",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D star prism using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Star Prism.",
     "tags": [
       "3d",
       "lighting",
       "shape",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rotate",
@@ -26373,12 +26373,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.starfield",
+    "id": "com.motioncraft.effects.starfield",
     "file": "starfield.xml",
     "name": "Starfield",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "An animated parallax starfield. Speed, density, brightness and various other properties can be adjusted. To change the color, combine with the Hue Shift effect.",
+    "desc": "Synthesizes a procedural Starfield pattern over the layer.",
     "tags": [],
     "thumb": "./effect-thumb/starfield.webp",
     "params": [
@@ -26478,12 +26478,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.starfield2",
+    "id": "com.motioncraft.effects.starfield2",
     "file": "starfield2.xml",
     "name": "Starfield",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a complex parallax starfield that can be animated in two dimensions.",
+    "desc": "Synthesizes a procedural Starfield pattern over the layer.",
     "tags": [
       "procedural",
       "random",
@@ -26623,12 +26623,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.starfield3",
+    "id": "com.motioncraft.effects.starfield3",
     "file": "starfield3.xml",
     "name": "Starfield",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a complex parallax starfield that can be animated in two dimensions.",
+    "desc": "Synthesizes a procedural Starfield pattern over the layer.",
     "tags": [
       "procedural",
       "random",
@@ -26768,17 +26768,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.streakstrips",
+    "id": "com.motioncraft.effects.streakstrips",
     "file": "streakstrips.xml",
     "name": "Streak Strips",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Divides the layer into strips of equal size, then stretches the middle row of pixels in each one to fill the entire strip, resulting in streaks of color.",
+    "desc": "Applies a customizable Streak Strips blur pass across the layer.",
     "tags": [
       "blur",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "amount",
@@ -26840,17 +26840,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.stretch",
+    "id": "com.motioncraft.effects.stretch",
     "file": "stretch.xml",
     "name": "Stretch Axis",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Stretches the layer in an arbitrary direction.",
+    "desc": "Applies geometric Stretch Axis transforms to the layer.",
     "tags": [
       "transform",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "scale",
@@ -26888,17 +26888,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.stretch2",
+    "id": "com.motioncraft.effects.stretch2",
     "file": "stretch2.xml",
     "name": "Stretch Axis",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Stretches the layer in an arbitrary direction.",
+    "desc": "Applies geometric Stretch Axis transforms to the layer.",
     "tags": [
       "transform",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "scale",
@@ -26936,19 +26936,19 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.stretchsegment",
+    "id": "com.motioncraft.effects.stretchsegment",
     "file": "stretchsegment.xml",
     "name": "Stretch Segment",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Slices the layer along an angle and then moves the pieces apart, stretching the pixels between them.",
+    "desc": "Deforms layer coordinates with a Stretch Segment spatial warp.",
     "tags": [
       "distort",
       "fun",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "angle",
@@ -27001,12 +27001,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.stripes",
+    "id": "com.motioncraft.effects.stripes",
     "file": "stripes.xml",
     "name": "Stripes",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders a pattern of stripes in the opaque parts of the layer.",
+    "desc": "Synthesizes a procedural Stripes pattern over the layer.",
     "tags": [
       "procedural",
       "pattern",
@@ -27104,12 +27104,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.swing",
+    "id": "com.motioncraft.effects.swing",
     "file": "swing.xml",
     "name": "Swing",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Automatically rotates the layer back and forth over time.",
+    "desc": "Applies geometric Swing transforms to the layer.",
     "tags": [
       "transform",
       "auto",
@@ -27178,12 +27178,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.swing2",
+    "id": "com.motioncraft.effects.swing2",
     "file": "swing2.xml",
     "name": "Swing",
     "category": "transform",
     "categoryLabel": "Transformasi",
-    "desc": "Automatically rotates the layer back and forth over time.",
+    "desc": "Applies geometric Swing transforms to the layer.",
     "tags": [
       "transform",
       "auto",
@@ -27254,12 +27254,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.swirl",
+    "id": "com.motioncraft.effects.swirl",
     "file": "swirl.xml",
     "name": "Swirl",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "A vortex-like deformation. The strength and radius can be adjusted.",
+    "desc": "Deforms layer coordinates with a Swirl spatial warp.",
     "tags": [],
     "thumb": "./effect-thumb/swirl.webp",
     "params": [
@@ -27290,12 +27290,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.swirl2",
+    "id": "com.motioncraft.effects.swirl2",
     "file": "swirl2.xml",
     "name": "Swirl",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Warps the layer by rotating it different amounts based on the distance from a center-point, resulting in a vortex or whirlpool-like distortion.",
+    "desc": "Deforms layer coordinates with a Swirl spatial warp.",
     "tags": [],
     "thumb": "./effect-thumb/swirl.webp",
     "params": [
@@ -27338,12 +27338,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.swirl3",
+    "id": "com.motioncraft.effects.swirl3",
     "file": "swirl3.xml",
     "name": "Swirl",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Warps the layer by rotating it different amounts based on the distance from a center-point, resulting in a vortex or whirlpool-like distortion.",
+    "desc": "Deforms layer coordinates with a Swirl spatial warp.",
     "tags": [
       "distort",
       "fun",
@@ -27390,12 +27390,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.swirl4",
+    "id": "com.motioncraft.effects.swirl4",
     "file": "swirl4.xml",
     "name": "Swirl",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Warps the layer by rotating it different amounts based on the distance from a center-point, resulting in a vortex or whirlpool-like distortion.",
+    "desc": "Deforms layer coordinates with a Swirl spatial warp.",
     "tags": [
       "distort",
       "fun",
@@ -27442,18 +27442,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.vortexblur",
+    "id": "com.motioncraft.effects.vortexblur",
     "file": "vortexblur.xml",
     "name": "Swirl Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Swirl Blur",
+    "desc": "Applies a customizable Swirl Blur blur pass across the layer.",
     "tags": [
       "distort",
       "fun",
       "blur"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "centerPoint",
@@ -27494,14 +27494,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.test",
+    "id": "com.motioncraft.effects.test",
     "file": "test.xml",
     "name": "Test (Blur)",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Test shader - please ignore",
+    "desc": "Processes layer pixels with the Test (Blur) effect.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "red",
@@ -27563,14 +27563,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.testblur",
+    "id": "com.motioncraft.effects.testblur",
     "file": "testblur.xml",
     "name": "Test (Blur2)",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Test shader - please ignore",
+    "desc": "Processes layer pixels with the Test (Blur2) effect.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -27587,34 +27587,34 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.test2",
+    "id": "com.motioncraft.effects.test2",
     "file": "test2.xml",
     "name": "Test2-PNG",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Test shader - please ignore",
+    "desc": "Processes layer pixels with the Test2-PNG effect.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": []
   },
   {
-    "id": "com.alightcreative.effects.test3",
+    "id": "com.motioncraft.effects.test3",
     "file": "test3.xml",
     "name": "Test3",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Test shader - please ignore",
+    "desc": "Processes layer pixels with the Test3 effect.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": []
   },
   {
-    "id": "com.alightcreative.effects.textprogress",
+    "id": "com.motioncraft.effects.textprogress",
     "file": "textprogress.xml",
     "name": "Text Progress",
     "category": "text",
     "categoryLabel": "Teks",
-    "desc": "Partially displays a text layer, character by character.",
+    "desc": "Modifies glyph layout or animation via Text Progress.",
     "tags": [
       "text",
       "progress",
@@ -27622,7 +27622,7 @@
       "kinetic",
       "propAdjust"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "start",
@@ -27669,17 +27669,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.textrand",
+    "id": "com.motioncraft.effects.textrand",
     "file": "textrand.xml",
     "name": "Text Randomizer",
     "category": "text",
     "categoryLabel": "Teks",
-    "desc": "Randomly changes individual characters in a text layer.",
+    "desc": "Modifies glyph layout or animation via Text Randomizer.",
     "tags": [
       "text",
       "propAdjust"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "amount",
@@ -27762,12 +27762,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.textspacing",
+    "id": "com.motioncraft.effects.textspacing",
     "file": "text-spacing.xml",
     "name": "Text Spacing",
     "category": "text",
     "categoryLabel": "Teks",
-    "desc": "Adjusts the spacing between individual letters or between lines of text in a text layer.",
+    "desc": "Modifies glyph layout or animation via Text Spacing.",
     "tags": [
       "text",
       "membersOnly"
@@ -27801,12 +27801,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.texttransform",
+    "id": "com.motioncraft.effects.texttransform",
     "file": "text-transform.xml",
     "name": "Text Transform",
     "category": "text",
     "categoryLabel": "Teks",
-    "desc": "Transforms individual letters, words, lines, or pieces of letters within a specified range of a text layer.",
+    "desc": "Modifies glyph layout or animation via Text Transform.",
     "tags": [
       "text",
       "kinetic",
@@ -28015,12 +28015,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.plus",
+    "id": "com.motioncraft.effects.plus",
     "file": "s3d-plus.xml",
     "name": "Three-axis Cross",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D three-axis cross using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Three-axis Cross.",
     "tags": [
       "3d",
       "lighting",
@@ -28028,7 +28028,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "position",
@@ -28345,12 +28345,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.threshold",
+    "id": "com.motioncraft.effects.threshold",
     "file": "threshold.xml",
     "name": "Threshold",
     "category": "color",
     "categoryLabel": "Warna & Cahaya",
-    "desc": "Converts the layer to black and white with a hard cutoff at the specified luminance threshold.",
+    "desc": "Adjusts layer color and tone using Threshold processing.",
     "tags": [
       "color",
       "glitch",
@@ -28403,18 +28403,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.tilerotate",
+    "id": "com.motioncraft.effects.tilerotate",
     "file": "tilerotate.xml",
     "name": "Tile Rotate",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Divides the layer into a grid of tiles and rotates the pixels in each tile independently.",
+    "desc": "Deforms layer coordinates with a Tile Rotate spatial warp.",
     "tags": [
       "distort",
       "geometric",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rotation",
@@ -28524,18 +28524,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.tilerotate2",
+    "id": "com.motioncraft.effects.tilerotate2",
     "file": "tilerotate2.xml",
     "name": "Tile Rotate",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Divides the layer into a grid of tiles and rotates the pixels in each tile independently.",
+    "desc": "Deforms layer coordinates with a Tile Rotate spatial warp.",
     "tags": [
       "distort",
       "geometric",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rotation",
@@ -28648,18 +28648,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.tileshift",
+    "id": "com.motioncraft.effects.tileshift",
     "file": "tileshift.xml",
     "name": "Tile Shift",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Divides the layer into a grid of tiles and shifts the contents of each tile in a random direction.",
+    "desc": "Deforms layer coordinates with a Tile Shift spatial warp.",
     "tags": [
       "distort",
       "geometric",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -28745,18 +28745,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.tileshift2",
+    "id": "com.motioncraft.effects.tileshift2",
     "file": "tileshift2.xml",
     "name": "Tile Shift",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Divides the layer into a grid of tiles and shifts the contents of each tile in a random direction.",
+    "desc": "Deforms layer coordinates with a Tile Shift spatial warp.",
     "tags": [
       "distort",
       "geometric",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -28845,17 +28845,17 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.timequant",
+    "id": "com.motioncraft.effects.timequant",
     "file": "timequant.xml",
     "name": "Time Quantization",
     "category": "other",
     "categoryLabel": "Lainnya",
-    "desc": "Causes time to pass in steps, but just for this layer.",
+    "desc": "Processes layer pixels with the Time Quantization effect.",
     "tags": [
       "time",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "stepsPerSecond",
@@ -28872,12 +28872,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.timecode",
+    "id": "com.motioncraft.effects.timecode",
     "file": "timecode.xml",
     "name": "Timecode",
     "category": "text",
     "categoryLabel": "Teks",
-    "desc": "Replaces the text in the layer with a running timecode.",
+    "desc": "Modifies glyph layout or animation via Timecode.",
     "tags": [
       "text",
       "auto",
@@ -28907,12 +28907,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.torus",
+    "id": "com.motioncraft.effects.torus",
     "file": "s3d-torus.xml",
     "name": "Torus",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a faux-3D torus using the layer as a surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Torus.",
     "tags": [
       "3d",
       "lighting",
@@ -29180,14 +29180,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.triprism",
+    "id": "com.motioncraft.effects.triprism",
     "file": "s3d-triprism.xml",
     "name": "Triangular Prism",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "effect_triprism_desc",
+    "desc": "Projects and transforms the layer in 3D space using Triangular Prism.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "position",
@@ -29471,14 +29471,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.triprism2",
+    "id": "com.motioncraft.effects.triprism2",
     "file": "s3d-triprism2.xml",
     "name": "Triangular Prism",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "effect_triprism_desc",
+    "desc": "Projects and transforms the layer in 3D space using Triangular Prism.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "position",
@@ -29765,12 +29765,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.tunnel",
+    "id": "com.motioncraft.effects.tunnel",
     "file": "tunnel.xml",
     "name": "Tunnel",
     "category": "3d",
     "categoryLabel": "3D",
-    "desc": "Renders a round faux-3D tunnel using the layer as the interior surface texture.",
+    "desc": "Projects and transforms the layer in 3D space using Tunnel.",
     "tags": [
       "3d",
       "lighting",
@@ -29883,12 +29883,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.turbulence",
+    "id": "com.motioncraft.effects.turbulence",
     "file": "turbulence.xml",
     "name": "Turbulence",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders smooth patterns of procedurally-generated fractal noise in the opaque parts of the layer, useful for simulating real-world phenomena like clouds, or for use as a luminance map.",
+    "desc": "Synthesizes a procedural Turbulence pattern over the layer.",
     "tags": [
       "procedural",
       "random",
@@ -30027,12 +30027,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.turbulence2",
+    "id": "com.motioncraft.effects.turbulence2",
     "file": "turbulence2.xml",
     "name": "Turbulence",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders smooth patterns of procedurally-generated fractal noise in the opaque parts of the layer, useful for simulating real-world phenomena like clouds, or for use as a luminance map.",
+    "desc": "Synthesizes a procedural Turbulence pattern over the layer.",
     "tags": [
       "procedural",
       "random",
@@ -30040,7 +30040,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "parr",
@@ -30207,14 +30207,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.turbulentdisplace",
+    "id": "com.motioncraft.effects.turbulentdisplace",
     "file": "turbulentdisplace.xml",
     "name": "Turbulent Displace",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer along selected coordinate axes using a random pattern of smooth fractal noise. Distortion may be along one or more axis in either cartesian or polar coordinate space. Useful for simulating distortions caused by real-world phenomena such as fire, water, and heat, or for modeling real-world objects that are naturally irregular such as mountains.",
+    "desc": "Deforms layer coordinates with a Turbulent Displace spatial warp.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "parr",
@@ -30357,12 +30357,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.turbulentdisplace2",
+    "id": "com.motioncraft.effects.turbulentdisplace2",
     "file": "turbulentdisplace2.xml",
     "name": "Turbulent Displace",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer along selected coordinate axes using a random pattern of smooth fractal noise. Distortion may be along one or more axis in either cartesian or polar coordinate space. Useful for simulating distortions caused by real-world phenomena such as fire, water, and heat, or for modeling real-world objects that are naturally irregular such as mountains.",
+    "desc": "Deforms layer coordinates with a Turbulent Displace spatial warp.",
     "tags": [
       "distort",
       "fractal",
@@ -30370,7 +30370,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "parr",
@@ -30522,12 +30522,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.turbulentdisplace3",
+    "id": "com.motioncraft.effects.turbulentdisplace3",
     "file": "turbulentdisplace3.xml",
     "name": "Turbulent Displace",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "Distorts the layer along selected coordinate axes using a random pattern of smooth fractal noise. Distortion may be along one or more axis in either cartesian or polar coordinate space. Useful for simulating distortions caused by real-world phenomena such as fire, water, and heat, or for modeling real-world objects that are naturally irregular such as mountains.",
+    "desc": "Deforms layer coordinates with a Turbulent Displace spatial warp.",
     "tags": [
       "distort",
       "fractal",
@@ -30535,7 +30535,7 @@
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "parr",
@@ -30690,12 +30690,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.unsharpmask",
+    "id": "com.motioncraft.effects.unsharpmask",
     "file": "unsharpmask.xml",
     "name": "Unsharp Mask",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Enhances the perceptual sharpness or acutance of a photo or video by increasing local contrast near edges, while avoiding changes to areas that were originally smooth.",
+    "desc": "Applies a customizable Unsharp Mask blur pass across the layer.",
     "tags": [
       "blur",
       "sharpen"
@@ -30750,14 +30750,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.volumetricclouds",
+    "id": "com.motioncraft.effects.volumetricclouds",
     "file": "volumetric-clouds.xml",
     "name": "Volumetric Clouds",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "effect_volumetricclouds_desc",
+    "desc": "Synthesizes a procedural Volumetric Clouds pattern over the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "camera",
@@ -30842,18 +30842,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.voronoi",
+    "id": "com.motioncraft.effects.voronoi",
     "file": "voronoi.xml",
     "name": "Voronoi Cells",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders procedurally-generated pattern of Voronoi cells based on randomly placed points.",
+    "desc": "Synthesizes a procedural Voronoi Cells pattern over the layer.",
     "tags": [
       "procedural",
       "random",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "scale",
@@ -30945,18 +30945,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.voronoi2",
+    "id": "com.motioncraft.effects.voronoi2",
     "file": "voronoi2.xml",
     "name": "Voronoi Cells",
     "category": "procedural",
     "categoryLabel": "Prosedural",
-    "desc": "Renders procedurally-generated pattern of Voronoi cells based on randomly placed points.",
+    "desc": "Synthesizes a procedural Voronoi Cells pattern over the layer.",
     "tags": [
       "procedural",
       "random",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "scale",
@@ -31048,14 +31048,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.vrcombined",
+    "id": "com.motioncraft.effects.vrcombined",
     "file": "vr-combined.xml",
     "name": "VR Combined",
     "category": "distort",
     "categoryLabel": "Distorsi / Warp",
-    "desc": "effect_vrcombined_desc",
+    "desc": "Deforms layer coordinates with a VR Combined spatial warp.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "rotate",
@@ -31118,12 +31118,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.warpblur",
+    "id": "com.motioncraft.effects.warpblur",
     "file": "warpblur.xml",
     "name": "Warp Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Warp Blur creates a paintbrush-like streaky distortion of a layer by blurring along gradients of a fractal noise field.",
+    "desc": "Applies a customizable Warp Blur blur pass across the layer.",
     "tags": [
       "distort",
       "fractal",
@@ -31131,7 +31131,7 @@
       "raster",
       "blur"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "parr",
@@ -31286,12 +31286,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.wipe",
+    "id": "com.motioncraft.effects.wipe",
     "file": "wipe.xml",
     "name": "Wipe",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Masks out rectangular segments from opposite sides of the layer. Use keyframe animation to create a wipe transition.",
+    "desc": "Controls layer transparency and masking with Wipe.",
     "tags": [
       "mask",
       "matte",
@@ -31350,18 +31350,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.wipe2",
+    "id": "com.motioncraft.effects.wipe2",
     "file": "wipe2.xml",
     "name": "Wipe",
     "category": "opacity",
     "categoryLabel": "Opasitas & Masker",
-    "desc": "Masks out rectangular segments from opposite sides of the layer. Use keyframe animation to create a wipe transition.",
+    "desc": "Controls layer transparency and masking with Wipe.",
     "tags": [
       "mask",
       "matte",
       "raster"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "start",
@@ -31414,14 +31414,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.zoomblur",
+    "id": "com.motioncraft.effects.zoomblur",
     "file": "zoomblur.xml",
     "name": "Zoom Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Zoom Blur",
+    "desc": "Applies a customizable Zoom Blur blur pass across the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "strength",
@@ -31483,14 +31483,14 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.zoomblur2",
+    "id": "com.motioncraft.effects.zoomblur2",
     "file": "zoomblur2.xml",
     "name": "Zoom Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Applies a radial blur to the layer, as though zooming in or out.",
+    "desc": "Applies a customizable Zoom Blur blur pass across the layer.",
     "tags": [],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "centerPoint",
@@ -31564,18 +31564,18 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.zoomblur3",
+    "id": "com.motioncraft.effects.zoomblur3",
     "file": "zoomblur3.xml",
     "name": "Zoom Blur",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Applies a radial blur to the layer, as though zooming in or out.",
+    "desc": "Applies a customizable Zoom Blur blur pass across the layer.",
     "tags": [
       "blur",
       "raster",
       "membersOnly"
     ],
-    "thumb": "./icons/ac_ic_effects.svg",
+    "thumb": "./icons/mc_ic_effects.svg",
     "params": [
       {
         "id": "centerPoint",
@@ -31649,12 +31649,12 @@
     ]
   },
   {
-    "id": "com.alightcreative.effects.streaks-zoom",
+    "id": "com.motioncraft.effects.streaks-zoom",
     "file": "streaks-zoom.xml",
     "name": "Zoom Streaks",
     "category": "blur",
     "categoryLabel": "Buram",
-    "desc": "Creates radial streaks by scaling the layer around a point and blending together overlapping pixels.",
+    "desc": "Applies a customizable Zoom Streaks blur pass across the layer.",
     "tags": [
       "blur",
       "raster",

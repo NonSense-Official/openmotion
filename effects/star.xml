@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.star" name="Star" desc="Renders an individual star in the current layer." category="procedural" tags="procedural,shape,raster" thumb="thumb/star.webp">
+<effect id="com.motioncraft.effects.star" name="Star" desc="Synthesizes a procedural Star pattern over the layer." category="procedural" tags="procedural,shape,raster" thumb="thumb/star.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -19,9 +19,6 @@
 
     <shader type="fragment" precision="high"><![CDATA[
 
-        //vec2 l2s( vec2 v ) {
-        //    return (vec4(v,0.,1.)*acLayerToScreen).xy;
-        //}
         
         #define l2s(v) ((vec4(v,0.,1.)*acLayerToScreen).xy)
 

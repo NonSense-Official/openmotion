@@ -1,6 +1,6 @@
-# OpenMotion — Rust Desktop Port Plan
+# MotionCraft — Rust Desktop Port Plan
 
-Target: replace the mobile-first Alight Motion web layout with a desktop workstation
+Target: replace the mobile-first MotionCraft web layout with a desktop workstation
 layout (EffectCraft as layout reference), implemented in Rust.
 
 ---
@@ -15,11 +15,11 @@ layout (EffectCraft as layout reference), implemented in Rust.
 
 | File | Lines | Role | Port target |
 | :--- | ---: | :--- | :--- |
-| `preset.js` | 13,526 | Scene graph, XML/AMFX parse, WebGL renderer, keyframe eval | `om-core`, `om-eval`, `om-render` |
-| `am-mobile-ui.js` | 12,002 | UI controller (panes, timeline, inspector) | `om-ui` |
-| `am-movetransform.js` | 1,364 | Move & Transform gizmo + property binding | `om-ui` |
-| `chunk.js` | 622 | GLSL compiler + curve math | `om-render`, `om-eval` |
-| `ffmpeg-export-v2.js` | 599 | WebCodecs / FFmpeg WASM export | `om-export` |
+| `preset.js` | 13,526 | Scene graph, XML/MCFX parse, WebGL renderer, keyframe eval | `mc-core`, `mc-eval`, `mc-render` |
+| `mc-mobile-ui.js` | 12,002 | UI controller (panes, timeline, inspector) | `mc-ui` |
+| `mc-movetransform.js` | 1,364 | Move & Transform gizmo + property binding | `mc-ui` |
+| `chunk.js` | 622 | GLSL compiler + curve math | `mc-render`, `mc-eval` |
+| `ffmpeg-export-v2.js` | 599 | WebCodecs / FFmpeg WASM export | `mc-export` |
 | `server.cjs` | 592 | Static server + asset proxy | drop (not needed natively) |
 | `index.html` | 1,171 | Shell, 5 panes, timeline dock | replaced by egui dock |
 
@@ -49,9 +49,9 @@ Translation rules:
 
 ---
 
-## 3. Layout: AM mobile panes → desktop panels
+## 3. Layout: MC mobile panes → desktop panels
 
-Current AM layout is a single-column mobile stack (`#panes` with
+Current MC layout is a single-column mobile stack (`#panes` with
 `pane-proyek`, `pane-media`, `pane-audio`, `pane-layer`, `pane-ekspor` + `#timelineDock` + stage).
 On desktop that wastes all horizontal space and hides the timeline.
 
@@ -78,9 +78,9 @@ Mapping to an EffectCraft-style dock:
 
 Rules:
 
-- Every AM pane becomes a **dockable panel**, never a full-screen tab.
+- Every MC pane becomes a **dockable panel**, never a full-screen tab.
 - Inspector is split: **Properties** (static layer attrs) vs **Effect Controls** (per-effect
-  params from `effects/*.xml`). AM merges them into `pane-layer`; that merge is the main
+  params from `effects/*.xml`). MC merges them into `pane-layer`; that merge is the main
   desktop usability problem.
 - Timeline is always visible, resizable, with layer twirl-down and inline keyframe rows.
 - Keyboard-first: space play, J/K/L scrub, arrow nudge, `Ctrl+Z/Y`, `S`/`R`/`P`/`T` property
@@ -91,27 +91,27 @@ Rules:
 ## 4. Workspace layout
 
 ```
-openmotion/
+motioncraft/
 ├── crates/
-│   ├── om-core/      scene graph, layer model, time model, XML read/write
-│   ├── om-eval/      keyframe interpolation (cubicBezier, elastic, bounce, oscillate), property binding
-│   ├── om-render/    wgpu compositor: blend modes, masks, transforms, effect passes
-│   ├── om-audio/     cpal playback, symphonia decode, waveform peaks
-│   ├── om-media/     image/video decode, media cache
-│   ├── om-export/    frame sequence → encoder
-│   ├── om-ui/        egui app, dock layout, panels, gizmos
-│   └── om-cli/       headless: `om-cli render scene.xml --frame 120 -o out.png`
+│   ├── mc-core/      scene graph, layer model, time model, XML read/write
+│   ├── mc-eval/      keyframe interpolation (cubicBezier, elastic, bounce, oscillate), property binding
+│   ├── mc-render/    wgpu compositor: blend modes, masks, transforms, effect passes
+│   ├── mc-audio/     cpal playback, symphonia decode, waveform peaks
+│   ├── mc-media/     image/video decode, media cache
+│   ├── mc-export/    frame sequence → encoder
+│   ├── mc-ui/        egui app, dock layout, panels, gizmos
+│   └── mc-cli/       headless: `mc-cli render scene.xml --frame 120 -o out.png`
 └── assets/           effects/, shapes/, icons/ (moved from web tree)
 ```
 
-Hard rule: `om-ui` depends on everything; nothing depends on `om-ui`.
+Hard rule: `mc-ui` depends on everything; nothing depends on `mc-ui`.
 
 ---
 
 ## 5. Phases
 
 **P0 — Contract lock (do first, do not skip)**
-- `om-core` XML model covering `scene`, `media`, `bookmark`, `audio`, `shape`, `text`,
+- `mc-core` XML model covering `scene`, `media`, `bookmark`, `audio`, `shape`, `text`,
   `null`, `transform`, `kf`, `effect`, `property`, translated from `preset.js`
   (`parseNumberList`, `parseHexColor`, the scene/effect parsers).
 - Port the curve functions from `preset.js` first: `fn2` (cubicBezier), `get` (elastic),
@@ -124,7 +124,7 @@ Hard rule: `om-ui` depends on everything; nothing depends on `om-ui`.
 **P1 — Static frame render (first visible output)**
 - Parse `scene.xml`, build flat layer list, evaluate transform at `t=0`.
 - Render shapes (rect/roundrect/ellipse/star/poly/line), solid colors, images, text.
-- `om-cli render scene.xml -o out.png`. Verify against AM screenshot.
+- `mc-cli render scene.xml -o out.png`. Verify against MC screenshot.
 
 **P2 — Time**
 - Keyframe evaluation for all easing types present in the samples.
@@ -138,7 +138,7 @@ Hard rule: `om-ui` depends on everything; nothing depends on `om-ui`.
 
 **P4 — Effects**
 - Port `effects/*.xml` metadata to an effect registry (id, name, category, params, defaults).
-- Implement passes in `om-render` ordered by usage: blend modes → blur/sharpen → color →
+- Implement passes in `mc-render` ordered by usage: blend modes → blur/sharpen → color →
   distort → stylize → simulation. 336 effects is a long tail; do not block on it.
 - Effects & Presets panel reads the registry directly.
 
@@ -155,8 +155,8 @@ Hard rule: `om-ui` depends on everything; nothing depends on `om-ui`.
 A 720×1280 project with 100+ layers and keyframes:
 - loads in under 2s,
 - scrubs at ≥60fps,
-- every AM pane reachable without full-screen tab switching,
+- every MC pane reachable without full-screen tab switching,
 - exports MP4,
-- and re-saves to XML that AM still opens unchanged.
+- and re-saves to XML that MC still opens unchanged.
 
 That last item is the compatibility bar. If round-trip breaks, the port failed.

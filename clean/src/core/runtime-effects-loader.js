@@ -1,508 +1,915 @@
-import { rt as _rt, registerRt, defineRtProp } from './runtime-shared.js';
-import { parseEffectXml, parseAmfxBinary } from '../effects/xml-parser.js';
-import { max, build3, compute2, get3, max2 } from './geometry.js';
+import { sharedRuntimeState, registerRuntimeExports, defineRuntimeProperty } from './runtime-shared.js';
+import { parseEffectXml } from '../effects/xml-parser.js';
+import { computeNormalizedLayerProgress, parseShapeXml, evaluateMediaTimeSec } from './geometry.js';
 import { setEffectFetcher } from '../effects/webgl-engine.js';
 
 export function initRuntimeEffectsLoader() {
-function bind6(a, b, c = 0) {
-  let layerInfo = document.getElementById("layer-info");
-  if (!layerInfo || !_rt.val) return;
-  _rt.li = [], _rt.bn = a, _rt.Ya = b;
-  let res5 = _rt.obj21(),
-    val3 = res5.scene && res5.scene.totalTime ? res5.scene.totalTime : _rt.val.totalTime || 1,
-    val4 = a.startTime || 0,
-    val5 = a.endTime || val3,
-    res6 = _rt.process13(a),
-    val6 = a.fillVideo || a.fillImage || '',
-    val7 = val6 ? _rt.process11(_rt.Y.get(val6) || val6) : null,
-    val8 = val6 && (_rt.Y.get(val6) || val7 && val7.name) || '',
-    res7 = _rt.apply12(a),
-    val9 = c > 0 || _rt.Te.length > 0,
-    res8 = _rt.items(a),
-    arr2 = [["Urutan", b + 1 + " dari " + res5.layers.length + (_rt.Te.length ? " (scene " + _rt.Te.length + ')' : '')], ["Jenis", a.tag || '-'], ["Isi", a.fillType || '-'], ["Mulai", (val4 / 1000).toFixed(2) + 's' + (val9 ? " (lokal)" : '')], ["Selesai", (val5 / 1000).toFixed(2) + 's' + (val9 ? " (lokal)" : '')], ["Durasi", ((val5 - val4) / 1000).toFixed(2) + 's'], ["Blend", a.blendMode && a.blendMode !== "normal" ? a.blendMode : "normal"]];
-  if (a.shapeType && a.shapeType !== ".rect" && arr2.push(["Bentuk", a.shapeType]), a.tag === "text" && arr2.push(["Teks", (a.textContent || '').slice(0, 140) || '-']), (a.inTime || a.outTime) && arr2.push(["Potong sumber", (a.inTime || 0) / 1000 + "s - " + (a.outTime || 0) / 1000 + 's']), val6 && arr2.push([a.fillVideo ? "Video" : "Gambar", val8 || val6]), a.fillAudio && arr2.push(["Audio", a.fillAudio]), a.tag === "audio") {
-    let slice = (a.src || '').replace(/^content:\/\/.*\//, '').replace(/^am:/, "am:").slice(0, 60);
-    arr2.push(["Sumber audio", slice || '-']), (a.inTime || a.outTime) && arr2.push(["Potong audio", (a.inTime || 0) / 1000 + "s → " + (a.outTime || 0) / 1000 + 's']);
+  const state = sharedRuntimeState;
+  const escapeHtml = (value) => state.activeHandlerFn(value);
+  const log = (message) => state.appendLogMessage(message);
+  const markDirty = () => { state.isDirty = true; };
+
+  let effectDefinitionCache = new Map();
+  const missingEffectIds = new Set();
+  let shapeIndexPromise = null;
+  let timedOutVideoElements = new WeakSet();
+
+  function effectIsOff(effect) {
+    return Boolean(effect && (effect.disabled || effect.hidden === true || effect.hidden === 'true'));
   }
-  let val10 = null,
-    flag3 = false;
-  if (a.tag === "text") {
-    let val13 = a.font || '';
-    if (val13.includes("imported?name=")) {
-      let match = val13.match(/name=([^&]+)/);
-      match && (val10 = decodeURIComponent(match[1]).replace(/\.[^/.]+$/, ''), flag3 = _rt.val2 && _rt.val2.customFonts && (_rt.val2.customFonts.has(val10) || _rt.val2.customFonts.has(match[1])), arr2.push(["Font", '\x22' + val10 + '\x22 ' + (flag3 ? "(Font kustom aktif)" : "(Font kustom — perlu diimport)")]));
-    } else val13 && arr2.push(["Font", val13]);
-  }
-  let val11 = _rt.get13(a) ? "<div class=\"li-group\"><div class=\"li-group-head\"><span>Isi grup</span><b>" + a.scene.layers.length + " layer</b></div></div>" : '',
-    val12 = res8.length ? "<div class=\"li-fx\">" + res8.map((a2, b2) => "\n              <div class=\"li-fx-item\" data-fx-idx=\"" + b2 + "\">\n                <div class=\"li-fx-name\">\n                  <label class=\"check\" style=\"margin:0;font-size:inherit;display:inline-flex;align-items:center;gap:4px\">\n                    <input type=\"checkbox\" class=\"fx-toggle-cb\" data-fx-i=\"" + b2 + '\x22 ' + (a.effects[b2] && (a.effects[b2].disabled || a.effects[b2].hidden === true || a.effects[b2].hidden === "true") ? '' : "checked") + ">\n                    <span>" + _rt.te(a2.name) + "</span>\n                  </label>\n                  <span class=\"li-fx-state\" data-state=\"" + b2 + "\"></span>\n                </div>\n                " + (a2.params.length ? "<div class=\"li-fx-params\">" + a2.params.map((a3, b3) => "<span data-pi=\"" + b2 + ':' + b3 + "\"></span>").join(" · ") + "</div>" : '') + "\n              </div>").join('') + "</div>" : '';
-  layerInfo.innerHTML = "\n        <div class=\"li-head\"><span class=\"li-dot\" style=\"background:" + res6.bg + "\"></span><strong>" + _rt.te(a.label || a.id || "Layer") + "</strong></div>\n        <div class=\"li-thumb\"></div>\n        <table class=\"li-table\">" + arr2.map(([a2, a3]) => "<tr><td>" + _rt.te(a2) + "</td><td>" + _rt.te(a3) + "</td></tr>").join('') + "</table>\n        " + val11 + "\n        " + val12 + "\n        <div class=\"li-actions\">\n            " + (_rt.compute21() ? "<button type=\"button\" class=\"btn sm primary\" data-act=\"addFx\">+ Tambah Efek</button>" : '') + "\n            <button type=\"button\" class=\"btn sm\" data-act=\"seek\">Ke awal layer</button>\n            <button type=\"button\" class=\"btn sm\" data-act=\"toggle\">" + (res7 ? "Tampilkan layer" : "Sembunyikan layer") + "</button>\n            " + (val6 ? "<button type=\"button\" class=\"btn sm\" data-act=\"replaceMedia\">Ganti media</button>" : '') + "\n            " + (_rt.compute21() ? "<button type=\"button\" class=\"btn sm\" data-act=\"viewXml\">Lihat XML</button>" : '') + "\n            " + (val10 ? "<button type=\"button\" class=\"btn sm primary\" data-act=\"uploadFont\" data-font=\"" + _rt.te(val10) + '\x22>' + (flag3 ? "Ganti Font" : "Import Font (.ttf/.otf)") + "</button>" : '') + "\n            " + (_rt.get13(a) ? "<button type=\"button\" class=\"btn sm\" data-act=\"open\">Buka grup</button>" : '') + "\n        </div>";
-  let querySelector = layerInfo.querySelector("[data-act=\"addFx\"]");
-  querySelector && querySelector.addEventListener("click", () => get14(a, b, c));
-  let querySelector2 = layerInfo.querySelector(".li-thumb");
-  val8 ? querySelector2.appendChild(_rt.handle14(val8, "thumb lg")) : querySelector2.remove(), layerInfo.querySelector("[data-act=\"seek\"]").addEventListener("click", () => _rt.process22(c + val4)), layerInfo.querySelector("[data-act=\"toggle\"]").addEventListener("click", () => _rt.render11(a));
-  let querySelector3 = layerInfo.querySelector("[data-act=\"open\"]");
-  querySelector3 && querySelector3.addEventListener("click", () => _rt.compute13(a));
-  let querySelector4 = layerInfo.querySelector("[data-act=\"replaceMedia\"]");
-  querySelector4 && querySelector4.addEventListener("click", () => {
-    let val13 = _rt.Y.get(val6) || val6;
-    _rt.bind(val13, a2 => {
-      let newUri2 = "am:user:" + Date.now() + ":" + Math.floor(Math.random() * 1e5);
-      _rt.Y.set(newUri2, a2);
-      if (!_rt.val.media) _rt.val.media = [];
-      _rt.val.media.push({ uri: newUri2, filename: a2, title: a2, type: "image/png" });
-      if (a.fillVideo) { a.fillVideo = newUri2; a.fillImage = ''; }
-      else { a.fillImage = newUri2; a.fillVideo = ''; }
-      _rt.val2 && _rt.val2.setImages(_rt.get10()), _rt.V = true, _rt.handle9("[MEDIA] Layer \"" + (a.label || a.id) + "\" memakai media \"" + a2 + '\" (khusus kelompok/layer ini).'), bind6(a, b, c);
-    }, "Ganti media — " + (a.label || a.id || "layer"));
-  });
-  let querySelector5 = layerInfo.querySelector("[data-act=\"viewXml\"]");
-  querySelector5 && querySelector5.addEventListener("click", () => {
-    let layerXmlDlg = document.getElementById("layerXmlDlg"),
-      layerXmlBody = document.getElementById("layerXmlBody"),
-      layerXmlTitle = document.getElementById("layerXmlTitle");
-    layerXmlTitle && (layerXmlTitle.textContent = "XML — " + (a.label || a.id || a.tag)), layerXmlBody && (layerXmlBody.textContent = a.sourceXml || "(sumber XML tidak tersedia)"), layerXmlDlg && layerXmlDlg.showModal && layerXmlDlg.showModal();
-  }), layerInfo.querySelectorAll(".fx-toggle-cb").forEach(a2 => {
-    a2.addEventListener("change", a3 => {
-      let number = Number(a3.target.dataset.fxI);
-      if (a.effects && a.effects[number]) {
-        let val13 = !a3.target.checked;
-        a.effects[number].disabled = val13, a.effects[number].hidden = val13, _rt.V = true, _rt.handle9("[DEBUG FX] Efek \"" + (res8[number] ? res8[number].name : number) + "\" pada layer \"" + a.id + '\x22 ' + (val13 ? "DIMATIKAN" : "DIDAFTARKAN/DIAKTIFKAN") + '.'), typeof _rt._t == "function" && _rt._t(a);
-      }
-    });
-  }), typeof _rt._t == "function" && _rt._t(a);
-  let querySelector6 = layerInfo.querySelector("[data-act=\"uploadFont\"]");
-  querySelector6 && querySelector6.addEventListener("click", () => {
-    let val13 = querySelector6.dataset.font,
-      inputEl = document.createElement("input");
-    inputEl.type = "file", inputEl.accept = ".ttf,.otf,.woff,.woff2", inputEl.onchange = async a2 => {
-      let val14 = a2.target.files[0];
-      if (val14) try {
-        await window.AM.loadFont(val13, val14), alert("Font \"" + val13 + "\" berhasil diupload dan dipakai."), bind6(a, b, c);
-      } catch (val15) {
-        console.error(val15), alert("Gagal mengupload font: " + val15.message);
-      }
-    }, inputEl.click();
-  });
-  for (let n = 0; n < res8.length; n++) {
-    let val13 = res8[n],
-      querySelector7 = layerInfo.querySelector("[data-state=\"" + n + '\x22]');
-    querySelector7 && _rt.li.push({
-      el: querySelector7,
-      text: () => val13.state || (_rt.H - c >= val4 && _rt.H - c < val5 ? "aktif" : "luar waktu")
-    });
-    for (let n3 = 0; n3 < val13.params.length; n3++) {
-      let querySelector8 = layerInfo.querySelector("[data-pi=\"" + n + ':' + n3 + '\x22]');
-      querySelector8 && _rt.li.push({
-        el: querySelector8,
-        text: () => _rt.render14(val13.params[n3], val13.definition, build3(a, _rt.H - c))
-      });
+
+  function refreshLiveInspectorText() {
+    for (const binding of state.liveInspectorBindings) {
+      const text = binding.text();
+      if (text && binding.el.textContent !== text) binding.el.textContent = text;
     }
   }
-  update17();
-}
-async function get14(a, b, c) {
-  let val3 = null;
-  try {
-    _rt.qt && (val3 = await _rt.qt);
-  } catch {
-    val3 = null;
-  }
-  if (!val3) try {
-    val3 = await (await fetch("./effect-index.json")).json();
-  } catch {
-    _rt.handle9("[FX PICKER] Gagal memuat effect-index.json");
-    return;
-  }
-  let divEl = document.createElement("div");
-  divEl.className = "lightbox-bg", divEl.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;";
-  let divEl2 = document.createElement("div");
-  divEl2.style.cssText = "background:#1a1d24;border-radius:12px;width:100%;max-width:540px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);";
-  let divEl3 = document.createElement("div");
-  divEl3.style.cssText = "padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;", divEl3.innerHTML = "<strong style=\"font-size:16px;color:#fff;\">Tambah Efek ke " + _rt.te(a.label || a.id) + "</strong><button type=\"button\" class=\"btn sm\" style=\"min-width:32px;\">✕</button>", divEl3.querySelector("button").onclick = () => divEl.remove();
-  let divEl4 = document.createElement("div");
-  divEl4.style.cssText = "padding:12px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;flex:1;";
-  let entries = Object.entries(val3);
-  for (let [val4, val5] of entries) {
-    let divEl5 = document.createElement("div");
-    divEl5.style.cssText = "background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;cursor:pointer;text-align:center;transition:background 0.15s;", divEl5.onmouseenter = () => divEl5.style.background = "rgba(255,255,255,0.12)", divEl5.onmouseleave = () => divEl5.style.background = "rgba(255,255,255,0.05)";
-    let replace = val5.replace(/\.xml$/i, '').replace(/-/g, '_'),
-      arr2 = ["./effect-thumb/" + replace + ".webp", "/effects/thumb/" + replace + ".webp", "./effect-thumb/" + replace + "_bg.webp", "/effects/thumb/" + replace + "_bg.webp"],
-      n = 0,
-      val6 = arr2[0],
-      imgEl = document.createElement("img");
-    imgEl.src = val6, imgEl.style.cssText = "width:64px;height:64px;object-fit:cover;border-radius:6px;background:#000;margin-bottom:6px;", imgEl.onerror = () => {
-      n++, n < arr2.length ? imgEl.src = arr2[n] : imgEl.style.display = "none";
+
+  function describeLayer(layer, layerIndex, timeOffsetMs) {
+    const view = state.activeParentRef();
+    const sceneDurationMs = view.scene && view.scene.totalTime
+      ? view.scene.totalTime
+      : state.activeScene.totalTime || 1;
+    const startMs = layer.startTime || 0;
+    const endMs = layer.endTime || sceneDurationMs;
+    const fillUri = layer.fillVideo || layer.fillImage || '';
+    const mediaEntry = fillUri
+      ? state.activeSliderEl(state.mediaUriMap.get(fillUri) || fillUri)
+      : null;
+    const mediaName = fillUri
+      ? (state.mediaUriMap.get(fillUri) || (mediaEntry && mediaEntry.name) || '')
+      : '';
+    const localTimes = timeOffsetMs > 0 || state.groupStack.length > 0;
+    const localSuffix = localTimes ? ' (lokal)' : '';
+    const groupSuffix = state.groupStack.length ? ` (scene ${state.groupStack.length})` : '';
+
+    const rows = [
+      ['Urutan', `${layerIndex + 1} dari ${view.layers.length}${groupSuffix}`],
+      ['Jenis', layer.tag || '-'],
+      ['Isi', layer.fillType || '-'],
+      ['Mulai', `${(startMs / 1000).toFixed(2)}s${localSuffix}`],
+      ['Selesai', `${(endMs / 1000).toFixed(2)}s${localSuffix}`],
+      ['Durasi', `${((endMs - startMs) / 1000).toFixed(2)}s`],
+      ['Blend', layer.blendMode && layer.blendMode !== 'normal' ? layer.blendMode : 'normal'],
+    ];
+    if (layer.shapeType && layer.shapeType !== '.rect') {
+      rows.push(['Bentuk', layer.shapeType]);
+    }
+    if (layer.tag === 'text') {
+      rows.push(['Teks', (layer.textContent || '').slice(0, 140) || '-']);
+    }
+    if (layer.inTime || layer.outTime) {
+      rows.push(['Potong sumber', `${(layer.inTime || 0) / 1000}s - ${(layer.outTime || 0) / 1000}s`]);
+    }
+    if (fillUri) {
+      rows.push([layer.fillVideo ? 'Video' : 'Gambar', mediaName || fillUri]);
+    }
+    if (layer.fillAudio) rows.push(['Audio', layer.fillAudio]);
+    if (layer.tag === 'audio') {
+      const sourceName = (layer.src || '')
+        .replace(/^content:\/\/.*\//, '')
+        .replace(/^mc:/, 'mc:')
+        .slice(0, 60);
+      rows.push(['Sumber audio', sourceName || '-']);
+      if (layer.inTime || layer.outTime) {
+        rows.push(['Potong audio', `${(layer.inTime || 0) / 1000}s → ${(layer.outTime || 0) / 1000}s`]);
+      }
+    }
+
+    let customFontName = null;
+    let customFontLoaded = false;
+    if (layer.tag === 'text') {
+      const fontValue = layer.font || '';
+      if (fontValue.includes('imported?name=')) {
+        const match = fontValue.match(/name=([^&]+)/);
+        if (match) {
+          customFontName = decodeURIComponent(match[1]).replace(/\.[^/.]+$/, '');
+          const fonts = state.renderEngine && state.renderEngine.customFonts;
+          customFontLoaded = Boolean(fonts
+            && (fonts.has(customFontName) || fonts.has(match[1])));
+          rows.push([
+            'Font',
+            `"${customFontName}" ${customFontLoaded ? '(Font kustom aktif)' : '(Font kustom — perlu diimport)'}`,
+          ]);
+        }
+      } else if (fontValue) {
+        rows.push(['Font', fontValue]);
+      }
+    }
+
+    return {
+      view,
+      startMs,
+      endMs,
+      fillUri,
+      mediaName,
+      rows,
+      customFontName,
+      customFontLoaded,
     };
-    let spanEl = document.createElement("span");
-    spanEl.style.cssText = "font-size:11px;color:#ddd;line-height:1.2;word-break:break-word;", spanEl.textContent = val4.split('.').pop(), divEl5.appendChild(imgEl), divEl5.appendChild(spanEl), divEl5.onclick = async () => {
-      divEl.remove(), _rt.compute7('fx', "Menambahkan efek " + val4 + '…');
+  }
+
+  function inspectLayerDetails(layer, layerIndex, timeOffsetMs = 0) {
+    const panel = document.getElementById('layer-info');
+    if (!panel || !state.activeScene) return;
+    state.liveInspectorBindings = [];
+    state.inspectedLayer = layer;
+    state.inspectedLayerIndex = layerIndex;
+
+    const info = describeLayer(layer, layerIndex, timeOffsetMs);
+    const previewStyle = state.getLayerPreviewStyle(layer);
+    const hidden = state.isLayerHidden(layer);
+    const effectSummaries = state.collectLayerEffectSummaries(layer);
+    const advanced = state.isInspectorAdvanced();
+
+    const groupHtml = state.isGroupContainerLayer(layer)
+      ? `<div class="li-group"><div class="li-group-head"><span>Isi grup</span><b>${layer.scene.layers.length} layer</b></div></div>`
+      : '';
+
+    const effectsHtml = effectSummaries.length
+      ? `<div class="li-fx">${effectSummaries.map((summary, effectIndex) => `
+              <div class="li-fx-item" data-fx-idx="${effectIndex}">
+                <div class="li-fx-name">
+                  <label class="check" style="margin:0;font-size:inherit;display:inline-flex;align-items:center;gap:4px">
+                    <input type="checkbox" class="fx-toggle-cb" data-fx-i="${effectIndex}" ${effectIsOff(layer.effects[effectIndex]) ? '' : 'checked'}>
+                    <span>${escapeHtml(summary.name)}</span>
+                  </label>
+                  <span class="li-fx-state" data-state="${effectIndex}"></span>
+                </div>
+                ${summary.params.length
+                  ? `<div class="li-fx-params">${summary.params.map((param, paramIndex) => `<span data-pi="${effectIndex}:${paramIndex}"></span>`).join(' · ')}</div>`
+                  : ''}
+              </div>`).join('')}</div>`
+      : '';
+
+    const fontButton = info.customFontName
+      ? `<button type="button" class="btn sm primary" data-act="uploadFont" data-font="${escapeHtml(info.customFontName)}">${info.customFontLoaded ? 'Ganti Font' : 'Import Font (.ttf/.otf)'}</button>`
+      : '';
+
+    panel.innerHTML = `
+        <div class="li-head"><span class="li-dot" style="background:${previewStyle.bg}"></span><strong>${escapeHtml(layer.label || layer.id || 'Layer')}</strong></div>
+        <div class="li-thumb"></div>
+        <table class="li-table">${info.rows.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`).join('')}</table>
+        ${groupHtml}
+        ${effectsHtml}
+        <div class="li-actions">
+            ${advanced ? '<button type="button" class="btn sm primary" data-act="addFx">+ Tambah Efek</button>' : ''}
+            <button type="button" class="btn sm" data-act="seek">Ke awal layer</button>
+            <button type="button" class="btn sm" data-act="toggle">${hidden ? 'Tampilkan layer' : 'Sembunyikan layer'}</button>
+            ${info.fillUri ? '<button type="button" class="btn sm" data-act="replaceMedia">Ganti media</button>' : ''}
+            ${advanced ? '<button type="button" class="btn sm" data-act="viewXml">Lihat XML</button>' : ''}
+            ${fontButton}
+            ${state.isGroupContainerLayer(layer) ? '<button type="button" class="btn sm" data-act="open">Buka grup</button>' : ''}
+        </div>`;
+
+    const action = (name) => panel.querySelector(`[data-act="${name}"]`);
+
+    const addEffectButton = action('addFx');
+    if (addEffectButton) {
+      addEffectButton.addEventListener('click', () => {
+        openAddEffectModal(layer, layerIndex, timeOffsetMs);
+      });
+    }
+
+    const thumbnailSlot = panel.querySelector('.li-thumb');
+    if (info.mediaName) {
+      thumbnailSlot.appendChild(state.createMediaThumbnail(info.mediaName, 'thumb lg'));
+    } else {
+      thumbnailSlot.remove();
+    }
+
+    action('seek').addEventListener('click', () => {
+      state.seekPlayheadMs(timeOffsetMs + info.startMs);
+    });
+    action('toggle').addEventListener('click', () => state.toggleLayerVisibility(layer));
+
+    const openButton = action('open');
+    if (openButton) {
+      openButton.addEventListener('click', () => state.enterGroupScene(layer));
+    }
+
+    const replaceButton = action('replaceMedia');
+    if (replaceButton) {
+      replaceButton.addEventListener('click', () => {
+        const currentName = state.mediaUriMap.get(info.fillUri) || info.fillUri;
+        state.bind(currentName, (chosenName) => {
+          const newUri = `mc:user:${Date.now()}:${Math.floor(Math.random() * 1e5)}`;
+          state.mediaUriMap.set(newUri, chosenName);
+          if (!state.activeScene.media) state.activeScene.media = [];
+          state.activeScene.media.push({
+            uri: newUri,
+            filename: chosenName,
+            title: chosenName,
+            type: 'image/png',
+          });
+          if (layer.fillVideo) {
+            layer.fillVideo = newUri;
+            layer.fillImage = '';
+          } else {
+            layer.fillImage = newUri;
+            layer.fillVideo = '';
+          }
+          if (state.renderEngine) {
+            state.renderEngine.setImages(state.collectImageMediaMap());
+          }
+          markDirty();
+          log(`[MEDIA] Layer "${layer.label || layer.id}" memakai media "${chosenName}" (khusus kelompok/layer ini).`);
+          inspectLayerDetails(layer, layerIndex, timeOffsetMs);
+        }, `Ganti media — ${layer.label || layer.id || 'layer'}`);
+      });
+    }
+
+    const viewXmlButton = action('viewXml');
+    if (viewXmlButton) {
+      viewXmlButton.addEventListener('click', () => {
+        const dialog = document.getElementById('layerXmlDlg');
+        const body = document.getElementById('layerXmlBody');
+        const title = document.getElementById('layerXmlTitle');
+        if (title) title.textContent = `XML — ${layer.label || layer.id || layer.tag}`;
+        if (body) body.textContent = layer.sourceXml || '(sumber XML tidak tersedia)';
+        if (dialog && dialog.showModal) dialog.showModal();
+      });
+    }
+
+    panel.querySelectorAll('.fx-toggle-cb').forEach((checkbox) => {
+      checkbox.addEventListener('change', (event) => {
+        const effectIndex = Number(event.target.dataset.fxI);
+        if (!layer.effects || !layer.effects[effectIndex]) return;
+        const off = !event.target.checked;
+        layer.effects[effectIndex].disabled = off;
+        layer.effects[effectIndex].hidden = off;
+        markDirty();
+        const effectName = effectSummaries[effectIndex]
+          ? effectSummaries[effectIndex].name
+          : effectIndex;
+        log(`[DEBUG FX] Efek "${effectName}" pada layer "${layer.id}" ${off ? 'DIMATIKAN' : 'DIDAFTARKAN/DIAKTIFKAN'}.`);
+        if (typeof state.activeGainVal === 'function') state.activeGainVal(layer);
+      });
+    });
+    if (typeof state.activeGainVal === 'function') state.activeGainVal(layer);
+
+    const uploadFontButton = action('uploadFont');
+    if (uploadFontButton) {
+      uploadFontButton.addEventListener('click', () => {
+        const fontName = uploadFontButton.dataset.font;
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = '.ttf,.otf,.woff,.woff2';
+        fileInput.onchange = async (event) => {
+          const file = event.target.files[0];
+          if (!file) return;
+          try {
+            await window.MC.loadFont(fontName, file);
+            alert(`Font "${fontName}" berhasil diupload dan dipakai.`);
+            inspectLayerDetails(layer, layerIndex, timeOffsetMs);
+          } catch (error) {
+            console.error(error);
+            alert(`Gagal mengupload font: ${error.message}`);
+          }
+        };
+        fileInput.click();
+      });
+    }
+
+    effectSummaries.forEach((summary, effectIndex) => {
+      const stateSlot = panel.querySelector(`[data-state="${effectIndex}"]`);
+      if (stateSlot) {
+        state.liveInspectorBindings.push({
+          el: stateSlot,
+          text: () => summary.state || (
+            state.playheadTimeMs - timeOffsetMs >= info.startMs
+            && state.playheadTimeMs - timeOffsetMs < info.endMs
+              ? 'aktif'
+              : 'luar waktu'
+          ),
+        });
+      }
+      summary.params.forEach((param, paramIndex) => {
+        const paramSlot = panel.querySelector(`[data-pi="${effectIndex}:${paramIndex}"]`);
+        if (!paramSlot) return;
+        state.liveInspectorBindings.push({
+          el: paramSlot,
+          text: () => state.activeStageEl(
+            param,
+            summary.definition,
+            computeNormalizedLayerProgress(layer, state.playheadTimeMs - timeOffsetMs),
+          ),
+        });
+      });
+    });
+
+    refreshLiveInspectorText();
+  }
+
+  function collectEffectIds(scene, into = new Set()) {
+    for (const layer of scene.layers || []) {
+      for (const effect of layer.effects || []) into.add(effect.id);
+      if (layer.scene) collectEffectIds(layer.scene, into);
+    }
+    return into;
+  }
+
+  function collectShapeIds(scene, into = new Set()) {
+    for (const layer of scene.layers || []) {
+      if (layer.shapeType && layer.shapeType[0] === '.') into.add(layer.shapeType);
+      if (layer.scene) collectShapeIds(layer.scene, into);
+    }
+    return into;
+  }
+
+  async function loadEffectIndexForPicker() {
+    if (state.effectIndexPromise) {
       try {
-        a.effects || (a.effects = []);
-        let obj23 = {
-          id: val4,
+        const index = await state.effectIndexPromise;
+        if (index) return index;
+      } catch {}
+    }
+    try {
+      return await (await fetch('./effect-index.json')).json();
+    } catch {
+      return null;
+    }
+  }
+
+  function buildEffectPickerCard(effectId, fileName, layer, layerIndex, timeOffsetMs, closePicker) {
+    const card = document.createElement('div');
+    card.style.cssText = 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;cursor:pointer;text-align:center;transition:background 0.15s;';
+    card.onmouseenter = () => { card.style.background = 'rgba(255,255,255,0.12)'; };
+    card.onmouseleave = () => { card.style.background = 'rgba(255,255,255,0.05)'; };
+
+    const thumbBase = fileName.replace(/\.xml$/i, '').replace(/-/g, '_');
+    const thumbCandidates = [
+      `./effect-thumb/${thumbBase}.webp`,
+      `/effects/thumb/${thumbBase}.webp`,
+      `./effect-thumb/${thumbBase}_bg.webp`,
+      `/effects/thumb/${thumbBase}_bg.webp`,
+    ];
+    let thumbIndex = 0;
+    const image = document.createElement('img');
+    image.src = thumbCandidates[0];
+    image.style.cssText = 'width:64px;height:64px;object-fit:cover;border-radius:6px;background:#000;margin-bottom:6px;';
+    image.onerror = () => {
+      thumbIndex += 1;
+      if (thumbIndex < thumbCandidates.length) image.src = thumbCandidates[thumbIndex];
+      else image.style.display = 'none';
+    };
+
+    const caption = document.createElement('span');
+    caption.style.cssText = 'font-size:11px;color:#ddd;line-height:1.2;word-break:break-word;';
+    caption.textContent = effectId.split('.').pop();
+    card.appendChild(image);
+    card.appendChild(caption);
+
+    card.onclick = async () => {
+      closePicker();
+      state.pendingKeyframeRec('fx', `Menambahkan efek ${effectId}…`);
+      try {
+        if (!layer.effects) layer.effects = [];
+        layer.effects.push({
+          id: effectId,
           params: [],
           hidden: false,
-          disabled: false
-        };
-        a.effects.push(obj23);
-        let fn8 = a2 => get15(a2),
-          set = new Set();
-        ref18(_rt.val, set), await _rt.val2.loadEffectLibrary([...set], fn8);
-        let val7 = _rt.val2.programs.get(val4)?.["definition"];
-        val7 && val7.name && Vt.set(val4, val7), _rt.V = true, _rt.handle9("[FX] Efek \"" + val4 + "\" ditambahkan ke layer \"" + (a.label || a.id) + '\x22.'), bind6(a, b, c);
-      } catch (val7) {
-        _rt.handle9("[FX] Gagal menambah efek: " + val7.message), _rt.get7("Gagal menambah efek: " + val7.message);
+          disabled: false,
+        });
+        const neededIds = collectEffectIds(state.activeScene, new Set());
+        await state.renderEngine.loadEffectLibrary(
+          [...neededIds],
+          (id) => fetchEffectDefinition(id),
+        );
+        const definition = state.renderEngine.programs.get(effectId)?.definition;
+        if (definition && definition.name) {
+          effectDefinitionCache.set(effectId, definition);
+        }
+        markDirty();
+        log(`[FX] Efek "${effectId}" ditambahkan ke layer "${layer.label || layer.id}".`);
+        inspectLayerDetails(layer, layerIndex, timeOffsetMs);
+      } catch (error) {
+        log(`[FX] Gagal menambah efek: ${error.message}`);
+        state.pendingScrollOffset(`Gagal menambah efek: ${error.message}`);
       } finally {
-        _rt.apply7('fx');
+        state.activeLayerCount('fx');
       }
-    }, divEl4.appendChild(divEl5);
+    };
+    return card;
   }
-  divEl2.appendChild(divEl3), divEl2.appendChild(divEl4), divEl.appendChild(divEl2), document.body.appendChild(divEl);
-}
-function update17() {
-  for (let val3 of _rt.li) {
-    let text = val3.text();
-    text && val3.el.textContent !== text && (val3.el.textContent = text);
+
+  async function openAddEffectModal(layer, layerIndex, timeOffsetMs) {
+    const effectIndex = await loadEffectIndexForPicker();
+    if (!effectIndex) {
+      log('[FX PICKER] Gagal memuat effect-index.json');
+      return;
+    }
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'lightbox-bg';
+    backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    const dialog = document.createElement('div');
+    dialog.style.cssText = 'background:#1a1d24;border-radius:12px;width:100%;max-width:540px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);';
+
+    const header = document.createElement('div');
+    header.style.cssText = 'padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;';
+    header.innerHTML = `<strong style="font-size:16px;color:#fff;">Tambah Efek ke ${escapeHtml(layer.label || layer.id)}</strong><button type="button" class="btn sm" style="min-width:32px;">✕</button>`;
+    header.querySelector('button').onclick = () => backdrop.remove();
+
+    const grid = document.createElement('div');
+    grid.style.cssText = 'padding:12px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;flex:1;';
+    for (const [effectId, fileName] of Object.entries(effectIndex)) {
+      grid.appendChild(buildEffectPickerCard(
+        effectId,
+        fileName,
+        layer,
+        layerIndex,
+        timeOffsetMs,
+        () => backdrop.remove(),
+      ));
+    }
+
+    dialog.appendChild(header);
+    dialog.appendChild(grid);
+    backdrop.appendChild(dialog);
+    document.body.appendChild(backdrop);
   }
-}
-function bind7() {
-  let tlZoom = document.getElementById("tl-zoom");
-  tlZoom.addEventListener("input", () => _rt.get11(Number(tlZoom.value), true)), document.getElementById("tl-zoom-in").addEventListener("click", () => _rt.get11(_rt.je * 1.5, true)), document.getElementById("tl-zoom-out").addEventListener("click", () => _rt.get11(_rt.je / 1.5, true)), document.getElementById("tl-fit").addEventListener("click", () => {
-    _rt.Bn = false, _rt.build13();
-  }), document.getElementById("tl-here").addEventListener("click", () => _rt._n()), document.getElementById("tl-groups").addEventListener("click", () => _rt.handle16());
-  let timelineInner = document.getElementById("timeline-inner"),
-    timelineRuler = document.getElementById("timeline-ruler"),
-    fn8 = a => (a.clientX - timelineInner.getBoundingClientRect().left - _rt.dt) / _rt.compute11();
-  timelineInner.addEventListener("click", a => {
-    if (!_rt.val || a.target.closest(".tl-block, .tl-label, .tl-eye, #timeline-ruler")) return;
-    let res5 = fn8(a);
-    res5 >= 0 && _rt.process22(res5);
-  });
-  let scrubStartH = 0;
-  timelineRuler.addEventListener("pointerdown", a => {
-    if (!(!_rt.val || a.target.closest(".tl-corner"))) {
-      _rt.ri = true;
-      scrubStartH = _rt.H;
+
+  function bindTimelineControls() {
+    const zoomSlider = document.getElementById('tl-zoom');
+    zoomSlider.addEventListener('input', () => {
+      state.pendingParentRef(Number(zoomSlider.value), true);
+    });
+    document.getElementById('tl-zoom-in').addEventListener('click', () => {
+      state.pendingParentRef(state.timelineZoomLevel * 1.5, true);
+    });
+    document.getElementById('tl-zoom-out').addEventListener('click', () => {
+      state.pendingParentRef(state.timelineZoomLevel / 1.5, true);
+    });
+    document.getElementById('tl-fit').addEventListener('click', () => {
+      state.autoFitZoomEnabled = false;
+      state.pendingParamEntry();
+    });
+    document.getElementById('tl-here').addEventListener('click', () => state.activeStepMs());
+    document.getElementById('tl-groups').addEventListener('click', () => state.openGroupsDialog());
+
+    const timelineInner = document.getElementById('timeline-inner');
+    const timelineRuler = document.getElementById('timeline-ruler');
+    const timeAtPointer = (event) => (
+      event.clientX - timelineInner.getBoundingClientRect().left - state.timelineLeftPadPx
+    ) / state.getPixelsPerMs();
+
+    timelineInner.addEventListener('click', (event) => {
+      if (!state.activeScene) return;
+      if (event.target.closest('.tl-block, .tl-label, .tl-eye, #timeline-ruler')) return;
+      const timeMs = timeAtPointer(event);
+      if (timeMs >= 0) state.seekPlayheadMs(timeMs);
+    });
+
+    let scrubStartMs = 0;
+    const notifyScrub = (active, timeMs) => {
+      if (typeof window.mcOnScrubStateChanged === 'function') {
+        window.mcOnScrubStateChanged(active, timeMs, scrubStartMs);
+      }
+    };
+    const scrubToPointer = (event) => {
+      const timeMs = Math.max(0, timeAtPointer(event));
+      state.seekPlayheadMs(timeMs);
+      notifyScrub(true, timeMs);
+    };
+
+    timelineRuler.addEventListener('pointerdown', (event) => {
+      if (!state.activeScene || event.target.closest('.tl-corner')) return;
+      state.isScrubbingRuler = true;
+      scrubStartMs = state.playheadTimeMs;
       try {
-        timelineRuler.setPointerCapture(a.pointerId);
+        timelineRuler.setPointerCapture(event.pointerId);
       } catch {}
-      const targetTime = Math.max(0, fn8(a));
-      _rt.process22(targetTime);
-      if (typeof window.omOnScrubStateChanged === "function") {
-        window.omOnScrubStateChanged(true, targetTime, scrubStartH);
-      }
-    }
-  }), timelineRuler.addEventListener("pointermove", a => {
-    if (_rt.ri) {
-      const targetTime = Math.max(0, fn8(a));
-      _rt.process22(targetTime);
-      if (typeof window.omOnScrubStateChanged === "function") {
-        window.omOnScrubStateChanged(true, targetTime, scrubStartH);
-      }
-    }
-  });
-  let fn9 = () => {
-    if (_rt.ri) {
-      _rt.ri = false;
-      if (typeof window.omOnScrubStateChanged === "function") {
-        window.omOnScrubStateChanged(false, _rt.H, scrubStartH);
-      }
-    }
-  };
-  timelineRuler.addEventListener("pointerup", fn9), timelineRuler.addEventListener("pointercancel", fn9), tlZoom.value = String(_rt.je), _rt.update8(tlZoom);
-  let n = 0;
-  window.addEventListener("resize", () => {
-    clearTimeout(n), n = setTimeout(() => {
-      _rt.val && _rt.build13();
-    }, 180);
-  });
-}
-function ref18(a, b) {
-  for (let val3 of a.layers || []) {
-    for (let val4 of val3.effects || []) b.add(val4.id);
-    val3.scene && ref18(val3.scene, b);
+      scrubToPointer(event);
+    });
+    timelineRuler.addEventListener('pointermove', (event) => {
+      if (state.isScrubbingRuler) scrubToPointer(event);
+    });
+    const finishScrub = () => {
+      if (!state.isScrubbingRuler) return;
+      state.isScrubbingRuler = false;
+      notifyScrub(false, state.playheadTimeMs);
+    };
+    timelineRuler.addEventListener('pointerup', finishScrub);
+    timelineRuler.addEventListener('pointercancel', finishScrub);
+
+    zoomSlider.value = String(state.timelineZoomLevel);
+    state.syncRangeInputFill(zoomSlider);
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (state.activeScene) state.pendingParamEntry();
+      }, 180);
+    });
   }
-  return b;
-}
-function ref19(a, b) {
-  for (let val3 of a.layers || []) val3.shapeType && val3.shapeType[0] === '.' && b.add(val3.shapeType), val3.scene && ref19(val3.scene, b);
-  return b;
-}
-var ua = null;
-function compute14() {
-  return ua || (ua = fetch("./shape-index.json").then(a => a.json())), ua;
-}
-async function res3(a) {
-  let val3 = await compute14(),
-    val4 = val3[a] || val3[a.replace(/^\./, '')];
-  if (!val4) throw new Error("file bentuk untuk " + a + " tidak ketemu");
-  try {
-    let val6 = await fetch("/api/shape-bin?id=" + encodeURIComponent(a));
-    if (val6.ok) return get3(await val6.arrayBuffer());
-  } catch {}
-  try {
-    let val6 = await fetch("/api/shape-xml?id=" + encodeURIComponent(a));
-    if (val6.ok) return compute2(await val6.text(), val4);
-  } catch {}
-  let val5 = await fetch("../shapes/" + val4);
-  if (!val5.ok) throw new Error("HTTP " + val5.status + " untuk " + val4);
-  return compute2(await val5.text(), val4);
-}
-var Vt = new Map();
-var badEffects = new Set();
-async function apply16(a, b, c) {
-  let ref24 = c;
-  if (ref24 == null && _rt.le.enabled && _rt.le.categoryMode !== "off") try {
-    let val3 = await fetch("/api/effect-xml?id=" + encodeURIComponent(b));
-    if (val3.ok) {
-      let val4 = await val3.text();
-      /^\s*<(!doctype\s+html|html)/i.test(val4) || (ref24 = val4);
+
+  function loadShapeIndex() {
+    if (!shapeIndexPromise) {
+      shapeIndexPromise = fetch('./shape-index.json').then((response) => response.json());
     }
-  } catch {}
-  if (!ref24) return;
-  let exec = /<effect\b[^>]*\bcategory\s*=\s*"([^"]*)"/i.exec(ref24);
-  a.category = exec ? exec[1].trim().toLowerCase() : "other";
-}
-setEffectFetcher(get15);
-async function get15(a) {
-  if (badEffects.has(a)) throw new Error("file efek untuk " + a + " tidak ketemu");
-  if (Vt.has(a)) return Vt.get(a);
-  let res5 = String(a),
-    val3 = null,
-    val4 = null;
-  try {
-    let val5 = await fetch("/api/effect-bin?id=" + encodeURIComponent(a));
-    val5.ok && (res5 = val5.headers.get("X-Effect-File") || res5, val3 = parseAmfxBinary(await val5.arrayBuffer()));
-  } catch {}
-  if (!val3) {
-    let val5 = null;
+    return shapeIndexPromise;
+  }
+
+  async function fetchShapeDefinition(shapeId) {
+    const shapeIndex = await loadShapeIndex();
+    const fileName = shapeIndex[shapeId] || shapeIndex[shapeId.replace(/^\./, '')];
+    if (!fileName) throw new Error(`file bentuk untuk ${shapeId} tidak ketemu`);
     try {
-      let val6 = await fetch("/api/effect-xml?id=" + encodeURIComponent(a));
-      if (val6.ok) {
-        res5 = val6.headers.get("X-Effect-File") || res5;
-        let val7 = await val6.text();
-        /^\s*<(!doctype\s+html|html)/i.test(val7) || (val5 = val7);
+      const response = await fetch(`/api/shape-xml?id=${encodeURIComponent(shapeId)}`);
+      if (response.ok) return parseShapeXml(await response.text(), fileName);
+    } catch {}
+    const fallback = await fetch(`../shapes/${fileName}`);
+    if (!fallback.ok) throw new Error(`HTTP ${fallback.status} untuk ${fileName}`);
+    return parseShapeXml(await fallback.text(), fileName);
+  }
+
+  const looksLikeHtml = (text) => /^\s*<(!doctype\s+html|html)/i.test(text);
+
+  async function fillMissingCategory(definition, effectId, knownXml) {
+    let xmlText = knownXml;
+    if (xmlText == null
+      && state.activePixelSpan.enabled
+      && state.activePixelSpan.categoryMode !== 'off') {
+      try {
+        const response = await fetch(`/api/effect-xml?id=${encodeURIComponent(effectId)}`);
+        if (response.ok) {
+          const text = await response.text();
+          if (!looksLikeHtml(text)) xmlText = text;
+        }
+      } catch {}
+    }
+    if (!xmlText) return;
+    const match = /<effect\b[^>]*\bcategory\s*=\s*"([^"]*)"/i.exec(xmlText);
+    definition.category = match ? match[1].trim().toLowerCase() : 'other';
+  }
+
+  async function fetchEffectDefinition(effectId) {
+    if (missingEffectIds.has(effectId)) {
+      throw new Error(`file efek untuk ${effectId} tidak ketemu`);
+    }
+    if (effectDefinitionCache.has(effectId)) {
+      return effectDefinitionCache.get(effectId);
+    }
+
+    let fileName = String(effectId);
+    let definition = null;
+    let xmlText = null;
+
+    try {
+      const response = await fetch(`/api/effect-xml?id=${encodeURIComponent(effectId)}`);
+      if (response.ok) {
+        fileName = response.headers.get('X-Effect-File') || fileName;
+        const text = await response.text();
+        if (!looksLikeHtml(text)) xmlText = text;
       }
     } catch {}
-    if (val5 !== null) val3 = parseEffectXml(val5, res5), val4 = val5;else {
-      let val6 = await _rt.qt,
-        val7 = val6[a] || val6[a.split('.').pop()];
-      if (!val7) {
-        badEffects.add(a);
-        throw new Error("file efek untuk " + a + " tidak ketemu");
+
+    if (xmlText !== null) {
+      definition = parseEffectXml(xmlText, fileName);
+    } else {
+      const effectIndex = await state.effectIndexPromise;
+      const indexedFile = effectIndex[effectId]
+        || effectIndex[effectId.split('.').pop()];
+      if (!indexedFile) {
+        missingEffectIds.add(effectId);
+        throw new Error(`file efek untuk ${effectId} tidak ketemu`);
       }
-      res5 = val7;
-      let val8 = await fetch("../effects/" + val7);
-      if (!val8.ok) {
-        badEffects.add(a);
-        throw new Error("HTTP " + val8.status + " untuk " + val7);
+      fileName = indexedFile;
+      const response = await fetch(`../effects/${indexedFile}`);
+      if (!response.ok) {
+        missingEffectIds.add(effectId);
+        throw new Error(`HTTP ${response.status} untuk ${indexedFile}`);
       }
-      let val9 = await val8.text();
-      if (/^\s*<(!doctype\s+html|html)/i.test(val9)) {
-        badEffects.add(a);
-        throw new Error("server membalas HTML (bukan XML) untuk ../effects/" + val7);
+      xmlText = await response.text();
+      if (looksLikeHtml(xmlText)) {
+        missingEffectIds.add(effectId);
+        throw new Error(`server membalas HTML (bukan XML) untuk ../effects/${indexedFile}`);
       }
-      val3 = parseEffectXml(val9, res5), val4 = val9;
+      definition = parseEffectXml(xmlText, fileName);
+    }
+
+    if (definition && definition.category === undefined) {
+      await fillMissingCategory(definition, effectId, xmlText);
+    }
+    effectDefinitionCache.set(effectId, definition);
+    return definition;
+  }
+
+  setEffectFetcher(fetchEffectDefinition);
+
+  async function listPresetImageNames() {
+    try {
+      const response = await fetch('/api/presets');
+      if (response.ok) {
+        const names = ((await response.json()).images || []).map((image) => image.name);
+        if (names.length) return names;
+      }
+    } catch {}
+    return listPresetImageNamesFromIndex();
+  }
+
+  async function listPresetImageNamesFromIndex() {
+    const listingHtml = await (await fetch(state.activeTileSize)).text();
+    return [...listingHtml.matchAll(/href="([^"]+\.(?:jpe?g|png|webp))"/gi)]
+      .map((match) => decodeURIComponent(match[1]))
+      .filter((name) => !name.includes('/') && !name.startsWith('.'));
+  }
+
+  async function preloadSampleMedia() {
+    const names = [...new Set(await listPresetImageNames())].sort();
+    state.pendingPitchFlag(names.map((name) => ({
+      name,
+      src: state.activeTileSize + encodeURIComponent(name),
+    })));
+    return state.sampleImageNames;
+  }
+
+  function resolveMediaEntry(media) {
+    return state.pendingViewportBox(state.activePathCmds, media, {
+      mediaEntries: state.activeTargetRect,
+      used: new Set(state.mediaUriMap.values()),
+    });
+  }
+
+  async function preloadSceneMedia() {
+    const mediaEntries = [];
+    const collectFromScene = (scene) => {
+      for (const media of scene.media || []) {
+        const type = (media.type || '').toLowerCase();
+        if (type.startsWith('audio')) continue;
+        if (type.startsWith('image') || type.startsWith('video') || media.uri) {
+          mediaEntries.push(media);
+        }
+      }
+      for (const layer of scene.layers || []) {
+        if (layer.scene) collectFromScene(layer.scene);
+      }
+    };
+    collectFromScene(state.activeScene);
+
+    mediaEntries.forEach((media, index) => {
+      if (state.mediaUriMap.has(media.uri)) return;
+      const resolved = resolveMediaEntry(media);
+      const fallback = state.sampleImageNames[
+        index % Math.max(1, state.sampleImageNames.length)
+      ];
+      state.mediaUriMap.set(media.uri, resolved || fallback);
+    });
+
+    const namesToLoad = [...new Set(state.mediaUriMap.values())].filter(Boolean);
+    state.pendingKeyframeRec('media', 'Memuat media preset…');
+    try {
+      let loadedCount = 0;
+      for (const name of namesToLoad) {
+        state.activeFooterEl(
+          'media',
+          'Memuat media preset…',
+          `${loadedCount}/${namesToLoad.length} ${name}`,
+        );
+        await state.activeItemIndex(name);
+        loadedCount += 1;
+      }
+    } finally {
+      state.activeLayerCount('media');
     }
   }
-  return val3 && val3.category === void 0 && (await apply16(val3, a, val4)), Vt.set(a, val3), val3;
-}
-async function items2() {
-  try {
-    let val3 = await fetch("/api/presets");
-    if (val3.ok) {
-      let items3 = ((await val3.json()).images || []).map(a => a.name);
-      if (items3.length) return items3;
-    }
-  } catch {}
-  return [...(await (await fetch(_rt.Sn)).text()).matchAll(/href="([^"]+\.(?:jpe?g|png|webp))"/gi)].map(a => decodeURIComponent(a[1])).filter(a => !a.includes('/') && !a.startsWith('.'));
-}
-async function build15() {
-  let sort2 = [...new Set(await items2())].sort();
-  return _rt.get9(sort2.map(a => ({
-    name: a,
-    src: _rt.Sn + encodeURIComponent(a)
-  }))), _rt.ke;
-}
-function res4(a) {
-  return _rt.get6(_rt.Pe, a, {
-    mediaEntries: _rt.hi,
-    used: new Set(_rt.Y.values())
-  });
-}
-async function process17() {
-  let arr2 = [],
-    fn8 = a => {
-      for (let val3 of a.media || []) {
-        let toLowerCase = (val3.type || '').toLowerCase();
-        toLowerCase.startsWith("audio") || (toLowerCase.startsWith("image") || toLowerCase.startsWith("video") || val3.uri) && arr2.push(val3);
+
+  function findVideoElement(key) {
+    const fromEngine = state.renderEngine && state.renderEngine.images
+      ? state.renderEngine.images.get(key)
+      : null;
+    if (fromEngine && fromEngine.tagName === 'VIDEO') return fromEngine;
+
+    const mediaEntry = state.activeSliderEl(state.mediaUriMap.get(key) || key)
+      || state.activeSliderEl(key);
+    if (!mediaEntry) return null;
+    const wantedSrc = new URL(mediaEntry.src || mediaEntry.url, location.href).href;
+    for (const [, element] of state.activeAudioBufferMap) {
+      if (element && element.tagName === 'VIDEO' && element.src === wantedSrc) {
+        return element;
       }
-      for (let val3 of a.layers || []) val3.scene && fn8(val3.scene);
-    };
-  fn8(_rt.val), arr2.forEach((a, b) => {
-    if (_rt.Y.has(a.uri)) return;
-    let res5 = res4(a);
-    _rt.Y.set(a.uri, res5 || _rt.ke[b % Math.max(1, _rt.ke.length)]);
-  });
-  let items3 = [...new Set(_rt.Y.values())].filter(Boolean);
-  _rt.compute7("media", "Memuat media preset…");
-  try {
-    let n = 0;
-    for (let val3 of items3) _rt.render6("media", "Memuat media preset…", n + '/' + items3.length + ' ' + val3), await _rt.apply11(val3), n++;
-  } finally {
-    _rt.apply7("media");
+    }
+    return null;
   }
-}
-function compute15(a) {
-  let val3 = _rt.val2 && _rt.val2.images ? _rt.val2.images.get(a) : null;
-  if (val3 && val3.tagName === "VIDEO") return val3;
-  let val4 = _rt.process11(_rt.Y.get(a) || a) || _rt.process11(a);
-  if (!val4) return null;
-  let val5 = new URL(val4.src || val4.url, location.href).href;
-  for (let [, val6] of _rt.at) if (val6 && val6.tagName === "VIDEO" && val6.src === val5) return val6;
-  return null;
-}
-function ref20() {
-  let arr2 = [];
-  if (!_rt.val2 || !_rt.val2.images) return arr2;
-  for (let val3 of _rt.val2.images.values()) val3 && val3.tagName === "VIDEO" && arr2.push(val3);
-  return arr2;
-}
-var Za = new WeakSet();
-function apply17() {
-  return _rt.Ai ? [] : ref20().filter(a => a.readyState < 2 && !Za.has(a));
-}
-async function updateClock(a, b = 45000) {
-  let items3 = [...a].filter(a2 => a2.readyState < 2);
-  if (!items3.length) return 0;
-  let val3 = ++_rt.oi,
-    fn8 = () => val3 === _rt.oi && !_rt.Ai,
-    now = performance.now(),
-    n = 0,
-    fn9 = a2 => {
-      fn8() && _rt.render6("video", "Menunggu video siap…", a2 + '/' + items3.length + " video");
+
+  function listVideoElements() {
+    const videos = [];
+    if (!state.renderEngine || !state.renderEngine.images) return videos;
+    for (const element of state.renderEngine.images.values()) {
+      if (element && element.tagName === 'VIDEO') videos.push(element);
+    }
+    return videos;
+  }
+
+  function listPendingVideoElements() {
+    if (state.sceneTitleEl) return [];
+    return listVideoElements().filter(
+      (video) => video.readyState < 2 && !timedOutVideoElements.has(video),
+    );
+  }
+
+  async function updateClock(videos, timeoutMs = 45000) {
+    const pending = [...videos].filter((video) => video.readyState < 2);
+    if (!pending.length) return 0;
+
+    const runId = ++state.sceneTotalTimeEl;
+    const stillCurrent = () => runId === state.sceneTotalTimeEl && !state.sceneTitleEl;
+    const startedAt = performance.now();
+    let readyCount = 0;
+    const reportProgress = (count) => {
+      if (stillCurrent()) {
+        state.activeFooterEl('video', 'Menunggu video siap…', `${count}/${pending.length} video`);
+      }
     };
-  _rt.compute7("video", "Menunggu video siap…"), fn9(n);
-  try {
-    await new Promise(a2 => {
-      let flag3 = false,
-        fn10 = () => {
-          if (!flag3) {
-            flag3 = true, clearInterval(res5);
-            for (let val4 of items3) val4.removeEventListener("loadeddata", fn11), val4.removeEventListener("canplay", fn11), val4.removeEventListener("error", fn11);
-            a2();
+
+    state.pendingKeyframeRec('video', 'Menunggu video siap…');
+    reportProgress(readyCount);
+    try {
+      await new Promise((resolve) => {
+        let settled = false;
+        let pollTimer = null;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearInterval(pollTimer);
+          for (const video of pending) {
+            video.removeEventListener('loadeddata', onVideoReady);
+            video.removeEventListener('canplay', onVideoReady);
+            video.removeEventListener('error', onVideoReady);
           }
-        },
-        fn11 = () => {
-          if (!fn8()) {
-            fn10();
+          resolve();
+        };
+        const onVideoReady = () => {
+          if (!stillCurrent()) {
+            finish();
             return;
           }
-          n++, fn9(n), n >= items3.length && fn10();
+          readyCount += 1;
+          reportProgress(readyCount);
+          if (readyCount >= pending.length) finish();
         };
-      for (let val4 of items3) val4.addEventListener("loadeddata", fn11, {
-        once: true
-      }), val4.addEventListener("canplay", fn11, {
-        once: true
-      }), val4.addEventListener("error", fn11, {
-        once: true
+        for (const video of pending) {
+          video.addEventListener('loadeddata', onVideoReady, { once: true });
+          video.addEventListener('canplay', onVideoReady, { once: true });
+          video.addEventListener('error', onVideoReady, { once: true });
+        }
+        pollTimer = setInterval(() => {
+          if (!stillCurrent()) {
+            finish();
+            return;
+          }
+          const allReady = pending.every((video) => video.readyState >= 2);
+          if (allReady || performance.now() - startedAt > timeoutMs) finish();
+        }, 300);
       });
-      let res5 = setInterval(() => {
-        fn8() ? (items3.every(a3 => a3.readyState >= 2) || performance.now() - now > b) && fn10() : fn10();
-      }, 300);
-    });
-    let n3 = 0;
-    for (let val4 of items3) val4.readyState < 2 && (Za.add(val4), n3++);
-    return n3 && _rt.handle9("[LOAD] " + n3 + " video belum siap setelah " + (b / 1000).toFixed(0) + "s; lanjut dengan apa adanya (bisa muncul frame hitam)."), items3.length - n3;
-  } finally {
-    val3 === _rt.oi && _rt.apply7("video");
-  }
-}
-function update18() {
-  _rt.oi++, _rt.apply7("video");
-}
-function build16() {
-  let videoAudioMute = document.getElementById("videoAudioMute"),
-    val3 = videoAudioMute ? videoAudioMute.checked : true,
-    set = new Set(_rt.xt.map(a => compute15(a.key)).filter(Boolean));
-  for (let [, val4] of _rt.at) !val4 || val4.tagName !== "VIDEO" || (val4.muted = !(set.has(val4) && val3));
-}
-function handle20(a, b = false) {
-  if (!_rt.xt.length) return;
-  let videoAudioMute = document.getElementById("videoAudioMute"),
-    val3 = videoAudioMute ? videoAudioMute.checked : true,
-    val4 = (_rt.val2 && _rt.val2.videoDriftMs || 300) / 1000,
-    map = new Map();
-  for (let val5 of _rt.xt) {
-    let val6 = val5.el || (val5.el = compute15(val5.key));
-    if (!val6 || val6.tagName !== "VIDEO") continue;
-    let {
-        start: res5,
-        end: res6
-      } = _rt.obj20(val5),
-      val7 = val3 && a >= res5 && a < res6,
-      get23 = map.get(val6);
-    if (get23 || (get23 = {
-      active: false,
-      vol: 0,
-      driver: null
-    }, map.set(val6, get23)), !val7) continue;
-    let val8 = res6 - res5,
-      val9 = val8 > 0 ? Math.max(0, Math.min(1, (a - res5) / val8)) : 0,
-      max5 = Math.max(0, Math.min(1, _rt.render15(val5.layer, val9)));
-    (!get23.active || max5 > get23.vol) && (get23.vol = max5), get23.driver || (get23.driver = {
-      entry: val5,
-      start: res5
-    }), get23.active = true;
-  }
-  for (let [val5, val6] of map) {
-    let val7 = !val6.active || val6.vol <= 0;
-    if (val5.muted !== val7 && (val5.muted = val7), Math.abs(val5.volume - val6.vol) > 0.001 && (val5.volume = val6.vol), !val6.active) {
-      val5.volume !== 0 && (val5.volume = 0);
-      continue;
-    }
-    if (val5.readyState >= 2 && Number.isFinite(val5.duration)) {
-      let {
-          entry: val8,
-          start: val9
-        } = val6.driver,
-        res5 = max2(val8.layer, Math.max(0, a - val9), val5.duration);
-      if (res5 !== null && (b || Math.abs(val5.currentTime - res5) > val4)) try {
-        val5.currentTime = res5;
-      } catch {}
-      if (_rt.flag2 && val5.paused) try {
-        val5.play().catch(() => {});
-      } catch {}
-    }
-  }
-}
-function process18(a = "diag") {
-  if (!_rt.xt.length) {
-    _rt.handle9("[AUDIO][" + a + "] tidak ada layer video sumber suara");
-    return;
-  }
-  let videoAudioMute = document.getElementById("videoAudioMute");
-  _rt.handle9("[AUDIO][" + a + "] t=" + (_rt.H / 1000).toFixed(2) + "s, opsi \"Putar suara dari layer video\"=" + (videoAudioMute ? videoAudioMute.checked : "n/a"));
-  for (let val3 of _rt.xt) {
-    let val4 = val3.el || compute15(val3.key),
-      {
-        start: res5,
-        end: res6
-      } = _rt.obj20(val3),
-      res7 = _rt.render15(val3.layer, 0.5);
-    if (!val4) {
-      _rt.handle9("[AUDIO][" + a + "] \"" + (val3.layer.label || val3.layer.id) + "\": ELEMEN VIDEO TIDAK KETEMU (key " + val3.key + ')');
-      continue;
-    }
-    if (val4.tagName !== "VIDEO") {
-      _rt.handle9("[AUDIO][" + a + "] \"" + (val3.layer.label || val3.layer.id) + "\": slot \"" + val3.key + "\" berisi " + val4.tagName + " (gambar), bukan video -> tidak ada suara");
-      continue;
-    }
-    _rt.handle9("[AUDIO][" + a + "] \"" + (val3.layer.label || val3.layer.id) + "\" win " + (res5 / 1000).toFixed(1) + '-' + (res6 / 1000).toFixed(1) + "s, gain@0.5=" + res7.toFixed(2) + ", ready=" + val4.readyState + ", paused=" + val4.paused + ", muted=" + val4.muted + ", vol=" + val4.volume.toFixed(2) + ", t=" + val4.currentTime.toFixed(2) + ", dur=" + (Number.isFinite(val4.duration) ? val4.duration.toFixed(1) : '?'));
-  }
-}
 
-  defineRtProp('Vt', () => Vt, v => { Vt = v; });
-  defineRtProp('Za', () => Za, v => { Za = v; });
-  registerRt({ bind6, get14, update17, bind7, res3, ref18, ref19, get15, build15, process17, compute15, ref20, apply17, updateClock, update18, build16, handle20, process18 });
+      let stillPending = 0;
+      for (const video of pending) {
+        if (video.readyState < 2) {
+          timedOutVideoElements.add(video);
+          stillPending += 1;
+        }
+      }
+      if (stillPending) {
+        log(`[LOAD] ${stillPending} video belum siap setelah ${(timeoutMs / 1000).toFixed(0)}s; lanjut dengan apa adanya (bisa muncul frame hitam).`);
+      }
+      return pending.length - stillPending;
+    } finally {
+      if (runId === state.sceneTotalTimeEl) state.activeLayerCount('video');
+    }
+  }
+
+  function cancelVideoWait() {
+    state.sceneTotalTimeEl += 1;
+    state.activeLayerCount('video');
+  }
+
+  function videoSoundEnabled() {
+    const checkbox = document.getElementById('videoAudioMute');
+    return checkbox ? checkbox.checked : true;
+  }
+
+  function refreshVideoMuteState() {
+    const soundOn = videoSoundEnabled();
+    const audibleVideos = new Set(
+      state.activeEndMs.map((entry) => findVideoElement(entry.key)).filter(Boolean),
+    );
+    for (const [, element] of state.activeAudioBufferMap) {
+      if (element && element.tagName === 'VIDEO') {
+        element.muted = !(audibleVideos.has(element) && soundOn);
+      }
+    }
+  }
+
+  function syncVideoPlayback(timeSec, forceSeek = false) {
+    if (!state.activeEndMs.length) return;
+    const soundOn = videoSoundEnabled();
+    const driftLimitSec = ((state.renderEngine && state.renderEngine.videoDriftMs) || 300) / 1000;
+    const playbackByVideo = new Map();
+
+    for (const entry of state.activeEndMs) {
+      const video = entry.el || (entry.el = findVideoElement(entry.key));
+      if (!video || video.tagName !== 'VIDEO') continue;
+      const { start, end } = state.activeActiveItem(entry);
+      let playback = playbackByVideo.get(video);
+      if (!playback) {
+        playback = { active: false, volume: 0, driver: null };
+        playbackByVideo.set(video, playback);
+      }
+      if (!soundOn || timeSec < start || timeSec >= end) continue;
+
+      const windowSec = end - start;
+      const progress = windowSec > 0
+        ? Math.max(0, Math.min(1, (timeSec - start) / windowSec))
+        : 0;
+      const gain = Math.max(0, Math.min(1, state.activeRulerEl(entry.layer, progress)));
+      if (!playback.active || gain > playback.volume) playback.volume = gain;
+      if (!playback.driver) playback.driver = { entry, start };
+      playback.active = true;
+    }
+
+    for (const [video, playback] of playbackByVideo) {
+      const shouldMute = !playback.active || playback.volume <= 0;
+      if (video.muted !== shouldMute) video.muted = shouldMute;
+      if (Math.abs(video.volume - playback.volume) > 0.001) {
+        video.volume = playback.volume;
+      }
+      if (!playback.active) {
+        if (video.volume !== 0) video.volume = 0;
+        continue;
+      }
+      if (video.readyState < 2 || !Number.isFinite(video.duration)) continue;
+
+      const { entry, start } = playback.driver;
+      const targetTime = evaluateMediaTimeSec(
+        entry.layer,
+        Math.max(0, timeSec - start),
+        video.duration,
+      );
+      if (targetTime !== null
+        && (forceSeek || Math.abs(video.currentTime - targetTime) > driftLimitSec)) {
+        try {
+          video.currentTime = targetTime;
+        } catch {}
+      }
+      if (state.isPlayingState && video.paused) {
+        try {
+          video.play().catch(() => {});
+        } catch {}
+      }
+    }
+  }
+
+  function logVideoAudioState(label = 'diag') {
+    if (!state.activeEndMs.length) {
+      log(`[AUDIO][${label}] tidak ada layer video sumber suara`);
+      return;
+    }
+    const checkbox = document.getElementById('videoAudioMute');
+    const optionValue = checkbox ? checkbox.checked : 'n/a';
+    log(`[AUDIO][${label}] t=${(state.playheadTimeMs / 1000).toFixed(2)}s, opsi "Putar suara dari layer video"=${optionValue}`);
+
+    for (const entry of state.activeEndMs) {
+      const video = entry.el || findVideoElement(entry.key);
+      const { start, end } = state.activeActiveItem(entry);
+      const gainAtMiddle = state.activeRulerEl(entry.layer, 0.5);
+      const layerName = entry.layer.label || entry.layer.id;
+      if (!video) {
+        log(`[AUDIO][${label}] "${layerName}": ELEMEN VIDEO TIDAK KETEMU (key ${entry.key})`);
+        continue;
+      }
+      if (video.tagName !== 'VIDEO') {
+        log(`[AUDIO][${label}] "${layerName}": slot "${entry.key}" berisi ${video.tagName} (gambar), bukan video -> tidak ada suara`);
+        continue;
+      }
+      const duration = Number.isFinite(video.duration) ? video.duration.toFixed(1) : '?';
+      log(`[AUDIO][${label}] "${layerName}" win ${(start / 1000).toFixed(1)}-${(end / 1000).toFixed(1)}s, gain@0.5=${gainAtMiddle.toFixed(2)}, ready=${video.readyState}, paused=${video.paused}, muted=${video.muted}, vol=${video.volume.toFixed(2)}, t=${video.currentTime.toFixed(2)}, dur=${duration}`);
+    }
+  }
+
+  defineRuntimeProperty('activeRowEl', () => effectDefinitionCache, (value) => { effectDefinitionCache = value; });
+  defineRuntimeProperty('activeIndexMap', () => timedOutVideoElements, (value) => { timedOutVideoElements = value; });
+  registerRuntimeExports({
+    inspectLayerDetails,
+    openAddEffectModal,
+    activeUpdateFn: refreshLiveInspectorText,
+    bindTimelineControls,
+    activePreviewEl: fetchShapeDefinition,
+    activeTokenList: collectEffectIds,
+    activeFieldList: collectShapeIds,
+    pendingMuteState: fetchEffectDefinition,
+    preloadSampleMedia,
+    activeInputEl: preloadSceneMedia,
+    pendingMediaAsset: findVideoElement,
+    activeOptionList: listVideoElements,
+    activeRetryCount: listPendingVideoElements,
+    updateClock,
+    activeParseFn: cancelVideoWait,
+    pendingTargetRect: refreshVideoMuteState,
+    activeCanvasCtx: syncVideoPlayback,
+    activeLabelEl: logVideoAudioState,
+  });
 }

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.halftonelines" name="Halftone Lines" desc="Replaces continuous tones in the layer with a pattern of monochrome lines of varying thickness, a variation of the process used in newspaper or comic book printing." category="drawing" tags="drawing,pop,raster" thumb="thumb/halftonelines.webp">
+<effect id="com.motioncraft.effects.halftonelines" name="Halftone Lines" desc="Styles vector strokes and outlines using Halftone Lines." category="drawing" tags="drawing,pop,raster" thumb="thumb/halftonelines.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -51,9 +51,6 @@
             float p = smoothstep( 0.4,0.6, lum + (1.-samp.a) + absDist + strength - 0.5);
 
             vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-
-            //vec4 color1 = vec4(0., 0., 0., 1.);
-            //vec4 color2 = vec4(1., 1., 1., 1.);
 
             vec4 outColor = mix( color1, color2, p ) * texColor.a;
 

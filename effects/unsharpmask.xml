@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.unsharpmask"
+    id="com.motioncraft.effects.unsharpmask"
     name="Unsharp Mask"
-    desc="Enhances the perceptual sharpness or acutance of a photo or video by increasing local contrast near edges, while avoiding changes to areas that were originally smooth."
+    desc="Applies a customizable Unsharp Mask blur pass across the layer."
     category="blur"
     tags="blur,sharpen"
     thumb="thumb/glow.png"
@@ -18,7 +18,7 @@
     </params>
     
     <passes>
-        <pass target="hblur" effect="com.alightcreative.effects.gaussianblur" />
+        <pass target="hblur" effect="com.motioncraft.effects.gaussianblur" />
         <pass />
     </passes>
 

@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.glow" name="Glow" desc="Draws a glow around the outside of the opaque parts of the layer." category="drawing" tags="drawing,edge,neon,classic,raster" thumb="thumb/glow.png">
+<effect id="com.motioncraft.glow" name="Glow" desc="Styles vector strokes and outlines using Glow." category="drawing" tags="drawing,edge,neon,classic,raster" thumb="thumb/glow.png">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Glow</string>-->
-            <!--<string name="desc">Adds a outer glow around the edges of the layer. The glow is combined using a screen blending mode.</string>-->
-            <!--<string name="radius">Radius</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -22,7 +22,7 @@
             <choice label="Multiply" value="1" />
             <choice label="Screen" value="2" />
         </selector>
-        <!--<slider id="quality" default="10.0" min="1.0" max="10.0" label="Quality" />-->
+        
     </params>
 
     <passes>
@@ -53,7 +53,6 @@
                 return;
             }
 
-            //float q = 11.0 - quality;
             float q = max(pow(radius2,1.24)/radius2,radius2/40.0);
 
             float sdx = 0.0;
@@ -62,14 +61,11 @@
             int from = -max(1,int(radius2/q));
             int to = max(1,int(radius2/q));
 
-            // Size of a pixel
             vec2 imgSize = getTexSize(inputImg.size);
             float px = (1.0/imgSize.x);
             float py = (1.0/imgSize.y);
 
             if( acPass==0 ) {
-
-                // Calculate distance on X-axis and encode in a texture
 
                 float nearestOutside = MAX_RADIUS;
                 float nearestInside = MAX_RADIUS;
@@ -111,14 +107,6 @@
 
                 vec4 original = texture2DCv(inputImg.texture,acScreenNorm.st);
                 vec4 compColor = texture2DCv(comp.texture,acScreenNorm.st);
-                //vec4 offsetOriginal = texture2DCv(inputImg.texture,vec2(acScreenNorm.s + (-sdx)*(px/MULTISAMPLE),acScreenNorm.t + (sdy)*(py/MULTISAMPLE)));
-
-                //float nearestMid = max(nearestInside, nearestOutside);
-                //float qr = ((radius2/MULTISAMPLE)/4.0);
-                //float hr = ((radius2/MULTISAMPLE)/2.0);
-                //float nearestSolidInner = (max(0.0,hr - nearestInside) * (1.0-offsetOriginal.a))-max(0.0,nearestOutside-hr);
-
-                //vec4 outColor = radius2<0.003 ? vec4(0.0)  : mix(color*alpha,  vec4(0.0), smoothstep((1.0-1.5/radius2)*hardness,1.0,nearestOutside/(radius2/MULTISAMPLE)));
 
                 vec4 blendColor;
 

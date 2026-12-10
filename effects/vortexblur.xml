@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.vortexblur" name="Swirl Blur" desc="Swirl Blur" category="blur" tags="distort,fun,blur" thumb="thumb/vortexblur.webp" experimental="true">
+<effect id="com.motioncraft.effects.vortexblur" name="Swirl Blur" desc="Applies a customizable Swirl Blur blur pass across the layer." category="blur" tags="distort,fun,blur" thumb="thumb/vortexblur.webp" experimental="true">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Swirl</string>-->
-            <!--<string name="desc">A vortex-like deformation. Strength, radius, and center can be adjusted.</string>-->
-            <!--<string name="center">Center</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />

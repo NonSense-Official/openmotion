@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.sharpen" name="Sharpen" desc="Enhances details in the layer by increasing the contrast wherever there are abrupt differences in the luminance of nearby pixels in the layer." category="blur" tags="blur,raster" thumb="thumb/sharpen2.webp">
+<effect id="com.motioncraft.effects.sharpen" name="Sharpen" desc="Applies a customizable Sharpen blur pass across the layer." category="blur" tags="blur,raster" thumb="thumb/sharpen2.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.parenthelper" name="Parenting Helper" desc="Adjusts how the layer's scale and rotation react to changes in the parent's scale and rotation." tags="transform,propAdjust,utility,parenting" thumb="thumb/pulsate.webp">
+<effect id="com.motioncraft.effects.parenthelper" name="Parenting Helper" desc="Processes layer pixels with the Parenting Helper effect." tags="transform,propAdjust,utility,parenting" thumb="thumb/pulsate.webp">
 
     <params>
         

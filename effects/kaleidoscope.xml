@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.kaleidoscope" name="Kaleidoscope" desc="Creates symmetric radial reflections of the layer." category="distort" tags="distort,fun,raster" thumb="thumb/kaleid2.webp">
+<effect id="com.motioncraft.effects.kaleidoscope" name="Kaleidoscope" desc="Deforms layer coordinates with a Kaleidoscope spatial warp." category="distort" tags="distort,fun,raster" thumb="thumb/kaleid2.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.lightning" name="Lightning" desc="Renders fractal arcs of lightning between two points in the layer." category="procedural" tags="procedural,random,neon,raster,membersOnly" thumb="thumb/lightning.webp" experimental="false">
+<effect id="com.motioncraft.effects.lightning" name="Lightning" desc="Synthesizes a procedural Lightning pattern over the layer." category="procedural" tags="procedural,random,neon,raster,membersOnly" thumb="thumb/lightning.webp" experimental="false">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -24,14 +24,13 @@
             <choice label="Multiply" value="1" />
             <choice label="Screen" value="2" />
             <choice label="Overlay" value="5" />
-            <!--<choice label="Overflow" value="3" />-->
+            
             <choice label="Punch Out" value="4" />
             <choice label="Source Only" value="6" />
         </selector>
     </params>
 
     <shader type="fragment" precision="high"><![CDATA[
-
 
         float sdLine( in vec2 p, in vec2 a, in vec2 b )
         {
@@ -44,50 +43,34 @@
             return clamp(dot(a,b)/dot(b,b),0.0,1.0) * b;
         }
 
-        // 2D Random
         float random (vec2 st) {
             return fract(sin(dot(st.xy,
                                  vec2(12.9898,78.233)))
                          * 43758.5453123);
         }
 
-        // 2D Noise based on Morgan McGuire @morgan3d
-        // https://www.shadertoy.com/view/4dS3Wd
         float noise (vec2 st) {
             vec2 i = floor(st);
             vec2 f = fract(st);
 
-            // Four corners in 2D of a tile
             float a = random(i);
             float b = random(i + vec2(1.0, 0.0));
             float c = random(i + vec2(0.0, 1.0));
             float d = random(i + vec2(1.0, 1.0));
 
-            // Interpolation
             vec2 u;
             if(smooth){
-                // Cubic Hermine Curve.  Same as SmoothStep()
-                //u = f*f*(3.0-2.0*f);
+
                 u = smoothstep(0., 1., f);
             } else {
-                // Jagged noise for lightning
+
                 u = f;
             }
 
-            // Mix 4 coorners percentages
             return mix(a, b, u.x) +
                     (c - a)* u.y * (1.0 - u.x) +
                     (d - b) * u.x * u.y;
         }
-
-        //float xnoise(vec2 st) {
-        //    float n = noise(st);
-        //    n = abs(n);
-        //    n = 0.9-n;
-        //    n = n*n;
-        //    n = mod(n,1.) * 2. - 1.;
-        //    return n;
-        //}
 
         float fractNoise (vec2 st, int octaves) {
             st *= 4.;
@@ -102,7 +85,6 @@
                 result += noise(st*16.)*0.1;
             return result;
         }
-
 
         vec2 l2s( vec2 v, mat4 acLTS ) {
             return (vec4(v,0.,1.)*acLTS).xy;
@@ -120,14 +102,12 @@
 
             st += n*(fractNoise(vec2(t,seed),int(octaves))-1.)* scale * 0.3 * length(ab)*f;
 
-            //float c = sdLine(st,a,b);
             float c = length(st - p);
             float l = smoothstep(clamp(limit,0.,0.5)-0.5, .5, abs(0.5-t));
             float xl = clamp(limit-0.5, 0., 1.);
             l = l * (1. - xl) + xl;
             return vec3(smoothstep(0.006*width*core,0.,c),smoothstep(0.034*width,-0.032,c),smoothstep(0.034*width*glow,0.,c)) * l;
         }
-
 
         void main() {
             vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
@@ -155,12 +135,6 @@
                 lcolor += lightning(st,a,b, 1., evolution+adjseed, pow((noise(vec2(w,evolution))+1.)/2.,1.584), pow((noise(vec2(slimit,evolution))*limit+1.)/2.584,1.584)) * intensity;
             }
 
-            //if( tint.r >= tint.g && tint.g >= tint.b ) {
-            //} else if( tint.r >= tint.b && tint.b >= tint.g ) {
-            //}
-
-            //vec4 color = vec4(lcolor,max(max(lcolor.r,lcolor.g),lcolor.b));
-
             vec4 color = ((color1 * lcolor.r) + (color2 * lcolor.g) + (color3 * lcolor.b)) / 3.;  // max(1., lcolor.r + lcolor.g + lcolor.b);
 
             color *= alpha;
@@ -174,8 +148,7 @@
                 result = vec4((texColor.rgb/texColor.a)*c.rgb,1.0) * texColor.a;
             } else if( blendMode==2 ) {         // screen
                 result = vec4( 1.-((1.-(texColor.rgb/texColor.a))*(1.-color.rgb)),1.0) * texColor.a;
-            //} else if( blendMode==3 ) {         // overflow
-            //    result = color;
+
             } else if( blendMode==4 ) {         // punchout
                 result = texColor * (1.0-color.a);
             } else if( blendMode==6 ) {         // sourceonly

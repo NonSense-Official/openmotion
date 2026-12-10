@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.halftonedotscmyk" name="CMYK Halftone Dots" desc="Replaces continuous tones in the layer with a pattern of dots of varying sizes for each CMYK color channel, similar to the process used in magazine or comic book printing." category="drawing" tags="drawing, color, pop, raster " thumb="thumb/cmykhalftone.webp">
-
+<effect id="com.motioncraft.effects.halftonedotscmyk" name="CMYK Halftone Dots" desc="Memecah gambar menjadi titik-titik cyan, magenta, kuning, dan hitam seperti cetakan." category="drawing" tags="drawing,color,pop,raster" thumb="thumb/cmykhalftone.webp">
     <params>
         <texture id="inputImg" srcType="content" />
         <spinner id="amount" default="100" min="0" max="500" label="Amount" step="0.1" />
@@ -9,100 +8,41 @@
         <spinner id="angle" default="45.0" min="0.0" max="3600.0" label="Angle" type="angle" step="0.5" ticks="0,45,90,135,180,225,270,315,360" snap="45,90,135" />
         <spinner id="phase" default="0.5" min="-1000" max="1000.0" label="Phase" step="0.01" ticks="-3,-2,-1.5,-1,-0.5,0,0.5,1,1.5,2,3" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        const vec3 luminanceWeighting = vec3(0.2126, 0.7152, 0.0722);
-
-        float halftone(float a, vec4 mask) {
-
-            float rad = a * 0.0174533;
-            mat2 rot = mat2(cos(rad),-sin(rad),sin(rad),cos(rad));
-            mat2 invrot = mat2(cos(-rad),-sin(-rad),sin(-rad),cos(-rad));
-
-            vec2 st = acScreenNorm;
-
-            st -= acLayerCenterNorm;
-            st.y *= (acScreenSize.y/acScreenSize.x);
-            st *= rot;
-
-            // Y Distance
-
-            float distY = mod(st.y*amount,1.);
-
-            if( distY < 0.5 ) {
-                distY = -distY;
-            } else {
-                distY = 1.0-distY;
-            }
-
-            float absDistY = abs(distY);
-
-            distY /= amount;
-
-            // X Distance
-
-            float xoffs = step(1.,mod(st.y*amount+0.5,2.)) * phase;
-
-            float distX = mod(st.x*amount+xoffs,1.);
-
-            if( distX < 0.5 ) {
-                distX = -distX;
-            } else {
-                distX = 1.0-distX;
-            }
-
-            float absDistX = abs(distX);
-
-            distX /= amount;
-
-            // Sampling
-
-            st.y += distY;
-            st.x += distX;
-
-            st *= invrot;
-            st.y /= (acScreenSize.y/acScreenSize.x);
-            st += acLayerCenterNorm;
-
-            vec4 samp = texture2DCv(inputImg.texture,st);
-
-            // CMYK
-
-            float k = min(1.-samp.r, min(1.-samp.g, 1.-samp.b)) * blackWeight;
-            float c = k>=1.0 ? 0.0 : ((1.0 - samp.r) - k) / (1.0-k);
-            float m = k>=1.0 ? 0.0 : ((1.0 - samp.g) - k) / (1.0-k);
-            float y = k>=1.0 ? 0.0 : ((1.0 - samp.b) - k) / (1.0-k);
-
-            vec4 cmyk = vec4(c,m,y,k);
-
-            float lum = length(cmyk*mask) / length(mask);
-
-            float dist = length(vec2(absDistX,absDistY));
-            float radius = strength*2.0;
-
-            float mag = max(0., radius-dist);
-
-            float p = smoothstep( 0.4,0.6, mag*lum) * samp.a;
-
-            return p;
+        vec2 putar(vec2 titik, float rad) {
+            float c = cos(rad);
+            float s = sin(rad);
+            return vec2(titik.x * c - titik.y * s, titik.x * s + titik.y * c);
         }
-
+        float keTepiSel(float terukur) {
+            float sisa = fract(terukur);
+            return step(0.5, sisa) - sisa;
+        }
+        float lapisanTitik(float sudut, vec4 pilihan) {
+            float rad = sudut * 0.0174533;
+            float nisbah = mcScreenPx.y / mcScreenPx.x;
+            vec2 kisi = putar((mcScreenUv - mcLayerCenterUv) * vec2(1.0, nisbah), -rad);
+            float geserY = keTepiSel(kisi.y * amount);
+            float selangBaris = step(1.0, mod(kisi.y * amount + 0.5, 2.0)) * phase;
+            float geserX = keTepiSel(kisi.x * amount + selangBaris);
+            vec2 pusatSel = kisi + vec2(geserX, geserY) / amount;
+            vec2 uvSampel = putar(pusatSel, rad) / vec2(1.0, nisbah) + mcLayerCenterUv;
+            vec4 sampel = mcSampleTex(inputImg.texture, uvSampel);
+            float hitam = min(1.0 - sampel.r, min(1.0 - sampel.g, 1.0 - sampel.b)) * blackWeight;
+            vec3 cmy = hitam >= 1.0 ? vec3(0.0)
+                     : ((vec3(1.0) - sampel.rgb) - hitam) / (1.0 - hitam);
+            float kadar = dot(vec4(cmy, hitam), pilihan);
+            float jarak = length(vec2(abs(geserX), abs(geserY)));
+            float sisaJari = max(0.0, strength * 2.0 - jarak);
+            return smoothstep(0.4, 0.6, sisaJari * kadar) * sampel.a;
+        }
         void main() {
-
-            float c = halftone(angle+15., vec4(1., 0., 0., 0.));
-            float m = halftone(angle+75., vec4(0., 1., 0., 0.));
-            float y = halftone(angle+0., vec4(0., 0., 1., 0.));
-            float k = halftone(angle+45., vec4(0., 0., 0., 1.));
-
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-
-            vec4 outColor = vec4(1.-c-k, 1.-m-k, 1.-y-k, 1.) * texColor.a;
-
-            gl_FragColor = outColor;
-
+            float c = lapisanTitik(angle + 15.0, vec4(1.0, 0.0, 0.0, 0.0));
+            float m = lapisanTitik(angle + 75.0, vec4(0.0, 1.0, 0.0, 0.0));
+            float y = lapisanTitik(angle, vec4(0.0, 0.0, 1.0, 0.0));
+            float k = lapisanTitik(angle + 45.0, vec4(0.0, 0.0, 0.0, 1.0));
+            float alpha = mcSampleTex(inputImg.texture, mcScreenUv).a;
+            gl_FragColor = vec4(1.0 - c - k, 1.0 - m - k, 1.0 - y - k, 1.0) * alpha;
         }
-
     ]]></shader>
-
 </effect>

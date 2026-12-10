@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.radialshadow" name="Radial Shadow" desc="Renders long shadows radiating away from a point, based on the opaque parts of the layer." category="color" thumb="thumb/radialshadow.webp" deprecated="true" overdraw="true" max-overdraw="0.1">
+<effect id="com.motioncraft.effects.radialshadow" name="Radial Shadow" desc="Adjusts layer color and tone using Radial Shadow processing." category="color" thumb="thumb/radialshadow.webp" deprecated="true" overdraw="true" max-overdraw="0.1">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -56,7 +56,7 @@
             } else if( fadeType==1 ) {
                 dist = projectAndClampDist(acScreenNorm-acLayerCenterNorm,velocity);
             }
-            //gl_FragColor = mix(mix(color * alpha * (1.0-dist*fade) * resultAlpha, baseColor, baseColor.a * fill),vec4(1.0,0.0,0.0,1.0),abs(sin(dist*25.0)));
+
             vec4 result = mix(color * alpha * (1.0-dist*fade) * resultAlpha, baseColor, baseColor.a * fill);
             result = mix(result,lightColor,lightIntensity * smoothstep(0., 1., max(0.,lightSize-length(lightDirection))*(1.0/lightSize)-result.a));
             gl_FragColor = result;

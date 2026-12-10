@@ -1,679 +1,612 @@
 import { computePathBounds, commandsToPoints } from './live-shape.js';
-import { I, uiState, registerUiAction, callUiAction, getUiAction } from './ui-store.js';
+import { mcInternal, uiState, registerUiAction, callUiAction } from './ui-store.js';
 
-  const DRAWING_WIDTH_TABLE = [
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-    22, 24, 26, 28, 30, 33, 36, 40, 45, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 250, 300
-  ];
-  const DRAWING_PRESET_COLORS = [
-    "#ffffff", "#00ffa8", "#00c2ff", "#ffcc00", "#ff3b30", "#af52de", "#5856d6", "#191a1c"
-  ];
+const STROKE_WIDTHS = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+  22, 24, 26, 28, 30, 33, 36, 40, 45, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 250, 300,
+];
+const SWATCH_COLORS = ['#ffffff', '#00ffa8', '#00c2ff', '#ffcc00', '#ff3b30', '#af52de', '#5856d6', '#191a1c'];
+const TOOL_BUTTONS = [
+  ['mc-draw-tool-pen', 'pen'],
+  ['mc-draw-tool-brush', 'brush'],
+  ['mc-draw-tool-fill', 'fill'],
+  ['mc-draw-tool-eraser', 'eraser'],
+];
 
-  let activeDrawingLayer = null;
-  let drawingStrokes = [];
-  let drawingRedoStrokes = [];
-  let currentDrawTool = "pen";
-  let currentStrokeWidthIndex = 11;
-  let currentStrokeWidth = 12;
-  let currentSmoothing = 35;
-  let currentDrawColor = "#00ffa8";
-  let activeDrawingCanvas = null;
-  let activeDrawingCtx = null;
-  let currentStroke = null;
-  let isPointerDownOnDrawing = false;
-  let drawingUIInitialized = false;
+const drawing = {
+  sourceLayer: null,
+  strokes: [],
+  redoStack: [],
+  tool: 'pen',
+  widthIndex: 11,
+  width: 12,
+  smoothing: 35,
+  color: '#00ffa8',
+  surface: null,
+  context: null,
+  inProgress: null,
+  pointerActive: false,
+  controlsReady: false,
+};
 
-  function rdpPoints(points, epsilon) {
-    if (!points || points.length <= 2) return points || [];
-    let maxDist = 0;
-    let index = 0;
-    const p1 = points[0];
-    const p2 = points[points.length - 1];
-    const dx = p2.x - p1.x;
-    const dy = p2.y - p1.y;
-    const lenSq = dx * dx + dy * dy;
+const byId = (id) => document.getElementById(id);
+const rounded = (value) => Math.round(value * 100) / 100;
 
-    for (let i = 1; i < points.length - 1; i++) {
-      const p = points[i];
-      let dist;
-      if (lenSq === 0) {
-        dist = Math.hypot(p.x - p1.x, p.y - p1.y);
-      } else {
-        const u = Math.max(0, Math.min(1, ((p.x - p1.x) * dx + (p.y - p1.y) * dy) / lenSq));
-        dist = Math.hypot(p.x - (p1.x + u * dx), p.y - (p1.y + u * dy));
-      }
-      if (dist > maxDist) {
-        maxDist = dist;
-        index = i;
-      }
-    }
-    if (maxDist > epsilon) {
-      const left = rdpPoints(points.slice(0, index + 1), epsilon);
-      const right = rdpPoints(points.slice(index), epsilon);
-      return left.slice(0, -1).concat(right);
-    }
-    return [p1, p2];
-  }
-
-  function pointsToSmoothCommands(pts, isClosed) {
-    if (!pts || !pts.length) return [];
-    if (pts.length === 1) {
-      return [['M', pts[0].x, pts[0].y], ['L', pts[0].x + 0.1, pts[0].y]];
-    }
-    if (pts.length === 2) {
-      return [['M', pts[0].x, pts[0].y], ['L', pts[1].x, pts[1].y]];
-    }
-    const cmds = [['M', pts[0].x, pts[0].y]];
-    const n = pts.length;
-    const maxIdx = isClosed ? n : n - 1;
-    for (let i = 0; i < maxIdx; i++) {
-      const p0 = pts[(i - 1 + n) % n];
-      const p1 = pts[i];
-      const p2 = pts[(i + 1) % n];
-      const p3 = pts[(i + 2) % n];
-
-      const cp1x = p1.x + (p2.x - (isClosed ? p0.x : (i === 0 ? p1.x : p0.x))) / 6;
-      const cp1y = p1.y + (p2.y - (isClosed ? p0.y : (i === 0 ? p1.y : p0.y))) / 6;
-      const cp2x = p2.x - ((isClosed ? p3.x : (i + 1 === n - 1 ? p2.x : p3.x)) - p1.x) / 6;
-      const cp2y = p2.y - ((isClosed ? p3.y : (i + 1 === n - 1 ? p2.y : p3.y)) - p1.y) / 6;
-
-      cmds.push([
-        'C',
-        Math.round(cp1x * 100) / 100, Math.round(cp1y * 100) / 100,
-        Math.round(cp2x * 100) / 100, Math.round(cp2y * 100) / 100,
-        Math.round(p2.x * 100) / 100, Math.round(p2.y * 100) / 100
-      ]);
-    }
-    if (isClosed) cmds.push(['Z']);
-    return cmds;
-  }
-
-  function screenToSceneDraw(e) {
-    const stage = document.getElementById("am-preview-stage");
-    const canvasEl = document.getElementById("view") || (stage ? stage.querySelector("canvas") : null);
-    if (!stage || !canvasEl) return { x: 0, y: 0, p: 0.5 };
-    const cr = canvasEl.getBoundingClientRect();
-    const sceneW = (I.val && I.val.width) || 1280;
-    const canvasScale = cr.width / sceneW;
-    const cx = cr.left + cr.width / 2;
-    const cy = cr.top + cr.height / 2;
-    const p = typeof e.pressure === "number" && e.pressure > 0 ? e.pressure : 0.5;
-    return {
-      x: (e.clientX - cx) / canvasScale,
-      y: (e.clientY - cy) / canvasScale,
-      p
-    };
-  }
-
-  function sceneToScreenDraw(px, py) {
-    const stage = document.getElementById("am-preview-stage");
-    const canvasEl = document.getElementById("view") || (stage ? stage.querySelector("canvas") : null);
-    if (!stage || !canvasEl) return { x: 0, y: 0, scale: 1 };
-    const cr = canvasEl.getBoundingClientRect();
-    const sr = stage.getBoundingClientRect();
-    const sceneW = (I.val && I.val.width) || 1280;
-    const canvasScale = cr.width / sceneW;
-    const cx = (cr.left - sr.left) + (cr.width / 2);
-    const cy = (cr.top - sr.top) + (cr.height / 2);
-    return {
-      x: cx + px * canvasScale,
-      y: cy + py * canvasScale,
-      scale: canvasScale
-    };
-  }
-
-  function resizeDrawingCanvas() {
-    if (!activeDrawingCanvas) return;
-    const stage = document.getElementById("am-preview-stage");
-    if (!stage) return;
-    const rect = stage.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    activeDrawingCanvas.width = Math.round(rect.width * dpr);
-    activeDrawingCanvas.height = Math.round(rect.height * dpr);
-    activeDrawingCanvas.style.width = rect.width + "px";
-    activeDrawingCanvas.style.height = rect.height + "px";
-    activeDrawingCtx = activeDrawingCanvas.getContext("2d");
-    activeDrawingCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    renderAllStrokesToCanvas();
-  }
-
-  function drawSingleStroke(ctx, s) {
-    if (!s || !s.points || s.points.length === 0) return;
-    const pts = s.points;
-    const sp0 = sceneToScreenDraw(pts[0].x, pts[0].y);
-    const scale = sp0.scale;
-    const strokeWidth = Math.max(1, s.width * scale);
-
-    ctx.save();
-    if (s.tool === "fill") {
-      ctx.beginPath();
-      ctx.moveTo(sp0.x, sp0.y);
-      for (let i = 1; i < pts.length; i++) {
-        const sp = sceneToScreenDraw(pts[i].x, pts[i].y);
-        ctx.lineTo(sp.x, sp.y);
-      }
-      ctx.closePath();
-      ctx.fillStyle = s.color;
-      ctx.fill();
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = Math.max(1, strokeWidth * 0.5);
-      ctx.stroke();
-    } else if (s.tool === "brush") {
-      const count = pts.length;
-      if (count === 1) {
-        ctx.beginPath();
-        const r = (strokeWidth * (pts[0].p || 0.5)) / 2;
-        ctx.arc(sp0.x, sp0.y, Math.max(1, r), 0, Math.PI * 2);
-        ctx.fillStyle = s.color;
-        ctx.fill();
-      } else {
-        const scrPts = pts.map(p => {
-          const sp = sceneToScreenDraw(p.x, p.y);
-          return { x: sp.x, y: sp.y, p: p.p || 0.5 };
-        });
-        ctx.beginPath();
-        for (let i = 0; i < count; i++) {
-          const p = scrPts[i];
-          const prev = scrPts[Math.max(0, i - 1)];
-          const next = scrPts[Math.min(count - 1, i + 1)];
-          let dx = next.x - prev.x;
-          let dy = next.y - prev.y;
-          const dist = Math.hypot(dx, dy) || 1;
-          dx /= dist;
-          dy /= dist;
-          const halfW = (strokeWidth * p.p) / 2;
-          const nx = -dy * halfW;
-          const ny = dx * halfW;
-          if (i === 0) ctx.moveTo(p.x + nx, p.y + ny);
-          else ctx.lineTo(p.x + nx, p.y + ny);
-        }
-        for (let i = count - 1; i >= 0; i--) {
-          const p = scrPts[i];
-          const prev = scrPts[Math.max(0, i - 1)];
-          const next = scrPts[Math.min(count - 1, i + 1)];
-          let dx = next.x - prev.x;
-          let dy = next.y - prev.y;
-          const dist = Math.hypot(dx, dy) || 1;
-          dx /= dist;
-          dy /= dist;
-          const halfW = (strokeWidth * p.p) / 2;
-          const nx = -dy * halfW;
-          const ny = dx * halfW;
-          ctx.lineTo(p.x - nx, p.y - ny);
-        }
-        ctx.closePath();
-        ctx.fillStyle = s.color;
-        ctx.fill();
-      }
+function simplifyPolyline(points, tolerance) {
+  if (!points || points.length <= 2) return points || [];
+  const start = points[0];
+  const end = points[points.length - 1];
+  const spanX = end.x - start.x;
+  const spanY = end.y - start.y;
+  const spanLengthSquared = spanX * spanX + spanY * spanY;
+  let farthestIndex = 0;
+  let farthestDistance = 0;
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const point = points[index];
+    let distance;
+    if (spanLengthSquared === 0) {
+      distance = Math.hypot(point.x - start.x, point.y - start.y);
     } else {
-      ctx.beginPath();
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = strokeWidth;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-
-      if (pts.length === 1) {
-        ctx.arc(sp0.x, sp0.y, Math.max(0.5, strokeWidth / 4), 0, Math.PI * 2);
-        ctx.fillStyle = s.color;
-        ctx.fill();
-      } else if (pts.length === 2) {
-        const sp1 = sceneToScreenDraw(pts[1].x, pts[1].y);
-        ctx.moveTo(sp0.x, sp0.y);
-        ctx.lineTo(sp1.x, sp1.y);
-        ctx.stroke();
-      } else {
-        const scrPts = pts.map(p => sceneToScreenDraw(p.x, p.y));
-        ctx.moveTo(scrPts[0].x, scrPts[0].y);
-        for (let i = 1; i < scrPts.length - 1; i++) {
-          const midX = (scrPts[i].x + scrPts[i + 1].x) / 2;
-          const midY = (scrPts[i].y + scrPts[i + 1].y) / 2;
-          ctx.quadraticCurveTo(scrPts[i].x, scrPts[i].y, midX, midY);
-        }
-        const last = scrPts[scrPts.length - 1];
-        ctx.lineTo(last.x, last.y);
-        ctx.stroke();
-      }
+      const projection = Math.max(0, Math.min(1,
+        ((point.x - start.x) * spanX + (point.y - start.y) * spanY) / spanLengthSquared));
+      distance = Math.hypot(
+        point.x - (start.x + projection * spanX),
+        point.y - (start.y + projection * spanY),
+      );
     }
-    ctx.restore();
-  }
-
-  function renderAllStrokesToCanvas() {
-    if (!activeDrawingCtx || !activeDrawingCanvas) return;
-    const dpr = window.devicePixelRatio || 1;
-    activeDrawingCtx.save();
-    activeDrawingCtx.setTransform(1, 0, 0, 1, 0, 0);
-    activeDrawingCtx.clearRect(0, 0, activeDrawingCanvas.width, activeDrawingCanvas.height);
-    activeDrawingCtx.restore();
-
-    for (const s of drawingStrokes) {
-      drawSingleStroke(activeDrawingCtx, s);
-    }
-    if (currentStroke) {
-      drawSingleStroke(activeDrawingCtx, currentStroke);
+    if (distance > farthestDistance) {
+      farthestDistance = distance;
+      farthestIndex = index;
     }
   }
+  if (farthestDistance <= tolerance) return [start, end];
+  const before = simplifyPolyline(points.slice(0, farthestIndex + 1), tolerance);
+  const after = simplifyPolyline(points.slice(farthestIndex), tolerance);
+  return before.slice(0, -1).concat(after);
+}
 
-  function updateDrawingUndoRedoButtons() {
-    const btnUndo = document.getElementById("am-btn-draw-undo");
-    const btnRedo = document.getElementById("am-btn-draw-redo");
-    if (btnUndo) btnUndo.disabled = drawingStrokes.length === 0;
-    if (btnRedo) btnRedo.disabled = drawingRedoStrokes.length === 0;
+function smoothingTolerance(amount) {
+  return 0.5 + (amount / 100) * 3.5;
+}
+
+function polylineToPathCommands(points, closed) {
+  if (!points || points.length === 0) return [];
+  const [first] = points;
+  if (points.length === 1) return [['M', first.x, first.y], ['L', first.x + 0.1, first.y]];
+  if (points.length === 2) return [['M', first.x, first.y], ['L', points[1].x, points[1].y]];
+
+  const commands = [['M', first.x, first.y]];
+  const count = points.length;
+  const segments = closed ? count : count - 1;
+  const at = (index) => points[(index + count) % count];
+  for (let index = 0; index < segments; index += 1) {
+    const previous = at(index - 1);
+    const current = at(index);
+    const next = at(index + 1);
+    const following = at(index + 2);
+    const beforeCurrent = closed || index > 0 ? previous : current;
+    const afterNext = closed || index + 1 < count - 1 ? following : next;
+    commands.push([
+      'C',
+      rounded(current.x + (next.x - beforeCurrent.x) / 6),
+      rounded(current.y + (next.y - beforeCurrent.y) / 6),
+      rounded(next.x - (afterNext.x - current.x) / 6),
+      rounded(next.y - (afterNext.y - current.y) / 6),
+      rounded(next.x),
+      rounded(next.y),
+    ]);
   }
+  if (closed) commands.push(['Z']);
+  return commands;
+}
 
-  function eraseStrokesNear(pt) {
-    const radius = Math.max(12, currentStrokeWidth / 2);
-    let erased = false;
-    for (let i = drawingStrokes.length - 1; i >= 0; i--) {
-      const s = drawingStrokes[i];
-      const threshold = radius + (s.width || 0) / 2;
-      for (const p of s.points) {
-        if (Math.hypot(p.x - pt.x, p.y - pt.y) <= threshold) {
-          drawingRedoStrokes.push(drawingStrokes.splice(i, 1)[0]);
-          erased = true;
-          break;
-        }
-      }
+function stageGeometry() {
+  const stage = byId('mc-preview-stage');
+  const preview = byId('view') || (stage ? stage.querySelector('canvas') : null);
+  if (!stage || !preview) return null;
+  const previewRect = preview.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  const sceneWidth = (mcInternal.activeScene && mcInternal.activeScene.width) || 1280;
+  return {
+    previewRect,
+    stageRect,
+    scale: previewRect.width / sceneWidth,
+  };
+}
+
+function pointerToScene(event) {
+  const geometry = stageGeometry();
+  if (!geometry) return { x: 0, y: 0, p: 0.5 };
+  const { previewRect, scale } = geometry;
+  return {
+    x: (event.clientX - (previewRect.left + previewRect.width / 2)) / scale,
+    y: (event.clientY - (previewRect.top + previewRect.height / 2)) / scale,
+    p: typeof event.pressure === 'number' && event.pressure > 0 ? event.pressure : 0.5,
+  };
+}
+
+function sceneToStage(x, y) {
+  const geometry = stageGeometry();
+  if (!geometry) return { x: 0, y: 0, scale: 1 };
+  const { previewRect, stageRect, scale } = geometry;
+  return {
+    x: previewRect.left - stageRect.left + previewRect.width / 2 + x * scale,
+    y: previewRect.top - stageRect.top + previewRect.height / 2 + y * scale,
+    scale,
+  };
+}
+
+function paintFilledStroke(context, stroke, screenPoints, lineWidth) {
+  context.beginPath();
+  screenPoints.forEach((point, index) => {
+    if (index === 0) context.moveTo(point.x, point.y);
+    else context.lineTo(point.x, point.y);
+  });
+  context.closePath();
+  context.fillStyle = stroke.color;
+  context.fill();
+  context.strokeStyle = stroke.color;
+  context.lineWidth = Math.max(1, lineWidth * 0.5);
+  context.stroke();
+}
+
+function paintBrushStroke(context, stroke, screenPoints, lineWidth) {
+  if (screenPoints.length === 1) {
+    const only = screenPoints[0];
+    context.beginPath();
+    context.arc(only.x, only.y, Math.max(1, (lineWidth * only.p) / 2), 0, Math.PI * 2);
+    context.fillStyle = stroke.color;
+    context.fill();
+    return;
+  }
+  const edgePoint = (index, side) => {
+    const point = screenPoints[index];
+    const before = screenPoints[Math.max(0, index - 1)];
+    const after = screenPoints[Math.min(screenPoints.length - 1, index + 1)];
+    const length = Math.hypot(after.x - before.x, after.y - before.y) || 1;
+    const normalX = (-(after.y - before.y) / length) * ((lineWidth * point.p) / 2);
+    const normalY = ((after.x - before.x) / length) * ((lineWidth * point.p) / 2);
+    return { x: point.x + side * normalX, y: point.y + side * normalY };
+  };
+  context.beginPath();
+  screenPoints.forEach((unused, index) => {
+    const point = edgePoint(index, 1);
+    if (index === 0) context.moveTo(point.x, point.y);
+    else context.lineTo(point.x, point.y);
+  });
+  for (let index = screenPoints.length - 1; index >= 0; index -= 1) {
+    const point = edgePoint(index, -1);
+    context.lineTo(point.x, point.y);
+  }
+  context.closePath();
+  context.fillStyle = stroke.color;
+  context.fill();
+}
+
+function paintLineStroke(context, stroke, screenPoints, lineWidth) {
+  context.beginPath();
+  context.strokeStyle = stroke.color;
+  context.lineWidth = lineWidth;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  if (screenPoints.length === 1) {
+    context.arc(screenPoints[0].x, screenPoints[0].y, Math.max(0.5, lineWidth / 4), 0, Math.PI * 2);
+    context.fillStyle = stroke.color;
+    context.fill();
+    return;
+  }
+  context.moveTo(screenPoints[0].x, screenPoints[0].y);
+  if (screenPoints.length === 2) {
+    context.lineTo(screenPoints[1].x, screenPoints[1].y);
+  } else {
+    for (let index = 1; index < screenPoints.length - 1; index += 1) {
+      const midpointX = (screenPoints[index].x + screenPoints[index + 1].x) / 2;
+      const midpointY = (screenPoints[index].y + screenPoints[index + 1].y) / 2;
+      context.quadraticCurveTo(screenPoints[index].x, screenPoints[index].y, midpointX, midpointY);
     }
-    if (erased) {
-      updateDrawingUndoRedoButtons();
-      renderAllStrokesToCanvas();
+    const last = screenPoints[screenPoints.length - 1];
+    context.lineTo(last.x, last.y);
+  }
+  context.stroke();
+}
+
+function paintStroke(context, stroke) {
+  if (!stroke || !stroke.points || stroke.points.length === 0) return;
+  const screenPoints = stroke.points.map((point) => ({
+    ...sceneToStage(point.x, point.y),
+    p: point.p || 0.5,
+  }));
+  const lineWidth = Math.max(1, stroke.width * screenPoints[0].scale);
+  context.save();
+  if (stroke.tool === 'fill') paintFilledStroke(context, stroke, screenPoints, lineWidth);
+  else if (stroke.tool === 'brush') paintBrushStroke(context, stroke, screenPoints, lineWidth);
+  else paintLineStroke(context, stroke, screenPoints, lineWidth);
+  context.restore();
+}
+
+function repaintSurface() {
+  if (!drawing.context || !drawing.surface) return;
+  drawing.context.save();
+  drawing.context.setTransform(1, 0, 0, 1, 0, 0);
+  drawing.context.clearRect(0, 0, drawing.surface.width, drawing.surface.height);
+  drawing.context.restore();
+  drawing.strokes.forEach((stroke) => paintStroke(drawing.context, stroke));
+  if (drawing.inProgress) paintStroke(drawing.context, drawing.inProgress);
+}
+
+function fitSurfaceToStage() {
+  if (!drawing.surface) return;
+  const stage = byId('mc-preview-stage');
+  if (!stage) return;
+  const rect = stage.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  drawing.surface.width = Math.round(rect.width * ratio);
+  drawing.surface.height = Math.round(rect.height * ratio);
+  drawing.surface.style.width = `${rect.width}px`;
+  drawing.surface.style.height = `${rect.height}px`;
+  drawing.context = drawing.surface.getContext('2d');
+  drawing.context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  repaintSurface();
+}
+
+function syncHistoryButtons() {
+  const undo = byId('mc-btn-draw-undo');
+  const redo = byId('mc-btn-draw-redo');
+  if (undo) undo.disabled = drawing.strokes.length === 0;
+  if (redo) redo.disabled = drawing.redoStack.length === 0;
+}
+
+function eraseAt(scenePoint) {
+  const reach = Math.max(12, drawing.width / 2);
+  let removedAny = false;
+  for (let index = drawing.strokes.length - 1; index >= 0; index -= 1) {
+    const stroke = drawing.strokes[index];
+    const limit = reach + (stroke.width || 0) / 2;
+    if (stroke.points.some((point) => Math.hypot(point.x - scenePoint.x, point.y - scenePoint.y) <= limit)) {
+      drawing.redoStack.push(drawing.strokes.splice(index, 1)[0]);
+      removedAny = true;
     }
   }
+  if (removedAny) {
+    syncHistoryButtons();
+    repaintSurface();
+  }
+}
 
-  function initDrawingCanvas() {
-    removeDrawingCanvas();
-    const stage = document.getElementById("am-preview-stage");
-    if (!stage) return;
-    activeDrawingCanvas = document.createElement("canvas");
-    activeDrawingCanvas.id = "am-drawing-canvas";
-    stage.appendChild(activeDrawingCanvas);
+function detachSurface() {
+  if (drawing.surface && drawing.surface.parentNode) {
+    drawing.surface.parentNode.removeChild(drawing.surface);
+  }
+  drawing.surface = null;
+  drawing.context = null;
+  window.removeEventListener('resize', fitSurfaceToStage);
+}
 
-    resizeDrawingCanvas();
-    window.addEventListener("resize", resizeDrawingCanvas);
+function attachSurface() {
+  detachSurface();
+  const stage = byId('mc-preview-stage');
+  if (!stage) return;
+  drawing.surface = document.createElement('canvas');
+  drawing.surface.id = 'mc-drawing-canvas';
+  stage.appendChild(drawing.surface);
+  fitSurfaceToStage();
+  window.addEventListener('resize', fitSurfaceToStage);
 
-    activeDrawingCanvas.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      activeDrawingCanvas.setPointerCapture(e.pointerId);
-      isPointerDownOnDrawing = true;
-      const pt = screenToSceneDraw(e);
-
-      if (currentDrawTool === "eraser") {
-        eraseStrokesNear(pt);
-        return;
-      }
-
-      currentStroke = {
-        tool: currentDrawTool,
-        color: currentDrawColor,
-        width: currentStrokeWidth,
-        smoothing: currentSmoothing,
-        points: [pt]
-      };
-      renderAllStrokesToCanvas();
-    });
-
-    activeDrawingCanvas.addEventListener("pointermove", (e) => {
-      if (!isPointerDownOnDrawing) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const pt = screenToSceneDraw(e);
-
-      if (currentDrawTool === "eraser") {
-        eraseStrokesNear(pt);
-        return;
-      }
-
-      if (!currentStroke) return;
-      const last = currentStroke.points[currentStroke.points.length - 1];
-      if (last && Math.hypot(pt.x - last.x, pt.y - last.y) < 1.0) return;
-      currentStroke.points.push(pt);
-      renderAllStrokesToCanvas();
-    });
-
-    const onPointerEnd = (e) => {
-      if (!isPointerDownOnDrawing) return;
-      isPointerDownOnDrawing = false;
-      try {
-        activeDrawingCanvas.releasePointerCapture(e.pointerId);
-      } catch {}
-
-      if (currentDrawTool === "eraser") {
-        currentStroke = null;
-        return;
-      }
-
-      if (currentStroke && currentStroke.points && currentStroke.points.length > 0) {
-        if (currentSmoothing > 0 && currentStroke.points.length > 2) {
-          const eps = 0.5 + (currentSmoothing / 100) * 3.5;
-          currentStroke.points = rdpPoints(currentStroke.points, eps);
-        }
-        drawingStrokes.push(currentStroke);
-        drawingRedoStrokes = [];
-        updateDrawingUndoRedoButtons();
-      }
-      currentStroke = null;
-      renderAllStrokesToCanvas();
+  drawing.surface.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    drawing.surface.setPointerCapture(event.pointerId);
+    drawing.pointerActive = true;
+    const point = pointerToScene(event);
+    if (drawing.tool === 'eraser') {
+      eraseAt(point);
+      return;
+    }
+    drawing.inProgress = {
+      tool: drawing.tool,
+      color: drawing.color,
+      width: drawing.width,
+      smoothing: drawing.smoothing,
+      points: [point],
     };
+    repaintSurface();
+  });
 
-    activeDrawingCanvas.addEventListener("pointerup", onPointerEnd);
-    activeDrawingCanvas.addEventListener("pointercancel", onPointerEnd);
-  }
-
-  function removeDrawingCanvas() {
-    if (activeDrawingCanvas && activeDrawingCanvas.parentNode) {
-      activeDrawingCanvas.parentNode.removeChild(activeDrawingCanvas);
+  drawing.surface.addEventListener('pointermove', (event) => {
+    if (!drawing.pointerActive) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const point = pointerToScene(event);
+    if (drawing.tool === 'eraser') {
+      eraseAt(point);
+      return;
     }
-    activeDrawingCanvas = null;
-    activeDrawingCtx = null;
-    window.removeEventListener("resize", resizeDrawingCanvas);
-  }
+    if (!drawing.inProgress) return;
+    const previous = drawing.inProgress.points[drawing.inProgress.points.length - 1];
+    if (previous && Math.hypot(point.x - previous.x, point.y - previous.y) < 1) return;
+    drawing.inProgress.points.push(point);
+    repaintSurface();
+  });
 
-  function initDrawingUI() {
-    if (drawingUIInitialized) return;
-    drawingUIInitialized = true;
-
-    const btnBack = document.getElementById("am-btn-drawing-back");
-    const btnDone = document.getElementById("am-btn-draw-done");
-    const btnUndo = document.getElementById("am-btn-draw-undo");
-    const btnRedo = document.getElementById("am-btn-draw-redo");
-
-    if (btnBack) {
-      btnBack.addEventListener("click", () => {
-        if (drawingStrokes.length > 0) finishDrawingAndCommit();
-        else closeDrawingMode(false);
-      });
+  const finishPointer = (event) => {
+    if (!drawing.pointerActive) return;
+    drawing.pointerActive = false;
+    try { drawing.surface.releasePointerCapture(event.pointerId); } catch { /* capture already released */ }
+    if (drawing.tool === 'eraser') {
+      drawing.inProgress = null;
+      return;
     }
-
-    if (btnDone) {
-      btnDone.addEventListener("click", finishDrawingAndCommit);
-    }
-
-    if (btnUndo) {
-      btnUndo.addEventListener("click", () => {
-        if (drawingStrokes.length > 0) {
-          drawingRedoStrokes.push(drawingStrokes.pop());
-          updateDrawingUndoRedoButtons();
-          renderAllStrokesToCanvas();
-        }
-      });
-    }
-
-    if (btnRedo) {
-      btnRedo.addEventListener("click", () => {
-        if (drawingRedoStrokes.length > 0) {
-          drawingStrokes.push(drawingRedoStrokes.pop());
-          updateDrawingUndoRedoButtons();
-          renderAllStrokesToCanvas();
-        }
-      });
-    }
-
-    const sizeSlider = document.getElementById("am-draw-size-slider");
-    const sizeBadge = document.getElementById("am-draw-size-badge");
-    if (sizeSlider && sizeBadge) {
-      sizeSlider.addEventListener("input", () => {
-        currentStrokeWidthIndex = parseInt(sizeSlider.value, 10);
-        currentStrokeWidth = DRAWING_WIDTH_TABLE[currentStrokeWidthIndex] || 12;
-        sizeBadge.textContent = `${currentStrokeWidth} px`;
-      });
-    }
-
-    const smoothSlider = document.getElementById("am-draw-smooth-slider");
-    const smoothBadge = document.getElementById("am-draw-smooth-badge");
-    if (smoothSlider && smoothBadge) {
-      smoothSlider.addEventListener("input", () => {
-        currentSmoothing = parseInt(smoothSlider.value, 10);
-        smoothBadge.textContent = `${currentSmoothing}%`;
-      });
-    }
-
-    const toolBtns = [
-      { id: "am-draw-tool-pen", tool: "pen" },
-      { id: "am-draw-tool-brush", tool: "brush" },
-      { id: "am-draw-tool-fill", tool: "fill" },
-      { id: "am-draw-tool-eraser", tool: "eraser" }
-    ];
-
-    toolBtns.forEach(({ id, tool }) => {
-      const btn = document.getElementById(id);
-      if (btn) {
-        btn.addEventListener("click", () => {
-          currentDrawTool = tool;
-          toolBtns.forEach(t => {
-            const b = document.getElementById(t.id);
-            if (b) b.classList.toggle("active", t.tool === tool);
-          });
-        });
+    if (drawing.inProgress && drawing.inProgress.points.length > 0) {
+      if (drawing.smoothing > 0 && drawing.inProgress.points.length > 2) {
+        drawing.inProgress.points = simplifyPolyline(
+          drawing.inProgress.points,
+          smoothingTolerance(drawing.smoothing),
+        );
       }
+      drawing.strokes.push(drawing.inProgress);
+      drawing.redoStack = [];
+      syncHistoryButtons();
+    }
+    drawing.inProgress = null;
+    repaintSurface();
+  };
+  drawing.surface.addEventListener('pointerup', finishPointer);
+  drawing.surface.addEventListener('pointercancel', finishPointer);
+}
+
+function onClick(id, handler) {
+  const node = byId(id);
+  if (node) node.addEventListener('click', handler);
+}
+
+function initDrawingUI() {
+  if (drawing.controlsReady) return;
+  drawing.controlsReady = true;
+
+  onClick('mc-btn-drawing-back', () => {
+    if (drawing.strokes.length > 0) commitDrawing();
+    else closeDrawingMode(false);
+  });
+  onClick('mc-btn-draw-done', commitDrawing);
+  onClick('mc-btn-draw-undo', () => {
+    if (drawing.strokes.length === 0) return;
+    drawing.redoStack.push(drawing.strokes.pop());
+    syncHistoryButtons();
+    repaintSurface();
+  });
+  onClick('mc-btn-draw-redo', () => {
+    if (drawing.redoStack.length === 0) return;
+    drawing.strokes.push(drawing.redoStack.pop());
+    syncHistoryButtons();
+    repaintSurface();
+  });
+
+  const sizeSlider = byId('mc-draw-size-slider');
+  const sizeBadge = byId('mc-draw-size-badge');
+  if (sizeSlider && sizeBadge) {
+    sizeSlider.addEventListener('input', () => {
+      drawing.widthIndex = parseInt(sizeSlider.value, 10);
+      drawing.width = STROKE_WIDTHS[drawing.widthIndex] || 12;
+      sizeBadge.textContent = `${drawing.width} px`;
     });
-
-    const swatchesContainer = document.getElementById("am-draw-swatches");
-    const colorPicker = document.getElementById("am-draw-color-picker");
-
-    if (swatchesContainer) {
-      swatchesContainer.innerHTML = "";
-      DRAWING_PRESET_COLORS.forEach(c => {
-        const sw = document.createElement("div");
-        sw.className = "am-draw-swatch" + (c === currentDrawColor ? " active" : "");
-        sw.style.backgroundColor = c;
-        sw.dataset.color = c;
-        sw.addEventListener("click", () => {
-          currentDrawColor = c;
-          swatchesContainer.querySelectorAll(".am-draw-swatch").forEach(s => s.classList.remove("active"));
-          sw.classList.add("active");
-          if (colorPicker) colorPicker.value = c;
-        });
-        swatchesContainer.appendChild(sw);
-      });
-    }
-
-    if (colorPicker) {
-      colorPicker.addEventListener("input", (e) => {
-        currentDrawColor = e.target.value;
-        if (swatchesContainer) {
-          swatchesContainer.querySelectorAll(".am-draw-swatch").forEach(s => {
-            s.classList.toggle("active", s.dataset.color.toLowerCase() === currentDrawColor.toLowerCase());
-          });
-        }
-      });
-    }
   }
 
-  function openDrawingMode(existingLayer) {
-    initDrawingUI();
-    activeDrawingLayer = existingLayer || null;
-    drawingStrokes = [];
-    drawingRedoStrokes = [];
-    currentStroke = null;
-
-    if (existingLayer && Array.isArray(existingLayer.strokes)) {
-      drawingStrokes = existingLayer.strokes.map(s => ({
-        tool: s.type || "pen",
-        color: typeof s.color === "string" ? s.color : "#00ffa8",
-        width: s.width || 12,
-        smoothing: 35,
-        points: (s.points || []).map(p => ({ x: p[0], y: p[1], p: p[2] != null ? p[2] : 0.5 }))
-      }));
-    }
-
-    const navDefault = document.getElementById("am-navbar-default");
-    const navElem = document.getElementById("am-navbar-element");
-    const navLiveShape = document.getElementById("am-navbar-liveshape");
-    const navEditPoints = document.getElementById("am-navbar-editpoints");
-    const navDrawing = document.getElementById("am-navbar-drawing");
-    const tlView = document.getElementById("am-timeline-view");
-    const elemPanel = document.getElementById("am-element-edit-panel");
-    const liveShapePanel = document.getElementById("am-liveshape-panel");
-    const editPointsPanel = document.getElementById("am-editpoints-panel");
-    const drawPanel = document.getElementById("am-drawing-panel");
-    const subpanel = document.getElementById("am-subpanel-container");
-
-    if (navDefault) navDefault.style.display = "none";
-    if (navElem) navElem.style.display = "none";
-    if (navLiveShape) navLiveShape.style.display = "none";
-    if (navEditPoints) navEditPoints.style.display = "none";
-    if (navDrawing) navDrawing.style.display = "flex";
-
-    if (tlView) tlView.style.display = "none";
-    if (elemPanel) elemPanel.style.display = "none";
-    if (subpanel) subpanel.classList.remove("open");
-    if (liveShapePanel) liveShapePanel.classList.remove("open");
-    if (editPointsPanel) editPointsPanel.classList.remove("open");
-    if (drawPanel) drawPanel.classList.add("open");
-
-    callUiAction('closeAddPopup', );
-    initDrawingCanvas();
-    updateDrawingUndoRedoButtons();
-    renderAllStrokesToCanvas();
-  }
-
-  function closeDrawingMode(commit) {
-    const navDefault = document.getElementById("am-navbar-default");
-    const navElem = document.getElementById("am-navbar-element");
-    const navDrawing = document.getElementById("am-navbar-drawing");
-    const drawPanel = document.getElementById("am-drawing-panel");
-    const elemPanel = document.getElementById("am-element-edit-panel");
-    const tlView = document.getElementById("am-timeline-view");
-
-    if (navDrawing) navDrawing.style.display = "none";
-    if (drawPanel) drawPanel.classList.remove("open");
-
-    removeDrawingCanvas();
-
-    if (uiState.currentSelectedLayer) {
-      if (navElem) navElem.style.display = "flex";
-      if (elemPanel) elemPanel.style.display = "flex";
-    } else {
-      if (navDefault) navDefault.style.display = "flex";
-      if (tlView) tlView.style.display = "flex";
-    }
-
-    activeDrawingLayer = null;
-    drawingStrokes = [];
-    drawingRedoStrokes = [];
-    currentStroke = null;
-  }
-
-  function finishDrawingAndCommit() {
-    if (!drawingStrokes || drawingStrokes.length === 0) {
-      closeDrawingMode(false);
-      return;
-    }
-
-    const I = window.__AM_INTERNAL;
-    if (!I || !I.val) {
-      closeDrawingMode(false);
-      return;
-    }
-    const snap = I.sceneSnapshot ? I.sceneSnapshot() : null;
-
-    let allCommands = [];
-    let isAnyFill = false;
-
-    for (const stroke of drawingStrokes) {
-      if (!stroke.points || stroke.points.length === 0) continue;
-      if (stroke.tool === "fill") isAnyFill = true;
-
-      const eps = 0.5 + (stroke.smoothing / 100) * 3.5;
-      const simplified = rdpPoints(stroke.points, eps);
-      const isClosed = stroke.tool === "fill";
-      const strokeCmds = pointsToSmoothCommands(simplified, isClosed);
-      allCommands = allCommands.concat(strokeCmds);
-    }
-
-    if (allCommands.length === 0) {
-      closeDrawingMode(false);
-      return;
-    }
-
-    const rawBounds = computePathBounds(allCommands);
-    const cx = rawBounds.cx;
-    const cy = rawBounds.cy;
-
-    const centeredCmds = allCommands.map(cmd => {
-      const type = cmd[0];
-      if (type === 'M' || type === 'L') {
-        return [type, Math.round((cmd[1] - cx) * 100) / 100, Math.round((cmd[2] - cy) * 100) / 100];
-      } else if (type === 'C') {
-        return [
-          'C',
-          Math.round((cmd[1] - cx) * 100) / 100, Math.round((cmd[2] - cy) * 100) / 100,
-          Math.round((cmd[3] - cx) * 100) / 100, Math.round((cmd[4] - cy) * 100) / 100,
-          Math.round((cmd[5] - cx) * 100) / 100, Math.round((cmd[6] - cy) * 100) / 100
-        ];
-      }
-      return cmd;
+  const smoothingSlider = byId('mc-draw-smooth-slider');
+  const smoothingBadge = byId('mc-draw-smooth-badge');
+  if (smoothingSlider && smoothingBadge) {
+    smoothingSlider.addEventListener('input', () => {
+      drawing.smoothing = parseInt(smoothingSlider.value, 10);
+      smoothingBadge.textContent = `${drawing.smoothing}%`;
     });
+  }
 
-    const centeredBounds = computePathBounds(centeredCmds);
-    const parsed = commandsToPoints(centeredCmds);
+  TOOL_BUTTONS.forEach(([id, tool]) => {
+    onClick(id, () => {
+      drawing.tool = tool;
+      TOOL_BUTTONS.forEach(([otherId, otherTool]) => {
+        const button = byId(otherId);
+        if (button) button.classList.toggle('active', otherTool === tool);
+      });
+    });
+  });
 
-    const lastStroke = drawingStrokes[drawingStrokes.length - 1];
-    const strokeColor = lastStroke ? lastStroke.color : currentDrawColor;
-    const strokeWidth = lastStroke ? lastStroke.width : currentStrokeWidth;
+  const swatchHost = byId('mc-draw-swatches');
+  const colorInput = byId('mc-draw-color-picker');
+  if (swatchHost) {
+    swatchHost.innerHTML = '';
+    SWATCH_COLORS.forEach((color) => {
+      const swatch = document.createElement('div');
+      swatch.className = `mc-draw-swatch${color === drawing.color ? ' active' : ''}`;
+      swatch.style.backgroundColor = color;
+      swatch.dataset.color = color;
+      swatch.addEventListener('click', () => {
+        drawing.color = color;
+        swatchHost.querySelectorAll('.mc-draw-swatch').forEach((node) => node.classList.remove('active'));
+        swatch.classList.add('active');
+        if (colorInput) colorInput.value = color;
+      });
+      swatchHost.appendChild(swatch);
+    });
+  }
+  if (colorInput) {
+    colorInput.addEventListener('input', (event) => {
+      drawing.color = event.target.value;
+      if (!swatchHost) return;
+      swatchHost.querySelectorAll('.mc-draw-swatch').forEach((node) => {
+        node.classList.toggle('active', node.dataset.color.toLowerCase() === drawing.color.toLowerCase());
+      });
+    });
+  }
+}
 
-    const layerCount = I.val.layers ? I.val.layers.length : 0;
-    const newLayer = {
-      id: "vector_" + Date.now().toString(36),
-      tag: "shape",
-      shapeType: "vector",
-      label: "Gambar Vektor " + (layerCount + 1),
-      startTime: I.H || 0,
-      endTime: (I.H || 0) + 3000,
-      path: {
-        commands: centeredCmds,
-        bounds: centeredBounds
-      },
-      points: parsed.points,
-      strokes: drawingStrokes.map(s => ({
-        type: s.tool,
-        color: s.color,
-        width: s.width,
-        points: s.points.map(p => [
-          Math.round((p.x - cx) * 100) / 100,
-          Math.round((p.y - cy) * 100) / 100,
-          p.p != null ? Math.round(p.p * 100) / 100 : 1
-        ])
+function setDisplay(id, display) {
+  const node = byId(id);
+  if (node) node.style.display = display;
+}
+
+function setOpen(id, open) {
+  const node = byId(id);
+  if (node) node.classList.toggle('open', open);
+}
+
+function openDrawingMode(existingLayer) {
+  initDrawingUI();
+  drawing.sourceLayer = existingLayer || null;
+  drawing.redoStack = [];
+  drawing.inProgress = null;
+  drawing.strokes = existingLayer && Array.isArray(existingLayer.strokes)
+    ? existingLayer.strokes.map((stroke) => ({
+      tool: stroke.type || 'pen',
+      color: typeof stroke.color === 'string' ? stroke.color : '#00ffa8',
+      width: stroke.width || 12,
+      smoothing: 35,
+      points: (stroke.points || []).map((point) => ({
+        x: point[0],
+        y: point[1],
+        p: point[2] != null ? point[2] : 0.5,
       })),
-      pathStroke: {
-        enabled: !isAnyFill,
-        size: strokeWidth,
-        color: strokeColor,
-        cap: "round",
-        direction: "centered"
-      },
-      fillType: isAnyFill ? "color" : "none",
-      fillColor: strokeColor,
-      color: strokeColor,
-      transform: {
-        location: { value: [Math.round(cx), Math.round(cy), 0], kfs: [] },
-        scale: { value: [100, 100], kfs: [] },
-        rotation: { value: [0], kfs: [] },
-        opacity: { value: [1], kfs: [] }
-      },
-      effects: []
-    };
+    }))
+    : [];
 
-    if (I.val.layers) {
-      I.val.layers.push(newLayer);
-      if (snap && I.pushUndo) I.pushUndo(snap);
-      I.V = true;
-      if (I.bind4) I.bind4();
-      if (I.selectLayer) I.selectLayer(newLayer);
-      if (I.val2) I.val2.renderAt(I.H);
-    }
+  ['mc-navbar-default', 'mc-navbar-element', 'mc-navbar-liveshape', 'mc-navbar-editpoints']
+    .forEach((id) => setDisplay(id, 'none'));
+  setDisplay('mc-navbar-drawing', 'flex');
+  setDisplay('mc-timeline-view', 'none');
+  setDisplay('mc-element-edit-panel', 'none');
+  setOpen('mc-subpanel-container', false);
+  setOpen('mc-liveshape-panel', false);
+  setOpen('mc-editpoints-panel', false);
+  setOpen('mc-drawing-panel', true);
 
-    uiState.currentSelectedLayer = newLayer;
-    closeDrawingMode(true);
-    if (typeof window.omOnLayerSelected === "function") {
-      window.omOnLayerSelected(newLayer);
+  callUiAction('closeAddPopup');
+  attachSurface();
+  syncHistoryButtons();
+  repaintSurface();
+}
+
+function closeDrawingMode(commit) {
+  setDisplay('mc-navbar-drawing', 'none');
+  setOpen('mc-drawing-panel', false);
+  detachSurface();
+  if (uiState.currentSelectedLayer) {
+    setDisplay('mc-navbar-element', 'flex');
+    setDisplay('mc-element-edit-panel', 'flex');
+  } else {
+    setDisplay('mc-navbar-default', 'flex');
+    setDisplay('mc-timeline-view', 'flex');
+  }
+  drawing.sourceLayer = null;
+  drawing.strokes = [];
+  drawing.redoStack = [];
+  drawing.inProgress = null;
+}
+
+function shiftCommands(commands, offsetX, offsetY) {
+  return commands.map((command) => {
+    if (command[0] === 'M' || command[0] === 'L') {
+      return [command[0], rounded(command[1] - offsetX), rounded(command[2] - offsetY)];
     }
+    if (command[0] === 'C') {
+      return [
+        'C',
+        rounded(command[1] - offsetX), rounded(command[2] - offsetY),
+        rounded(command[3] - offsetX), rounded(command[4] - offsetY),
+        rounded(command[5] - offsetX), rounded(command[6] - offsetY),
+      ];
+    }
+    return command;
+  });
+}
+
+function commitDrawing() {
+  if (!drawing.strokes || drawing.strokes.length === 0) {
+    closeDrawingMode(false);
+    return;
+  }
+  const host = window.__MC_INTERNAL;
+  if (!host || !host.activeScene) {
+    closeDrawingMode(false);
+    return;
+  }
+  const snapshot = host.sceneSnapshot ? host.sceneSnapshot() : null;
+
+  let commands = [];
+  let containsFill = false;
+  drawing.strokes.forEach((stroke) => {
+    if (!stroke.points || stroke.points.length === 0) return;
+    if (stroke.tool === 'fill') containsFill = true;
+    const simplified = simplifyPolyline(stroke.points, smoothingTolerance(stroke.smoothing));
+    commands = commands.concat(polylineToPathCommands(simplified, stroke.tool === 'fill'));
+  });
+  if (commands.length === 0) {
+    closeDrawingMode(false);
+    return;
   }
 
-  window.openDrawingMode = openDrawingMode;
-  if (window.__AM_INTERNAL) window.__AM_INTERNAL.openDrawingMode = openDrawingMode;
+  const rawBounds = computePathBounds(commands);
+  const centeredCommands = shiftCommands(commands, rawBounds.cx, rawBounds.cy);
+  const lastStroke = drawing.strokes[drawing.strokes.length - 1];
+  const finalColor = lastStroke ? lastStroke.color : drawing.color;
+  const finalWidth = lastStroke ? lastStroke.width : drawing.width;
+  const layerCount = host.activeScene.layers ? host.activeScene.layers.length : 0;
+  const startTime = host.playheadTimeMs || 0;
 
+  const layer = {
+    id: `vector_${Date.now().toString(36)}`,
+    tag: 'shape',
+    shapeType: 'vector',
+    label: `Vector Drawing ${layerCount + 1}`,
+    startTime,
+    endTime: startTime + 3000,
+    path: {
+      commands: centeredCommands,
+      bounds: computePathBounds(centeredCommands),
+    },
+    points: commandsToPoints(centeredCommands).points,
+    strokes: drawing.strokes.map((stroke) => ({
+      type: stroke.tool,
+      color: stroke.color,
+      width: stroke.width,
+      points: stroke.points.map((point) => [
+        rounded(point.x - rawBounds.cx),
+        rounded(point.y - rawBounds.cy),
+        point.p != null ? rounded(point.p) : 1,
+      ]),
+    })),
+    pathStroke: {
+      enabled: !containsFill,
+      size: finalWidth,
+      color: finalColor,
+      cap: 'round',
+      direction: 'centered',
+    },
+    fillType: containsFill ? 'color' : 'none',
+    fillColor: finalColor,
+    color: finalColor,
+    transform: {
+      location: { value: [Math.round(rawBounds.cx), Math.round(rawBounds.cy), 0], kfs: [] },
+      scale: { value: [100, 100], kfs: [] },
+      rotation: { value: [0], kfs: [] },
+      opacity: { value: [1], kfs: [] },
+    },
+    effects: [],
+  };
+
+  if (host.activeScene.layers) {
+    host.activeScene.layers.push(layer);
+    if (snapshot && host.pushUndo) host.pushUndo(snapshot);
+    host.isDirty = true;
+    if (host.renderTimeline) host.renderTimeline();
+    if (host.selectLayer) host.selectLayer(layer);
+    if (host.renderEngine) host.renderEngine.renderAt(host.playheadTimeMs);
+  }
+  uiState.currentSelectedLayer = layer;
+  closeDrawingMode(true);
+  if (typeof window.mcOnLayerSelected === 'function') window.mcOnLayerSelected(layer);
+}
+
+window.openDrawingMode = openDrawingMode;
+if (window.__MC_INTERNAL) window.__MC_INTERNAL.openDrawingMode = openDrawingMode;
 
 registerUiAction('openDrawingMode', openDrawingMode);
 export { initDrawingUI, openDrawingMode, closeDrawingMode };

@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.spherize" name="Spherize" desc="Renders a faux-3D sphere, interpreting the layer as an equirectangular projection and using it as a surface texture for the sphere." category="3d" tags="3d,lighting,raster" experimental="false" thumb="thumb/spherize.webp" deprecated="true">
+<effect id="com.motioncraft.effects.spherize" name="Spherize" desc="Projects and transforms the layer in 3D space using Spherize." category="3d" tags="3d,lighting,raster" experimental="false" thumb="thumb/spherize.webp" deprecated="true">
     <params>
         <texture id="inputImg" srcType="content" />
         <orient id="orient" label="Orientation" />
         <spinner id="repeatx" default="1" min="0.01" max="20.0" step="0.01" label="Repeat X" />
         <spinner id="repeaty" default="1" min="0.01" max="20.0" step="0.01" label="Repeat Y" />
-        <!--<spinner id="scale" default="1" min="0.01" max="20.0" step="0.01" label="Scale" />-->
+        
         <switch id="mirror" default="false" label="Mirror" />
         <spinner id="zdist" default="0" min="-10.0" max="10.0" label="Distance" step="0.01" ticks="1.0" />
 
@@ -15,10 +15,10 @@
         <color id="lightColor" default="#FFFFFFFF" label="Color" alpha="false" enabled="false" />
         <point id="lightDir" default="75,-75" label="Direction" enabled="false" />
         <spinner id="lightDepth" default="200" min="-300" max="300" label="Elevation" step="1" ticks="0,50,100,150,200" enabled="false" />
-        <!--<point id="rot" label="Rotation" />-->
-        <!--<color id="oldcolor" default="#FFFF0000" label="Replace Color" alpha="false" />-->
-        <!--<color id="newcolor" default="#FF0000FF" label="New Color" alpha="false" />-->
-        <!--<spinner id="feather" default=".25" min="0.0" max="2.0" step="0.01" label="Feather" type="percent" />-->
+        
+        
+        
+        
     </params>
 
     <shader type="fragment" precision="high"><![CDATA[
@@ -46,7 +46,7 @@
             vec3 norm = normalize(vec3(st,height));
 
             vec3 light = normalize(vec3(lightDir.x,-lightDir.y,lightDepth+zdist));
-            //light = (vec4(light,1.)*lightOrient).xyz;
+
             float lum = dot(norm,light);
 
             norm = normalize((vec4(norm,1.) * orient).xyz);

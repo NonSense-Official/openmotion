@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.replacecolor" name="Replace Color" desc="Replaces one color in the layer with another." category="color" tags="color,rasster" thumb="thumb/replacecolor.webp">
-
+<effect id="com.motioncraft.replacecolor" name="Replace Color" desc="Mengganti warna tertentu pada layer dengan warna baru secara halus." category="color" tags="color,raster" thumb="thumb/replacecolor.webp">
     <params>
         <texture id="inputImg" srcType="content" />
         <color id="oldcolor" default="#FFFF0000" label="Replace Color" alpha="false" />
@@ -10,67 +9,49 @@
         <spinner id="alpha" default="1.0" min="0.0" max="1.0" step="0.01" label="Alpha" type="percent" />
         <switch id="lockLuminance" label="Lock Luminance" default="false" />
     </params>
-
     <script lang="js"><![CDATA[
-
-        function animate(env,el,p) {
-            if( env.editMode=="eyedropper-drag" && env.selected ) {
-                el.shaderGroups = [1];
-            } else {
-                el.shaderGroups = [0];
-            }
+        function animate(env, el, p) {
+            const sedangMemilih = env.editMode == "eyedropper-drag" && env.selected;
+            el.shaderGroups = sedangMemilih ? [1] : [0];
             return el;
         }
-
-    ]]></script>
-
+]]></script>
     <shader type="fragment" group="1"><![CDATA[
-
         void main() {
-            gl_FragColor = texture2DCv(inputImg.texture,acScreenNorm);
+            gl_FragColor = mcSampleTex(inputImg.texture, mcScreenUv);
         }
-
-    ]]></shader>
-
+]]></shader>
     <shader type="fragment" group="0" precision="high"><![CDATA[
-
-        void main() {
-
-            highp mat3 rgb2yuv = mat3(
-                 0.299,     0.587,    0.114,
-                -0.14713,  -0.28886,  0.436,
-                 0.615,    -0.51499, -0.10001
-            );
-
-            highp mat3 yuv2rgb = mat3(
-                1.0,  0.0,      1.13983,
-                1.0, -0.39465, -0.58060,
-                1.0,  2.03211,  0.0
-            );
-
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec3 srcColor = texColor.rgb / texColor.a;
-            vec3 oldColorYUV = oldcolor.rgb * rgb2yuv;
-            vec3 srcColorYUV = srcColor * rgb2yuv;
-            vec3 diffYUV = abs(oldColorYUV - srcColorYUV);
-            diffYUV.yz *= 4.0;
-            diffYUV.x *= 0.5;
-            float diff = length(diffYUV);
-            float b = max(threshold-max(feather,0.0005),0.);
-            float a = min(threshold+max(feather,0.0005),4.);
-            float p = smoothstep( a, min(b,a-0.0005), diff);
-            vec3 newColorAdjRGB = newcolor.rgb/newcolor.a;
-            if(lockLuminance) {
-                vec3 newColorAdjYUV = newColorAdjRGB * rgb2yuv;
-                newColorAdjYUV.x = srcColorYUV.x;
-                newColorAdjRGB = newColorAdjYUV * yuv2rgb;
-            } else {
-                newColorAdjRGB = srcColor-(oldcolor.rgb/oldcolor.a)+newColorAdjRGB;
-            }
-            gl_FragColor = mix(texColor,vec4(mix(srcColor,newColorAdjRGB,p),1.0)*texColor.a,newcolor.a*alpha);
-
+        vec3 keYuv(vec3 rgb) {
+            return vec3(dot(rgb, vec3(0.299, 0.587, 0.114)),
+                        dot(rgb, vec3(-0.14713, -0.28886, 0.436)),
+                        dot(rgb, vec3(0.615, -0.51499, -0.10001)));
         }
-
-    ]]></shader>
-
+        vec3 dariYuv(vec3 yuv) {
+            return vec3(yuv.x + 1.13983 * yuv.z,
+                        yuv.x - 0.39465 * yuv.y - 0.58060 * yuv.z,
+                        yuv.x + 2.03211 * yuv.y);
+        }
+        void main() {
+            vec4 piksel = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec3 asal = piksel.rgb / piksel.a;
+            vec3 asalYuv = keYuv(asal);
+            vec3 selisih = abs(keYuv(oldcolor.rgb) - asalYuv);
+            selisih *= vec3(0.5, 4.0, 4.0);
+            float jarak = length(selisih);
+            float lembut = max(feather, 0.0005);
+            float atas = min(threshold + lembut, 4.0);
+            float bawah = max(threshold - lembut, 0.0);
+            float cocok = smoothstep(atas, min(bawah, atas - 0.0005), jarak);
+            vec3 pengganti = newcolor.rgb / newcolor.a;
+            if (lockLuminance) {
+                vec3 penggantiYuv = keYuv(pengganti);
+                pengganti = dariYuv(vec3(asalYuv.x, penggantiYuv.yz));
+            } else {
+                pengganti += asal - oldcolor.rgb / oldcolor.a;
+            }
+            vec4 hasil = vec4(mix(asal, pengganti, cocok), 1.0) * piksel.a;
+            gl_FragColor = mix(piksel, hasil, newcolor.a * alpha);
+        }
+]]></shader>
 </effect>

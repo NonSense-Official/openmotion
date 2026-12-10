@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.fastboxblur" name="Fast Box Blur" desc="" category="blur" thumb="thumb/fastboxblur2.webp" deprecated="true" overdraw="true" max-overdraw="0.1" >
+<effect id="com.motioncraft.effects.fastboxblur" name="Fast Box Blur" desc="Applies a customizable Fast Box Blur blur pass across the layer." category="blur" thumb="thumb/fastboxblur2.webp" deprecated="true" overdraw="true" max-overdraw="0.1" >
 
     <params>
         <texture id="inputImg" srcType="content" />

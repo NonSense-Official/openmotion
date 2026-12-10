@@ -1,273 +1,328 @@
-export function createGizmoController(deps) {
-  const { I, stageEl, gizmoCanvas, getCurLayer, getActiveProp, ensureTransform, setPropValue, commitTransformChange, updateMtReadouts, getLinkAspect } = deps;
-  let activeGizmoDrag = null;
+const HANDLE_COLOR = '#00ffa8';
+const PIVOT_COLOR = '#ffd600';
+const HANDLE_OUTLINE = '#141620';
+const ROTATION_HANDLE_DISTANCE = 24;
+const SCALE_DRAG_RANGE = 150;
 
-  function getLayerMatrix(layer) {
-    const val2 = I.val2;
-    if (!val2 || !val2.scene || !val2.canvas) return null;
-    const viewRect = val2.canvas.getBoundingClientRect();
-    if (!viewRect.width || !val2.scene.height) return null;
-    const scaleFactor = viewRect.height / val2.scene.height;
+function multiplyMatrixInPlace(target, next) {
+  const [a, b, c, d, e, f] = target;
+  target[0] = a * next[0] + c * next[1];
+  target[1] = b * next[0] + d * next[1];
+  target[2] = a * next[2] + c * next[3];
+  target[3] = b * next[2] + d * next[3];
+  target[4] = a * next[4] + c * next[5] + e;
+  target[5] = b * next[4] + d * next[5] + f;
+}
 
-    const tSec = (I.H || 0) / 1000;
-    const localTime = Math.max(0, (I.H || 0) - (layer.startTime || 0)) / 1000;
-    const xVal = val2.X ? val2.X(layer, (I.H || 0) - (layer.startTime || 0)) : 0;
-    const te2 = val2.te ? val2.te(layer, xVal !== null ? xVal : 0, localTime) : null;
-    if (!te2) return null;
+function createMatrixRecorder() {
+  const recorder = {
+    matrix: [1, 0, 0, 1, 0, 0],
+    translate(offsetX, offsetY) {
+      multiplyMatrixInPlace(this.matrix, [1, 0, 0, 1, offsetX, offsetY]);
+    },
+    rotate(angleRadians) {
+      const cosine = Math.cos(angleRadians);
+      const sine = Math.sin(angleRadians);
+      multiplyMatrixInPlace(this.matrix, [cosine, sine, -sine, cosine, 0, 0]);
+    },
+    scale(scaleX, scaleY) {
+      multiplyMatrixInPlace(this.matrix, [scaleX, 0, 0, scaleY, 0, 0]);
+    },
+    transform(a, b, c, d, e, f) {
+      multiplyMatrixInPlace(this.matrix, [a, b, c, d, e, f]);
+    },
+  };
+  return recorder;
+}
 
-    const dummyCtx = {
-      matrix: [1, 0, 0, 1, 0, 0],
-      translate(x, y) { applyMat(this.matrix, [1, 0, 0, 1, x, y]); },
-      rotate(rad) {
-        const c = Math.cos(rad), s = Math.sin(rad);
-        applyMat(this.matrix, [c, s, -s, c, 0, 0]);
-      },
-      scale(sx, sy) { applyMat(this.matrix, [sx, 0, 0, sy, 0, 0]); },
-      transform(a, b, c, d, e, f) { applyMat(this.matrix, [a, b, c, d, e, f]); }
+function applyMatrixToPoint(matrix, pointX, pointY) {
+  return {
+    x: matrix[0] * pointX + matrix[2] * pointY + matrix[4],
+    y: matrix[1] * pointX + matrix[3] * pointY + matrix[5],
+  };
+}
+
+function distanceBetween(first, second) {
+  return Math.hypot(first.x - second.x, first.y - second.y);
+}
+
+function pointInsideQuadrilateral(point, corners) {
+  const sideSigns = corners.map((corner, index) => {
+    const nextCorner = corners[(index + 1) % corners.length];
+    return (
+      (point.x - nextCorner.x) * (corner.y - nextCorner.y) -
+      (corner.x - nextCorner.x) * (point.y - nextCorner.y)
+    );
+  });
+  const firstSideIsNegative = sideSigns[0] < 0;
+  return sideSigns.every((sign) => (sign < 0) === firstSideIsNegative);
+}
+
+export function createGizmoController(dependencies) {
+  const {
+    mcInternal,
+    stageEl,
+    gizmoCanvas,
+    getCurLayer,
+    ensureTransform,
+    setPropValue,
+    updateMtReadouts,
+    getLinkAspect,
+  } = dependencies;
+
+  let currentDrag = null;
+
+  function measureLayerGeometry(layer) {
+    const engine = mcInternal.renderEngine;
+    if (!engine?.scene || !engine.canvas) return null;
+
+    const canvasBounds = engine.canvas.getBoundingClientRect();
+    if (!canvasBounds.width || !engine.scene.height) return null;
+    const displayScale = canvasBounds.height / engine.scene.height;
+
+    const playheadMs = mcInternal.playheadTimeMs || 0;
+    const layerElapsedMs = playheadMs - (layer.startTime || 0);
+    const localTimeSeconds = Math.max(0, layerElapsedMs) / 1000;
+    const sampledValue = engine.X ? engine.X(layer, layerElapsedMs) : 0;
+    const evaluatedTransform = engine.te
+      ? engine.te(layer, sampledValue !== null ? sampledValue : 0, localTimeSeconds)
+      : null;
+    if (!evaluatedTransform) return null;
+
+    const recorder = createMatrixRecorder();
+    engine.Ce(recorder, layer, evaluatedTransform, displayScale, localTimeSeconds);
+    const naturalSize = engine.se ? engine.se(layer, engine.scene) : [100, 100];
+
+    return {
+      m: recorder.matrix,
+      w: naturalSize[0] * displayScale,
+      h: naturalSize[1] * displayScale,
+      viewRect: canvasBounds,
+      scaleFactor: displayScale,
     };
-
-    function applyMat(m, n) {
-      const a = m[0]*n[0] + m[2]*n[1];
-      const b = m[1]*n[0] + m[3]*n[1];
-      const c = m[0]*n[2] + m[2]*n[3];
-      const d = m[1]*n[2] + m[3]*n[3];
-      const e = m[0]*n[4] + m[2]*n[5] + m[4];
-      const f = m[1]*n[4] + m[3]*n[5] + m[5];
-      m[0]=a; m[1]=b; m[2]=c; m[3]=d; m[4]=e; m[5]=f;
-    }
-
-    val2.Ce(dummyCtx, layer, te2, scaleFactor, localTime);
-    const size = val2.se ? val2.se(layer, val2.scene) : [100, 100];
-    const w = size[0] * scaleFactor;
-    const h = size[1] * scaleFactor;
-
-    return { m: dummyCtx.matrix, w, h, viewRect, scaleFactor };
   }
 
-  function transformPoint(m, x, y) {
-    return {
-      x: m[0] * x + m[2] * y + m[4],
-      y: m[1] * x + m[3] * y + m[5]
+  function transformPoint(matrix, pointX, pointY) {
+    return applyMatrixToPoint(matrix, pointX, pointY);
+  }
+
+  function buildHandlePositions(geometry) {
+    const { m: matrix, w: width, h: height } = geometry;
+    const corners = {
+      nw: transformPoint(matrix, -width / 2, -height / 2),
+      ne: transformPoint(matrix, width / 2, -height / 2),
+      se: transformPoint(matrix, width / 2, height / 2),
+      sw: transformPoint(matrix, -width / 2, height / 2),
     };
+    const pivot = transformPoint(matrix, 0, 0);
+    const topMiddle = transformPoint(matrix, 0, -height / 2);
+    const outward = { x: -matrix[2], y: -matrix[3] };
+    const outwardLength = Math.hypot(outward.x, outward.y) || 1;
+    const rotKnob = {
+      x: topMiddle.x + (outward.x / outwardLength) * ROTATION_HANDLE_DISTANCE,
+      y: topMiddle.y + (outward.y / outwardLength) * ROTATION_HANDLE_DISTANCE,
+    };
+    return { ...corners, pivot, topMiddle, rotKnob };
+  }
+
+  function paintHandle(context, point, radius, fillColor, lineWidth) {
+    context.beginPath();
+    context.arc(point.x, point.y, radius, 0, Math.PI * 2);
+    context.fillStyle = fillColor;
+    context.fill();
+    context.strokeStyle = HANDLE_OUTLINE;
+    context.lineWidth = lineWidth;
+    context.stroke();
   }
 
   function drawGizmo() {
     if (!gizmoCanvas) return;
-    const ctx = gizmoCanvas.getContext("2d");
-    if (!ctx) return;
+    const context = gizmoCanvas.getContext('2d');
+    if (!context) return;
 
-    const stageRect = stageEl.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    const rw = Math.round(stageRect.width * dpr);
-    const rh = Math.round(stageRect.height * dpr);
-    if (gizmoCanvas.width !== rw || gizmoCanvas.height !== rh) {
-      gizmoCanvas.width = rw;
-      gizmoCanvas.height = rh;
+    const stageBounds = stageEl.getBoundingClientRect();
+    const ratio = window.devicePixelRatio || 1;
+    const pixelWidth = Math.round(stageBounds.width * ratio);
+    const pixelHeight = Math.round(stageBounds.height * ratio);
+    if (gizmoCanvas.width !== pixelWidth || gizmoCanvas.height !== pixelHeight) {
+      gizmoCanvas.width = pixelWidth;
+      gizmoCanvas.height = pixelHeight;
     }
 
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, rw, rh);
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, pixelWidth, pixelHeight);
 
     const layer = getCurLayer();
     if (!layer || layer.hidden) return;
+    const geometry = measureLayerGeometry(layer);
+    if (!geometry) return;
 
-    const geom = getLayerMatrix(layer);
-    if (!geom) return;
+    const offsetX = geometry.viewRect.left - stageBounds.left;
+    const offsetY = geometry.viewRect.top - stageBounds.top;
+    const handles = buildHandlePositions(geometry);
+    layer.__gizmoBounds = { ...handles, offsetX, offsetY, geom: geometry };
+    delete layer.__gizmoBounds.topMiddle;
 
-    ctx.save();
-    ctx.scale(dpr, dpr);
+    context.save();
+    context.scale(ratio, ratio);
+    context.translate(offsetX, offsetY);
 
-    const { m, w, h, viewRect } = geom;
-    const offsetX = viewRect.left - stageRect.left;
-    const offsetY = viewRect.top - stageRect.top;
-    ctx.translate(offsetX, offsetY);
-
-    const nw = transformPoint(m, -w/2, -h/2);
-    const ne = transformPoint(m, w/2, -h/2);
-    const se = transformPoint(m, w/2, h/2);
-    const sw = transformPoint(m, -w/2, h/2);
-    const pivot = transformPoint(m, 0, 0);
-
-    const topMid = transformPoint(m, 0, -h/2);
-    const rotNorm = { x: -m[2], y: -m[3] };
-    const rotLen = Math.hypot(rotNorm.x, rotNorm.y) || 1;
-    const rotKnob = {
-      x: topMid.x + (rotNorm.x / rotLen) * 24,
-      y: topMid.y + (rotNorm.y / rotLen) * 24
-    };
-
-    layer.__gizmoBounds = { nw, ne, se, sw, pivot, rotKnob, offsetX, offsetY, geom };
-
-    ctx.strokeStyle = "#00ffa8";
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.moveTo(nw.x, nw.y);
-    ctx.lineTo(ne.x, ne.y);
-    ctx.lineTo(se.x, se.y);
-    ctx.lineTo(sw.x, sw.y);
-    ctx.closePath();
-    ctx.stroke();
-
-    ctx.strokeStyle = "rgba(0, 255, 168, 0.6)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(topMid.x, topMid.y);
-    ctx.lineTo(rotKnob.x, rotKnob.y);
-    ctx.stroke();
-
-    ctx.fillStyle = "#00ffa8";
-    ctx.strokeStyle = "#141620";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(rotKnob.x, rotKnob.y, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    const corners = [nw, ne, se, sw];
-    ctx.fillStyle = "#00ffa8";
-    corners.forEach(pt => {
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#141620";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+    const cornerOrder = [handles.nw, handles.ne, handles.se, handles.sw];
+    context.strokeStyle = HANDLE_COLOR;
+    context.lineWidth = 1.8;
+    context.setLineDash([]);
+    context.beginPath();
+    cornerOrder.forEach((corner, index) => {
+      if (index === 0) context.moveTo(corner.x, corner.y);
+      else context.lineTo(corner.x, corner.y);
     });
+    context.closePath();
+    context.stroke();
 
-    ctx.fillStyle = "#ffd600";
-    ctx.strokeStyle = "#141620";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(pivot.x, pivot.y, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    context.strokeStyle = 'rgba(0, 255, 168, 0.6)';
+    context.lineWidth = 1.2;
+    context.beginPath();
+    context.moveTo(handles.topMiddle.x, handles.topMiddle.y);
+    context.lineTo(handles.rotKnob.x, handles.rotKnob.y);
+    context.stroke();
 
-    ctx.strokeStyle = "#ffd600";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(pivot.x - 6, pivot.y);
-    ctx.lineTo(pivot.x + 6, pivot.y);
-    ctx.moveTo(pivot.x, pivot.y - 6);
-    ctx.lineTo(pivot.x, pivot.y + 6);
-    ctx.stroke();
+    paintHandle(context, handles.rotKnob, 5.5, HANDLE_COLOR, 2);
+    cornerOrder.forEach((corner) => paintHandle(context, corner, 4.5, HANDLE_COLOR, 1.5));
+    paintHandle(context, handles.pivot, 4, PIVOT_COLOR, 1.5);
 
-    ctx.restore();
+    context.strokeStyle = PIVOT_COLOR;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(handles.pivot.x - 6, handles.pivot.y);
+    context.lineTo(handles.pivot.x + 6, handles.pivot.y);
+    context.moveTo(handles.pivot.x, handles.pivot.y - 6);
+    context.lineTo(handles.pivot.x, handles.pivot.y + 6);
+    context.stroke();
+
+    context.restore();
   }
 
-  if (gizmoCanvas) {
-    gizmoCanvas.addEventListener("pointerdown", e => {
-      const layer = getCurLayer();
-      if (!layer || !layer.__gizmoBounds) return;
-      const b = layer.__gizmoBounds;
-      const stageRect = stageEl.getBoundingClientRect();
-      const px = e.clientX - stageRect.left - b.offsetX;
-      const py = e.clientY - stageRect.top - b.offsetY;
-
-      if (Math.hypot(px - b.rotKnob.x, py - b.rotKnob.y) < 14) {
-        startGizmoDrag(e, "rot", layer);
-        return;
-      }
-      if (Math.hypot(px - b.pivot.x, py - b.pivot.y) < 12) {
-        startGizmoDrag(e, "pivot", layer);
-        return;
-      }
-      if (Math.hypot(px - b.nw.x, py - b.nw.y) < 12 || Math.hypot(px - b.ne.x, py - b.ne.y) < 12 ||
-          Math.hypot(px - b.se.x, py - b.se.y) < 12 || Math.hypot(px - b.sw.x, py - b.sw.y) < 12) {
-        startGizmoDrag(e, "scale", layer);
-        return;
-      }
-      if (pointInQuad(px, py, b.nw, b.ne, b.se, b.sw)) {
-        startGizmoDrag(e, "pos", layer);
-        return;
-      }
-    });
+  function pointInQuad(pointX, pointY, first, second, third, fourth) {
+    return pointInsideQuadrilateral({ x: pointX, y: pointY }, [first, second, third, fourth]);
   }
 
-  function pointInQuad(px, py, p1, p2, p3, p4) {
-    function sign(x1, y1, x2, y2, x3, y3) {
-      return (x1 - x3) * (y2 - y3) - (x2 - x3) * (y1 - y3);
+  function pickDragMode(pointer, bounds) {
+    if (distanceBetween(pointer, bounds.rotKnob) < 14) return 'rot';
+    if (distanceBetween(pointer, bounds.pivot) < 12) return 'pivot';
+    const corners = [bounds.nw, bounds.ne, bounds.se, bounds.sw];
+    if (corners.some((corner) => distanceBetween(pointer, corner) < 12)) return 'scale';
+    if (pointInsideQuadrilateral(pointer, corners)) return 'pos';
+    return null;
+  }
+
+  function applyDragMovement(event) {
+    const drag = currentDrag;
+    const deltaX = (event.clientX - drag.startX) / drag.scaleFactor;
+    const deltaY = (event.clientY - drag.startY) / drag.scaleFactor;
+
+    if (drag.mode === 'pos') {
+      setPropValue(drag.layer, 'location', [
+        Math.round(drag.initialLocation[0] + deltaX),
+        Math.round(drag.initialLocation[1] + deltaY),
+        drag.initialLocation[2] || 0,
+      ]);
+    } else if (drag.mode === 'pivot') {
+      setPropValue(drag.layer, 'pivot', [
+        Math.round(drag.initialPivot[0] + deltaX),
+        Math.round(drag.initialPivot[1] + deltaY),
+      ]);
+    } else if (drag.mode === 'rot') {
+      const stageBounds = stageEl.getBoundingClientRect();
+      const bounds = drag.layer.__gizmoBounds;
+      const pointer = {
+        x: event.clientX - stageBounds.left - bounds.offsetX,
+        y: event.clientY - stageBounds.top - bounds.offsetY,
+      };
+      const angleDegrees =
+        Math.atan2(pointer.y - drag.pivotScreen.y, pointer.x - drag.pivotScreen.x) *
+          (180 / Math.PI) +
+        90;
+      setPropValue(drag.layer, 'rotation', [Math.round(angleDegrees * 10) / 10]);
+    } else if (drag.mode === 'scale') {
+      const horizontalFactor = 1 + deltaX / SCALE_DRAG_RANGE;
+      const verticalFactor = 1 + deltaY / SCALE_DRAG_RANGE;
+      const linked = getLinkAspect();
+      const sharedFactor = Math.max(
+        0.05,
+        linked ? (horizontalFactor + verticalFactor) / 2 : horizontalFactor,
+      );
+      setPropValue(drag.layer, 'scale', [
+        Math.round(drag.initialScale[0] * sharedFactor * 100) / 100,
+        Math.round(drag.initialScale[1] * (linked ? sharedFactor : verticalFactor) * 100) / 100,
+      ]);
     }
-    const b1 = sign(px, py, p1.x, p1.y, p2.x, p2.y) < 0.0;
-    const b2 = sign(px, py, p2.x, p2.y, p3.x, p3.y) < 0.0;
-    const b3 = sign(px, py, p3.x, p3.y, p4.x, p4.y) < 0.0;
-    const b4 = sign(px, py, p4.x, p4.y, p1.x, p1.y) < 0.0;
-    return ((b1 === b2) && (b2 === b3) && (b3 === b4));
+
+    mcInternal.renderEngine?.renderAt?.(mcInternal.playheadTimeMs || 0);
+    updateMtReadouts();
+    drawGizmo();
   }
 
-  function startGizmoDrag(e, mode, layer) {
-    e.stopPropagation();
-    e.preventDefault();
-    gizmoCanvas.setPointerCapture(e.pointerId);
+  function startGizmoDrag(event, mode, layer) {
+    event.stopPropagation();
+    event.preventDefault();
+    gizmoCanvas.setPointerCapture(event.pointerId);
 
-    const tr = ensureTransform(layer);
-    const snap = I.sceneSnapshot ? I.sceneSnapshot() : null;
-    const scaleFactor = layer.__gizmoBounds.geom.scaleFactor || 1;
-
-    activeGizmoDrag = {
+    const transform = ensureTransform(layer);
+    currentDrag = {
       mode,
       layer,
-      snap,
-      startX: e.clientX,
-      startY: e.clientY,
-      initLoc: [...(tr.location.value || [0, 0, 0])],
-      initScale: [...(tr.scale.value || [1, 1])],
-      initRot: Number(tr.rotation.value ? tr.rotation.value[0] : 0),
-      initPivot: [...(tr.pivot.value || [0, 0])],
-      scaleFactor,
-      pivotScreen: layer.__gizmoBounds.pivot
+      snapshot: mcInternal.sceneSnapshot ? mcInternal.sceneSnapshot() : null,
+      startX: event.clientX,
+      startY: event.clientY,
+      initialLocation: [...(transform.location.value || [0, 0, 0])],
+      initialScale: [...(transform.scale.value || [1, 1])],
+      initialRotation: Number(transform.rotation.value ? transform.rotation.value[0] : 0),
+      initialPivot: [...(transform.pivot.value || [0, 0])],
+      scaleFactor: layer.__gizmoBounds.geom.scaleFactor || 1,
+      pivotScreen: layer.__gizmoBounds.pivot,
     };
 
-    const onMove = ev => {
-      if (!activeGizmoDrag) return;
-      const d = activeGizmoDrag;
-      const dx = (ev.clientX - d.startX) / d.scaleFactor;
-      const dy = (ev.clientY - d.startY) / d.scaleFactor;
+    function handlePointerMove(moveEvent) {
+      if (currentDrag) applyDragMovement(moveEvent);
+    }
 
-      if (d.mode === "pos") {
-        const nx = Math.round(d.initLoc[0] + dx);
-        const ny = Math.round(d.initLoc[1] + dy);
-        setPropValue(d.layer, "location", [nx, ny, d.initLoc[2] || 0]);
-      } else if (d.mode === "pivot") {
-        const npx = Math.round(d.initPivot[0] + dx);
-        const npy = Math.round(d.initPivot[1] + dy);
-        setPropValue(d.layer, "pivot", [npx, npy]);
-      } else if (d.mode === "rot") {
-        const stageRect = stageEl.getBoundingClientRect();
-        const b = d.layer.__gizmoBounds;
-        const curPx = ev.clientX - stageRect.left - b.offsetX;
-        const curPy = ev.clientY - stageRect.top - b.offsetY;
-        const angle = Math.atan2(curPy - d.pivotScreen.y, curPx - d.pivotScreen.x) * (180 / Math.PI) + 90;
-        setPropValue(d.layer, "rotation", [Math.round(angle * 10) / 10]);
-      } else if (d.mode === "scale") {
-        const factorX = 1 + dx / 150;
-        const factorY = 1 + dy / 150;
-        const factor = Math.max(0.05, getLinkAspect() ? (factorX + factorY) / 2 : factorX);
-        const nsx = Math.round(d.initScale[0] * factor * 100) / 100;
-        const nsy = Math.round(d.initScale[1] * (getLinkAspect() ? factor : factorY) * 100) / 100;
-        setPropValue(d.layer, "scale", [nsx, nsy]);
+    function handlePointerUp(upEvent) {
+      try {
+        gizmoCanvas.releasePointerCapture(upEvent.pointerId);
+      } catch {
+        gizmoCanvas.dataset.pointerCaptureFailed = 'true';
       }
-
-      if (I.val2 && I.val2.renderAt) I.val2.renderAt(I.H || 0);
-      updateMtReadouts();
-      drawGizmo();
-    };
-
-    const onUp = ev => {
-      try { gizmoCanvas.releasePointerCapture(ev.pointerId); } catch {}
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      if (activeGizmoDrag && activeGizmoDrag.snap && I.pushUndo) {
-        I.pushUndo(activeGizmoDrag.snap);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      if (currentDrag?.snapshot && mcInternal.pushUndo) {
+        mcInternal.pushUndo(currentDrag.snapshot);
       }
-      activeGizmoDrag = null;
+      currentDrag = null;
       drawGizmo();
-    };
+    }
 
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
   }
 
+  gizmoCanvas?.addEventListener('pointerdown', (event) => {
+    const layer = getCurLayer();
+    if (!layer?.__gizmoBounds) return;
+    const bounds = layer.__gizmoBounds;
+    const stageBounds = stageEl.getBoundingClientRect();
+    const pointer = {
+      x: event.clientX - stageBounds.left - bounds.offsetX,
+      y: event.clientY - stageBounds.top - bounds.offsetY,
+    };
+    const mode = pickDragMode(pointer, bounds);
+    if (mode) startGizmoDrag(event, mode, layer);
+  });
 
-  return { getLayerMatrix, transformPoint, drawGizmo, pointInQuad, startGizmoDrag };
+  return {
+    getLayerMatrix: measureLayerGeometry,
+    transformPoint,
+    drawGizmo,
+    pointInQuad,
+    startGizmoDrag,
+  };
 }

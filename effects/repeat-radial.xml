@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.repeat.radial" name="Radial Repeat" desc="Dynamically generates multiple copies of the layer, arranged in a circular pattern." category="repeat" tags="repeat" thumb="thumb/repeat-radial.png">
+<effect id="com.motioncraft.effects.repeat.radial" name="Radial Repeat" desc="Generates repeated layer instances using Radial Repeat." category="repeat" tags="repeat" thumb="thumb/repeat-radial.png">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Drawing Progress</string>-->
-            <!--<string name="desc">Drawing Progress</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+        
+    
 
     <params>
         <spinner id="count" default="8" min="0" max="150" step="1" label="Count" />
@@ -46,8 +46,8 @@
         <switch id="randomOrder" default="false" label="Random Order" />
         <spinner id="seed" default="0.0" min="0.0" max="5.0" step="0.01" label="Seed" />
 
-        <!--<section text="Time Shift" />-->
-        <!--<spinner id="timeShift" default="0" min="0" max="9999" step="0.1" label="Offset" type="seconds" />-->
+        
+        
     </params>
 
 </effect>

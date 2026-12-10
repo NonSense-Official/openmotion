@@ -1,27 +1,18 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.blend.lineardodge" name="Blend/Linear Dodge" internal="true">
-
+<effect id="com.motioncraft.blend.lineardodge" name="Blend/Linear Dodge" internal="true">
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="comp" srcType="comp" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
         void main() {
-            // Setup
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec4 compColor = texture2DCv(comp.texture,acScreenNorm);
-            vec3 top = texColor.rgb;
-            vec3 bot = compColor.rgb * texColor.a;
-
-            // Blend top, bot
-            vec3 result = bot + top;
-
-            // Output result
-            gl_FragColor = vec4(result,texColor.a);
+            vec4 incoming = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 existing = mcSampleTex(comp.texture, mcScreenUv);
+            vec3 accumulated = existing.rgb * incoming.a;
+            accumulated.r += incoming.r;
+            accumulated.g += incoming.g;
+            accumulated.b += incoming.b;
+            gl_FragColor = vec4(accumulated, incoming.a);
         }
-
-    ]]></shader>
-
+]]></shader>
 </effect>

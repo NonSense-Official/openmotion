@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.halftonedots" name="Halftone Dots" desc="Replaces continuous tones in the layer with a pattern of monochrome dots of varying sizes, similar to the process used in newspaper or comic book printing." category="drawing" tags="drawing,pop,raster" thumb="thumb/halftonedots.webp">
-
+<effect id="com.motioncraft.effects.halftonedots" name="Halftone Dots" desc="Mengubah terang gelap gambar menjadi susunan titik dua warna." category="drawing" tags="drawing,pop,raster" thumb="thumb/halftonedots.webp">
     <params>
         <texture id="inputImg" srcType="content" />
         <spinner id="amount" default="100" min="0" max="500" label="Amount" step="0.1" />
@@ -10,78 +9,28 @@
         <color id="color1" default="#FF113355" label="Color 1" alpha="false" />
         <color id="color2" default="#FFFFEEDD" label="Color 2" alpha="false" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        const vec3 luminanceWeighting = vec3(0.2126, 0.7152, 0.0722);
-
-        void main() {
-
-            float rad = angle * 0.0174533;
-            mat2 rot = mat2(cos(rad),-sin(rad),sin(rad),cos(rad));
-            mat2 invrot = mat2(cos(-rad),-sin(-rad),sin(-rad),cos(-rad));
-
-            vec2 st = acScreenNorm;
-
-            st -= acLayerCenterNorm;
-            st.y *= (acScreenSize.y/acScreenSize.x);
-            st *= rot;
-
-            // Y Distance
-
-            float distY = mod(st.y*amount,1.);
-
-            if( distY < 0.5 ) {
-                distY = -distY;
-            } else {
-                distY = 1.0-distY;
-            }
-
-            float absDistY = abs(distY);
-
-            distY /= amount;
-
-            // X Distance
-
-            float xoffs = step(1.,mod(st.y*amount+0.5,2.)) * phase;
-
-            float distX = mod(st.x*amount+xoffs,1.);
-
-            if( distX < 0.5 ) {
-                distX = -distX;
-            } else {
-                distX = 1.0-distX;
-            }
-
-            float absDistX = abs(distX);
-
-            distX /= amount;
-
-            // Sampling
-
-            st.y += distY;
-            st.x += distX;
-
-            st *= invrot;
-            st.y /= (acScreenSize.y/acScreenSize.x);
-            st += acLayerCenterNorm;
-
-            vec4 samp = texture2DCv(inputImg.texture,st);
-            float lum = dot( samp.rgb, luminanceWeighting );
-
-            float p = smoothstep( 0.4,0.6, lum + (1.-samp.a) + length(vec2(absDistX,absDistY)) + strength - 0.5);
-
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-
-            //vec4 color1 = vec4(0., 0., 0., 1.);
-            //vec4 color2 = vec4(1., 1., 1., 1.);
-
-            vec4 outColor = mix( color1, color2, p ) * texColor.a;
-
-            gl_FragColor = outColor;
-
+        vec2 putar(vec2 titik, float rad) {
+            return mat2(cos(rad), sin(rad), -sin(rad), cos(rad)) * titik;
         }
-
+        void main() {
+            float rad = angle * 0.0174533;
+            float nisbah = mcScreenPx.y / mcScreenPx.x;
+            vec2 kisi = putar((mcScreenUv - mcLayerCenterUv) * vec2(1.0, nisbah), -rad);
+            vec2 terukur = kisi * amount;
+            float sisaY = fract(terukur.y);
+            float geserY = step(0.5, sisaY) - sisaY;
+            float selang = step(1.0, mod(terukur.y + 0.5, 2.0)) * phase;
+            float sisaX = fract(terukur.x + selang);
+            float geserX = step(0.5, sisaX) - sisaX;
+            vec2 pusatSel = kisi + vec2(geserX, geserY) / amount;
+            vec2 uvSampel = putar(pusatSel, rad) / vec2(1.0, nisbah) + mcLayerCenterUv;
+            vec4 sampel = mcSampleTex(inputImg.texture, uvSampel);
+            float terang = dot(sampel.rgb, vec3(0.2126, 0.7152, 0.0722));
+            float jarak = length(vec2(abs(geserX), abs(geserY)));
+            float p = smoothstep(0.4, 0.6, terang + (1.0 - sampel.a) + jarak + strength - 0.5);
+            float alpha = mcSampleTex(inputImg.texture, mcScreenUv).a;
+            gl_FragColor = mix(color1, color2, p) * alpha;
+        }
     ]]></shader>
-
 </effect>

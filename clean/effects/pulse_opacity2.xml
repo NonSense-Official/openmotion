@@ -1,19 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.pulseopacity2" name="Pulse Opacity" desc="Automatically pulses the layer opacity over time, based on a sine wave or triangular wave." category="opacity" tags="opacity,visibility,auto,propAdjust" thumb="thumb/pulseopacity.webp">
-
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Pulse Opacity</string>-->
-            <!--<string name="desc">Pulses the layer opacity over time, based on a sine or triangular wave. The frequency of pulsing can be adjusted.</string>-->
-            <!--<string name="freq">Frequency</string>-->
-            <!--<string name="strength">Strength</string>-->
-            <!--<string name="wave">Wave</string>-->
-            <!--<string name="sine">Sine</string>-->
-            <!--<string name="triangle">Triangle</string>-->
-            <!--<string name="phase">Phase</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
-
+<effect id="com.motioncraft.effects.pulseopacity2" name="Pulse Opacity" desc="Membuat kepekatan layer naik turun seperti denyut cahaya." category="opacity" tags="opacity,visibility,auto" thumb="thumb/pulseopacity.webp">
     <params>
         <spinner id="freq" default="2.0" min="0.1" max="16.0" label="Frequency" type="hz" />
         <spinner id="strength" default="1" min="0" max="1" label="Strength" type="percent" />
@@ -23,22 +9,15 @@
             <choice label="Triangle" value="1" />
         </selector>
     </params>
-
     <script lang="js"><![CDATA[
-
-        function animate(env,el,p) {
-            let t = env.time;
-            let m
-            if( p.type == 0 ) {
-                m = Math.sin((p.freq+p.phase) * 3.14159)
-            } else {
-                m = AM.triangle((p.freq+p.phase) / 2.0)
-            }
-            m = (m + 1.0)/2.0;
-            el.alpha *= (1-p.strength) + (m*p.strength);
+        function animate(env, el, p) {
+            const titik = p.freq + p.phase;
+            const mentah = p.type == 0
+                ? Math.sin(titik * 3.14159)
+                : MC.triangle(titik / 2.0);
+            const ternormal = (mentah + 1.0) * 0.5;
+            el.alpha *= 1.0 - p.strength * (1.0 - ternormal);
             return el;
         }
-
-    ]]></script>
-
+]]></script>
 </effect>

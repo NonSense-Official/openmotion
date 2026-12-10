@@ -1,0 +1,75 @@
+<shape id="com.motioncraft.shapes.arc" name="Arc">
+  <params>
+    <spinner id="startAngle" min="-3600" max="3600" default="0" step="1" label="Start" ticks="0,45,90,135,180,225,270,315,360" type="angle" />
+    <spinner id="endAngle" min="-3600" max="3600" default="90" step="1" label="End" ticks="0,45,90,135,180,225,270,315,360" type="angle" />
+    <spinner id="radius" min="0" max="2000" default="100" step="1" label="Radius" />
+    <switch id="closed" default="false" label="Closed" />
+  </params>
+
+  <handle id="r" param="radius" type="radius" icon="grip" />
+  <handle id="s" param="startAngle" type="angle" style="square" icon="grip" />
+  <handle id="e" param="endAngle" type="angle" style="square" icon="grip" />
+
+  <script lang="js"><![CDATA[
+    function normalizeArcBounds(startDeg, endDeg, flipY) {
+      const sign = flipY ? -1 : 1;
+      const twoPi = Math.PI * 2;
+      const startRad = (sign * startDeg * Math.PI) / 180 + 2000 * Math.PI;
+      const endRad = (sign * endDeg * Math.PI) / 180 + 2000 * Math.PI;
+      let low = Math.min(startRad, endRad);
+      let high = Math.max(startRad, endRad);
+      const turns = ((high - low) / twoPi) % 2;
+      low %= twoPi;
+      high %= twoPi;
+      if (turns < 1) low += twoPi;
+      else high += twoPi;
+      return { startRad, endRad, low, high };
+    }
+
+    function appendArcBezierSegments(radius, startRad, endRad, points) {
+      const twoPi = Math.PI * 2;
+      const quarterPi = Math.PI * 0.5;
+      const dir = endRad >= startRad ? 1 : -1;
+      let remaining = Math.min(twoPi, Math.abs((endRad - startRad) % twoPi));
+      let cursor = startRad;
+      while (remaining > 1e-5) {
+        const step = Math.min(remaining, quarterPi) * dir;
+        const next = cursor + step;
+        const k = (4 / 3) * Math.tan(step / 4);
+        const c1 = Math.cos(cursor), s1 = Math.sin(cursor);
+        const c2 = Math.cos(next), s2 = Math.sin(next);
+        const p0x = radius * c1, p0y = radius * s1;
+        const p1x = radius * c2, p1y = radius * s2;
+        const h1 = [p0x - k * radius * s1, p0y + k * radius * c1];
+        const h2 = [p1x + k * radius * s2, p1y - k * radius * c2];
+        if (points.length) {
+          points[points.length - 1].out = h1;
+        } else {
+          points.push({ p: [p0x, p0y], out: h1 });
+        }
+        points.push({ in: h2, p: [p1x, p1y] });
+        remaining -= Math.abs(step);
+        cursor = next;
+      }
+    }
+
+    function getHandles(params) {
+      const radius = params.radius;
+      const bounds = normalizeArcBounds(params.startAngle, params.endAngle, false);
+      const midAngle = (bounds.startRad + bounds.endRad) * 0.5 + Math.PI;
+      return {
+        r: [radius * Math.cos(midAngle), -radius * Math.sin(midAngle)],
+        s: [radius * Math.cos(bounds.startRad), -radius * Math.sin(bounds.startRad)],
+        e: [radius * Math.cos(bounds.endRad), -radius * Math.sin(bounds.endRad)]
+      };
+    }
+
+    function getPath(params) {
+      const bounds = normalizeArcBounds(params.startAngle, params.endAngle, true);
+      const points = [];
+      appendArcBezierSegments(params.radius, bounds.low, bounds.high, points);
+      points.push({ closed: params.closed });
+      return points;
+    }
+  ]]></script>
+</shape>

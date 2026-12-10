@@ -1,0 +1,56 @@
+<shape id="com.motioncraft.shapes.multifoil" name="Multifoil">
+  <params>
+    <slider id="pointCount" default="5" min="3" max="32" label="Points" step="1" type="integer" ticks="3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32" />
+    <spinner id="outerRadius" min="0" max="2000" default="100" step="1" label="Outer Radius" />
+    <spinner id="innerRadius" min="0" max="2000" default="50" step="1" label="Inner Radius" />
+    <spinner id="offsetAngle" min="-3600" max="3600" default="0" step="1" label="Angle" ticks="45,90,135,180,225,270" type="angle" />
+  </params>
+
+  <handle id="in" param="innerRadius" type="radius" icon="grip" />
+  <handle id="out" param="outerRadius" type="radius" icon="grip" />
+  <handle id="a" param="offsetAngle" type="angle" icon="grip" />
+
+  <script lang="js"><![CDATA[
+    function getHandles(params) {
+      const count = params.pointCount;
+      const stepRad = (2 * Math.PI) / count;
+      const halfStep = stepRad * 0.5;
+      const baseAngle = Math.PI * 0.5 + (params.offsetAngle * Math.PI) / 180;
+      const outerAngle = baseAngle - stepRad * Math.floor(count / 3);
+      const innerAngle = baseAngle + stepRad * Math.floor((count * 2) / 3) - halfStep;
+      return {
+        in: [params.innerRadius * Math.cos(innerAngle), -params.innerRadius * Math.sin(innerAngle)],
+        out: [params.outerRadius * Math.cos(outerAngle), -params.outerRadius * Math.sin(outerAngle)],
+        a: [params.outerRadius * Math.cos(baseAngle), -params.outerRadius * Math.sin(baseAngle)]
+      };
+    }
+
+    function getPath(params) {
+      const count = params.pointCount;
+      const outerR = params.outerRadius;
+      const innerR = params.innerRadius;
+      const stepRad = (2 * Math.PI) / count;
+      const halfStep = stepRad * 0.5;
+      const baseAngle = Math.PI * 0.5 + (params.offsetAngle * Math.PI) / 180;
+      const handleSpread = (innerR * Math.PI) / count;
+      const points = [];
+      for (let i = 0; i < count; i++) {
+        const outerTheta = baseAngle + stepRad * i;
+        const px = outerR * Math.cos(outerTheta);
+        const py = -outerR * Math.sin(outerTheta);
+        const len = Math.hypot(px, py) || 1;
+        const tx = py / len;
+        const ty = -px / len;
+        points.push({
+          in: [px - tx * handleSpread, py - ty * handleSpread],
+          p: [px, py],
+          out: [px + tx * handleSpread, py + ty * handleSpread]
+        });
+        const innerTheta = outerTheta + halfStep;
+        points.push([innerR * Math.cos(innerTheta), -innerR * Math.sin(innerTheta)]);
+      }
+      points.push({ closed: true });
+      return points;
+    }
+  ]]></script>
+</shape>

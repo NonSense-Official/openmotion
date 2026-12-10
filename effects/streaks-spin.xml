@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.streaks-spin" name="Spin Streaks" desc="Creates arc-shaped streaks by spinning the layer around a point and blending together overlapping pixels." category="blur" tags="blur,raster,membersOnly" thumb="thumb/spin-streaks.webp" overdraw="true" max-overdraw="0.1" experimental="false">
+<effect id="com.motioncraft.effects.streaks-spin" name="Spin Streaks" desc="Applies a customizable Spin Streaks blur pass across the layer." category="blur" tags="blur,raster,membersOnly" thumb="thumb/spin-streaks.webp" overdraw="true" max-overdraw="0.1" experimental="false">
 
     <params>
         <texture id="inputImg" srcType="content" />

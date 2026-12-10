@@ -1,7 +1,7 @@
 {
-  "name": "openmotion-alpha",
+  "name": "motioncraft-alpha",
   "version": "0.1.0",
-  "description": "OpenMotion - Alight Motion engine and UI port for Web/Desktop",
+  "description": "MotionCraft - MotionCraft engine and UI port for Web/Desktop",
   "type": "module",
   "main": "server.cjs",
   "scripts": {
@@ -10,8 +10,8 @@
     "preview": "node server.cjs"
   },
   "keywords": [
-    "openmotion",
-    "alight-motion",
+    "motioncraft",
+    "motioncraft-motion",
     "motion-graphics",
     "webgl",
     "video-editor"

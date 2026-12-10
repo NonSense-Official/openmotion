@@ -1,20 +1,19 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.timecode" name="Timecode" desc="Replaces the text in the layer with a running timecode." affinity="text!" type="text" category="text" tags="text,auto,utility,propAdjust" thumb="thumb/timecode.webp">
+<effect id="com.motioncraft.effects.timecode" name="Timecode" desc="Modifies glyph layout or animation via Timecode." affinity="text!" type="text" category="text" tags="text,auto,utility,propAdjust" thumb="thumb/timecode.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Timecode</string>-->
-            <!--<string name="desc">Formats text as timecode</string>-->
-            <!--<string name="rel">Relative</string>-->
-            <!--<string name="frames">Frames</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+        
+    
 
     <params>
         <switch id="rel" default="false" label="Relative" />
         <switch id="frames" default="true" label="Frames" />
     </params>
-
 
     <script lang="js"><![CDATA[
 

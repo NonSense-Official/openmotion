@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.teardrop" name="Teardrop">
+<shape id="com.motioncraft.shapes.teardrop" name="Teardrop">
 
     <params>
         <spinner id="radius" label="Radius" min="0" max="2000" step="1" default="100" />

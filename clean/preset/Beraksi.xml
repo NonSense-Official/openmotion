@@ -1,16 +1,11 @@
-<?xml version='1.0' encoding='UTF-8' ?><!--
-Created by Alight Motion (http://alightmotion.com)
-Exported: 2026-09-13 09:31 AM
-5.0.273.1028425 (1028425)
-2d5c0f8 (20 Mei 2026 04.16.19)
--->
-<scene title="#Ryzenzkidss: Beraksi" width="720" height="1280" exportWidth="1080" exportHeight="1920" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="18482" fps="60" modifiedTime="1789266713582" amver="1028425" ffver="106" am="com.alightcreative.motion/5.0.273.1028425" amplatform="android" retime="freeze" retimeAdaptFPS="false">
-  <media uri="content://media/external/images/media/830503" type="image/png" duration="0" orientation="0" infoUpdated="1789258499647" width="0" height="0" />
-  <media uri="content://media/external/images/media/889317" type="image/jpeg" duration="0" orientation="0" infoUpdated="1789216382746" width="0" height="0" />
-  <media uri="content://media/external/images/media/830614" type="image/png" duration="0" orientation="0" infoUpdated="1789258382846" width="0" height="0" />
-  <media uri="content://media/external/video/media/889113" filename="Proyek Baru 125 [3A0D9DA].mp4" title="Proyek Baru 125 [3A0D9DA].mp4" type="video/mp4" duration="33493300" size="3459483" fps="0.60" orientation="90" infoUpdated="1789216382746" width="1280" height="720" />
-  <media uri="am:4EAC9801985BDF1DEF80AFD78ED896B97B87AF27.mp4" filename="Snaptik.app_7273362538077621509.mp4" title="Snaptik.app_7273362538077621509.mp4" type="video/mp4" duration="28445000" size="0" fps="60" sig="4EAC9801985BDF1DEF80AFD78ED896B97B87AF27" orientation="0" infoUpdated="1789216382746" width="576" height="576" />
-  <media uri="am:BDD50C12CC2EB50084ED025882EABB9B004837F5.mp4" type="video/mp4" duration="38734000" size="0" fps="30" sig="BDD50C12CC2EB50084ED025882EABB9B004837F5" orientation="0" infoUpdated="1789216382746" width="1440" height="1080" />
+<?xml version='1.0' encoding='UTF-8' ?>
+<scene schema="1" format="motioncraft/1.0" title="#Ryzenzkidss: Beraksi" width="720" height="1280" exportWidth="1080" exportHeight="1920" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="18482" fps="60" modifiedTime="1789266713582" retime="freeze" retimeAdaptFPS="false">
+  <media uri="mc://media/images/media/830503" type="image/png" duration="0" orientation="0" infoUpdated="1789258499647" width="0" height="0" />
+  <media uri="mc://media/images/media/889317" type="image/jpeg" duration="0" orientation="0" infoUpdated="1789216382746" width="0" height="0" />
+  <media uri="mc://media/images/media/830614" type="image/png" duration="0" orientation="0" infoUpdated="1789258382846" width="0" height="0" />
+  <media uri="mc://media/video/media/889113" filename="Proyek Baru 125 [3A0D9DA].mp4" title="Proyek Baru 125 [3A0D9DA].mp4" type="video/mp4" duration="33493300" size="3459483" fps="0.60" orientation="90" infoUpdated="1789216382746" width="1280" height="720" />
+  <media uri="mc:4EAC9801985BDF1DEF80AFD78ED896B97B87AF27.mp4" filename="Snaptik.app_7273362538077621509.mp4" title="Snaptik.app_7273362538077621509.mp4" type="video/mp4" duration="28445000" size="0" fps="60" sig="4EAC9801985BDF1DEF80AFD78ED896B97B87AF27" orientation="0" infoUpdated="1789216382746" width="576" height="576" />
+  <media uri="mc:BDD50C12CC2EB50084ED025882EABB9B004837F5.mp4" type="video/mp4" duration="38734000" size="0" fps="30" sig="BDD50C12CC2EB50084ED025882EABB9B004837F5" orientation="0" infoUpdated="1789216382746" width="1440" height="1080" />
   <bookmark t="10225" />
   <bookmark t="12775" />
   <bookmark t="14291" />
@@ -38,13 +33,13 @@ Exported: 2026-09-13 09:31 AM
   <bookmark t="7425" />
   <bookmark t="18475" />
   <bookmark t="15275" />
-  <audio id="2999475996" startTime="0" endTime="18482" src="am:712C0DF863BDC766D3C5C1C57AACDB2308C839A4.wav" outTime="18482" mediaFillMode="fill">
+  <audio id="2999475996" startTime="0" endTime="18482" src="mc:712C0DF863BDC766D3C5C1C57AACDB2308C839A4.wav" outTime="18482" mediaFillMode="fill">
     <gain>
       <kf t="0.999621" v="0.000000" e="cubicBezier 0.0 0.0 0.58 1.0" />
       <kf t="0.881452" v="1.500000" />
     </gain>
   </audio>
-  <shape id="2999476202" label="BeautyPlus_20260910195857364_save.jpg" startTime="0" endTime="2115" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476202" label="BeautyPlus_20260910195857364_save.jpg" startTime="0" endTime="2115" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -65,21 +60,21 @@ Exported: 2026-09-13 09:31 AM
         <kf t="1.950355" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.020000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.swing2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.swing2" locallyApplied="false">
       <property name="freq" type="float" value="0.860000" />
       <property name="a1" type="float" value="-1.300000" />
       <property name="a2" type="float" value="1.300000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="type" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float">
         <kf t="0.728132" v="45.000000" />
@@ -90,7 +85,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.randomdisplace" locallyApplied="false">
+    <effect id="com.motioncraft.effects.randomdisplace" locallyApplied="false">
       <property name="mag" type="float">
         <kf t="0.728132" v="0.000000" />
         <kf t="1.000000" v="500.000000" e="cubicBezier 0.9892311 0.0 1.0 1.0" />
@@ -102,13 +97,13 @@ Exported: 2026-09-13 09:31 AM
         <kf t="1.000000" v="2.000000" e="cubicBezier 1.0 0.0 1.0 1.0" />
       </property>
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.lumakey3" locallyApplied="true">
+    <effect id="com.motioncraft.effects.lumakey3" locallyApplied="true">
       <property name="lowThreshold" type="float">
         <kf t="0.000000" v="1.000000" />
         <kf t="0.602837" v="0.000000" e="cubicBezier 0.42 0.0 0.58 1.0" />
@@ -124,7 +119,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476203" label="BeautyPlus_20260910195857364_save.jpg" startTime="2100" endTime="2615" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476203" label="BeautyPlus_20260910195857364_save.jpg" startTime="2100" endTime="2615" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -145,20 +140,20 @@ Exported: 2026-09-13 09:31 AM
         <kf t="3.932039" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.015000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float" value="1.900000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
@@ -172,7 +167,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.swing2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.swing2" locallyApplied="false">
       <property name="freq" type="float" value="1.110000" />
       <property name="a1" type="float">
         <kf t="0.000000" v="-4.000000" />
@@ -185,7 +180,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="type" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.randomdisplace" locallyApplied="false">
+    <effect id="com.motioncraft.effects.randomdisplace" locallyApplied="false">
       <property name="mag" type="float">
         <kf t="1.000000" v="0.000000" e="cubicBezier 0.0 0.64276284 0.1437214 1.0" />
         <kf t="0.000000" v="960.000000" />
@@ -197,7 +192,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="seed" type="float" value="0.000000" />
       <property name="scatter" type="float" value="0.500000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float" value="45.000000" />
       <property name="freq" type="float" value="4.000000" />
@@ -208,7 +203,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.blink2" hidden="true" locallyApplied="false">
+    <effect id="com.motioncraft.effects.blink2" hidden="true" locallyApplied="false">
       <property name="freq" type="float" value="16.000000" />
     </effect>
     <path-stroke direction="centered" enabled="false" end-size="1.500000">
@@ -217,7 +212,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476204" label="BeautyPlus_20260910195857364_save.jpg" startTime="2600" endTime="2882" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476204" label="BeautyPlus_20260910195857364_save.jpg" startTime="2600" endTime="2882" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -238,14 +233,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="5.400709" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -259,7 +254,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -271,7 +266,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476205" label="BeautyPlus_20260910195857364_save.jpg" startTime="2866" endTime="3365" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476205" label="BeautyPlus_20260910195857364_save.jpg" startTime="2866" endTime="3365" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -292,14 +287,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="2.523046" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -313,7 +308,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -325,7 +320,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476206" label="BeautyPlus_20260910195857364_save.jpg" startTime="3350" endTime="3632" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476206" label="BeautyPlus_20260910195857364_save.jpg" startTime="3350" endTime="3632" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -346,14 +341,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="2.748227" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -367,7 +362,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -379,7 +374,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476207" label="BeautyPlus_20260910195857364_save.jpg" startTime="3616" endTime="4132" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476207" label="BeautyPlus_20260910195857364_save.jpg" startTime="3616" endTime="4132" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -400,14 +395,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="0.982558" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -421,7 +416,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -433,7 +428,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476208" label="BeautyPlus_20260910195857364_save.jpg" startTime="4116" endTime="4632" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476208" label="BeautyPlus_20260910195857364_save.jpg" startTime="4116" endTime="4632" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -454,7 +449,7 @@ Exported: 2026-09-13 09:31 AM
         <kf t="0.017442" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float">
         <kf t="4.658915" v="0.000000" />
@@ -467,7 +462,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="vertoffs" type="bool" value="true" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="1.000000" v="169.000000" />
         <kf t="0.000000" v="0.000000" />
@@ -481,7 +476,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.swing2" hidden="true" locallyApplied="false">
+    <effect id="com.motioncraft.effects.swing2" hidden="true" locallyApplied="false">
       <property name="a1" type="float">
         <kf t="1.000000" v="0.000000" />
         <kf t="0.000000" v="-3.000000" />
@@ -494,7 +489,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="type" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float" value="1.600000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -506,7 +501,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476209" label="BeautyPlus_20260910195857364_save.jpg" startTime="4616" endTime="4915" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476209" label="BeautyPlus_20260910195857364_save.jpg" startTime="4616" endTime="4915" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -527,14 +522,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="-1.642141" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -548,7 +543,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -560,7 +555,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476210" label="BeautyPlus_20260910195857364_save.jpg" startTime="4900" endTime="5399" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476210" label="BeautyPlus_20260910195857364_save.jpg" startTime="4900" endTime="5399" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -581,14 +576,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="-1.549098" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -602,7 +597,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -614,7 +609,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476211" label="BeautyPlus_20260910195857364_save.jpg" startTime="5383" endTime="5649" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476211" label="BeautyPlus_20260910195857364_save.jpg" startTime="5383" endTime="5649" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -635,14 +630,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="-4.725564" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -656,7 +651,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -668,7 +663,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476212" label="BeautyPlus_20260910195857364_save.jpg" startTime="5633" endTime="6132" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476212" label="BeautyPlus_20260910195857364_save.jpg" startTime="5633" endTime="6132" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.204132,640.403809,0.000000" />
       <scale>
@@ -689,14 +684,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="-3.020040" v="3.292683" e="reverse elastic 0.5 1.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -710,7 +705,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -722,7 +717,7 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476145" label="BeautyPlus_20260910195857364_save.jpg" startTime="6116" endTime="8215" fillType="media" fillImage="content://media/external/images/media/830503" mediaFillMode="fill" s=".rect">
+  <shape id="2999476145" label="BeautyPlus_20260910195857364_save.jpg" startTime="6116" endTime="8215" fillType="media" fillImage="mc://media/images/media/830503" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.000000,640.000000,0.000000" />
       <scale>
@@ -737,7 +732,7 @@ Exported: 2026-09-13 09:31 AM
         <kf t="0.996189" v="360.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float">
         <kf t="0.000000" v="0.000000" />
@@ -747,7 +742,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="vertoffs" type="bool" value="true" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="180.000000" />
         <kf t="0.997618" v="0.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
@@ -764,7 +759,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.swing2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.swing2" locallyApplied="false">
       <property name="a1" type="float">
         <kf t="0.000000" v="-2.000000" />
         <kf t="0.997618" v="0.000000" />
@@ -780,7 +775,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="type" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.randomdisplace" locallyApplied="false">
+    <effect id="com.motioncraft.effects.randomdisplace" locallyApplied="false">
       <property name="evolution" type="float">
         <kf t="0.000000" v="7.200000" />
         <kf t="0.997618" v="5.150000" e="cubicBezier 1.0 0.0 1.0 1.0" />
@@ -794,17 +789,17 @@ Exported: 2026-09-13 09:31 AM
       <property name="seed" type="float" value="1.380000" />
       <property name="scatter" type="float" value="0.500000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur3" locallyApplied="false">
       <property name="tune" type="float" value="1.500000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.zoomblur3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.zoomblur3" locallyApplied="false">
       <property name="strength" type="float" value="0.050000" />
       <property name="adaptive" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="1.000000" v="0.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
         <kf t="0.000000" v="0.500000" />
@@ -818,25 +813,25 @@ Exported: 2026-09-13 09:31 AM
     </path-stroke>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476124" label="BeautyPlus_20260910195655401_save.jpg" startTime="6350" endTime="8215" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476124" label="BeautyPlus_20260910195655401_save.jpg" startTime="6350" endTime="8215" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.335785,640.194519,0.000000" />
       <scale value="0.666667,0.666667" />
     </transform>
-    <effect id="com.alightcreative.effects.wipe2" locallyApplied="true">
+    <effect id="com.motioncraft.effects.wipe2" locallyApplied="true">
       <property name="start" type="float" value="0.000000" />
       <property name="end" type="float" value="0.145000" />
       <property name="angle" type="float" value="90.000000" />
       <property name="feather" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.dblur" locallyApplied="false">
+    <effect id="com.motioncraft.effects.dblur" locallyApplied="false">
       <property name="angle" type="float" value="90.000000" />
       <property name="strength" type="float">
         <kf t="0.141019" v="0.000000" e="cubicBezier 0.0 1.0 0.5006491 1.0" />
         <kf t="0.000000" v="0.200000" e="cubicBezier 1.0 0.0 1.0 1.0" />
       </property>
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.141019" v="0.000000" e="cubicBezier 0.0 0.0 0.58 1.0" />
         <kf t="0.000000" v="2.000000" />
@@ -844,14 +839,14 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float">
         <kf t="0.354960" v="1.000000" e="cubicBezier 1.0 0.0 1.0 1.0" />
         <kf t="0.010188" v="0.000000" />
@@ -860,7 +855,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float">
         <kf t="0.093834" v="0.000000" e="cubicBezier 0.42 0.0 1.0 1.0" />
@@ -877,25 +872,25 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476125" label="BeautyPlus_20260910195655401_save.jpg Copy" startTime="6516" endTime="8215" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476125" label="BeautyPlus_20260910195655401_save.jpg Copy" startTime="6516" endTime="8215" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.335785,640.194519,0.000000" />
       <scale value="0.666667,0.666667" />
     </transform>
-    <effect id="com.alightcreative.effects.wipe2" locallyApplied="true">
+    <effect id="com.motioncraft.effects.wipe2" locallyApplied="true">
       <property name="start" type="float" value="0.140000" />
       <property name="end" type="float" value="0.295000" />
       <property name="angle" type="float" value="90.000000" />
       <property name="feather" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.dblur" locallyApplied="false">
+    <effect id="com.motioncraft.effects.dblur" locallyApplied="false">
       <property name="angle" type="float" value="90.000000" />
       <property name="strength" type="float">
         <kf t="0.141260" v="0.000000" e="cubicBezier 0.0 1.0 0.5006491 1.0" />
         <kf t="0.000000" v="0.200000" e="cubicBezier 1.0 0.0 1.0 1.0" />
       </property>
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.141260" v="0.000000" e="cubicBezier 0.0 0.0 0.58 1.0" />
         <kf t="0.000000" v="2.000000" />
@@ -903,14 +898,14 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float">
         <kf t="0.353738" v="1.000000" e="cubicBezier 1.0 0.0 1.0 1.0" />
         <kf t="0.008829" v="0.000000" />
@@ -919,7 +914,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float">
         <kf t="0.092996" v="0.000000" e="cubicBezier 0.42 0.0 1.0 1.0" />
@@ -936,25 +931,25 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476126" label="BeautyPlus_20260910195655401_save.jpg Copy 2" startTime="6716" endTime="8215" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476126" label="BeautyPlus_20260910195655401_save.jpg Copy 2" startTime="6716" endTime="8215" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.335785,640.194519,0.000000" />
       <scale value="0.666667,0.666667" />
     </transform>
-    <effect id="com.alightcreative.effects.wipe2" locallyApplied="true">
+    <effect id="com.motioncraft.effects.wipe2" locallyApplied="true">
       <property name="start" type="float" value="0.280000" />
       <property name="end" type="float" value="0.425000" />
       <property name="angle" type="float" value="90.000000" />
       <property name="feather" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.dblur" locallyApplied="false">
+    <effect id="com.motioncraft.effects.dblur" locallyApplied="false">
       <property name="angle" type="float" value="90.000000" />
       <property name="strength" type="float">
         <kf t="0.140761" v="0.000000" e="cubicBezier 0.0 1.0 0.5006491 1.0" />
         <kf t="0.000000" v="0.200000" e="cubicBezier 1.0 0.0 1.0 1.0" />
       </property>
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.140761" v="0.000000" e="cubicBezier 0.0 0.0 0.58 1.0" />
         <kf t="0.000000" v="2.000000" />
@@ -962,14 +957,14 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float">
         <kf t="0.353569" v="1.000000" e="cubicBezier 1.0 0.0 1.0 1.0" />
         <kf t="0.009340" v="0.000000" />
@@ -978,7 +973,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float">
         <kf t="0.093396" v="0.000000" e="cubicBezier 0.42 0.0 1.0 1.0" />
@@ -995,25 +990,25 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476127" label="BeautyPlus_20260910195655401_save.jpg Copy 3" startTime="6933" endTime="8215" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476127" label="BeautyPlus_20260910195655401_save.jpg Copy 3" startTime="6933" endTime="8215" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.335785,640.194519,0.000000" />
       <scale value="0.666667,0.666667" />
     </transform>
-    <effect id="com.alightcreative.effects.wipe2" locallyApplied="true">
+    <effect id="com.motioncraft.effects.wipe2" locallyApplied="true">
       <property name="start" type="float" value="0.420000" />
       <property name="end" type="float" value="0.565000" />
       <property name="angle" type="float" value="90.000000" />
       <property name="feather" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.dblur" locallyApplied="false">
+    <effect id="com.motioncraft.effects.dblur" locallyApplied="false">
       <property name="angle" type="float" value="90.000000" />
       <property name="strength" type="float">
         <kf t="0.139626" v="0.000000" e="cubicBezier 0.0 1.0 0.5006491 1.0" />
         <kf t="0.000000" v="0.200000" e="cubicBezier 1.0 0.0 1.0 1.0" />
       </property>
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.139626" v="0.000000" e="cubicBezier 0.0 0.0 0.58 1.0" />
         <kf t="0.000000" v="2.000000" />
@@ -1021,14 +1016,14 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float">
         <kf t="0.352574" v="1.000000" e="cubicBezier 1.0 0.0 1.0 1.0" />
         <kf t="0.007800" v="0.000000" />
@@ -1037,7 +1032,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float">
         <kf t="0.093604" v="0.000000" e="cubicBezier 0.42 0.0 1.0 1.0" />
@@ -1054,25 +1049,25 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476128" label="BeautyPlus_20260910195655401_save.jpg Copy 4" startTime="7150" endTime="8215" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476128" label="BeautyPlus_20260910195655401_save.jpg Copy 4" startTime="7150" endTime="8215" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.335785,640.194519,0.000000" />
       <scale value="0.666667,0.666667" />
     </transform>
-    <effect id="com.alightcreative.effects.wipe2" locallyApplied="true">
+    <effect id="com.motioncraft.effects.wipe2" locallyApplied="true">
       <property name="start" type="float" value="0.560000" />
       <property name="end" type="float" value="0.705000" />
       <property name="angle" type="float" value="90.000000" />
       <property name="feather" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.dblur" locallyApplied="false">
+    <effect id="com.motioncraft.effects.dblur" locallyApplied="false">
       <property name="angle" type="float" value="90.000000" />
       <property name="strength" type="float">
         <kf t="0.139906" v="0.000000" e="cubicBezier 0.0 1.0 0.5006491 1.0" />
         <kf t="0.000000" v="0.200000" e="cubicBezier 1.0 0.0 1.0 1.0" />
       </property>
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.139906" v="0.000000" e="cubicBezier 0.0 0.0 0.58 1.0" />
         <kf t="0.000000" v="2.000000" />
@@ -1080,14 +1075,14 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float">
         <kf t="0.353052" v="1.000000" e="cubicBezier 1.0 0.0 1.0 1.0" />
         <kf t="0.008451" v="0.000000" />
@@ -1096,7 +1091,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float">
         <kf t="0.092958" v="0.000000" e="cubicBezier 0.42 0.0 1.0 1.0" />
@@ -1113,25 +1108,25 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476129" label="BeautyPlus_20260910195655401_save.jpg Copy 5" startTime="7416" endTime="8215" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476129" label="BeautyPlus_20260910195655401_save.jpg Copy 5" startTime="7416" endTime="8215" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.335785,640.194519,0.000000" />
       <scale value="0.666667,0.666667" />
     </transform>
-    <effect id="com.alightcreative.effects.wipe2" locallyApplied="true">
+    <effect id="com.motioncraft.effects.wipe2" locallyApplied="true">
       <property name="start" type="float" value="0.700000" />
       <property name="end" type="float" value="0.855000" />
       <property name="angle" type="float" value="90.000000" />
       <property name="feather" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.dblur" locallyApplied="false">
+    <effect id="com.motioncraft.effects.dblur" locallyApplied="false">
       <property name="angle" type="float" value="90.000000" />
       <property name="strength" type="float">
         <kf t="0.141427" v="0.000000" e="cubicBezier 0.0 1.0 0.5006491 1.0" />
         <kf t="0.000000" v="0.200000" e="cubicBezier 1.0 0.0 1.0 1.0" />
       </property>
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.141427" v="0.000000" e="cubicBezier 0.0 0.0 0.58 1.0" />
         <kf t="0.000000" v="2.000000" />
@@ -1139,14 +1134,14 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float">
         <kf t="0.354193" v="1.000000" e="cubicBezier 1.0 0.0 1.0 1.0" />
         <kf t="0.008761" v="0.000000" />
@@ -1155,7 +1150,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float">
         <kf t="0.090113" v="0.000000" e="cubicBezier 0.42 0.0 1.0 1.0" />
@@ -1172,25 +1167,25 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476130" label="BeautyPlus_20260910195655401_save.jpg Copy 6" startTime="7666" endTime="8215" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476130" label="BeautyPlus_20260910195655401_save.jpg Copy 6" startTime="7666" endTime="8215" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.335785,640.194519,0.000000" />
       <scale value="0.666667,0.666667" />
     </transform>
-    <effect id="com.alightcreative.effects.wipe2" locallyApplied="true">
+    <effect id="com.motioncraft.effects.wipe2" locallyApplied="true">
       <property name="start" type="float" value="0.850000" />
       <property name="end" type="float" value="1.000000" />
       <property name="angle" type="float" value="90.000000" />
       <property name="feather" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.dblur" locallyApplied="false">
+    <effect id="com.motioncraft.effects.dblur" locallyApplied="false">
       <property name="angle" type="float" value="90.000000" />
       <property name="strength" type="float">
         <kf t="0.140255" v="0.000000" e="cubicBezier 0.0 1.0 0.5006491 1.0" />
         <kf t="0.000000" v="0.200000" e="cubicBezier 1.0 0.0 1.0 1.0" />
       </property>
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.140255" v="0.000000" e="cubicBezier 0.0 0.0 0.58 1.0" />
         <kf t="0.000000" v="2.000000" />
@@ -1198,14 +1193,14 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float">
         <kf t="0.353370" v="1.000000" e="cubicBezier 1.0 0.0 1.0 1.0" />
         <kf t="0.007286" v="0.000000" />
@@ -1214,7 +1209,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float">
         <kf t="0.091075" v="0.000000" e="cubicBezier 0.42 0.0 1.0 1.0" />
@@ -1231,7 +1226,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="540.000000,959.500000" />
   </shape>
-  <shape id="2999476131" label="wm 9_16 [57392C3].png" startTime="8200" endTime="9732" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476131" label="wm 9_16 [57392C3].png" startTime="8200" endTime="9732" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location>
         <kf t="0.995431" v="360.335602,640.194458,0.000000" />
@@ -1253,14 +1248,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="1.321802" v="-9.878052" e="cubicBezier 0.42 -1.04 0.72 -1.02" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="direction" type="int" value="0" />
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
@@ -1274,13 +1269,13 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="1.000000" v="169.000000" />
         <kf t="0.000000" v="0.000000" />
@@ -1294,7 +1289,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.481070" v="0.000000" e="cubicBezier 0.0 0.0 0.58 1.0" />
         <kf t="1.000000" v="0.100000" e="cubicBezier 0.42 0.0 1.0 1.0" />
@@ -1305,7 +1300,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476132" label="wm 9_16 [57392C3].png" startTime="9716" endTime="10232" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476132" label="wm 9_16 [57392C3].png" startTime="9716" endTime="10232" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location>
         <kf t="0.017442" v="360.335602,640.194458,0.000000" />
@@ -1327,20 +1322,20 @@ Exported: 2026-09-13 09:31 AM
         <kf t="0.982558" v="-9.878052" e="cubicBezier 0.42 -1.04 0.72 -1.02" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="mirror" type="bool" value="true" />
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.017442" v="60.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -1354,7 +1349,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="1.000000" v="90.000000" />
         <kf t="0.017442" v="-90.000000" />
@@ -1372,7 +1367,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.swing" locallyApplied="false">
+    <effect id="com.motioncraft.effects.swing" locallyApplied="false">
       <property name="a1" type="float">
         <kf t="1.000000" v="0.000000" />
         <kf t="0.000000" v="-3.000000" />
@@ -1389,7 +1384,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476133" label="wm 9_16 [57392C3].png" startTime="10216" endTime="10749" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476133" label="wm 9_16 [57392C3].png" startTime="10216" endTime="10749" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location>
         <kf t="-0.919325" v="360.335602,640.194458,0.000000" />
@@ -1411,20 +1406,20 @@ Exported: 2026-09-13 09:31 AM
         <kf t="0.013133" v="-9.878052" e="cubicBezier 0.42 -1.04 0.72 -1.02" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="mirror" type="bool" value="true" />
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="60.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -1438,7 +1433,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -1455,7 +1450,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="180.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -1472,7 +1467,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.swing" locallyApplied="false">
+    <effect id="com.motioncraft.effects.swing" locallyApplied="false">
       <property name="a1" type="float">
         <kf t="1.000000" v="0.000000" />
         <kf t="0.000000" v="-3.000000" />
@@ -1489,7 +1484,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476134" label="wm 9_16 [57392C3].png" startTime="10733" endTime="10999" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476134" label="wm 9_16 [57392C3].png" startTime="10733" endTime="10999" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location>
         <kf t="-3.781955" v="360.335602,640.194458,0.000000" />
@@ -1511,14 +1506,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="-1.906015" v="-9.878052" e="cubicBezier 0.42 -1.04 0.72 -1.02" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -1532,7 +1527,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -1540,7 +1535,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476135" label="wm 9_16 [57392C3].png" startTime="10983" endTime="11499" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476135" label="wm 9_16 [57392C3].png" startTime="10983" endTime="11499" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location>
         <kf t="-2.436047" v="360.335602,640.194458,0.000000" />
@@ -1562,14 +1557,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="-1.465116" v="-9.878052" e="cubicBezier 0.42 -1.04 0.72 -1.02" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -1583,7 +1578,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -1591,7 +1586,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476136" label="wm 9_16 [57392C3].png" startTime="11483" endTime="11749" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476136" label="wm 9_16 [57392C3].png" startTime="11483" endTime="11749" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location>
         <kf t="-6.605263" v="360.335602,640.194458,0.000000" />
@@ -1613,7 +1608,7 @@ Exported: 2026-09-13 09:31 AM
         <kf t="-4.725564" v="-9.878052" e="cubicBezier 0.42 -1.04 0.72 -1.02" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float">
         <kf t="4.661654" v="0.000000" />
@@ -1626,7 +1621,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="vertoffs" type="bool" value="true" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="1.000000" v="169.000000" />
         <kf t="0.000000" v="0.000000" />
@@ -1640,7 +1635,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.swing2" hidden="true" locallyApplied="false">
+    <effect id="com.motioncraft.effects.swing2" hidden="true" locallyApplied="false">
       <property name="a1" type="float">
         <kf t="1.000000" v="0.000000" />
         <kf t="0.000000" v="-3.000000" />
@@ -1653,7 +1648,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="type" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float" value="1.600000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -1661,7 +1656,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476137" label="wm 9_16 [57392C3].png" startTime="11733" endTime="12265" fillType="media" fillImage="content://media/external/images/media/889317" mediaFillMode="fill" s=".rect">
+  <shape id="2999476137" label="wm 9_16 [57392C3].png" startTime="11733" endTime="12265" fillType="media" fillImage="mc://media/images/media/889317" mediaFillMode="fill" s=".rect">
     <transform>
       <location>
         <kf t="-3.770677" v="360.335602,640.194458,0.000000" />
@@ -1683,7 +1678,7 @@ Exported: 2026-09-13 09:31 AM
         <kf t="-2.832707" v="-9.878052" e="cubicBezier 0.42 -1.04 0.72 -1.02" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float">
         <kf t="4.661654" v="0.000000" />
@@ -1696,7 +1691,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="vertoffs" type="bool" value="true" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="1.000000" v="169.000000" />
         <kf t="0.000000" v="0.000000" />
@@ -1710,7 +1705,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.swing2" hidden="true" locallyApplied="false">
+    <effect id="com.motioncraft.effects.swing2" hidden="true" locallyApplied="false">
       <property name="a1" type="float">
         <kf t="1.000000" v="0.000000" />
         <kf t="0.000000" v="-3.000000" />
@@ -1723,7 +1718,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="type" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float" value="1.600000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -1731,7 +1726,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476148" label="wm 9_16 [01BF68C].png" startTime="12250" endTime="12782" fillType="media" fillImage="content://media/external/images/media/830614" mediaFillMode="fill" s=".rect">
+  <shape id="2999476148" label="wm 9_16 [01BF68C].png" startTime="12250" endTime="12782" fillType="media" fillImage="mc://media/images/media/830614" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.201233,640.281067,0.000000" />
       <scale>
@@ -1746,7 +1741,7 @@ Exported: 2026-09-13 09:31 AM
         <kf t="7.595865" v="360.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float">
         <kf t="4.661654" v="0.000000" />
@@ -1759,7 +1754,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="vertoffs" type="bool" value="true" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="1.000000" v="169.000000" />
         <kf t="0.000000" v="0.000000" />
@@ -1773,7 +1768,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.swing2" hidden="true" locallyApplied="false">
+    <effect id="com.motioncraft.effects.swing2" hidden="true" locallyApplied="false">
       <property name="a1" type="float">
         <kf t="1.000000" v="0.000000" />
         <kf t="0.000000" v="-3.000000" />
@@ -1786,7 +1781,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="type" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur4" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur4" locallyApplied="false">
       <property name="tune" type="float" value="1.600000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -1794,7 +1789,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476149" label="wm 9_16 [01BF68C].png" startTime="12766" endTime="13015" fillType="media" fillImage="content://media/external/images/media/830614" mediaFillMode="fill" s=".rect">
+  <shape id="2999476149" label="wm 9_16 [01BF68C].png" startTime="12766" endTime="13015" fillType="media" fillImage="mc://media/images/media/830614" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.201233,640.281067,0.000000" />
       <scale>
@@ -1809,14 +1804,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="14.156627" v="360.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -1830,7 +1825,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -1838,7 +1833,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476150" label="wm 9_16 [01BF68C].png" startTime="13000" endTime="13532" fillType="media" fillImage="content://media/external/images/media/830614" mediaFillMode="fill" s=".rect">
+  <shape id="2999476150" label="wm 9_16 [01BF68C].png" startTime="13000" endTime="13532" fillType="media" fillImage="mc://media/images/media/830614" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.201233,640.281067,0.000000" />
       <scale>
@@ -1853,14 +1848,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="6.182331" v="360.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -1874,7 +1869,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -1882,7 +1877,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476151" label="wm 9_16 [01BF68C].png" startTime="13516" endTime="13799" fillType="media" fillImage="content://media/external/images/media/830614" mediaFillMode="fill" s=".rect">
+  <shape id="2999476151" label="wm 9_16 [01BF68C].png" startTime="13516" endTime="13799" fillType="media" fillImage="mc://media/images/media/830614" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.201233,640.281067,0.000000" />
       <scale>
@@ -1897,14 +1892,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="9.805654" v="360.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -1918,7 +1913,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -1926,7 +1921,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476152" label="wm 9_16 [01BF68C].png" startTime="13783" endTime="14299" fillType="media" fillImage="content://media/external/images/media/830614" mediaFillMode="fill" s=".rect">
+  <shape id="2999476152" label="wm 9_16 [01BF68C].png" startTime="13783" endTime="14299" fillType="media" fillImage="mc://media/images/media/830614" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.201233,640.281067,0.000000" />
       <scale>
@@ -1941,14 +1936,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="4.860465" v="360.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="true">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="true">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="90.000000" />
         <kf t="1.000000" v="-90.000000" />
@@ -1962,7 +1957,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="direction" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur2" locallyApplied="false">
       <property name="tune" type="float" value="1.000000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
@@ -1970,7 +1965,7 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="360.000000,640.000000" />
   </shape>
-  <shape id="2999476153" label="wm 9_16 [01BF68C].png" startTime="14283" endTime="16299" fillType="media" fillImage="content://media/external/images/media/830614" mediaFillMode="fill" s=".rect">
+  <shape id="2999476153" label="wm 9_16 [01BF68C].png" startTime="14283" endTime="16299" fillType="media" fillImage="mc://media/images/media/830614" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.201233,640.281067,0.000000" />
       <scale>
@@ -1985,7 +1980,7 @@ Exported: 2026-09-13 09:31 AM
         <kf t="0.996032" v="360.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
       </rotation>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float">
         <kf t="0.000000" v="0.000000" />
@@ -1995,7 +1990,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="vertoffs" type="bool" value="true" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.oscillate3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.oscillate3" locallyApplied="false">
       <property name="angle" type="float">
         <kf t="0.000000" v="180.000000" />
         <kf t="0.997520" v="0.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
@@ -2012,7 +2007,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="type" type="int" value="0" />
       <property name="phase" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.swing2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.swing2" locallyApplied="false">
       <property name="a1" type="float">
         <kf t="0.000000" v="-2.000000" />
         <kf t="0.997520" v="0.000000" />
@@ -2028,7 +2023,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="phase" type="float" value="0.000000" />
       <property name="type" type="int" value="0" />
     </effect>
-    <effect id="com.alightcreative.effects.randomdisplace" locallyApplied="false">
+    <effect id="com.motioncraft.effects.randomdisplace" locallyApplied="false">
       <property name="evolution" type="float">
         <kf t="0.000000" v="7.200000" />
         <kf t="0.997520" v="5.150000" e="cubicBezier 1.0 0.0 1.0 1.0" />
@@ -2042,17 +2037,17 @@ Exported: 2026-09-13 09:31 AM
       <property name="seed" type="float" value="1.380000" />
       <property name="scatter" type="float" value="0.500000" />
     </effect>
-    <effect id="com.alightcreative.effects.motionblur3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.motionblur3" locallyApplied="false">
       <property name="tune" type="float" value="1.500000" />
       <property name="usePos" type="bool" value="true" />
       <property name="useScale" type="bool" value="true" />
       <property name="useAngle" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.zoomblur3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.zoomblur3" locallyApplied="false">
       <property name="strength" type="float" value="0.050000" />
       <property name="adaptive" type="bool" value="true" />
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="1.000000" v="0.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
         <kf t="0.000000" v="0.500000" />
@@ -2072,10 +2067,10 @@ Exported: 2026-09-13 09:31 AM
       <scale value="4.199069,7.465000" />
     </transform>
     <fillColor value="#ff6f8e65" />
-    <effect id="com.alightcreative.effects.lift" locallyApplied="false">
+    <effect id="com.motioncraft.effects.lift" locallyApplied="false">
       <property name="fill" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.wavewarp2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.wavewarp2" locallyApplied="false">
       <property name="a1d" type="float" value="90.000000" />
       <property name="m1" type="float" value="10.000000" />
       <property name="m2" type="float">
@@ -2094,7 +2089,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="dampingOrigin" type="float" value="0.500000" />
       <property name="screenSpace" type="bool" value="false" />
     </effect>
-    <effect id="com.alightcreative.effects.wavewarp2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.wavewarp2" locallyApplied="false">
       <property name="a1d" type="float" value="25.000000" />
       <property name="m1" type="float" value="10.000000" />
       <property name="m2" type="float">
@@ -2121,10 +2116,10 @@ Exported: 2026-09-13 09:31 AM
       <scale value="3.600000,6.400001" />
     </transform>
     <fillColor value="#ffbd75f1" />
-    <effect id="com.alightcreative.effects.lift" locallyApplied="false">
+    <effect id="com.motioncraft.effects.lift" locallyApplied="false">
       <property name="fill" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.dblur" locallyApplied="false">
+    <effect id="com.motioncraft.effects.dblur" locallyApplied="false">
       <property name="strength" type="float">
         <kf t="1.000000" v="0.000000" e="cubicBezier 0.0 1.0 0.58 1.0" />
         <kf t="0.000000" v="0.000000" />
@@ -2132,7 +2127,7 @@ Exported: 2026-09-13 09:31 AM
       </property>
       <property name="angle" type="float" value="90.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="true">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="true">
       <property name="exposure" type="float">
         <kf t="0.000000" v="0.000000" />
         <kf t="1.000000" v="0.000000" e="cubicBezier 0.0 0.0 0.0 1.0" />
@@ -2154,10 +2149,10 @@ Exported: 2026-09-13 09:31 AM
       </opacity>
     </transform>
     <fillColor value="#ffabedce" />
-    <effect id="com.alightcreative.effects.lift" locallyApplied="false">
+    <effect id="com.motioncraft.effects.lift" locallyApplied="false">
       <property name="fill" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float">
         <kf t="0.000000" v="1.000000" />
         <kf t="1.001279" v="1.700000" e="cubicBezier 0.0 0.0 0.0 1.0" />
@@ -2175,7 +2170,7 @@ Exported: 2026-09-13 09:31 AM
       <scale value="3.699985,11.693785" />
     </transform>
     <fillColor value="#ff3ba892" />
-    <effect id="com.alightcreative.effects.displacemap3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.displacemap3" locallyApplied="false">
       <property name="offs" type="vec2">
         <kf t="0.000000" v="0.000000,0.000000" e="elastic 0.5 1.0 0.0 1.0" />
         <kf t="1.000000" v="0.000000,0.000000" e="elastic 0.5 1.0 0.0 1.0" />
@@ -2187,7 +2182,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="fromctr" type="bool" value="false" />
       <property name="invert" type="bool" value="false" />
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.000000" v="0.000000" e="elastic 0.5 1.0 0.0 0.67" />
         <kf t="1.000000" v="0.000000" e="elastic 0.5 1.0 0.0 0.67" />
@@ -2196,7 +2191,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.satvib" locallyApplied="false">
+    <effect id="com.motioncraft.effects.satvib" locallyApplied="false">
       <property name="saturation" type="float">
         <kf t="0.000000" v="0.000000" />
         <kf t="0.249559" v="-1.000000" e="cubicBezier 0.42 0.0 0.58 1.0" />
@@ -2214,7 +2209,7 @@ Exported: 2026-09-13 09:31 AM
       <scale value="3.699985,11.693785" />
     </transform>
     <fillColor value="#ff3ba892" />
-    <effect id="com.alightcreative.effects.displacemap3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.displacemap3" locallyApplied="false">
       <property name="offs" type="vec2">
         <kf t="0.000000" v="0.000000,0.000000" e="elastic 0.5 1.0 0.0 1.0" />
         <kf t="1.000000" v="0.000000,0.000000" e="elastic 0.5 1.0 0.0 1.0" />
@@ -2226,7 +2221,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="fromctr" type="bool" value="false" />
       <property name="invert" type="bool" value="false" />
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.000000" v="0.000000" e="elastic 0.5 1.0 0.0 0.67" />
         <kf t="1.000000" v="0.000000" e="elastic 0.5 1.0 0.0 0.67" />
@@ -2235,7 +2230,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.satvib" locallyApplied="false">
+    <effect id="com.motioncraft.effects.satvib" locallyApplied="false">
       <property name="saturation" type="float">
         <kf t="0.000000" v="0.000000" />
         <kf t="0.249559" v="-1.000000" e="cubicBezier 0.42 0.0 0.58 1.0" />
@@ -2253,7 +2248,7 @@ Exported: 2026-09-13 09:31 AM
       <scale value="3.699985,11.693785" />
     </transform>
     <fillColor value="#ff3ba892" />
-    <effect id="com.alightcreative.effects.displacemap3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.displacemap3" locallyApplied="false">
       <property name="offs" type="vec2">
         <kf t="0.000000" v="0.000000,0.000000" e="elastic 0.5 1.0 0.0 1.0" />
         <kf t="1.000000" v="0.000000,0.000000" e="elastic 0.5 1.0 0.0 1.0" />
@@ -2265,7 +2260,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="fromctr" type="bool" value="false" />
       <property name="invert" type="bool" value="false" />
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.000000" v="0.000000" e="elastic 0.5 1.0 0.0 0.67" />
         <kf t="1.000000" v="0.000000" e="elastic 0.5 1.0 0.0 0.67" />
@@ -2274,7 +2269,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.satvib" locallyApplied="false">
+    <effect id="com.motioncraft.effects.satvib" locallyApplied="false">
       <property name="saturation" type="float">
         <kf t="0.000000" v="0.000000" />
         <kf t="0.249559" v="-1.000000" e="cubicBezier 0.42 0.0 0.58 1.0" />
@@ -2292,7 +2287,7 @@ Exported: 2026-09-13 09:31 AM
       <scale value="3.699985,11.693785" />
     </transform>
     <fillColor value="#ff3ba892" />
-    <effect id="com.alightcreative.effects.displacemap3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.displacemap3" locallyApplied="false">
       <property name="offs" type="vec2">
         <kf t="0.000000" v="0.000000,0.000000" e="elastic 0.5 1.0 0.0 1.0" />
         <kf t="1.000000" v="0.000000,0.000000" e="elastic 0.5 1.0 0.0 1.0" />
@@ -2304,7 +2299,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="fromctr" type="bool" value="false" />
       <property name="invert" type="bool" value="false" />
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.000000" v="0.000000" e="elastic 0.5 1.0 0.0 0.67" />
         <kf t="1.000000" v="0.000000" e="elastic 0.5 1.0 0.0 0.67" />
@@ -2313,7 +2308,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.satvib" locallyApplied="false">
+    <effect id="com.motioncraft.effects.satvib" locallyApplied="false">
       <property name="saturation" type="float">
         <kf t="0.000000" v="0.000000" />
         <kf t="0.249559" v="-1.000000" e="cubicBezier 0.42 0.0 0.58 1.0" />
@@ -2331,7 +2326,7 @@ Exported: 2026-09-13 09:31 AM
       <scale value="3.699985,11.693785" />
     </transform>
     <fillColor value="#ff3ba892" />
-    <effect id="com.alightcreative.effects.displacemap3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.displacemap3" locallyApplied="false">
       <property name="offs" type="vec2">
         <kf t="0.000000" v="0.000000,0.000000" e="elastic 0.5 1.0 0.0 1.0" />
         <kf t="1.000000" v="0.000000,0.000000" e="elastic 0.5 1.0 0.0 1.0" />
@@ -2343,7 +2338,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="fromctr" type="bool" value="false" />
       <property name="invert" type="bool" value="false" />
     </effect>
-    <effect id="com.alightcreative.effects.exposure" locallyApplied="false">
+    <effect id="com.motioncraft.effects.exposure" locallyApplied="false">
       <property name="exposure" type="float">
         <kf t="0.000000" v="0.000000" e="elastic 0.5 1.0 0.0 0.67" />
         <kf t="1.000000" v="0.000000" e="elastic 0.5 1.0 0.0 0.67" />
@@ -2352,7 +2347,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="gamma" type="float" value="1.000000" />
       <property name="offset" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.satvib" locallyApplied="false">
+    <effect id="com.motioncraft.effects.satvib" locallyApplied="false">
       <property name="saturation" type="float">
         <kf t="0.000000" v="0.000000" />
         <kf t="0.249559" v="-1.000000" e="cubicBezier 0.42 0.0 0.58 1.0" />
@@ -2370,10 +2365,10 @@ Exported: 2026-09-13 09:31 AM
       <scale value="4.199069,7.465000" />
     </transform>
     <fillColor value="#ff6f8e65" />
-    <effect id="com.alightcreative.effects.lift" locallyApplied="false">
+    <effect id="com.motioncraft.effects.lift" locallyApplied="false">
       <property name="fill" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.wavewarp2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.wavewarp2" locallyApplied="false">
       <property name="a1d" type="float" value="90.000000" />
       <property name="m1" type="float" value="10.000000" />
       <property name="m2" type="float">
@@ -2392,7 +2387,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="dampingOrigin" type="float" value="0.500000" />
       <property name="screenSpace" type="bool" value="false" />
     </effect>
-    <effect id="com.alightcreative.effects.wavewarp2" locallyApplied="false">
+    <effect id="com.motioncraft.effects.wavewarp2" locallyApplied="false">
       <property name="a1d" type="float" value="25.000000" />
       <property name="m1" type="float" value="10.000000" />
       <property name="m2" type="float">
@@ -2419,7 +2414,7 @@ Exported: 2026-09-13 09:31 AM
       <scale value="1.037500,1.037500" />
     </transform>
     <fillColor value="#ff000000" />
-    <scene title="" width="730" height="1280" exportWidth="730" exportHeight="1280" precompose="dynamicResolution" bgcolor="#00000000" totalTime="2032" fps="60" modifiedTime="0" amver="1028425" ffver="106" am="com.alightcreative.motion/5.0.273.1028425" amplatform="android" retime="off" retimeAdaptFPS="false">
+    <scene title="" width="730" height="1280" exportWidth="730" exportHeight="1280" precompose="dynamicResolution" bgcolor="#00000000" totalTime="2032" fps="60" modifiedTime="0" retime="off" retimeAdaptFPS="false">
       <shape id="2999476156" label="Persegi panjang 1" startTime="0" endTime="332" fillType="color" mediaFillMode="fill" s=".rect">
         <transform>
           <location value="190.000000,640.000000,0.000000" />
@@ -2524,14 +2519,14 @@ Exported: 2026-09-13 09:31 AM
         <kf t="0.000000" v="0.000000" />
       </opacity>
     </transform>
-    <effect id="com.alightcreative.effects.tile" locallyApplied="false">
+    <effect id="com.motioncraft.effects.tile" locallyApplied="false">
       <property name="scale" type="float" value="1.000000" />
       <property name="phase" type="float" value="0.000000" />
       <property name="mirror" type="bool" value="true" />
       <property name="vertoffs" type="bool" value="false" />
       <property name="angle" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.fourcolorgradient" locallyApplied="false">
+    <effect id="com.motioncraft.fourcolorgradient" locallyApplied="false">
       <property name="color1" type="color" value="#ff000000" />
       <property name="offset1" type="vec2" value="0.000000,-500.000000" />
       <property name="color2" type="color" value="#ffffffff" />
@@ -2545,14 +2540,14 @@ Exported: 2026-09-13 09:31 AM
     </effect>
     <property name="size" type="vec2" value="110.086105,100.000000" />
   </shape>
-  <shape id="2999476174" label="Proyek Baru 125 [3A0D9DA].mp4" hidden="true" startTime="0" endTime="18482" fillType="media" blending="linear-dodge" fillVideo="content://media/external/video/media/889113" outTime="18482" mediaFillMode="fill" s=".rect">
+  <shape id="2999476174" label="Proyek Baru 125 [3A0D9DA].mp4" hidden="true" startTime="0" endTime="18482" fillType="media" blending="linear-dodge" fillVideo="mc://media/video/media/889113" outTime="18482" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.000000,640.000000,0.000000" />
       <rotation value="90.000000" />
     </transform>
     <property name="size" type="vec2" value="640.000000,360.000000" />
   </shape>
-  <shape id="2999476175" hidden="true" startTime="0" endTime="18482" fillType="media" fillVideo="am:4EAC9801985BDF1DEF80AFD78ED896B97B87AF27.mp4" outTime="14786" speed="0.800000" mediaFillMode="fill" s=".rect">
+  <shape id="2999476175" hidden="true" startTime="0" endTime="18482" fillType="media" fillVideo="mc:4EAC9801985BDF1DEF80AFD78ED896B97B87AF27.mp4" outTime="14786" speed="0.800000" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.000000,640.000000,0.000000" />
       <scale value="0.832805,1.480543" />
@@ -2560,7 +2555,7 @@ Exported: 2026-09-13 09:31 AM
         <kf t="0.582080" v="1.000000" />
       </opacity>
     </transform>
-    <effect id="com.alightcreative.effects.displacemap3" locallyApplied="false">
+    <effect id="com.motioncraft.effects.displacemap3" locallyApplied="false">
       <property name="offs" type="vec2" value="25.000000,0.000000" />
       <property name="typex" type="int" value="1" />
       <property name="typey" type="int" value="2" />
@@ -2571,7 +2566,7 @@ Exported: 2026-09-13 09:31 AM
     <gain value="0.000000" />
     <property name="size" type="vec2" value="480.567139,480.567078" />
   </shape>
-  <shape id="2999476176" label="GARIS PUTIH -1--1.mp4" hidden="true" startTime="0" endTime="18482" fillType="media" blending="screen" fillVideo="am:BDD50C12CC2EB50084ED025882EABB9B004837F5.mp4" outTime="18482" mediaFillMode="fill" s=".rect">
+  <shape id="2999476176" label="GARIS PUTIH -1--1.mp4" hidden="true" startTime="0" endTime="18482" fillType="media" blending="screen" fillVideo="mc:BDD50C12CC2EB50084ED025882EABB9B004837F5.mp4" outTime="18482" mediaFillMode="fill" s=".rect">
     <transform>
       <location value="360.499603,640.000122,0.000000" />
       <scale value="0.857362,0.857362" />
@@ -2585,10 +2580,10 @@ Exported: 2026-09-13 09:31 AM
       <scale value="3.600000,6.400001" />
     </transform>
     <fillColor value="#ff000000" />
-    <effect id="com.alightcreative.effects.lift" locallyApplied="false">
+    <effect id="com.motioncraft.effects.lift" locallyApplied="false">
       <property name="fill" type="float" value="0.000000" />
     </effect>
-    <effect id="com.alightcreative.effects.vignette" locallyApplied="false">
+    <effect id="com.motioncraft.effects.vignette" locallyApplied="false">
       <property name="feather" type="float" value="1.000000" />
       <property name="roundness" type="float" value="0.630000" />
       <property name="scale" type="float" value="1.300000" />
@@ -2597,7 +2592,7 @@ Exported: 2026-09-13 09:31 AM
       <property name="overlaycolor" type="color" value="#ff000000" />
       <property name="punchout" type="bool" value="false" />
     </effect>
-    <effect id="com.alightcreative.effects.sharpen" locallyApplied="true">
+    <effect id="com.motioncraft.effects.sharpen" locallyApplied="true">
       <property name="radius" type="float" value="1.500000" />
       <property name="strength" type="float" value="0.200000" />
     </effect>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.glowscan" name="Glow Scan" desc="Renders a blur combined with a smooth glow within a region of the layer defined by a luminance band." category="drawing" tags="edge,drawing,neon,raster,membersOnly" thumb="thumb/glowscan.webp" >
+<effect id="com.motioncraft.effects.glowscan" name="Glow Scan" desc="Styles vector strokes and outlines using Glow Scan." category="drawing" tags="edge,drawing,neon,raster,membersOnly" thumb="thumb/glowscan.webp" >
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -15,14 +15,13 @@
     </params>
 
     <passes>
-        <pass target="hblur" effect="com.alightcreative.effects.gaussianblur"/>
+        <pass target="hblur" effect="com.motioncraft.effects.gaussianblur"/>
         <pass />
     </passes>
 
     <shader type="fragment" precision="high"><![CDATA[
 
         const vec3 luminanceWeighting = vec3(0.2126, 0.7152, 0.0722);
-
 
         void main() {
             if( acPass==0 ) {

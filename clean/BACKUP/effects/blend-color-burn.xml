@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.blend.colorburn" name="Blend/Color Burn" internal="true">
+
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <texture id="comp" srcType="comp" />
+    </params>
+
+    <shader type="fragment" precision="high"><![CDATA[
+
+        void main() {
+
+            vec4 texColor = mcSampleTex(inputImg.texture,mcScreenUv);
+            vec4 compColor = mcSampleTex(comp.texture,mcScreenUv);
+            vec3 top = texColor.rgb;
+            vec3 bot = compColor.rgb * texColor.a;
+
+            vec3 result = 1. - (1.-bot) / top;
+
+            gl_FragColor = vec4(result,texColor.a);
+        }
+
+]]></shader>
+
+</effect>

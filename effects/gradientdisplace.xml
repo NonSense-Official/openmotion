@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.gradientdisplace" name="Gradient Displacement" desc="@am:string/effect_gradientdisplace_desc" category="distort" thumb="thumb/testicon.png" experimental="true" deprecated="false">
+<effect id="com.motioncraft.effects.gradientdisplace" name="Gradient Displacement" desc="Deforms layer coordinates with a Gradient Displacement spatial warp." category="distort" thumb="thumb/testicon.png" experimental="true" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />

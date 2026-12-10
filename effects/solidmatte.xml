@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.solidmatte" name="Solid Matte" desc="Composites the layer on a solid color matte, filling transparent parts of the layer with a solid background color." category="matte" tags="matte,raster" thumb="thumb/solidmatte.webp">
+<effect id="com.motioncraft.solidmatte" name="Solid Matte" desc="Composites layer alpha and matte regions via Solid Matte." category="matte" tags="matte,raster" thumb="thumb/solidmatte.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />

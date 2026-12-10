@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.jitter" name="Random Jitter" desc="Automatically jumps the layer randomly back and forth over time, along a selected angle." auto-transform="true" category="transform" tags="transform,shake,propAdjust,parenting,camera" thumb="thumb/jitter.webp">
+<effect id="com.motioncraft.effects.jitter" name="Random Jitter" desc="Applies geometric Random Jitter transforms to the layer." auto-transform="true" category="transform" tags="transform,shake,propAdjust,parenting,camera" thumb="thumb/jitter.webp">
 
     <params>
         <spinner id="angle" default="45" min="0.0" max="180.0" label="Angle" type="angle" />
@@ -16,17 +16,17 @@
             let globalTime = env.duration * env.time;
             let t = globalTime - (globalTime % (1.0/p.freq));
             let a = p.angle * (Math.PI / 180);
-            let m  = AM.simplexNoise(t*637.729,0,p.seed*394.417);
+            let m  = MC.simplexNoise(t*637.729,0,p.seed*394.417);
             el.transform.location.x += Math.sin(a) * p.mag * m;
             el.transform.location.y += Math.cos(a) * p.mag * m;
             if( p.slack > 0 ) {
                 a += Math.PI/2;
-                let m2  = AM.simplexNoise(t*951.217+149.231,0,p.seed*894.417+2773.908);
+                let m2  = MC.simplexNoise(t*951.217+149.231,0,p.seed*894.417+2773.908);
                 el.transform.location.x += Math.sin(a) * p.mag * m2 * p.slack;
                 el.transform.location.y += Math.cos(a) * p.mag * m2 * p.slack;
             }
             if( p.zjitter > 0 ) {
-                let zm  = AM.simplexNoise(t*637.729+241.386,0,p.seed*394.417+1729.361);
+                let zm  = MC.simplexNoise(t*637.729+241.386,0,p.seed*394.417+1729.361);
                 el.transform.location.z += zm * p.zjitter;
             }
             return el;

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.vrplayer" name="360º Viewer" desc="Projects a 360º photo or video onto a flat surface, as if viewed from within the 360º sphere." category="distort" tags="distort,360,vr,raster,membersOnly" thumb="thumb/vrviewer.webp" overdraw="false" experimental="false" deprecated="false">
+<effect id="com.motioncraft.effects.vrplayer" name="360º Viewer" desc="Deforms layer coordinates with a 360º Viewer spatial warp." category="distort" tags="distort,360,vr,raster,membersOnly" thumb="thumb/vrviewer.webp" overdraw="false" experimental="false" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -10,7 +10,7 @@
             <choice label="16:9" value="0" />
             <choice label="4:3" value="1" />
             <choice label="1:1" value="2" />
-<!--            <choice label="3:4" value="3" />-->
+
             <choice label="4:5" value="4" />
             <choice label="9:16" value="5" />
         </selector>
@@ -48,7 +48,6 @@
 
             vec2 uv = st.xy * 2.0 - 1.0;
 
-            //to spherical
             vec3 camDir = normalize(vec3(uv.xy * vec2(tan(0.5 * hfovDegrees * DEG2RAD), tan(0.5 * vfovDegrees * DEG2RAD)), 1.0 / dist));
 
             vec3 r = rotate * 0.0174533;
@@ -96,7 +95,6 @@
             }
             clipDimens /= acLayerSize;
 
-            //radial azmuth polar
             vec2 conv_uv = vec2(atan(rd.z, rd.x) + M_PI, acos(-rd.y)) / vec2(2.0 * M_PI, M_PI);
             conv_uv.x = clamp(conv_uv.x, 1.0 / acLayerSize.x, 1.0 - 1.0 / acLayerSize.x );
             conv_uv.y = clamp(conv_uv.y, 1.0 / acLayerSize.y, 1.0 - 1.0 / acLayerSize.y );

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.gradientoverlay2" name="Gradient Overlay" desc="Overlays the opaque parts of the layer with a gradient." category="color" tags="color,gradient,raster" thumb="thumb/gradover.webp" deprecated="false">
+<effect id="com.motioncraft.gradientoverlay2" name="Gradient Overlay" desc="Adjusts layer color and tone using Gradient Overlay processing." category="color" tags="color,gradient,raster" thumb="thumb/gradover.webp" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />

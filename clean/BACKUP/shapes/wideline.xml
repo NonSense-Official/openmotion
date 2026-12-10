@@ -1,0 +1,53 @@
+<shape id="com.motioncraft.shapes.wideline" name="Wide Line">
+  <params>
+    <point id="start" label="Start" default="0,0" />
+    <point id="end" label="End" default="250,-250" />
+    <spinner id="lineWidth" min="0" max="2000" default="40" step="1" label="Width" />
+  </params>
+
+  <handle id="s" param="start" type="xy" icon="dot" />
+  <handle id="e" param="end" type="xy" icon="hollow-dot" />
+  <handle id="lw" param="lineWidth" type="axis" style="square" icon="grip" />
+
+  <script lang="js"><![CDATA[
+    function computeSegmentFrame(start, end) {
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const len = Math.hypot(dx, dy) || 1;
+      return {
+        dx,
+        dy,
+        perpX: -dy / len,
+        perpY: dx / len
+      };
+    }
+
+    function getHandles(params) {
+      const { dx, dy, perpX, perpY } = computeSegmentFrame(params.start, params.end);
+      const halfWidth = params.lineWidth;
+      return {
+        s: params.start,
+        e: params.end,
+        lw: {
+          x: params.start.x + perpX * halfWidth + dx / 3,
+          y: params.start.y + perpY * halfWidth + dy / 3,
+          axis: [perpX, perpY]
+        }
+      };
+    }
+
+    function getPath(params) {
+      const { perpX, perpY } = computeSegmentFrame(params.start, params.end);
+      const halfWidth = params.lineWidth;
+      const ox = perpX * halfWidth;
+      const oy = perpY * halfWidth;
+      return [
+        [params.start.x + ox, params.start.y + oy],
+        [params.start.x - ox, params.start.y - oy],
+        [params.end.x - ox, params.end.y - oy],
+        [params.end.x + ox, params.end.y + oy],
+        { closed: true }
+      ];
+    }
+  ]]></script>
+</shape>

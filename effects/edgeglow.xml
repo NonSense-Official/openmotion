@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.edgeglow"
+    id="com.motioncraft.effects.edgeglow"
     name="Edge Glow"
-    desc="Detects edges in a photo or video and creates a glow around them."
+    desc="Styles vector strokes and outlines using Edge Glow."
     tags="drawing,edge,neon"
     thumb="thumb/glow.png"
     category="drawing"
@@ -26,8 +26,8 @@
     </params>
 
     <passes>
-        <pass target="edge" effect="com.alightcreative.effects.findedges-edgeglow" />
-        <pass target="hblur" effect="com.alightcreative.effects.gaussianblur" src="edge" />
+        <pass target="edge" effect="com.motioncraft.effects.findedges-edgeglow" />
+        <pass target="hblur" effect="com.motioncraft.effects.gaussianblur" src="edge" />
         <pass />
     </passes>
 

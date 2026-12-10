@@ -1,14 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.colortune2" name="Color Tune" desc="Smoothly tune the color of dark and light parts of a photo or video segmented by lift, gamma, and gain. Use this to achieve various color looks, to change the mood of the video, or to match the color of different takes." affinity="media" category="color" tags="color,colorGrading,raster,membersOnly" thumb="thumb/colortune3.webp">
-
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Color Tune</string>-->
-            <!--<string name="desc">Smoothly tune color of parts of the image segmented by lift, gamma, and gain.</string>-->
-            <!--<string name="hue">Hue</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
-
+<effect id="com.motioncraft.effects.colortune2" name="Color Tune" desc="Four colour wheels push shadows, midtones, highlights and overall balance in chosen directions." affinity="media" category="color" tags="color,colorGrading,raster" thumb="thumb/colortune3.webp">
     <params>
         <texture id="inputImg" srcType="content" />
         <hue-disc id="lift" label="Lift" bias="true" />
@@ -16,70 +7,36 @@
         <hue-disc id="gain" label="Gain" bias="true" />
         <hue-disc id="offset" label="Offset" bias="true" />
     </params>
-
     <shader type="fragment"><![CDATA[
-
-        vec3 rotUV( vec3 yuv, float degrees ) {
-            float rad = degrees * 0.0174533;
-            highp mat3 rmat = mat3(
-                1.0,  0.0,       0.0,
-                0.0,  cos(rad),  sin(rad),
-                0.0,  -sin(rad), cos(rad)
-            );
-            return yuv * rmat;
+        vec2 wheelShift(vec3 disc) {
+            float pos = mod(disc.x, 360.0) / 60.0;
+            float ramp = 1.0 - abs(mod(pos, 2.0) - 1.0);
+            vec3 hue;
+            if (pos < 1.0) hue = vec3(1.0, ramp, 0.0);
+            else if (pos < 2.0) hue = vec3(ramp, 1.0, 0.0);
+            else if (pos < 3.0) hue = vec3(0.0, 1.0, ramp);
+            else if (pos < 4.0) hue = vec3(0.0, ramp, 1.0);
+            else if (pos < 5.0) hue = vec3(ramp, 0.0, 1.0);
+            else hue = vec3(1.0, 0.0, ramp);
+            hue *= 0.5 * disc.y;
+            return vec2(-0.14713 * hue.r - 0.28886 * hue.g + 0.436 * hue.b,
+                         0.615 * hue.r - 0.51499 * hue.g - 0.10001 * hue.b);
         }
-
-        vec3 hsv2rgb(vec3 c)
-        {
-            vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
-            vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
-            return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
-        }
-
         void main() {
-            //float hue = lift.x;
-            //float strength = lift.y;
-            highp mat3 rgb2yuv = mat3(
-                 0.299,     0.587,    0.114,
-                -0.14713,  -0.28886,  0.436,
-                 0.615,    -0.51499, -0.10001
-            );
-            highp mat3 yuv2rgb = mat3(
-                1.0,  0.0,      1.13983,
-                1.0, -0.39465, -0.58060,
-                1.0,  2.03211,  0.0
-            );
-
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            highp vec3 rgb = texColor.rgb;
-            lowp float a = texColor.a;
-            highp vec3 yuv = rgb * rgb2yuv;
-
-            highp vec3 liftYUV = (hsv2rgb(vec3(lift.x/360.,1.,0.5)) * rgb2yuv) * lift.y;
-            highp vec3 gammaYUV = (hsv2rgb(vec3(gamma.x/360.,1.,0.5)) * rgb2yuv) * gamma.y;
-            highp vec3 gainYUV = (hsv2rgb(vec3(gain.x/360.,1.,0.5)) * rgb2yuv) * gain.y;
-            highp vec3 offsetYUV = (hsv2rgb(vec3(offset.x/360.,1.,0.5)) * rgb2yuv) * offset.y;
-
-            // -- Do work here in YUV space ----
-
-            float y = yuv.x;
-
-            float ygamma = 1.-pow(abs((y-0.5)*2.),2.);
-
-            yuv.yz += liftYUV.yz * ((1.-y)*(1.-y)) * a;
-            yuv.x += ((1.-y)*(1.-y))*lift.z * a;
-            yuv.yz += gammaYUV.yz * ygamma * a;
-            yuv.x += gamma.z * ygamma * a;
-            yuv.yz += gainYUV.yz * (y*y) * a;
-            yuv.x += gain.z * (y*y) * a;
-            yuv.yz += offsetYUV.yz * a;
-            yuv.x += offset.z * a;
-
-            // -- Back to RGB and return result ---
-            rgb = yuv * yuv2rgb;
-            gl_FragColor = vec4(rgb,a);
+            vec4 px = mcSampleTex(inputImg.texture, mcScreenUv);
+            float baseY = 0.299 * px.r + 0.587 * px.g + 0.114 * px.b;
+            vec2 chroma = vec2(-0.14713 * px.r - 0.28886 * px.g + 0.436 * px.b,
+                                0.615 * px.r - 0.51499 * px.g - 0.10001 * px.b);
+            vec4 weights = vec4((1.0 - baseY) * (1.0 - baseY),
+                                1.0 - pow(abs((baseY - 0.5) * 2.0), 2.0),
+                                baseY * baseY, 1.0);
+            chroma += (wheelShift(lift) * weights.x + wheelShift(gamma) * weights.y
+                     + wheelShift(gain) * weights.z + wheelShift(offset) * weights.w) * px.a;
+            float y = baseY + dot(vec4(lift.z, gamma.z, gain.z, offset.z), weights) * px.a;
+            vec3 outRgb = vec3(y + 1.13983 * chroma.y,
+                               y - 0.39465 * chroma.x - 0.58060 * chroma.y,
+                               y + 2.03211 * chroma.x);
+            gl_FragColor = vec4(outRgb, px.a);
         }
-
     ]]></shader>
-
 </effect>

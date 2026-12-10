@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.blend.color" name="Blend/Color" internal="true">
+<effect id="com.motioncraft.blend.color" name="Blend/Color" internal="true">
 
 <params>
     <texture id="inputImg" srcType="content" />
@@ -21,16 +21,13 @@
                 1.0,  2.03211,  0.0
             );
 
-            // Setup
             vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
             vec4 compColor = texture2DCv(comp.texture,acScreenNorm);
             vec3 top = texColor.rgb;
             vec3 bot = compColor.rgb * texColor.a;
 
-            // Blend top, bot
             vec3 result = vec3( (bot * rgb2yuv).r, (top * rgb2yuv).gb) * yuv2rgb;
 
-            // Output result
             gl_FragColor = vec4(result,texColor.a);
         }
 

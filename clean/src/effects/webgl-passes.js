@@ -1,192 +1,422 @@
-import { setDefaultPrecision, buildParamNameMap, buildFragmentShaderSource, buildVertexShaderSource } from './shader-compiler.js';
-import { compileScriptEffect, makeTextState } from './script-runner.js';
-import { Oi, parseNumberList, parseHexColor, render, apply, get, obj, ks, _r, ref, vs } from '../core/easing.js';
-import { res, ref3, build, obj9, ref5, handle, ref7, max, ref8, get2, update2, build3, compute2, obj10, ref9, ref10, get3, _s, ref12, build4, handle4, process4, compute4, ic, n2, ji, apply4, qi, get4, update3, build5, handle5, omColorToRgba, zs, process5, rc, max2, obj12, get5, update4, obj13, obj14, process6, flag, rn, $t, Gn, we, Xs, Vs } from '../core/geometry.js';
+import { makeTextState } from './script-runner.js';
+import {
+  COLOR_ATTACHMENT_0,
+  computeLayerScreenSpace,
+  computeTransformedBounds,
+  evaluateChannelInto,
+  evaluateScalarChannel,
+  findActiveCamera,
+  GLSL_BLEND_MODES,
+  IDENTITY_AFFINE_2D,
+  IDENTITY_MAT3,
+  indexSceneHierarchy,
+  multiplyAffine2D,
+  normalizeBlendMode,
+  SCRATCH_AFFINE_A,
+  shouldRunEffectCategory,
+  snapBoundsToBucket,
+  WEBGL_BLEND_FACTORS,
+} from '../core/geometry.js';
 
-export function installPassMethods(Lt) {
-  Object.assign(Lt.prototype, {
-    ['un'](a, b, c, d, arg, arg2, arg3, arg4 = null) {
-      let val3 = this.gl,
-        val4 = this.u,
-        val5 = this.i,
-        val6 = !!arg4 && this.effectsEnabled && this.oe(a) > 0,
-        f = this.F(d, arg),
-        val7 = f.a.tex,
-        val8 = f.b,
-        val9 = this.scene && this.scene.height ? this.workHeight / this.scene.height : 1;
-      if (arg3 && arg3.at) this.Wt(arg3.at, arg3.m, arg3.w, arg3.h, f.a, d, arg), this.qt(a, arg3, f, d, arg);else {
-        if (arg3) try {
-          this.Kt(arg3, f.a, d, arg);
-        } catch (val15) {
-          this.Ke(val15), this.Qt(arg3), this.nt(this.raster, f.a, d, arg);
-        } else this.nt(this.raster, f.a, d, arg);
-        const bObj = arg3 && arg3.m ? arg3 : { m: [1, 0, 0, 1, 0, 0], w: d, h: arg };
-        this.qt(a, bObj, f, d, arg);
+function effectIsHidden(effect) {
+  return Boolean(
+    effect.disabled || effect.hidden === true || effect.hidden === 'true',
+  );
+}
+
+function clamp01(value) {
+  if (value < 0) return 0;
+  if (value > 1) return 1;
+  return value;
+}
+
+export function installPassMethods(WebGLRenderEngine) {
+  function executePass(engine, config) {
+    const gl = engine.gl;
+    const profile = engine.u;
+    const timing = engine.i;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, config.target.fbo);
+    gl.viewport(0, 0, config.viewportWidth, config.viewportHeight);
+    if (profile && profile.invalidate && engine.gl2 && !config.entry.canDiscard) {
+      gl.invalidateFramebuffer(gl.FRAMEBUFFER, COLOR_ATTACHMENT_0);
+    }
+    gl.useProgram(config.entry.program);
+    engine.E(config.entry.attribs);
+    if (config.domainFrom !== undefined) {
+      engine.pe(
+        config.entry,
+        config.layerTimeSec,
+        config.surfaceWidth,
+        config.surfaceHeight,
+        config.velocity,
+        config.sceneScale,
+        config.passIndex,
+        config.domainFrom,
+        config.domainTo,
+      );
+    } else {
+      engine.pe(
+        config.entry,
+        config.layerTimeSec,
+        config.surfaceWidth,
+        config.surfaceHeight,
+        config.velocity,
+        config.sceneScale,
+        config.passIndex,
+      );
+    }
+    engine.l.input = config.inputTexture;
+    engine.l.comp = engine.sceneTarget.tex;
+    engine.l.passBuffers = config.passBuffers;
+    engine.ge(
+      config.entry,
+      config.effect,
+      config.progress,
+      engine.l,
+      engine.workWidth,
+      engine.workHeight,
+      engine.o.valid ? engine.o.sizePx[0] : engine.workWidth,
+      engine.o.valid ? engine.o.sizePx[1] : engine.workHeight,
+    );
+    const timingMark = timing ? engine.le() : null;
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    if (timingMark) engine.ue(timingMark, config.definition);
+    if (timing) timing.passes += 1;
+    engine.stats.passes += 1;
+  }
+
+  function pickTarget(engine, targetName, width, height, fallbackTarget) {
+    if (!targetName) return fallbackTarget;
+    return engine.F(width, height, 'fx:buf:' + targetName + ':', true).a;
+  }
+
+  const effectChain = {
+    ['un'](
+      layer,
+      progress,
+      layerTimeSec,
+      surfaceWidth,
+      surfaceHeight,
+      velocity,
+      placed,
+      expandedInfo = null,
+    ) {
+      const gl = this.gl;
+      const profile = this.u;
+      const wantsExpansion = Boolean(
+        expandedInfo && this.effectsEnabled && this.oe(layer) > 0,
+      );
+      const pair = this.F(surfaceWidth, surfaceHeight);
+      let currentTexture = pair.a.tex;
+      let nextTarget = pair.b;
+      const sceneScale = this.scene && this.scene.height
+        ? this.workHeight / this.scene.height
+        : 1;
+
+      if (placed && placed.at) {
+        this.Wt(
+          placed.at, placed.m, placed.w, placed.h,
+          pair.a, surfaceWidth, surfaceHeight,
+        );
+        this.qt(layer, placed, pair, surfaceWidth, surfaceHeight);
+      } else {
+        if (placed) {
+          try {
+            this.drawMediaLayer(placed, pair.a, surfaceWidth, surfaceHeight);
+          } catch (error) {
+            this.Ke(error);
+            this.Qt(placed);
+            this.nt(this.raster, pair.a, surfaceWidth, surfaceHeight);
+          }
+        } else {
+          this.nt(this.raster, pair.a, surfaceWidth, surfaceHeight);
+        }
+        const placedForBorder = placed && placed.m
+          ? placed
+          : { m: [1, 0, 0, 1, 0, 0], w: surfaceWidth, h: surfaceHeight };
+        this.qt(layer, placedForBorder, pair, surfaceWidth, surfaceHeight);
       }
-      if (!val6) {
-        let ref25 = val7;
+
+      if (!wantsExpansion) {
         if (this.effectsEnabled) {
-          val3.disable(val3.BLEND);
-          for (let val15 of a.effects) {
-            if (val15.disabled || val15.hidden === true || val15.hidden === "true") continue;
-            let get23 = this.programs.get(val15.id);
-            if (!get23 || !get23.programsByGroup) continue;
-            let val16 = get23.definition;
-            if (val4 && !process4(val16, val4)) {
-              this.W.skipped++;
+          gl.disable(gl.BLEND);
+          for (const effect of layer.effects) {
+            if (effectIsHidden(effect)) continue;
+            const programEntry = this.programs.get(effect.id);
+            if (!programEntry || !programEntry.programsByGroup) continue;
+            const definition = programEntry.definition;
+            if (profile && !shouldRunEffectCategory(definition, profile)) {
+              this.W.skipped += 1;
               continue;
             }
-            let val17 = val16 && val16.passes || [],
-              map = new Map(),
-              val18 = val15.be == null ? [get23.groupOrder[0]] : val15.be;
-            if (val17.length > 1) for (let n3 = 0; n3 < val17.length; n3++) {
-              let val19 = val17[n3],
-                val20 = val18[Math.min(n3, val18.length - 1)],
-                get24 = get23.programsByGroup.get(String(val20));
-              if (!get24) continue;
-              let val21 = val19 && val19.target ? val19.target : null,
-                val22 = val21 ? this.F(d, arg, "fx:buf:" + val21 + ':', true).a : val8;
-              val3.bindFramebuffer(val3.FRAMEBUFFER, val22.fbo), val3.viewport(0, 0, d, arg), val4 && val4.invalidate && this.gl2 && !get24.canDiscard && val3.invalidateFramebuffer(val3.FRAMEBUFFER, Gn), val3.useProgram(get24.program), this.E(get24.attribs), this.pe(get24, c, d, arg, arg2, val9, n3), this.l.input = val7, this.l.comp = this.sceneTarget.tex, this.l.passBuffers = map, this.ge(get24, val15, b, this.l, this.workWidth, this.workHeight, this.o.valid ? this.o.sizePx[0] : this.workWidth, this.o.valid ? this.o.sizePx[1] : this.workHeight);
-              let val23 = val5 ? this.le() : null;
-              val3.drawArrays(val3.TRIANGLES, 0, 6), val23 && this.ue(val23, val16), val5 && val5.passes++, this.stats.passes++, val21 ? map.set(val21, val22.tex) : (val7 = val8.tex, val8 = val8 === f.a ? f.b : f.a);
+            const definitionPasses = (definition && definition.passes) || [];
+            const passBuffers = new Map();
+            const groupNames = effect.be == null
+              ? [programEntry.groupOrder[0]]
+              : effect.be;
+            const runOne = (passDefinition, groupName, passIndex) => {
+              const groupEntry = programEntry.programsByGroup.get(String(groupName));
+              if (!groupEntry) return false;
+              const targetName = passDefinition && passDefinition.target
+                ? passDefinition.target
+                : null;
+              const target = pickTarget(
+                this, targetName, surfaceWidth, surfaceHeight, nextTarget,
+              );
+              executePass(this, {
+                entry: groupEntry,
+                effect,
+                definition,
+                progress,
+                layerTimeSec,
+                surfaceWidth,
+                surfaceHeight,
+                velocity,
+                sceneScale,
+                passIndex,
+                inputTexture: currentTexture,
+                passBuffers,
+                target,
+                viewportWidth: surfaceWidth,
+                viewportHeight: surfaceHeight,
+              });
+              if (targetName) {
+                passBuffers.set(targetName, target.tex);
+              } else {
+                currentTexture = nextTarget.tex;
+                nextTarget = nextTarget === pair.a ? pair.b : pair.a;
+              }
+              return true;
+            };
+            if (definitionPasses.length > 1) {
+              for (let passIndex = 0; passIndex < definitionPasses.length; passIndex += 1) {
+                const groupName = groupNames[
+                  Math.min(passIndex, groupNames.length - 1)
+                ];
+                runOne(definitionPasses[passIndex], groupName, passIndex);
+              }
             } else {
-              let n3 = 0;
-              for (let val19 of val18) {
-                let get24 = get23.programsByGroup.get(String(val19));
-                if (!get24) continue;
-                let val20 = val17[n3],
-                  val21 = val20 && val20.target ? val20.target : null,
-                  val22 = val21 ? this.F(d, arg, "fx:buf:" + val21 + ':', true).a : val8;
-                val3.bindFramebuffer(val3.FRAMEBUFFER, val22.fbo), val3.viewport(0, 0, d, arg), val4 && val4.invalidate && this.gl2 && !get24.canDiscard && val3.invalidateFramebuffer(val3.FRAMEBUFFER, Gn), val3.useProgram(get24.program), this.E(get24.attribs), this.pe(get24, c, d, arg, arg2, val9, n3), this.l.input = val7, this.l.comp = this.sceneTarget.tex, this.l.passBuffers = map, this.ge(get24, val15, b, this.l, this.workWidth, this.workHeight, this.o.valid ? this.o.sizePx[0] : this.workWidth, this.o.valid ? this.o.sizePx[1] : this.workHeight);
-                let val23 = val5 ? this.le() : null;
-                val3.drawArrays(val3.TRIANGLES, 0, 6), val23 && this.ue(val23, val16), val5 && val5.passes++, this.stats.passes++, n3++, val21 ? map.set(val21, val22.tex) : (val7 = val8.tex, val8 = val8 === f.a ? f.b : f.a);
+              let passIndex = 0;
+              for (const groupName of groupNames) {
+                if (runOne(definitionPasses[passIndex], groupName, passIndex)) {
+                  passIndex += 1;
+                }
               }
             }
           }
-          ref25 = val7;
         }
-        return {
-          texture: ref25,
-          domain: null,
-          expanded: false
-        };
+        return { texture: currentTexture, domain: null, expanded: false };
       }
-      let val10 = arg4.m,
-        val11 = arg4.w,
-        val12 = arg4.h;
-      if (!(val11 > 0) || !(val12 > 0)) return {
-        texture: val7,
-        domain: null,
-        expanded: false
-      };
-      let res5 = update3(val10, val11, val12, this.workWidth, this.workHeight, this.oe(a), this.padX, this.padY);
-      if (res5.empty) return {
-        texture: val7,
-        domain: null,
-        expanded: false
-      };
-      val4 && val4.bucket && compute4(res5, val4.bucket, this.workWidth, this.workHeight, this.padX, this.padY);
-      let val13 = val4 && val4.overdrawCap < 0.5 ? val4.overdrawCap : 0.5,
-        n = 0,
-        val14 = this.F(res5.w, res5.h, "fx:src:", true).a;
-      this.cn(f.a, res5, val14, d, arg), val7 = val14.tex;
-      let ref24 = res5;
-      val3.disable(val3.BLEND);
-      for (let val15 of a.effects) {
-        if (val15.disabled || val15.hidden === true || val15.hidden === "true") continue;
-        let get23 = this.programs.get(val15.id);
-        if (!get23 || !get23.programsByGroup) continue;
-        let val16 = get23.definition;
-        if (val4 && !process4(val16, val4)) {
-          this.W.skipped++;
+
+      const layerMatrix = expandedInfo.m;
+      const layerWidth = expandedInfo.w;
+      const layerHeight = expandedInfo.h;
+      if (!(layerWidth > 0) || !(layerHeight > 0)) {
+        return { texture: currentTexture, domain: null, expanded: false };
+      }
+      const initialDomain = computeTransformedBounds(
+        layerMatrix, layerWidth, layerHeight,
+        this.workWidth, this.workHeight, this.oe(layer), this.padX, this.padY,
+      );
+      if (initialDomain.empty) {
+        return { texture: currentTexture, domain: null, expanded: false };
+      }
+      if (profile && profile.bucket) {
+        snapBoundsToBucket(
+          initialDomain, profile.bucket, this.workWidth, this.workHeight,
+          this.padX, this.padY,
+        );
+      }
+      const capFraction = profile && profile.overdrawCap < 0.5
+        ? profile.overdrawCap
+        : 0.5;
+      let appliedOverdraw = 0;
+      const sourceTarget = this.F(initialDomain.w, initialDomain.h, 'fx:src:', true).a;
+      this.cn(pair.a, initialDomain, sourceTarget, surfaceWidth, surfaceHeight);
+      currentTexture = sourceTarget.tex;
+      let currentDomain = initialDomain;
+
+      gl.disable(gl.BLEND);
+      for (const effect of layer.effects) {
+        if (effectIsHidden(effect)) continue;
+        const programEntry = this.programs.get(effect.id);
+        if (!programEntry || !programEntry.programsByGroup) continue;
+        const definition = programEntry.definition;
+        if (profile && !shouldRunEffectCategory(definition, profile)) {
+          this.W.skipped += 1;
           continue;
         }
-        let val17 = val16 && val16.overdraw && Number.isFinite(val16.maxOverdraw) ? Math.max(0, val16.maxOverdraw) : 0;
-        val4 && val17 > val4.overdrawCap && (val17 = val4.overdrawCap);
-        let max5 = Math.max(n, val17),
-          max6 = Math.max(this.padX, this.workWidth * val13),
-          max7 = Math.max(this.padY, this.workHeight * val13),
-          res6 = update3(val10, val11, val12, this.workWidth, this.workHeight, max5, max6, max7);
-        val4 && val4.bucket && compute4(res6, val4.bucket, this.workWidth, this.workHeight, max6, max7);
-        let f2 = this.F(res6.w, res6.h, "fx:pass:"),
-          val18 = val7 === f2.a.tex ? f2.b : f2.a,
-          val19 = val16 && val16.passes || [],
-          map = new Map(),
-          val20 = val15.be == null ? [get23.groupOrder[0]] : val15.be,
-          n3 = 0;
-        if (val19.length > 1) for (let n4 = 0; n4 < val19.length; n4++) {
-          let val21 = val19[n4],
-            val22 = val20[Math.min(n4, val20.length - 1)],
-            get24 = get23.programsByGroup.get(String(val22));
-          if (!get24) continue;
-          let val23 = val21 && val21.target ? val21.target : null,
-            val24 = val23 ? this.F(res6.w, res6.h, "fx:buf:" + val23 + ':', true).a : val18;
-          val3.bindFramebuffer(val3.FRAMEBUFFER, val24.fbo), val3.viewport(0, 0, res6.w, res6.h), val4 && val4.invalidate && this.gl2 && !get24.canDiscard && val3.invalidateFramebuffer(val3.FRAMEBUFFER, Gn), val3.useProgram(get24.program), this.E(get24.attribs), this.pe(get24, c, d, arg, arg2, val9, n4, ref24, res6), this.l.input = val7, this.l.comp = this.sceneTarget.tex, this.l.passBuffers = map, this.ge(get24, val15, b, this.l, this.workWidth, this.workHeight, this.o.valid ? this.o.sizePx[0] : this.workWidth, this.o.valid ? this.o.sizePx[1] : this.workHeight);
-          let val25 = val5 ? this.le() : null;
-          val3.drawArrays(val3.TRIANGLES, 0, 6), val25 && this.ue(val25, val16), val5 && val5.passes++, this.stats.passes++, val23 ? map.set(val23, val24.tex) : (val7 = val18.tex, ref24 = res6, val18 = val18 === f2.a ? f2.b : f2.a);
+        let effectOverdraw = definition && definition.overdraw
+          && Number.isFinite(definition.maxOverdraw)
+          ? Math.max(0, definition.maxOverdraw)
+          : 0;
+        if (profile && effectOverdraw > profile.overdrawCap) {
+          effectOverdraw = profile.overdrawCap;
+        }
+        const wantedOverdraw = Math.max(appliedOverdraw, effectOverdraw);
+        const padLimitX = Math.max(this.padX, this.workWidth * capFraction);
+        const padLimitY = Math.max(this.padY, this.workHeight * capFraction);
+        const passDomain = computeTransformedBounds(
+          layerMatrix, layerWidth, layerHeight,
+          this.workWidth, this.workHeight, wantedOverdraw, padLimitX, padLimitY,
+        );
+        if (profile && profile.bucket) {
+          snapBoundsToBucket(
+            passDomain, profile.bucket, this.workWidth, this.workHeight,
+            padLimitX, padLimitY,
+          );
+        }
+        const passPair = this.F(passDomain.w, passDomain.h, 'fx:pass:');
+        let passNextTarget = currentTexture === passPair.a.tex ? passPair.b : passPair.a;
+        const definitionPasses = (definition && definition.passes) || [];
+        const passBuffers = new Map();
+        const groupNames = effect.be == null
+          ? [programEntry.groupOrder[0]]
+          : effect.be;
+        const runOne = (passDefinition, groupName, passIndex) => {
+          const groupEntry = programEntry.programsByGroup.get(String(groupName));
+          if (!groupEntry) return false;
+          const targetName = passDefinition && passDefinition.target
+            ? passDefinition.target
+            : null;
+          const target = pickTarget(
+            this, targetName, passDomain.w, passDomain.h, passNextTarget,
+          );
+          executePass(this, {
+            entry: groupEntry,
+            effect,
+            definition,
+            progress,
+            layerTimeSec,
+            surfaceWidth,
+            surfaceHeight,
+            velocity,
+            sceneScale,
+            passIndex,
+            inputTexture: currentTexture,
+            passBuffers,
+            target,
+            viewportWidth: passDomain.w,
+            viewportHeight: passDomain.h,
+            domainFrom: currentDomain,
+            domainTo: passDomain,
+          });
+          if (targetName) {
+            passBuffers.set(targetName, target.tex);
+          } else {
+            currentTexture = passNextTarget.tex;
+            currentDomain = passDomain;
+            passNextTarget = passNextTarget === passPair.a ? passPair.b : passPair.a;
+          }
+          return true;
+        };
+        if (definitionPasses.length > 1) {
+          for (let passIndex = 0; passIndex < definitionPasses.length; passIndex += 1) {
+            const groupName = groupNames[
+              Math.min(passIndex, groupNames.length - 1)
+            ];
+            runOne(definitionPasses[passIndex], groupName, passIndex);
+          }
         } else {
-          let n4 = 0;
-          for (let val21 of val20) {
-            let get24 = get23.programsByGroup.get(String(val21));
-            if (!get24) continue;
-            let val22 = val19[n4],
-              val23 = val22 && val22.target ? val22.target : null,
-              val24 = val23 ? this.F(res6.w, res6.h, "fx:buf:" + val23 + ':', true).a : val18;
-            val3.bindFramebuffer(val3.FRAMEBUFFER, val24.fbo), val3.viewport(0, 0, res6.w, res6.h), val4 && val4.invalidate && this.gl2 && !get24.canDiscard && val3.invalidateFramebuffer(val3.FRAMEBUFFER, Gn), val3.useProgram(get24.program), this.E(get24.attribs), this.pe(get24, c, d, arg, arg2, val9, n4, ref24, res6), this.l.input = val7, this.l.comp = this.sceneTarget.tex, this.l.passBuffers = map, this.ge(get24, val15, b, this.l, this.workWidth, this.workHeight, this.o.valid ? this.o.sizePx[0] : this.workWidth, this.o.valid ? this.o.sizePx[1] : this.workHeight);
-            let val25 = val5 ? this.le() : null;
-            val3.drawArrays(val3.TRIANGLES, 0, 6), val25 && this.ue(val25, val16), val5 && val5.passes++, this.stats.passes++, n4++, val23 ? map.set(val23, val24.tex) : (val7 = val18.tex, ref24 = res6, val18 = val18 === f2.a ? f2.b : f2.a);
+          let passIndex = 0;
+          for (const groupName of groupNames) {
+            if (runOne(definitionPasses[passIndex], groupName, passIndex)) {
+              passIndex += 1;
+            }
           }
         }
-        n = max5;
+        appliedOverdraw = wantedOverdraw;
       }
-      return {
-        texture: val7,
-        domain: ref24,
-        expanded: true
-      };
+      return { texture: currentTexture, domain: currentDomain, expanded: true };
     },
-    ['dn'](a) {
-      return zs[process5(a)] || zs.normal;
+  };
+
+  const blending = {
+    ['dn'](mode) {
+      return WEBGL_BLEND_FACTORS[normalizeBlendMode(mode)] || WEBGL_BLEND_FACTORS.normal;
     },
-    ['fn'](a) {
-      if (this.ke.has(a)) return this.ke.get(a);
-      let val3 = Vs[a],
-        val4 = typeof val3 == "string" ? val3 : val3 ? val3.body : null,
-        val5 = val3 && typeof val3 == "object" && val3.header || '',
-        val6 = null;
-      if (val4) {
-        let val7 = this.webglVersion >= 2,
-          val8 = val7 ? "#version 300 es\nprecision highp float;\nin vec2 v_texCoord;\nout vec4 acFragColor;\n" : "precision highp float;\nvarying vec2 v_texCoord;\n",
-          val9 = val7 ? "acFragColor" : "gl_FragColor",
-          val10 = val7 ? "texture" : "texture2D";
+
+    ['fn'](mode) {
+      if (this.ke.has(mode)) return this.ke.get(mode);
+      const blendDefinition = GLSL_BLEND_MODES[mode];
+      const body = typeof blendDefinition === 'string'
+        ? blendDefinition
+        : (blendDefinition ? blendDefinition.body : null);
+      const extraHeader = blendDefinition
+        && typeof blendDefinition === 'object'
+        && blendDefinition.header
+        ? blendDefinition.header
+        : '';
+      let compiled = null;
+      if (body) {
+        const isWebGL2 = this.webglVersion >= 2;
+        const header = isWebGL2
+          ? '#version 300 es\nprecision highp float;\nin vec2 v_texCoord;\nout vec4 mcFragColor;\n'
+          : 'precision highp float;\nvarying vec2 v_texCoord;\n';
+        const outputName = isWebGL2 ? 'mcFragColor' : 'gl_FragColor';
+        const sampleName = isWebGL2 ? 'texture' : 'texture2D';
+        const fragmentSource = header
+          + (extraHeader ? extraHeader + '\n' : '')
+          + 'uniform sampler2D u_image;\n'
+          + 'uniform sampler2D u_comp;\n'
+          + 'void main() {\n'
+          + ' vec4 texColor = ' + sampleName + '(u_image, v_texCoord);\n'
+          + ' vec4 compColor = ' + sampleName + '(u_comp, v_texCoord);\n'
+          + ' vec3 top = texColor.rgb;\n'
+          + ' vec3 bot = compColor.rgb * texColor.a;\n'
+          + body
+          + '\n ' + outputName + ' = vec4(result, texColor.a);\n}\n';
         try {
-          let k = this.K(this.de(), val8 + (val5 ? val5 + '\x0a' : '') + "uniform sampler2D u_image;\nuniform sampler2D u_comp;\nvoid main() {\n vec4 texColor = " + val10 + "(u_image, v_texCoord);\n vec4 compColor = " + val10 + "(u_comp, v_texCoord);\n vec3 top = texColor.rgb;\n vec3 bot = compColor.rgb * texColor.a;\n" + val4 + '\x0a ' + val9 + " = vec4(result, texColor.a);\n}\n");
-          val6 = {
-            program: k,
-            uniforms: this.J(k),
-            attribs: this.Z(k)
+          const program = this.K(this.de(), fragmentSource);
+          compiled = {
+            program,
+            uniforms: this.J(program),
+            attribs: this.Z(program),
           };
-        } catch (val11) {
-          this.log("[SCENE] Blend " + a + " gagal: " + String(val11.message).split('\x0a')[0]), val6 = null;
+        } catch (error) {
+          this.log(
+            '[SCENE] Blend ' + mode + ' gagal: '
+            + String(error.message).split('\n')[0],
+          );
+          compiled = null;
         }
       }
-      return this.ke.set(a, val6), val6;
+      this.ke.set(mode, compiled);
+      return compiled;
     },
-    ['mn'](a, b, c, d) {
-      let fn8 = this.fn(b);
-      if (!fn8) return a;
-      let val3 = this.gl,
-        f = this.F(c, d, "blend:");
-      return val3.bindFramebuffer(val3.FRAMEBUFFER, f.a.fbo), val3.viewport(0, 0, c, d), val3.disable(val3.BLEND), val3.useProgram(fn8.program), this.E(fn8.attribs), val3.activeTexture(val3.TEXTURE0), val3.bindTexture(val3.TEXTURE_2D, a), val3.activeTexture(val3.TEXTURE1), val3.bindTexture(val3.TEXTURE_2D, this.sceneTarget.tex), fn8.uniforms.u_image && val3.uniform1i(fn8.uniforms.u_image, 0), fn8.uniforms.u_comp && val3.uniform1i(fn8.uniforms.u_comp, 1), val3.drawArrays(val3.TRIANGLES, 0, 6), this.stats.passes++, val3.activeTexture(val3.TEXTURE0), f.a.tex;
+
+    ['mn'](texture, mode, width, height) {
+      const blendPass = this.fn(mode);
+      if (!blendPass) return texture;
+      const gl = this.gl;
+      const pair = this.F(width, height, 'blend:');
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pair.a.fbo);
+      gl.viewport(0, 0, width, height);
+      gl.disable(gl.BLEND);
+      gl.useProgram(blendPass.program);
+      this.E(blendPass.attribs);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.sceneTarget.tex);
+      if (blendPass.uniforms.u_image) gl.uniform1i(blendPass.uniforms.u_image, 0);
+      if (blendPass.uniforms.u_comp) gl.uniform1i(blendPass.uniforms.u_comp, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      this.stats.passes += 1;
+      gl.activeTexture(gl.TEXTURE0);
+      return pair.a.tex;
     },
-    ['te'](a, b, c) {
-      let val3 = a.hn;
-      if (!val3) {
-        let res5 = makeTextState('');
-        val3 = a.hn = {
-          el: res5,
-          loc: res5.transform.location,
-          scale: res5.transform.scale,
+  };
+
+  const scriptState = {
+    ['te'](layer, progress, layerTimeSec) {
+      let state = layer.hn;
+      if (!state) {
+        const element = makeTextState('');
+        state = layer.hn = {
+          el: element,
+          loc: element.transform.location,
+          scale: element.transform.scale,
           env: {
             time: 0,
             duration: 0,
@@ -194,436 +424,743 @@ export function installPassMethods(Lt) {
             fps: 30,
             absTime: 0,
             inTime: 0,
-            velocity: {
-              x: 0,
-              y: 0
-            },
+            velocity: { x: 0, y: 0 },
             scaleVelocity: 0,
-            angularVelocity: 0
+            angularVelocity: 0,
           },
-          vel: {
-            x: 0,
-            y: 0,
-            scale: 0,
-            angle: 0
-          },
+          vel: { x: 0, y: 0, scale: 0, angle: 0 },
           vec: [0, 0, 0, 0],
           size: [0, 0],
-          pivot: {
-            x: 0,
-            y: 0
-          },
-          skew: {
-            x: 0,
-            y: 0
-          }
+          pivot: { x: 0, y: 0 },
+          skew: { x: 0, y: 0 },
         };
       }
-      let val4 = val3.el,
-        val5 = val3.vec;
-      val4.transform.location !== val3.loc && (val4.transform.location = val3.loc), val4.transform.scale !== val3.scale && (val4.transform.scale = val3.scale), val4.transform.pivot !== val3.pivot && (val4.transform.pivot = val3.pivot), val4.transform.skew !== val3.skew && (val4.transform.skew = val3.skew), ref3(a.transform.location, b, val5), val3.loc.x = val5[0], val3.loc.y = val5[1], val3.loc.z = val5[2], ref3(a.transform.scale, b, val5), val3.scale.x = val5[0], val3.scale.y = val5[1], a.transform.pivot ? (ref3(a.transform.pivot, b, val5), val3.pivot.x = val5[0], val3.pivot.y = val5[1]) : (val3.pivot.x = 0, val3.pivot.y = 0), a.transform.skew ? (ref3(a.transform.skew, b, val5), val3.skew.x = val5[0], val3.skew.y = val5[1]) : (val3.skew.x = 0, val3.skew.y = 0), val4.alpha = build(a.transform.opacity, b), val4.transform.angle = build(a.transform.rotation, b), a.size ? (ref3(a.size, b, val3.size), a.Fe = val3.size) : a.Fe = null, a.Ae = this.R, val4.shaderGroups && (val4.shaderGroups = null);
-      for (let val6 of a.effects) {
-        let get23 = this.programs.get(val6.id);
-        if (!(!get23 || !get23.animator) && !(this.u && !process4(get23.definition, this.u))) try {
-          let pn2 = this.pn(get23, val6, b, c),
-            val7 = val3.env,
-            val8 = this.scene && this.scene.fps || 30;
-          val7.time = b, val7.duration = (a.endTime - a.startTime) / 1000, val7.frame = Math.round(c * val8), val7.fps = val8, val7.absTime = c, val7.inTime = 0;
-          let val9 = this.scene && this.scene.width || 1,
-            val10 = this.scene && this.scene.height || 1;
-          val7.velocity.x = val3.vel.x / val9, val7.velocity.y = val3.vel.y / val10, val7.scaleVelocity = val3.vel.scale, val7.angularVelocity = val3.vel.angle;
-          let val11 = val4.transform.angle;
-          if (get23.animator.animate(val7, val4, pn2), val6.ot === void 0 && (val6.ot = val6.params.some(a2 => a2.id === "rpm")), val6.ot && val4.transform.angle !== val11) {
-            let gn2 = this.gn(get23, val6, "rpm", b);
-            val4.transform.angle = val11 + gn2 * c;
+      const element = state.el;
+      const scratch = state.vec;
+      if (element.transform.location !== state.loc) {
+        element.transform.location = state.loc;
+      }
+      if (element.transform.scale !== state.scale) {
+        element.transform.scale = state.scale;
+      }
+      if (element.transform.pivot !== state.pivot) {
+        element.transform.pivot = state.pivot;
+      }
+      if (element.transform.skew !== state.skew) {
+        element.transform.skew = state.skew;
+      }
+
+      evaluateChannelInto(layer.transform.location, progress, scratch);
+      state.loc.x = scratch[0];
+      state.loc.y = scratch[1];
+      state.loc.z = scratch[2];
+      evaluateChannelInto(layer.transform.scale, progress, scratch);
+      state.scale.x = scratch[0];
+      state.scale.y = scratch[1];
+      if (layer.transform.pivot) {
+        evaluateChannelInto(layer.transform.pivot, progress, scratch);
+        state.pivot.x = scratch[0];
+        state.pivot.y = scratch[1];
+      } else {
+        state.pivot.x = 0;
+        state.pivot.y = 0;
+      }
+      if (layer.transform.skew) {
+        evaluateChannelInto(layer.transform.skew, progress, scratch);
+        state.skew.x = scratch[0];
+        state.skew.y = scratch[1];
+      } else {
+        state.skew.x = 0;
+        state.skew.y = 0;
+      }
+      element.alpha = evaluateScalarChannel(layer.transform.opacity, progress);
+      element.transform.angle = evaluateScalarChannel(layer.transform.rotation, progress);
+      if (layer.size) {
+        evaluateChannelInto(layer.size, progress, state.size);
+        layer.Fe = state.size;
+      } else {
+        layer.Fe = null;
+      }
+      layer.Ae = this.R;
+      if (element.shaderGroups) element.shaderGroups = null;
+
+      for (const effect of layer.effects) {
+        const programEntry = this.programs.get(effect.id);
+        if (!programEntry || !programEntry.animator) continue;
+        if (this.u && !shouldRunEffectCategory(programEntry.definition, this.u)) continue;
+        try {
+          const params = this.pn(programEntry, effect, progress, layerTimeSec);
+          const env = state.env;
+          const fps = (this.scene && this.scene.fps) || 30;
+          env.time = progress;
+          env.duration = (layer.endTime - layer.startTime) / 1000;
+          env.frame = Math.round(layerTimeSec * fps);
+          env.fps = fps;
+          env.absTime = layerTimeSec;
+          env.inTime = 0;
+          const sceneWidth = (this.scene && this.scene.width) || 1;
+          const sceneHeight = (this.scene && this.scene.height) || 1;
+          env.velocity.x = state.vel.x / sceneWidth;
+          env.velocity.y = state.vel.y / sceneHeight;
+          env.scaleVelocity = state.vel.scale;
+          env.angularVelocity = state.vel.angle;
+
+          const angleBeforeScript = element.transform.angle;
+          programEntry.animator.animate(env, element, params);
+          if (effect.ot === undefined) {
+            effect.ot = effect.params.some((param) => param.id === 'rpm');
           }
-          val6.be = Array.isArray(val4.shaderGroups) ? val4.shaderGroups.map(String) : null, val4.shaderGroups = null;
-        } catch (val7) {
-          a.bn || (a.bn = true, this.log("[SCENE] Script " + val6.id + " gagal: " + val7.message));
+          if (effect.ot && element.transform.angle !== angleBeforeScript) {
+            const rpm = this.gn(programEntry, effect, 'rpm', progress);
+            element.transform.angle = angleBeforeScript + rpm * layerTimeSec;
+          }
+          effect.be = Array.isArray(element.shaderGroups)
+            ? element.shaderGroups.map(String)
+            : null;
+          element.shaderGroups = null;
+        } catch (error) {
+          if (!layer.bn) {
+            layer.bn = true;
+            this.log('[SCENE] Script ' + effect.id + ' gagal: ' + error.message);
+          }
         }
       }
-      return this.yn(a, val3, val4.transform.angle, c), val4.xn = val3.vel, val4;
+      this.yn(layer, state, element.transform.angle, layerTimeSec);
+      element.xn = state.vel;
+      return element;
     },
-    ['yn'](a, b, c, d) {
-      let val3 = b.vel,
-        val4 = a.vn || (a.vn = {
-          t: NaN,
-          x: 0,
-          y: 0,
-          sx: 0,
-          a: 0
-        }),
-        val5 = a.startTime + d * 1000,
-        val6 = 1000 / (this.scene && this.scene.fps || 30),
-        val7 = val5 - val4.t;
-      val4.t === val4.t && val7 >= val6 * 0.25 && val7 <= val6 * 4 ? (val3.x = b.loc.x - val4.x, val3.y = b.loc.y - val4.y, val3.scale = b.scale.x - val4.sx, val3.angle = c - val4.a) : (val3.x = 0, val3.y = 0, val3.scale = 0, val3.angle = 0), val4.t = val5, val4.x = b.loc.x, val4.y = b.loc.y, val4.sx = b.scale.x, val4.a = c;
+
+    ['yn'](layer, state, angle, layerTimeSec) {
+      const velocity = state.vel;
+      const previous = layer.vn || (layer.vn = {
+        t: NaN,
+        x: 0,
+        y: 0,
+        sx: 0,
+        a: 0,
+      });
+      const absoluteMs = layer.startTime + layerTimeSec * 1000;
+      const frameMs = 1000 / ((this.scene && this.scene.fps) || 30);
+      const elapsedMs = absoluteMs - previous.t;
+      const withinWindow = previous.t === previous.t
+        && elapsedMs >= frameMs * 0.25
+        && elapsedMs <= frameMs * 4;
+      if (withinWindow) {
+        velocity.x = state.loc.x - previous.x;
+        velocity.y = state.loc.y - previous.y;
+        velocity.scale = state.scale.x - previous.sx;
+        velocity.angle = angle - previous.a;
+      } else {
+        velocity.x = 0;
+        velocity.y = 0;
+        velocity.scale = 0;
+        velocity.angle = 0;
+      }
+      previous.t = absoluteMs;
+      previous.x = state.loc.x;
+      previous.y = state.loc.y;
+      previous.sx = state.scale.x;
+      previous.a = angle;
     },
-    ['gn'](a, b, c, d) {
-      for (let val3 of this.Le(b, a).items) if (!(val3.id !== c || val3.type === "texture")) return val3.channel ? ref3(val3.channel, d, this.ve)[0] || 0 : val3.fallback;
+
+    ['gn'](programEntry, effect, paramId, progress) {
+      for (const item of this.Le(effect, programEntry).items) {
+        if (item.id !== paramId || item.type === 'texture') continue;
+        if (item.channel) {
+          return evaluateChannelInto(item.channel, progress, this.ve)[0] || 0;
+        }
+        return item.fallback;
+      }
       return 0;
     },
-    ['pn'](a, b, c, d) {
-      let val3 = this.Le(b, a).items,
-        val4 = b.it || (b.it = {}),
-        val5 = this.ve;
-      if (a.st === void 0) {
-        let val7 = a.definition && a.definition.script && a.definition.script.code || '';
-        a.st = /env\s*\.\s*(time|absTime|duration)/.test(val7);
+
+    ['pn'](programEntry, effect, progress, layerTimeSec) {
+      const items = this.Le(effect, programEntry).items;
+      const values = effect.it || (effect.it = {});
+      const scratch = this.ve;
+      if (programEntry.st === undefined) {
+        const scriptCode = programEntry.definition
+          && programEntry.definition.script
+          && programEntry.definition.script.code
+          ? programEntry.definition.script.code
+          : '';
+        programEntry.st = /env\s*\.\s*(time|absTime|duration)/.test(scriptCode);
       }
-      let val6 = !a.st;
-      for (let val7 of val3) {
-        let val8 = val7.type;
-        if (val8 === "texture" || val8 === "tip") continue;
-        let val9 = val7.channel ? ref3(val7.channel, c, val5) : val7.fallback,
-          val10 = val4[val7.id];
-        if (val8 === "point") (!val10 || typeof val10 != "object") && (val10 = val4[val7.id] = {
-          x: 0,
-          y: 0
-        }), val10.x = val9[0], val10.y = val9[1];else {
-          if (val8 === "xyz") (!val10 || typeof val10 != "object" || val10.z === void 0) && (val10 = val4[val7.id] = {
-            x: 0,
-            y: 0,
-            z: 0
-          }), val10.x = val9[0], val10.y = val9[1], val10.z = val9[2];else {
-            if (val8 === "color") (!val10 || typeof val10 != "object") && (val10 = val4[val7.id] = {
-              r: 0,
-              g: 0,
-              b: 0,
-              a: 1
-            }), val10.r = val9[0], val10.g = val9[1], val10.b = val9[2], val10.a = val9[3] === void 0 ? 1 : val9[3];else {
-              if (val8 === "switch") val4[val7.id] = !!val9[0];else {
-                let val11 = Array.isArray(val9) ? val9[0] : val9;
-                val7.valueType === 'hz' && val6 && typeof d == "number" && (val11 = val11 * d), val4[val7.id] = val11;
-              }
-            }
+      const scaleHzByTime = !programEntry.st;
+
+      for (const item of items) {
+        if (item.type === 'texture' || item.type === 'tip') continue;
+        const evaluated = item.channel
+          ? evaluateChannelInto(item.channel, progress, scratch)
+          : item.fallback;
+        const existing = values[item.id];
+        if (item.type === 'point') {
+          const point = existing && typeof existing === 'object'
+            ? existing
+            : (values[item.id] = { x: 0, y: 0 });
+          point.x = evaluated[0];
+          point.y = evaluated[1];
+        } else if (item.type === 'xyz') {
+          const point = existing && typeof existing === 'object' && existing.z !== undefined
+            ? existing
+            : (values[item.id] = { x: 0, y: 0, z: 0 });
+          point.x = evaluated[0];
+          point.y = evaluated[1];
+          point.z = evaluated[2];
+        } else if (item.type === 'color') {
+          const color = existing && typeof existing === 'object'
+            ? existing
+            : (values[item.id] = { r: 0, g: 0, b: 0, a: 1 });
+          color.r = evaluated[0];
+          color.g = evaluated[1];
+          color.b = evaluated[2];
+          color.a = evaluated[3] === undefined ? 1 : evaluated[3];
+        } else if (item.type === 'switch') {
+          values[item.id] = Boolean(evaluated[0]);
+        } else {
+          let scalar = Array.isArray(evaluated) ? evaluated[0] : evaluated;
+          if (item.valueType === 'hz' && scaleHzByTime && typeof layerTimeSec === 'number') {
+            scalar = scalar * layerTimeSec;
           }
+          values[item.id] = scalar;
         }
       }
-      return val4;
+      return values;
     },
-    ['kn'](a, b) {
-      let arr2 = [a],
-        val3 = a.parentLayer;
-      if (!val3 && a.parentId && this.scene) {
-        if (!this.scene.layerById) get2(this.scene);
-        val3 = this.scene.layerById ? this.scene.layerById.get(a.parentId) : null;
-        if (val3) a.parentLayer = val3;
+  };
+
+  function parentOf(engine, layer, allowIndexing) {
+    let parent = layer.parentLayer;
+    if (!parent && layer.parentId && engine.scene) {
+      if (allowIndexing && !engine.scene.layerById) {
+        indexSceneHierarchy(engine.scene);
       }
-      let n = 0;
-      for (; val3 && n++ < 16;) {
-        arr2.push(val3);
-        let next = val3.parentLayer;
-        if (!next && val3.parentId && this.scene && this.scene.layerById) {
-          next = this.scene.layerById.get(val3.parentId);
-          if (next) val3.parentLayer = next;
-        }
-        val3 = next;
+      parent = engine.scene.layerById
+        ? engine.scene.layerById.get(layer.parentId)
+        : null;
+      if (parent) layer.parentLayer = parent;
+    }
+    return parent;
+  }
+
+  function shapedProgress(layer, rawProgress) {
+    let progress = clamp01(rawProgress);
+    if (layer && layer.freezeTime != null) {
+      return Math.max(0, Math.min(1, layer.freezeTime));
+    }
+    if (layer && layer.speedCurve && typeof layer.speedCurve.evaluate === 'function') {
+      progress = layer.speedCurve.evaluate(progress);
+    }
+    if (layer && layer.reversed) progress = 1 - progress;
+    return progress;
+  }
+
+  const layerTiming = {
+    ['kn'](layer) {
+      const chain = [layer];
+      let ancestor = parentOf(this, layer, true);
+      let depth = 0;
+      while (ancestor && depth < 16) {
+        depth += 1;
+        chain.push(ancestor);
+        ancestor = parentOf(this, ancestor, false);
       }
-      return arr2.reverse(), arr2.length === 1 ? null : arr2;
+      chain.reverse();
+      return chain.length === 1 ? null : chain;
     },
-    ['rt'](a, b) {
-      let val3 = a.endTime - a.startTime;
-      if (val3 <= 0) return 0;
-      let val4 = (b - a.startTime) / val3;
-      val4 = val4 < 0 ? 0 : val4 > 1 ? 1 : val4;
-      if (a && a.freezeTime != null) return Math.max(0, Math.min(1, a.freezeTime));
-      if (a && a.speedCurve && typeof a.speedCurve.evaluate === "function") {
-        val4 = a.speedCurve.evaluate(val4);
-      }
-      if (a && a.reversed) val4 = 1 - val4;
-      return val4;
+
+    resolveEffectTime(layer, timeMs) {
+      const durationMs = layer.endTime - layer.startTime;
+      if (durationMs <= 0) return 0;
+      return shapedProgress(layer, (timeMs - layer.startTime) / durationMs);
     },
-    ['X'](a, b) {
-      if (b < a.startTime || b > a.endTime) return null;
-      let val3 = a.endTime - a.startTime;
-      let val4 = val3 > 0 ? (b - a.startTime) / val3 : 0;
-      if (a && a.freezeTime != null) return Math.max(0, Math.min(1, a.freezeTime));
-      if (a && a.speedCurve && typeof a.speedCurve.evaluate === "function") {
-        val4 = a.speedCurve.evaluate(val4);
-      }
-      if (a && a.reversed) val4 = 1 - val4;
-      return val4;
+
+    ['X'](layer, timeMs) {
+      if (timeMs < layer.startTime || timeMs > layer.endTime) return null;
+      const durationMs = layer.endTime - layer.startTime;
+      const rawProgress = durationMs > 0
+        ? (timeMs - layer.startTime) / durationMs
+        : 0;
+      return shapedProgress(layer, rawProgress);
     },
-    ['tt'](a, b, c) {
-      if (a.hidden || a.re) return;
-      let val3 = this.scene,
-        te2 = this.te(a, b, c);
-      if (Math.max(0, Math.min(1, te2.alpha)) <= 0.002) return;
-      let max5 = Math.max(0, Math.min(1, te2.alpha * this.We(a, c)));
-      if (max5 <= 0.002) return;
-      let se2 = this.se(a, val3),
-        val4 = this.workHeight / val3.height,
-        val5 = this.rasterCtx;
-      val5.setTransform(1, 0, 0, 1, 0, 0);
-      let val6 = this.surfWidth,
-        val7 = this.surfHeight;
-      val5.clearRect(0, 0, val6, val7), val5.globalCompositeOperation = "source-over", val5.globalAlpha = 1, val5.save(), (this.padX || this.padY) && val5.translate(this.padX, this.padY);
-      let en = this.En(this.ae);
-      this.Ce(val5, a, te2, val4, c);
+  };
+
+  const layerRendering = {
+    ['tt'](layer, progress, layerTimeSec) {
+      if (layer.hidden || layer.re) return;
+      const scene = this.scene;
+      const element = this.te(layer, progress, layerTimeSec);
+      if (clamp01(element.alpha) <= 0.002) return;
+      const effectiveAlpha = clamp01(element.alpha * this.We(layer, layerTimeSec));
+      if (effectiveAlpha <= 0.002) return;
+
+      const layerSize = this.se(layer, scene);
+      const sceneScale = this.workHeight / scene.height;
+      const ctx = this.rasterCtx;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const surfaceWidth = this.surfWidth;
+      const surfaceHeight = this.surfHeight;
+      ctx.clearRect(0, 0, surfaceWidth, surfaceHeight);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.save();
+      if (this.padX || this.padY) ctx.translate(this.padX, this.padY);
+
+      const layerMatrix = this.En(this.ae);
+      this.Ce(ctx, layer, element, sceneScale, layerTimeSec);
       if (this.G) {
-        let layerMat = we;
-        let lz = (te2.loc && te2.loc.z) || 0;
-        if (this.activeCamera && this.activeCamera.cameraType !== "orthographic" && lz !== 0) {
-          let camZ = this.camZ || 500;
-          let dz = Math.max(1, camZ - lz);
-          let sz = camZ / dz;
-          let cx = this.camLoc ? this.camLoc[0] : (val3.width / 2);
-          let cy = this.camLoc ? this.camLoc[1] : (val3.height / 2);
-          layerMat = [
-            we[0] * sz,
-            we[1] * sz,
-            we[2] * sz,
-            we[3] * sz,
-            cx + (we[4] - cx) * sz,
-            cy + (we[5] - cy) * sz
+        let depthMatrix = IDENTITY_AFFINE_2D;
+        const layerZ = (element.loc && element.loc.z) || 0;
+        if (this.activeCamera && this.activeCamera.cameraType !== 'orthographic' && layerZ !== 0) {
+          const cameraZ = this.camZ || 500;
+          const depthScale = cameraZ / Math.max(1, cameraZ - layerZ);
+          const centerX = this.camLoc ? this.camLoc[0] : scene.width / 2;
+          const centerY = this.camLoc ? this.camLoc[1] : scene.height / 2;
+          depthMatrix = [
+            IDENTITY_AFFINE_2D[0] * depthScale,
+            IDENTITY_AFFINE_2D[1] * depthScale,
+            IDENTITY_AFFINE_2D[2] * depthScale,
+            IDENTITY_AFFINE_2D[3] * depthScale,
+            centerX + (IDENTITY_AFFINE_2D[4] - centerX) * depthScale,
+            centerY + (IDENTITY_AFFINE_2D[5] - centerY) * depthScale,
           ];
         }
-        apply4(en, this.k, layerMat);
+        multiplyAffine2D(layerMatrix, this.k, depthMatrix);
       } else {
-        for (let n = 0; n < 6; n++) en[n] = we[n];
+        for (let index = 0; index < 6; index += 1) {
+          layerMatrix[index] = IDENTITY_AFFINE_2D[index];
+        }
       }
-      a.N = val3, a.B = Math.max(0, c * 1000), a.he = a.endTime - a.startTime;
-      let fe2 = this.fe(a, se2),
-        val8 = fe2[0],
-        val9 = fe2[1],
-        val10 = this.oe(a) > 0 ? {
-          m: [en[0], en[1], en[2], en[3], en[4], en[5]],
-          w: val8,
-          h: val9
-        } : null;
-      if (update3(en, val8, val9, this.workWidth, this.workHeight, this.oe(a), this.padX, this.padY).empty) {
-        val5.restore();
+
+      layer.N = scene;
+      layer.B = Math.max(0, layerTimeSec * 1000);
+      layer.he = layer.endTime - layer.startTime;
+      const scaledSize = this.fe(layer, layerSize);
+      const drawWidth = scaledSize[0];
+      const drawHeight = scaledSize[1];
+      const expandedInfo = this.oe(layer) > 0
+        ? {
+          m: [
+            layerMatrix[0], layerMatrix[1], layerMatrix[2],
+            layerMatrix[3], layerMatrix[4], layerMatrix[5],
+          ],
+          w: drawWidth,
+          h: drawHeight,
+        }
+        : null;
+      const bounds = computeTransformedBounds(
+        layerMatrix, drawWidth, drawHeight,
+        this.workWidth, this.workHeight, this.oe(layer), this.padX, this.padY,
+      );
+      if (bounds.empty) {
+        ctx.restore();
         return;
       }
-      let fbApplied = false;
-      if (this.G && this.activeCamera && this.activeCamera.focusBlur && this.activeCamera.focusBlur.enabled) {
-        let fb = this.activeCamera.focusBlur;
-        let lz = (te2.loc && te2.loc.z) || 0;
-        let dist = Math.abs((this.camZ || 500) - lz);
-        let fDist = fb.distance != null ? fb.distance : 500;
-        let dof = fb.depthOfField != null ? fb.depthOfField : 100;
-        let str = fb.strength != null ? fb.strength : 0.5;
-        let delta = Math.abs(dist - fDist) - (dof / 2);
-        if (delta > 0) {
-          let blurPx = Math.min(25, (delta / 100) * str * 10);
+
+      let focusBlurApplied = false;
+      if (this.G && this.activeCamera && this.activeCamera.focusBlur
+        && this.activeCamera.focusBlur.enabled) {
+        const focusBlur = this.activeCamera.focusBlur;
+        const layerZ = (element.loc && element.loc.z) || 0;
+        const distance = Math.abs((this.camZ || 500) - layerZ);
+        const focusDistance = focusBlur.distance != null ? focusBlur.distance : 500;
+        const depthOfField = focusBlur.depthOfField != null ? focusBlur.depthOfField : 100;
+        const strength = focusBlur.strength != null ? focusBlur.strength : 0.5;
+        const beyondFocus = Math.abs(distance - focusDistance) - depthOfField / 2;
+        if (beyondFocus > 0) {
+          const blurPx = Math.min(25, (beyondFocus / 100) * strength * 10);
           if (blurPx >= 0.5) {
-            val5.filter = "blur(" + blurPx.toFixed(1) + "px)";
-            fbApplied = true;
+            ctx.filter = 'blur(' + blurPx.toFixed(1) + 'px)';
+            focusBlurApplied = true;
           }
         }
       }
-      let val11 = null;
-      if (a.tag === "embedScene" && a.scene) {
-        let round = Math.round(val8),
-          round2 = Math.round(val9),
-          max6 = Math.max(0, c * 1000),
-          rn2 = this.rn(a, a.scene, round, round2, max6);
-        if (rn2) {
-          let val16 = this.wn || (this.wn = [0, 0, 0, 0, 0, 0]);
-          val16[0] = en[0], val16[1] = en[1], val16[2] = en[2], val16[3] = en[3], val16[4] = en[4] + this.padX, val16[5] = en[5] + this.padY, val11 = {
-            at: rn2.tex,
-            m: val16,
-            w: round,
-            h: round2
+
+      let placed = null;
+      if (layer.tag === 'embedScene' && layer.scene) {
+        const embeddedWidth = Math.round(drawWidth);
+        const embeddedHeight = Math.round(drawHeight);
+        const embeddedTimeMs = Math.max(0, layerTimeSec * 1000);
+        const embedded = this.renderEmbeddedScene(
+          layer, layer.scene, embeddedWidth, embeddedHeight, embeddedTimeMs,
+        );
+        if (embedded) {
+          const embeddedMatrix = this.wn || (this.wn = [0, 0, 0, 0, 0, 0]);
+          embeddedMatrix[0] = layerMatrix[0];
+          embeddedMatrix[1] = layerMatrix[1];
+          embeddedMatrix[2] = layerMatrix[2];
+          embeddedMatrix[3] = layerMatrix[3];
+          embeddedMatrix[4] = layerMatrix[4] + this.padX;
+          embeddedMatrix[5] = layerMatrix[5] + this.padY;
+          placed = {
+            at: embedded.tex,
+            m: embeddedMatrix,
+            w: embeddedWidth,
+            h: embeddedHeight,
           };
-        } else this.Se(a, se2, val5);
+        } else {
+          this.Se(layer, layerSize, ctx);
+        }
       } else {
-        let val16 = this.i ? performance.now() : 0;
-        val11 = this.Se(a, se2, val5), this.i && (this.i.raster += performance.now() - val16);
+        const rasterStart = this.i ? performance.now() : 0;
+        placed = this.Se(layer, layerSize, ctx);
+        if (this.i) this.i.raster += performance.now() - rasterStart;
       }
-      if (fbApplied) val5.filter = "none";
-      if (this.G && this.activeCamera && this.activeCamera.fog && this.activeCamera.fog.enabled) {
-        let fg = this.activeCamera.fog;
-        let lz = (te2.loc && te2.loc.z) || 0;
-        let dist = Math.abs((this.camZ || 500) - lz);
-        let nz = fg.nearZ != null ? fg.nearZ : 0;
-        let fz = fg.farZ != null ? fg.farZ : 500;
-        if (fz > nz && dist > nz) {
-          let factor = Math.max(0, Math.min(1, (dist - nz) / (fz - nz)));
+      if (focusBlurApplied) ctx.filter = 'none';
+
+      if (this.G && this.activeCamera && this.activeCamera.fog
+        && this.activeCamera.fog.enabled) {
+        const fog = this.activeCamera.fog;
+        const layerZ = (element.loc && element.loc.z) || 0;
+        const distance = Math.abs((this.camZ || 500) - layerZ);
+        const nearZ = fog.nearZ != null ? fog.nearZ : 0;
+        const farZ = fog.farZ != null ? fog.farZ : 500;
+        if (farZ > nearZ && distance > nearZ) {
+          const factor = clamp01((distance - nearZ) / (farZ - nearZ));
           if (factor > 0.01) {
-            val5.save();
-            val5.globalCompositeOperation = "source-atop";
-            let fc = fg.color || [1, 1, 1, 1];
-            val5.fillStyle = "rgba(" + Math.round(fc[0] * 255) + "," + Math.round(fc[1] * 255) + "," + Math.round(fc[2] * 255) + "," + (factor * 0.85).toFixed(3) + ")";
-            val5.fillRect(-val8 / 2, -val9 / 2, val8, val9);
-            val5.restore();
+            const fogColor = fog.color || [1, 1, 1, 1];
+            ctx.save();
+            ctx.globalCompositeOperation = 'source-atop';
+            ctx.fillStyle = 'rgba('
+              + Math.round(fogColor[0] * 255) + ','
+              + Math.round(fogColor[1] * 255) + ','
+              + Math.round(fogColor[2] * 255) + ','
+              + (factor * 0.85).toFixed(3) + ')';
+            ctx.fillRect(-drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+            ctx.restore();
           }
         }
       }
-      build5(this.o, en, val8, val9, this.workWidth, this.workHeight), val5.restore();
-      let val12 = this.i ? performance.now() : 0,
-        un = this.un(a, b, c, val6, val7, te2.xn, val11, val10);
-      this.i && (this.i.chain += performance.now() - val12);
-      let val13 = un.texture;
-      un.expanded && un.domain && (val13 = this.ln(val13, un.domain, val6, val7));
-      let res5 = process5(a.blendMode),
-        val14 = Vs[res5] ? res5 : null;
-      val14 && (val13 = this.mn(val13, val14, val6, val7));
-      let val15 = this.gl;
-      val15.bindFramebuffer(val15.FRAMEBUFFER, this.sceneTarget.fbo), val15.viewport(0, 0, val6, val7), val15.enable(val15.BLEND);
-      let dn = this.dn(val14 ? "normal" : a.blendMode);
-      val15.blendFunc(dn[0], dn[1]), val15.useProgram(this.blitProgram), this.E(this.blitAttribs), val15.activeTexture(val15.TEXTURE0), val15.bindTexture(val15.TEXTURE_2D, val13), this.blitUniforms.u_image && val15.uniform1i(this.blitUniforms.u_image, 0), this.blitUniforms.u_alpha && val15.uniform1f(this.blitUniforms.u_alpha, max5), this.blitUniforms.u_transform && val15.uniformMatrix3fv(this.blitUniforms.u_transform, false, ic), val15.drawArrays(val15.TRIANGLES, 0, 6), val15.disable(val15.BLEND);
-    },
-    ['Ce'](a, b, c, d, arg) {
-      let kn2 = this.kn(b);
-      if (!kn2) return this.ct(a, c, d, we), we;
-      we[0] = 1, we[1] = 0, we[2] = 0, we[3] = 1, we[4] = 0, we[5] = 0;
-      let val3 = b.startTime + arg * 1000;
-      for (let val4 of kn2) {
-        let val5 = val4 === b ? c : this.te(val4, this.rt(val4, val3), (val3 - val4.startTime) / 1000);
-        this.ct(a, val5, d, Xs), apply4(we, we, Xs);
+
+      computeLayerScreenSpace(
+        this.o, layerMatrix, drawWidth, drawHeight, this.workWidth, this.workHeight,
+      );
+      ctx.restore();
+
+      const chainStart = this.i ? performance.now() : 0;
+      const chainResult = this.un(
+        layer, progress, layerTimeSec, surfaceWidth, surfaceHeight,
+        element.xn, placed, expandedInfo,
+      );
+      if (this.i) this.i.chain += performance.now() - chainStart;
+
+      let resultTexture = chainResult.texture;
+      if (chainResult.expanded && chainResult.domain) {
+        resultTexture = this.ln(
+          resultTexture, chainResult.domain, surfaceWidth, surfaceHeight,
+        );
       }
-      return we;
-    },
-    ['ct'](a, b, c, d) {
-      let val3 = b.transform,
-        val4 = val3.location.x * c,
-        val5 = val3.location.y * c,
-        val6 = val3.scale.x || 0.0001,
-        val7 = val3.scale.y || 0.0001,
-        val8 = val3.angle * Math.PI / 180,
-        cos = Math.cos(val8),
-        sin = Math.sin(val8),
-        val9 = val3.skew && val3.skew.x || 0,
-        val10 = val3.skew && val3.skew.y || 0,
-        val11 = (val3.pivot && val3.pivot.x || 0) * c,
-        val12 = (val3.pivot && val3.pivot.y || 0) * c;
-      if (a.translate(val4, val5), val3.angle && a.rotate(val8), (val9 || val10) && a.transform(1, val10, val9, 1, 0, 0), a.scale(val6, val7), (val11 || val12) && a.translate(-val11, -val12), d) {
-        let val13 = -val6 * val11 - val9 * val7 * val12,
-          val14 = -val10 * val6 * val11 - val7 * val12;
-        d[0] = cos * val6 - sin * val10 * val6, d[1] = sin * val6 + cos * val10 * val6, d[2] = cos * val9 * val7 - sin * val7, d[3] = sin * val9 * val7 + cos * val7, d[4] = val4 + cos * val13 - sin * val14, d[5] = val5 + sin * val13 + cos * val14;
+      const normalizedMode = normalizeBlendMode(layer.blendMode);
+      const shaderBlendMode = GLSL_BLEND_MODES[normalizedMode] ? normalizedMode : null;
+      if (shaderBlendMode) {
+        resultTexture = this.mn(
+          resultTexture, shaderBlendMode, surfaceWidth, surfaceHeight,
+        );
       }
-      return d;
-    },
-    ['We'](a, b) {
-      let val3 = a.parentLayer;
-      if (!val3 && a.parentId && this.scene) {
-        if (!this.scene.layerById) get2(this.scene);
-        val3 = this.scene.layerById ? this.scene.layerById.get(a.parentId) : null;
-        if (val3) a.parentLayer = val3;
+
+      const gl = this.gl;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneTarget.fbo);
+      gl.viewport(0, 0, surfaceWidth, surfaceHeight);
+      gl.enable(gl.BLEND);
+      const blendFactors = this.dn(shaderBlendMode ? 'normal' : layer.blendMode);
+      gl.blendFunc(blendFactors[0], blendFactors[1]);
+      gl.useProgram(this.blitProgram);
+      this.E(this.blitAttribs);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, resultTexture);
+      if (this.blitUniforms.u_image) gl.uniform1i(this.blitUniforms.u_image, 0);
+      if (this.blitUniforms.u_alpha) {
+        gl.uniform1f(this.blitUniforms.u_alpha, effectiveAlpha);
       }
-      let n = 1,
-        n3 = 0;
-      for (; val3 && n3++ < 16;) {
-        let val4 = a.startTime + b * 1000,
-          te2 = this.te(val3, this.rt(val3, val4), (val4 - val3.startTime) / 1000);
-        n *= te2.alpha;
-        let next = val3.parentLayer;
-        if (!next && val3.parentId && this.scene && this.scene.layerById) {
-          next = this.scene.layerById.get(val3.parentId);
-          if (next) val3.parentLayer = next;
-        }
-        val3 = next;
+      if (this.blitUniforms.u_transform) {
+        gl.uniformMatrix3fv(this.blitUniforms.u_transform, false, IDENTITY_MAT3);
       }
-      return n;
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disable(gl.BLEND);
     },
-    ['En'](a) {
-      let val3 = this._e[a];
-      return val3 || (val3 = this._e[a] = new Float32Array(6)), val3;
-    },
-    ['et'](a) {
-      if (this.cameraViewEnabled === false) return this.G = false, this.activeCamera = null, false;
-      let val3 = this.scene,
-        res5 = ref5(val3, a);
-      if (!res5) return this.G = false, this.activeCamera = null, false;
-      let val4 = res5.camera;
-      if (val4.hidden || (this.hiddenLayers && this.hiddenLayers.has(val4.id))) {
-        return this.G = false, this.activeCamera = null, false;
+
+    ['Ce'](ctx, layer, element, sceneScale, layerTimeSec) {
+      const chain = this.kn(layer);
+      if (!chain) {
+        this.ct(ctx, element, sceneScale, IDENTITY_AFFINE_2D);
+        return IDENTITY_AFFINE_2D;
       }
-      let val5 = val4.endTime - val4.startTime,
-        val6 = val5 > 0 ? (a - val4.startTime) / val5 : 0;
-      val6 < 0 ? val6 = 0 : val6 > 1 && (val6 = 1);
-      let res6 = ref3(val4.transform.location, val6, this.ht),
-        val7 = val4.fov > 0 ? val4.fov : 60,
-        max5 = Math.max(0.001, Math.abs(res6[2])),
-        val8 = val4.cameraType === "orthographic"
-          ? (val4.cameraZoom > 0 ? (val4.cameraZoom / 500) : 1)
-          : (val3.height / 2 / Math.tan(val7 * Math.PI / 360) / max5),
-        val9 = this.workHeight / val3.height;
-      let camScale = val4.transform && val4.transform.scale ? ref3(val4.transform.scale, val6, this.ht) : [1, 1];
-      val8 *= (camScale[0] || 1);
-      let camRot = (build(val4.transform.rotation, val6) || 0) * Math.PI / 180;
-      let cCos = Math.cos(-camRot) * val8,
-        cSin = Math.sin(-camRot) * val8;
-      this.k[0] = cCos;
-      this.k[1] = cSin;
-      this.k[2] = -cSin;
-      this.k[3] = cCos;
-      let ox = val3.width / 2,
-        oy = val3.height / 2,
-        cx = res6[0],
-        cy = res6[1];
-      this.k[4] = (ox - (cx * cCos - cy * cSin)) * val9;
-      this.k[5] = (oy - (cx * cSin + cy * cCos)) * val9;
+      IDENTITY_AFFINE_2D[0] = 1;
+      IDENTITY_AFFINE_2D[1] = 0;
+      IDENTITY_AFFINE_2D[2] = 0;
+      IDENTITY_AFFINE_2D[3] = 1;
+      IDENTITY_AFFINE_2D[4] = 0;
+      IDENTITY_AFFINE_2D[5] = 0;
+      const absoluteMs = layer.startTime + layerTimeSec * 1000;
+      for (const chainLayer of chain) {
+        const chainElement = chainLayer === layer
+          ? element
+          : this.te(
+            chainLayer,
+            this.resolveEffectTime(chainLayer, absoluteMs),
+            (absoluteMs - chainLayer.startTime) / 1000,
+          );
+        this.ct(ctx, chainElement, sceneScale, SCRATCH_AFFINE_A);
+        multiplyAffine2D(IDENTITY_AFFINE_2D, IDENTITY_AFFINE_2D, SCRATCH_AFFINE_A);
+      }
+      return IDENTITY_AFFINE_2D;
+    },
+
+    ['ct'](ctx, element, sceneScale, matrixOut) {
+      const transform = element.transform;
+      const translateX = transform.location.x * sceneScale;
+      const translateY = transform.location.y * sceneScale;
+      const scaleX = transform.scale.x || 0.0001;
+      const scaleY = transform.scale.y || 0.0001;
+      const angleRad = transform.angle * Math.PI / 180;
+      const cosAngle = Math.cos(angleRad);
+      const sinAngle = Math.sin(angleRad);
+      const skewX = (transform.skew && transform.skew.x) || 0;
+      const skewY = (transform.skew && transform.skew.y) || 0;
+      const pivotX = ((transform.pivot && transform.pivot.x) || 0) * sceneScale;
+      const pivotY = ((transform.pivot && transform.pivot.y) || 0) * sceneScale;
+
+      ctx.translate(translateX, translateY);
+      if (transform.angle) ctx.rotate(angleRad);
+      if (skewX || skewY) ctx.transform(1, skewY, skewX, 1, 0, 0);
+      ctx.scale(scaleX, scaleY);
+      if (pivotX || pivotY) ctx.translate(-pivotX, -pivotY);
+
+      if (matrixOut) {
+        const offsetX = -scaleX * pivotX - skewX * scaleY * pivotY;
+        const offsetY = -skewY * scaleX * pivotX - scaleY * pivotY;
+        matrixOut[0] = cosAngle * scaleX - sinAngle * skewY * scaleX;
+        matrixOut[1] = sinAngle * scaleX + cosAngle * skewY * scaleX;
+        matrixOut[2] = cosAngle * skewX * scaleY - sinAngle * scaleY;
+        matrixOut[3] = sinAngle * skewX * scaleY + cosAngle * scaleY;
+        matrixOut[4] = translateX + cosAngle * offsetX - sinAngle * offsetY;
+        matrixOut[5] = translateY + sinAngle * offsetX + cosAngle * offsetY;
+      }
+      return matrixOut;
+    },
+
+    ['We'](layer, layerTimeSec) {
+      let ancestor = parentOf(this, layer, true);
+      let combinedAlpha = 1;
+      let depth = 0;
+      while (ancestor && depth < 16) {
+        depth += 1;
+        const absoluteMs = layer.startTime + layerTimeSec * 1000;
+        const ancestorElement = this.te(
+          ancestor,
+          this.resolveEffectTime(ancestor, absoluteMs),
+          (absoluteMs - ancestor.startTime) / 1000,
+        );
+        combinedAlpha *= ancestorElement.alpha;
+        ancestor = parentOf(this, ancestor, false);
+      }
+      return combinedAlpha;
+    },
+
+    ['En'](slot) {
+      let matrix = this._e[slot];
+      if (!matrix) {
+        matrix = new Float32Array(6);
+        this._e[slot] = matrix;
+      }
+      return matrix;
+    },
+  };
+
+  const frameRendering = {
+    ['et'](timeMs) {
+      const clearCamera = () => {
+        this.G = false;
+        this.activeCamera = null;
+        return false;
+      };
+      if (this.cameraViewEnabled === false) return clearCamera();
+      const scene = this.scene;
+      const found = findActiveCamera(scene, timeMs);
+      if (!found) return clearCamera();
+      const camera = found.camera;
+      if (camera.hidden) return clearCamera();
+      if (this.hiddenLayers && this.hiddenLayers.has(camera.id)) return clearCamera();
+
+      const durationMs = camera.endTime - camera.startTime;
+      const rawProgress = durationMs > 0 ? (timeMs - camera.startTime) / durationMs : 0;
+      const progress = clamp01(rawProgress);
+      const location = evaluateChannelInto(camera.transform.location, progress, this.ht);
+      const fov = camera.fov > 0 ? camera.fov : 60;
+      const cameraDistance = Math.max(0.001, Math.abs(location[2]));
+      let viewScale = camera.cameraType === 'orthographic'
+        ? (camera.cameraZoom > 0 ? camera.cameraZoom / 500 : 1)
+        : scene.height / 2 / Math.tan(fov * Math.PI / 360) / cameraDistance;
+      const sceneScale = this.workHeight / scene.height;
+      const cameraScale = camera.transform && camera.transform.scale
+        ? evaluateChannelInto(camera.transform.scale, progress, this.ht)
+        : [1, 1];
+      viewScale *= cameraScale[0] || 1;
+      const rotationRad = (evaluateScalarChannel(camera.transform.rotation, progress) || 0)
+        * Math.PI / 180;
+      const rotatedX = Math.cos(-rotationRad) * viewScale;
+      const rotatedY = Math.sin(-rotationRad) * viewScale;
+      this.k[0] = rotatedX;
+      this.k[1] = rotatedY;
+      this.k[2] = -rotatedY;
+      this.k[3] = rotatedX;
+      const originX = scene.width / 2;
+      const originY = scene.height / 2;
+      const cameraX = location[0];
+      const cameraY = location[1];
+      this.k[4] = (originX - (cameraX * rotatedX - cameraY * rotatedY)) * sceneScale;
+      this.k[5] = (originY - (cameraX * rotatedY + cameraY * rotatedX)) * sceneScale;
       this.G = true;
-      this.activeCamera = val4;
-      this.camZ = max5;
-      this.camLoc = [cx, cy, max5];
-      this.camFov = val7;
+      this.activeCamera = camera;
+      this.camZ = cameraDistance;
+      this.camLoc = [cameraX, cameraY, cameraDistance];
+      this.camFov = fov;
       return true;
     },
-    ["renderAt"](a) {
+
+    renderAt(timeMs) {
       if (!this.scene) return;
-      let val3 = this.gl,
-        val4 = this.i ? performance.now() : 0;
-      this.i && this.xt(), this.R++, this.workWidth = this.baseWidth, this.workHeight = this.baseHeight, this.Mt(), this.timeMs = a, this.stats = {
+      const gl = this.gl;
+      const frameStart = this.i ? performance.now() : 0;
+      if (this.i) this.xt();
+      this.R += 1;
+      this.workWidth = this.baseWidth;
+      this.workHeight = this.baseHeight;
+      this.Mt();
+      this.timeMs = timeMs;
+      this.stats = {
         layers: 0,
         passes: 0,
         videoUploads: 0,
         videoReuses: 0,
         videoPasses: 0,
-        videoAudioOnly: 0
-      }, this.sceneTarget = this.F(this.surfWidth, this.surfHeight, "scene:", true).a, val3.bindFramebuffer(val3.FRAMEBUFFER, this.sceneTarget.fbo), val3.viewport(0, 0, this.surfWidth, this.surfHeight), val3.disable(val3.BLEND);
-      let val5 = this.scene.bgcolor;
-      val3.clearColor(val5[0], val5[1], val5[2], val5[3]), val3.clear(val3.COLOR_BUFFER_BIT), this.et(a);
-      for (let val7 of this.scene.layers) {
-        if (this.hiddenLayers && this.hiddenLayers.has(val7.id)) continue;
-        let x = this.X(val7, a);
-        x !== null && (this.stats.layers++, this.tt(val7, x, (a - val7.startTime) / 1000));
+        videoAudioOnly: 0,
+      };
+      this.sceneTarget = this.F(this.surfWidth, this.surfHeight, 'scene:', true).a;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneTarget.fbo);
+      gl.viewport(0, 0, this.surfWidth, this.surfHeight);
+      gl.disable(gl.BLEND);
+      const background = this.scene.bgcolor;
+      gl.clearColor(background[0], background[1], background[2], background[3]);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      this.et(timeMs);
+
+      for (const layer of this.scene.layers) {
+        if (this.hiddenLayers && this.hiddenLayers.has(layer.id)) continue;
+        const progress = this.X(layer, timeMs);
+        if (progress !== null) {
+          this.stats.layers += 1;
+          this.tt(layer, progress, (timeMs - layer.startTime) / 1000);
+        }
       }
-      this.$t(a), this.De(), val3.bindFramebuffer(val3.FRAMEBUFFER, null), val3.viewport(0, 0, this.workWidth, this.workHeight), val3.disable(val3.BLEND), val3.useProgram(this.blitProgram), this.E(this.blitAttribs), val3.activeTexture(val3.TEXTURE0), val3.bindTexture(val3.TEXTURE_2D, this.sceneTarget.tex), this.blitUniforms.u_image && val3.uniform1i(this.blitUniforms.u_image, 0), this.blitUniforms.u_alpha && val3.uniform1f(this.blitUniforms.u_alpha, 1);
-      let val6 = this.pt;
-      val6[0] = this.surfWidth / this.workWidth, val6[1] = 0, val6[2] = 0, val6[3] = 0, val6[4] = this.surfHeight / this.workHeight, val6[5] = 0, val6[6] = 0, val6[7] = 0, val6[8] = 1, this.blitUniforms.u_transform && val3.uniformMatrix3fv(this.blitUniforms.u_transform, false, val6), val3.drawArrays(val3.TRIANGLES, 0, 6), this.i && (this.i.frame += performance.now() - val4, this.i.frames++), this.debugMode && this.Tn(a);
+      this.$t(timeMs);
+      this.De();
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, this.workWidth, this.workHeight);
+      gl.disable(gl.BLEND);
+      gl.useProgram(this.blitProgram);
+      this.E(this.blitAttribs);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.sceneTarget.tex);
+      if (this.blitUniforms.u_image) gl.uniform1i(this.blitUniforms.u_image, 0);
+      if (this.blitUniforms.u_alpha) gl.uniform1f(this.blitUniforms.u_alpha, 1);
+      const presentMatrix = this.pt;
+      presentMatrix[0] = this.surfWidth / this.workWidth;
+      presentMatrix[1] = 0;
+      presentMatrix[2] = 0;
+      presentMatrix[3] = 0;
+      presentMatrix[4] = this.surfHeight / this.workHeight;
+      presentMatrix[5] = 0;
+      presentMatrix[6] = 0;
+      presentMatrix[7] = 0;
+      presentMatrix[8] = 1;
+      if (this.blitUniforms.u_transform) {
+        gl.uniformMatrix3fv(this.blitUniforms.u_transform, false, presentMatrix);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (this.i) {
+        this.i.frame += performance.now() - frameStart;
+        this.i.frames += 1;
+      }
+      if (this.debugMode) this.Tn(timeMs);
     },
-    ['Tn'](a) {
+
+    ['Tn'](timeMs) {
       if (!this.scene || !this.scene.layers) return;
-      let val3 = this.debugCanvas;
-      if (!val3 || !this.canvas.getBoundingClientRect) return;
-      let getBoundingClientRect = (val3.parentElement || val3).getBoundingClientRect(),
-        getBoundingClientRect2 = this.canvas.getBoundingClientRect();
-      if (!getBoundingClientRect.width || !getBoundingClientRect2.width || !this.scene.height) return;
-      let max5 = Math.max(1, Math.min(3, typeof window !== 'undefined' && window.devicePixelRatio || 1)),
-        round = Math.round(getBoundingClientRect.width * max5),
-        round2 = Math.round(getBoundingClientRect.height * max5);
-      (val3.width !== round || val3.height !== round2) && (val3.width = round, val3.height = round2);
-      let ctx = val3.getContext('2d');
+      const debugCanvas = this.debugCanvas;
+      if (!debugCanvas || !this.canvas.getBoundingClientRect) return;
+      const debugRect = (debugCanvas.parentElement || debugCanvas).getBoundingClientRect();
+      const canvasRect = this.canvas.getBoundingClientRect();
+      if (!debugRect.width || !canvasRect.width || !this.scene.height) return;
+      const pixelRatio = Math.max(
+        1,
+        Math.min(3, (typeof window !== 'undefined' && window.devicePixelRatio) || 1),
+      );
+      const debugWidth = Math.round(debugRect.width * pixelRatio);
+      const debugHeight = Math.round(debugRect.height * pixelRatio);
+      if (debugCanvas.width !== debugWidth || debugCanvas.height !== debugHeight) {
+        debugCanvas.width = debugWidth;
+        debugCanvas.height = debugHeight;
+      }
+      const ctx = debugCanvas.getContext('2d');
       if (!ctx) return;
-      ctx.setTransform(1, 0, 0, 1, 0, 0), ctx.clearRect(0, 0, val3.width, val3.height), ctx.save(), ctx.scale(max5, max5);
-      let val4 = getBoundingClientRect2.height / this.scene.height;
-      ctx.translate(getBoundingClientRect2.left - getBoundingClientRect.left, getBoundingClientRect2.top - getBoundingClientRect.top), ctx.save(), ctx.strokeStyle = "rgba(255,255,255,0.55)", ctx.lineWidth = 1, ctx.setLineDash([6, 4]), ctx.strokeRect(0, 0, getBoundingClientRect2.width, getBoundingClientRect2.height), ctx.restore();
-      let fn8 = a2 => a2,
-        fn9 = (a2, b) => {
-          if (!(!a2 || !a2.layers)) for (let val5 of a2.layers) {
-            if (val5.hidden || val5.re || this.hiddenLayers && this.hiddenLayers.has(val5.id)) continue;
-            let val6 = a - b,
-              x = this.X(val5, val6);
-            if (x === null) continue;
-            if (val5.tag === "embedScene" && val5.scene) {
-              fn9(val5.scene, b + (val5.startTime || 0));
-              continue;
-            }
-            let val7 = (val6 - val5.startTime) / 1000,
-              te2 = this.te(val5, x, val7);
-            if (Math.max(0, Math.min(1, te2.alpha)) <= 0.002) continue;
-            ctx.save(), this.Ce(ctx, val5, te2, val4, val7);
-            let se2 = this.se(val5, a2),
-              val8 = se2[0] * val4,
-              val9 = se2[1] * val4,
-              val10 = this.debugSelectedLayerId != null && (val5.id === this.debugSelectedLayerId || String(val5.id) === String(this.debugSelectedLayerId));
-            ctx.strokeStyle = val10 ? "#ff3333" : "#00ff44", ctx.lineWidth = fn8(val10 ? 2.5 : 1.2), ctx.beginPath(), ctx.rect(-val8 / 2, -val9 / 2, val8, val9), ctx.stroke(), ctx.restore();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, debugCanvas.width, debugCanvas.height);
+      ctx.save();
+      ctx.scale(pixelRatio, pixelRatio);
+      const sceneScale = canvasRect.height / this.scene.height;
+      ctx.translate(canvasRect.left - debugRect.left, canvasRect.top - debugRect.top);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(0, 0, canvasRect.width, canvasRect.height);
+      ctx.restore();
+
+      const visitScene = (scene, timeOffsetMs) => {
+        if (!scene || !scene.layers) return;
+        for (const layer of scene.layers) {
+          if (layer.hidden || layer.re) continue;
+          if (this.hiddenLayers && this.hiddenLayers.has(layer.id)) continue;
+          const sceneTimeMs = timeMs - timeOffsetMs;
+          const progress = this.X(layer, sceneTimeMs);
+          if (progress === null) continue;
+          if (layer.tag === 'embedScene' && layer.scene) {
+            visitScene(layer.scene, timeOffsetMs + (layer.startTime || 0));
+            continue;
           }
-        };
-      fn9(this.scene, 0), ctx.restore();
-    }
-  });
+          const layerTimeSec = (sceneTimeMs - layer.startTime) / 1000;
+          const element = this.te(layer, progress, layerTimeSec);
+          if (clamp01(element.alpha) <= 0.002) continue;
+          ctx.save();
+          this.Ce(ctx, layer, element, sceneScale, layerTimeSec);
+          const layerSize = this.se(layer, scene);
+          const boxWidth = layerSize[0] * sceneScale;
+          const boxHeight = layerSize[1] * sceneScale;
+          const isSelected = this.debugSelectedLayerId != null
+            && (layer.id === this.debugSelectedLayerId
+              || String(layer.id) === String(this.debugSelectedLayerId));
+          ctx.strokeStyle = isSelected ? '#ff3333' : '#00ff44';
+          ctx.lineWidth = isSelected ? 2.5 : 1.2;
+          ctx.beginPath();
+          ctx.rect(-boxWidth / 2, -boxHeight / 2, boxWidth, boxHeight);
+          ctx.stroke();
+          ctx.restore();
+        }
+      };
+      visitScene(this.scene, 0);
+      ctx.restore();
+    },
+  };
+
+  Object.assign(
+    WebGLRenderEngine.prototype,
+    effectChain,
+    blending,
+    scriptState,
+    layerTiming,
+    layerRendering,
+    frameRendering,
+  );
 }

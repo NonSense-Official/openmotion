@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.stamp"  name="Stamp">
+<shape id="com.motioncraft.shapes.stamp"  name="Stamp">
 
     <params>
         <point id="size" label="Size" default="150,150" type="size" />
@@ -52,10 +52,8 @@
             let hspacing = (hspace - (hcount * perfSize)) / (hcount+1);
             let vspacing = (vspace - (vcount * perfSize)) / (vcount+1);
             let perfRad = perfSize / 2;
-            //let perfPointOffs = (perfSize/2) * (1.0-0.552228474);
-            let perfPointOffs = perfRad * 0.552228474;
 
-            //AM.log("[stamp] getPath : perfSize="+perfSize + " perfDist="+perfDist + " hspace="+hspace + " hcount="+hcount + " hspacing="+hspacing + " perfPointOffs="+perfPointOffs);
+            let perfPointOffs = perfRad * 0.552228474;
 
             let topEdge = [];
             let bottomEdge = [];
@@ -83,8 +81,6 @@
                 });
                 x += hspacing;
             }
-
-            //AM.log("[stamp] getPath(2) : topEdge=" + (topEdge.length) );
 
             x = right - r - hspacing;
             for( let i = 0; i < hcount; i++ ) {

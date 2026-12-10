@@ -1,602 +1,800 @@
-import { rt, registerRt, defineRtProp } from './runtime-shared.js';
-import { parseHexColor, on, obj, ks, vs } from './easing.js';
-import { res, max } from './geometry.js';
+import { sharedRuntimeState, registerRuntimeExports, defineRuntimeProperty } from './runtime-shared.js';
+import { parseHexColor, parseEasingExpression, LINEAR_EASING_MAP } from './easing.js';
+import { evaluateChannel } from './geometry.js';
 
 export function initRuntimeFxKf() {
-var omFxIndexCache = null,
-  omFxDialogLayer = null;
-async function omFxIndex() {
-  if (omFxIndexCache) return omFxIndexCache;
-  const idx = await (await fetch("./effect-index.json")).json();
-  const seen = new Set(),
-    list = [];
-  for (const id of Object.keys(idx)) {
-    const f = idx[id];
-    if (typeof f !== "string" || !f.endsWith(".xml") || seen.has(f)) continue;
-    seen.add(f), list.push({
-      id,
-      f
-    });
+  const state = sharedRuntimeState;
+  const log = (message) => state.appendLogMessage(message);
+  const markDirty = () => { state.isDirty = true; };
+
+  let effectCatalogCache = null;
+  let dialogLayer = null;
+  let activeCurveProperty = 'loc';
+
+  function renderPreview() {
+    try {
+      if (state.renderEngine) state.renderEngine.renderAt(state.playheadTimeMs);
+    } catch {}
   }
-  const out = [];
-  for (let i = 0; i < list.length; i += 24) {
-    const chunkL = list.slice(i, i + 24);
-    const res = await Promise.all(chunkL.map(async e => {
-      let name = e.id,
-        cat = "other",
-        xml = "";
-      try {
-        const r = await fetch("./effects/" + e.f);
-        if (r.ok) xml = await r.text();
-      } catch (err) {}
-      const nm = /<effect\b[^>]*\bname="([^"]*)"/.exec(xml);
-      if (nm) name = nm[1];
-      const ct = /<effect\b[^>]*\bcategory="([^"]*)"/.exec(xml);
-      if (ct) cat = ct[1];
-      return {
-        id: e.id,
-        f: e.f,
-        name,
-        cat,
-        xml
-      };
-    }));
-    out.push(...res);
+
+  async function loadEffectCatalog() {
+    if (effectCatalogCache) return effectCatalogCache;
+    const index = await (await fetch('./effect-index.json')).json();
+    const seenFiles = new Set();
+    const entries = [];
+    for (const id of Object.keys(index)) {
+      const fileName = index[id];
+      if (typeof fileName !== 'string' || !fileName.endsWith('.xml')) continue;
+      if (seenFiles.has(fileName)) continue;
+      seenFiles.add(fileName);
+      entries.push({ id, fileName });
+    }
+
+    const catalog = [];
+    for (let start = 0; start < entries.length; start += 24) {
+      const batch = entries.slice(start, start + 24);
+      const loaded = await Promise.all(batch.map(async (entry) => {
+        let xml = '';
+        try {
+          const response = await fetch(`./effects/${entry.fileName}`);
+          if (response.ok) xml = await response.text();
+        } catch {}
+        const nameMatch = /<effect\b[^>]*\bname="([^"]*)"/.exec(xml);
+        const categoryMatch = /<effect\b[^>]*\bcategory="([^"]*)"/.exec(xml);
+        return {
+          id: entry.id,
+          f: entry.fileName,
+          name: nameMatch ? nameMatch[1] : entry.id,
+          cat: categoryMatch ? categoryMatch[1] : 'other',
+          xml,
+        };
+      }));
+      catalog.push(...loaded);
+    }
+
+    effectCatalogCache = {
+      list: catalog,
+      byId: new Map(catalog.map((entry) => [entry.id, entry])),
+    };
+    return effectCatalogCache;
   }
-  omFxIndexCache = {
-    list: out,
-    byId: new Map(out.map(e => [e.id, e]))
-  };
-  return omFxIndexCache;
-}
-function omEffectObjFromXml(xml, id) {
-  try {
-    const doc = new DOMParser().parseFromString(xml, "text/xml");
-    const el = doc.querySelector("effect");
-    if (!el) return null;
-    const params = [];
-    el.querySelectorAll("params > *").forEach(p => {
-      const pid = p.getAttribute("id");
-      if (!pid) return;
-      const t = p.tagName,
-        def = p.getAttribute("default"),
-        valueList = (def || "").split(",").map(Number);
-      let dt, value;
-      if (t === "spinner" || t === "slider") {
-        dt = "float", value = [Number(def) || 0];
-      } else if (t === "switch") {
-        dt = "bool", value = [(def === "true" || def === "1") ? 1 : 0];
-      } else if (t === "color") {
-        dt = "color", value = parseHexColor(def || "#ffffffff");
-      } else if (t === "point") {
-        dt = "vec2", value = valueList;
-      } else if (t === "xyz" || t === "hue-disc") {
-        dt = "vec3", value = valueList;
-      } else if (t === "selector") {
-        dt = "int", value = [parseInt(def) || 0];
-      } else return;
-      if (!Array.isArray(value)) value = [Number(value) || 0];
-      while (dt === "vec2" && value.length < 2) value.push(0);
-      while (dt === "vec3" && value.length < 3) value.push(0);
-      params.push({
-        id: pid,
-        dataType: dt,
-        channel: {
-          value,
-          kfs: []
+
+  function buildEffectFromXml(xml, id) {
+    try {
+      const documentNode = new DOMParser().parseFromString(xml, 'text/xml');
+      const effectElement = documentNode.querySelector('effect');
+      if (!effectElement) return null;
+
+      const params = [];
+      effectElement.querySelectorAll('params > *').forEach((paramElement) => {
+        const paramId = paramElement.getAttribute('id');
+        if (!paramId) return;
+        const tagName = paramElement.tagName;
+        const defaultValue = paramElement.getAttribute('default');
+        const numericList = (defaultValue || '').split(',').map(Number);
+
+        let dataType;
+        let value;
+        if (tagName === 'spinner' || tagName === 'slider') {
+          dataType = 'float';
+          value = [Number(defaultValue) || 0];
+        } else if (tagName === 'switch') {
+          dataType = 'bool';
+          value = [defaultValue === 'true' || defaultValue === '1' ? 1 : 0];
+        } else if (tagName === 'color') {
+          dataType = 'color';
+          value = parseHexColor(defaultValue || '#ffffffff');
+        } else if (tagName === 'point') {
+          dataType = 'vec2';
+          value = numericList;
+        } else if (tagName === 'xyz' || tagName === 'hue-disc') {
+          dataType = 'vec3';
+          value = numericList;
+        } else if (tagName === 'selector') {
+          dataType = 'int';
+          value = [parseInt(defaultValue) || 0];
+        } else {
+          return;
         }
+
+        if (!Array.isArray(value)) value = [Number(value) || 0];
+        while (dataType === 'vec2' && value.length < 2) value.push(0);
+        while (dataType === 'vec3' && value.length < 3) value.push(0);
+        params.push({
+          id: paramId,
+          dataType,
+          channel: { value, kfs: [] },
+        });
+      });
+
+      return {
+        id,
+        shortId: String(id).split('.').pop(),
+        locallyApplied: true,
+        hidden: false,
+        params,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function readParamDefinition(entry, paramId) {
+    if (!entry || !entry.xml) return null;
+    const escapedId = paramId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = new RegExp(`<param\\s+[^>]*\\bid="${escapedId}"[^>]*>`, 'i').exec(entry.xml)
+      || new RegExp(`<[a-z]+[^>]*\\bid="${escapedId}"[^>]*/?>`, 'i').exec(entry.xml);
+    if (!match) return null;
+    const tagText = match[0];
+    const numberAttribute = (name, fallback) => {
+      const attributeMatch = tagText.match(new RegExp(`${name}="(-?[\\d.]+)"`));
+      return attributeMatch ? Number(attributeMatch[1]) : fallback;
+    };
+    return {
+      min: numberAttribute('min', 0),
+      max: numberAttribute('max', 100),
+      step: numberAttribute('step', 0.01),
+      choices: [...tagText.matchAll(/<choice\s+value="([^"]*)"/g)].map((choice) => choice[1]),
+      pc: /\btype="percent"/.test(tagText),
+      deg: /\btype="angle"/.test(tagText),
+    };
+  }
+
+  function writeChannelValue(channel, value, animate) {
+    channel.value = Array.isArray(value) ? value : [value];
+    if (!animate && !(channel.kfs && channel.kfs.length)) return;
+    if (!channel.kfs) channel.kfs = [];
+    const timeSec = state.playheadTimeMs / 1000;
+    const existingIndex = channel.kfs.findIndex(
+      (keyframe) => Math.abs(Number(keyframe.t) - timeSec) < 0.001,
+    );
+    const keyframe = { t: timeSec, v: channel.value, e: null, easing: null };
+    if (existingIndex >= 0) channel.kfs[existingIndex] = keyframe;
+    else channel.kfs.push(keyframe);
+    channel.kfs.sort((left, right) => left.t - right.t);
+  }
+
+  async function addEffectToLayer(layer, entry) {
+    const effect = buildEffectFromXml(entry.xml, entry.id);
+    if (!effect) {
+      log(`[FX] gagal parse efek ${entry.id}`);
+      return;
+    }
+    const snapshot = state.sceneSnapshot();
+    layer.effects.push(effect);
+    state.pushUndo(snapshot);
+    markDirty();
+    log(`[FX] Tambah efek "${entry.name}" ke "${layer.label || layer.id}"`);
+    await state.mcInitMediaInContext();
+    if (state.renderEngine) state.renderEngine.renderAt(state.playheadTimeMs);
+  }
+
+  function effectParamAt(effectIndex, paramIndex) {
+    const layer = dialogLayer;
+    const effect = layer && layer.effects && layer.effects[effectIndex];
+    const param = effect && effect.params && effect.params[paramIndex];
+    return { layer, effect, param };
+  }
+
+  function openEffectDialog() {
+    const layer = state.mcLayerCur();
+    if (!layer || document.getElementById('mc-fx-back')) return;
+    dialogLayer = layer;
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'mc-fx-back';
+    backdrop.style.cssText = 'position:fixed;inset:0;z-index:100004;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+    backdrop.innerHTML = '<div class="mc-dialog" style="max-width:560px;min-width:min(92vw,560px)"><h2>Efek — <span id="mc-fx-layer">'
+      + (layer.label || layer.id) + '</span></h2>'
+      + '<div class="mc-fx-tabs"><button type="button" class="mc-chip on" data-t="browse">Tambah Efek</button><button type="button" class="mc-chip" data-t="set">Efek Aktif ('
+      + (layer.effects ? layer.effects.length : 0) + ')</button></div>'
+      + '<div id="mc-fx-browse"><input type="search" id="mc-fx-q" placeholder="Cari efek…" style="width:100%;background:var(--card);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:9px 10px;margin:8px 0"><div id="mc-fx-cats" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px"></div><div id="mc-fx-list" style="max-height:46vh;overflow:auto"></div></div>'
+      + '<div id="mc-fx-set" style="display:none;max-height:52vh;overflow:auto"></div></div>';
+    document.body.appendChild(backdrop);
+
+    backdrop.addEventListener('pointerdown', (event) => {
+      if (event.target === backdrop) backdrop.remove();
+    });
+
+    backdrop.querySelector('.mc-fx-tabs').addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      backdrop.querySelectorAll('.mc-fx-tabs button').forEach((tab) => {
+        tab.classList.toggle('on', tab === button);
+      });
+      const tabName = button.dataset.t;
+      backdrop.querySelector('#mc-fx-browse').style.display = tabName === 'browse' ? '' : 'none';
+      backdrop.querySelector('#mc-fx-set').style.display = tabName === 'set' ? '' : 'none';
+      if (tabName === 'set') renderActiveEffects();
+    });
+
+    const searchInput = backdrop.querySelector('#mc-fx-q');
+    searchInput.addEventListener('input', () => renderEffectBrowser(searchInput.value));
+
+    backdrop.querySelector('#mc-fx-list').addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-fx]');
+      if (!button) return;
+      const entry = effectCatalogCache.byId.get(button.dataset.fx);
+      if (!entry) return;
+      addEffectToLayer(dialogLayer, entry).then(() => {
+        const activeTab = backdrop.querySelector(".mc-fx-tabs button[data-t='set']");
+        const count = dialogLayer.effects ? dialogLayer.effects.length : 0;
+        activeTab.textContent = `Efek Aktif (${count})`;
+        renderActiveEffects();
       });
     });
-    return {
-      id,
-      shortId: String(id).split(".").pop(),
-      locallyApplied: true,
-      hidden: false,
-      params
-    };
-  } catch (e) {
-    return null;
-  }
-}
-function omFxParamDef(entry, pid) {
-  if (!entry || !entry.xml) return null;
-  const m = new RegExp('<param\\s+[^>]*\\bid="' + pid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '"[^>]*>', 'i').exec(entry.xml) || new RegExp('<' + '[a-z]+[^>]*\\bid="' + pid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '"[^>]*/?>', 'i').exec(entry.xml);
-  if (!m) return null;
-  const s = m[0];
-  return {
-    min: s.match(/min="(-?[\d.]+)"/) ? Number(RegExp.$1) : 0,
-    max: s.match(/max="(-?[\d.]+)"/) ? Number(RegExp.$1) : 100,
-    step: s.match(/step="(-?[\d.]+)"/) ? Number(RegExp.$1) : 0.01,
-    choices: [...(s.matchAll(/<choice\s+value="([^"]*)"/g) || [])].map(x => x[1]),
-    pc: /\btype="percent"/.test(s),
-    deg: /\btype="angle"/.test(s)
-  };
-}
-function omFxWriteChannel(ch, v, animate) {
-  ch.value = Array.isArray(v) ? v : [v];
-  if (animate || (ch.kfs && ch.kfs.length)) {
-    ch.kfs = ch.kfs || [];
-    const t = rt.H / 1000,
-      i = ch.kfs.findIndex(k => Math.abs(Number(k.t) - t) < 0.001);
-    const arr = ch.value;
-    if (i >= 0) ch.kfs[i] = { t, v: arr, e: null, easing: null };
-    else ch.kfs.push({ t, v: arr, e: null, easing: null });
-    ch.kfs.sort((a, b) => a.t - b.t);
-  }
-}
-async function omAddFxToLayer(layer, entry) {
-  const e = omEffectObjFromXml(entry.xml, entry.id);
-  if (!e) return rt.handle9("[FX] gagal parse efek " + entry.id);
-  const snap = rt.sceneSnapshot();
-  layer.effects.push(e), rt.pushUndo(snap), rt.V = true;
-  rt.handle9("[FX] Tambah efek \"" + entry.name + "\" ke \"" + (layer.label || layer.id) + "\"");
-  await rt.omHandle21InContext();
-  rt.val2 && rt.val2.renderAt(rt.H);
-}
-function omOpenFxDialog() {
-  const l = rt.omLayerCur();
-  if (!l || document.getElementById("om-fx-back")) return;
-  omFxDialogLayer = l;
-  const back = document.createElement("div");
-  back.id = "om-fx-back";
-  back.style.cssText = "position:fixed;inset:0;z-index:100004;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px";
-  back.innerHTML = '<div class="om-dialog" style="max-width:560px;min-width:min(92vw,560px)"><h2>Efek — <span id="om-fx-layer">' + (l.label || l.id) + "</span></h2>" + '<div class="om-fx-tabs"><button type="button" class="om-chip on" data-t="browse">Tambah Efek</button><button type="button" class="om-chip" data-t="set">Efek Aktif (' + (l.effects ? l.effects.length : 0) + ')</button></div>' + '<div id="om-fx-browse"><input type="search" id="om-fx-q" placeholder="Cari efek…" style="width:100%;background:var(--card);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:9px 10px;margin:8px 0"><div id="om-fx-cats" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px"></div><div id="om-fx-list" style="max-height:46vh;overflow:auto"></div></div>' + '<div id="om-fx-set" style="display:none;max-height:52vh;overflow:auto"></div></div>';
-  document.body.appendChild(back);
-  back.addEventListener("pointerdown", e => {
-    if (e.target === back) back.remove();
-  });
-  const tabBtn = (sel) => back.querySelector(sel);
-  back.querySelector(".om-fx-tabs").addEventListener("click", e => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    back.querySelectorAll(".om-fx-tabs button").forEach(x => x.classList.toggle("on", x === b));
-    const t = b.dataset.t;
-    back.querySelector("#om-fx-browse").style.display = t === "browse" ? "" : "none";
-    back.querySelector("#om-fx-set").style.display = t === "set" ? "" : "none";
-    if (t === "set") omFxRenderSet();
-  });
-  const q = back.querySelector("#om-fx-q");
-  q.addEventListener("input", () => omFxRenderBrowse(q.value));
-  back.querySelector("#om-fx-list").addEventListener("click", e => {
-    const b = e.target.closest("button[data-fx]");
-    if (!b) return;
-    const entry = omFxIndexCache.byId.get(b.dataset.fx);
-    if (entry) omAddFxToLayer(omFxDialogLayer, entry).then(() => {
-      back.querySelector(".om-fx-tabs button[data-t='set']").textContent = "Efek Aktif (" + (omFxDialogLayer.effects ? omFxDialogLayer.effects.length : 0) + ")";
-      omFxRenderSet();
-    });
-  });
-  back.querySelector("#om-fx-set").addEventListener("click", e => {
-    const rm = e.target.closest("button[data-fxrm]");
-    if (!rm) {
-      const tog = e.target.closest("input[data-fxtg]");
-      if (tog) {
-        const idx = Number(tog.dataset.fxtg), l2 = omFxDialogLayer;
-        if (l2 && l2.effects && l2.effects[idx]) {
-          const snap = rt.sceneSnapshot();
-          l2.effects[idx].hidden = !tog.checked, rt.pushUndo(snap), rt.V = true;
-          try { rt.val2 && rt.val2.renderAt(rt.H); } catch (e2) {}
+
+    const activeList = backdrop.querySelector('#mc-fx-set');
+
+    activeList.addEventListener('click', (event) => {
+      const removeButton = event.target.closest('button[data-fxrm]');
+      if (!removeButton) {
+        const toggle = event.target.closest('input[data-fxtg]');
+        if (!toggle) return;
+        const effectIndex = Number(toggle.dataset.fxtg);
+        const currentLayer = dialogLayer;
+        if (currentLayer && currentLayer.effects && currentLayer.effects[effectIndex]) {
+          const snapshot = state.sceneSnapshot();
+          currentLayer.effects[effectIndex].hidden = !toggle.checked;
+          state.pushUndo(snapshot);
+          markDirty();
+          renderPreview();
         }
         return;
       }
-      return;
-    }
-    const idx = Number(rm.dataset.fxrm), l2 = omFxDialogLayer;
-    if (!l2 || !l2.effects) return;
-    const snap = rt.sceneSnapshot();
-    l2.effects.splice(idx, 1), rt.pushUndo(snap), rt.V = true;
-    rt.handle9("[FX] Efek dihapus dari \"" + (l2.label || l2.id) + "\"");
-    try {
-      rt.val2.renderAt(rt.H);
-    } catch (e2) {}
-    omFxRenderSet();
-  });
-  back.querySelector("#om-fx-set").addEventListener("input", e => {
-    const w = e.target.closest("[data-pi]");
-    if (!w) return;
-    const [fi, pi] = String(w.dataset.pi).split(":").map(Number);
-    const l2 = omFxDialogLayer, fx = l2 && l2.effects && l2.effects[fi], p = fx && fx.params && fx.params[pi];
-    if (!p) return;
-    if (!w.__snap) {
-      w.__snap = rt.sceneSnapshot(), w.__committed = false;
-    }
-    w.__committed = false;
-    let v;
-    if (p.dataType === "bool") v = e.target.checked ? 1 : 0;
-    else if (p.dataType === "color") v = parseHexColor("ff" + String(e.target.value).slice(1));
-    else if (p.dataType === "int") v = parseInt(e.target.value) || 0;
-    else v = Number(e.target.value) || 0;
-    const animated = !!p.channel.kfs.length;
-    omFxWriteChannel(p.channel, v, animated);
-    rt.V = true;
-    try { rt.val2 && rt.val2.renderAt(rt.H); } catch (e2) {}
-  });
-  back.querySelector("#om-fx-set").addEventListener("change", e => {
-    const w = e.target.closest("[data-pi]");
-    if (!w) return;
-    if (w.__snap) {
-      rt.pushUndo(w.__snap);
-      w.__snap = null;
-    }
-    rt.V = true;
-    try { rt.val2 && rt.val2.renderAt(rt.H); } catch (e2) {}
-  });
-  back.querySelector("#om-fx-set").addEventListener("click", e => {
-    const cv = e.target.closest("button[data-fxcurve]");
-    if (cv) {
-      const [fi, pi] = String(cv.dataset.fxcurve).split(":").map(Number);
-      const l2 = omFxDialogLayer, fx = l2 && l2.effects && l2.effects[fi], p = fx && fx.params && fx.params[pi];
-      if (p && p.channel && typeof window.omOpenCurveEditor === "function") {
-        window.omOpenCurveEditor({
-          layer: l2,
-          channel: p.channel,
-          title: (fx.name || fx.id) + " - " + p.id
-        });
-      }
-      return;
-    }
-    const d = e.target.closest("button[data-fxkf]");
-    if (!d) return;
-    const [fi, pi] = String(d.dataset.fxkf).split(":").map(Number);
-    const l2 = omFxDialogLayer, fx = l2 && l2.effects && l2.effects[fi], p = fx && fx.params && fx.params[pi];
-    if (!p) return;
-    const snap = rt.sceneSnapshot();
-    const cur = p.channel.value || [0];
-    omFxWriteChannel(p.channel, cur, true);
-    rt.pushUndo(snap), rt.V = true;
-    try { rt.val2 && rt.val2.renderAt(rt.H); } catch (e2) {}
-    omFxRenderSet();
-  });
-  omFxOpenBrowse();
-}
-function omFxOpenBrowse() {
-  const list = document.getElementById("om-fx-list");
-  if (!list) return;
-  list.innerHTML = '<div class="hint">Menyiapkan katalog efek…</div>';
-  omFxIndex().then(idx => {
-    const catsEl = document.getElementById("om-fx-cats");
-    const cats = [...new Set(idx.list.map(e => e.cat))].sort();
-    const all = document.createElement("button");
-    all.type = "button", all.className = "om-chip on", all.textContent = "Semua (" + idx.list.length + ")";
-    all.addEventListener("click", () => {
-      catsEl.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === all));
-      omFxRenderBrowse("");
-    });
-    catsEl.appendChild(all);
-    cats.forEach(c => {
-      const n = idx.list.filter(e => e.cat === c).length;
-      const b = document.createElement("button");
-      b.type = "button", b.className = "om-chip", b.dataset.cat = c, b.textContent = c + " (" + n + ")";
-      b.addEventListener("click", () => {
-        catsEl.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
-        omFxRenderBrowse(document.getElementById("om-fx-q").value);
-      });
-      catsEl.appendChild(b);
-    });
-    omFxRenderBrowse("");
-  }).catch(e => {
-    list.innerHTML = '<div class="hint">Katalog gagal dimuat: ' + e.message + '</div>';
-  });
-}
-function omFxRenderBrowse(qstr) {
-  const list = document.getElementById("om-fx-list");
-  if (!list || !omFxIndexCache) return;
-  const activeCat = document.querySelector("#om-fx-cats .om-chip.on");
-  const cat = activeCat && activeCat.dataset.cat;
-  const qc = (qstr || "").toLowerCase().trim();
-  const items = omFxIndexCache.list.filter(e => (!cat || e.cat === cat) && (!qc || e.name.toLowerCase().includes(qc) || e.id.toLowerCase().includes(qc)));
-  list.innerHTML = items.length ? items.map(e => '<button type="button" class="btn sm" data-fx="' + e.id + '" style="width:100%;text-align:left;margin-bottom:5px">' + e.name + ' <span style="opacity:.6;font-size:.68rem">' + e.cat + '</span></button>').join("") : '<div class="hint">Efek tidak ditemukan</div>';
-}
-function omFxWidget(dt, p, entry, fi, pi) {
-  const ch = p.channel || { value: [0], kfs: [] };
-  p.channel = ch;
-  const v0 = ch.value[0];
-  const idSafe = fi + ":" + pi;
-  if (dt === "bool") return '<label class="check"><input type="checkbox" data-pi="' + idSafe + '"' + (v0 ? " checked" : "") + '><span>aktif</span></label>';
-  if (dt === "color") {
-    const hex = rt.omHexFrom(ch.value);
-    return '<div class="om-props-row"><input type="color" data-pi="' + idSafe + '" value="' + hex + '" title="warna"></div>';
-  }
-  if (dt === "int") {
-    const d = omFxParamDef(entry, p.id);
-    if (d && d.choices && d.choices.length) return '<select data-pi="' + idSafe + '">' + d.choices.map((c, i) => '<option value="' + i + '"' + (Math.round(Number(ch.value[0])) === i ? " selected" : "") + ">" + c + "</option>").join("") + '</select>';
-    return '<input type="number" data-pi="' + idSafe + '" step="1" value="' + Number(ch.value[0]) + '">';
-  }
-  const d = omFxParamDef(entry, p.id) || {};
-  const step = d.step || 0.01;
-  const min = d.min;
-  const max = d.max;
-  const cur = Number(ch.value[0]);
-  return '<input type="range" data-pi="' + idSafe + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + cur + '"> <b data-v="' + idSafe + '">' + cur.toFixed(2) + '</b>';
-}
-function omFxRenderSet() {
-  const box = document.getElementById("om-fx-set");
-  const l2 = omFxDialogLayer;
-  if (!box || !l2) return;
-  box.innerHTML = "";
-  (l2.effects || []).forEach((fx, fi) => {
-    const entry = omFxIndexCache && omFxIndexCache.byId.get(fx.id);
-    const row = document.createElement("div");
-    row.style.cssText = "border:1px solid var(--line2);border-radius:10px;padding:8px;margin-bottom:8px";
-    row.innerHTML = '<div class="om-props-row" style="justify-content:space-between"><span style="font-weight:600;font-size:.82rem">' + (entry ? entry.name : fx.shortId || fx.id) + '</span><span class="om-props-row"><label class="check"><input type="checkbox" data-fxtg="' + fi + '"' + ((fx.hidden === true || fx.hidden === "true") ? "" : " checked") + '><span>on</span></label><button type="button" class="btn sm" data-fxrm="' + fi + '">✕ hapus</button></span></div>';
-    (fx.params || []).forEach((p, pi) => {
-      if (p.dataType === "texture") return;
-      const wr = document.createElement("div");
-      wr.className = "om-props-row";
-      wr.style.cssText = "margin-top:6px;gap:6px";
-      const hasKfs = p.channel && p.channel.kfs && p.channel.kfs.length >= 2;
-      wr.innerHTML = '<span style="font-size:.72rem;min-width:80px;color:var(--muted)">' + p.id + '</span>' + omFxWidget(p.dataType, p, entry, fi, pi) + '<button type="button" class="btn sm icon" style="height:26px;padding:0 6px" data-fxkf="' + fi + ':' + pi + '" title="Tambah keyframe" ' + (p.channel.kfs && p.channel.kfs.length ? 'style="height:26px;border-color:var(--accent)"' : "") + '>◇</button>' + (hasKfs ? '<button type="button" class="btn sm icon" style="height:26px;padding:0 6px;margin-left:2px" data-fxcurve="' + fi + ':' + pi + '" title="Kurva Easing Animasi"><img src="./icons/ac_ic_anim_curve.svg" style="width:14px;height:14px;filter:brightness(0) invert(1);"></button>' : '');
-      wr.querySelector("[data-v]") || wr.addEventListener("input", e => {
-        const vn = wr.querySelector('[data-v="' + fi + ":" + pi + '"]');
-        if (vn) vn.textContent = Number(e.target.value).toFixed(2);
-      });
-      row.appendChild(wr);
-    });
-    box.appendChild(row);
-  });
-  if (!l2.effects || !l2.effects.length) box.innerHTML = '<div class="hint">Belum ada efek. Buka tab Tambah Efek.</div>';
-}
-// wiring: tombol Efek rt.di elem bar vs om-props disable -> sekarang buka dialog
-if (document.getElementById("om-elembar")) {
-  const btn = [...document.querySelectorAll("#om-elembar button")].find(b => b.dataset.role === "Efek");
-  if (btn) {
-    btn.disabled = false;
-    btn.title = "Browser efek";
-    btn.onclick = omOpenFxDialog;
-  }
-}
-// ---------- Keyframe diamond & Curve Editor (transform) ----------
-var omActProp = "loc";
-function omKeyableOf(t, p) {
-  if (p === "gain") {
-    const l = rt.omPropsLayerId != null ? rt.omResolveLayer(rt.omPropsLayerId) : null;
-    return l ? l.gain : null;
-  }
-  return p === "loc" ? t.location : p === "rot" ? t.rotation : p === "sc" ? t.scale : p === "op" ? t.opacity : p === "skew" ? t.skew : p === "pivot" ? t.pivot : null;
-}
-function omKfRefresh() {
-  const panel = document.getElementById("om-props");
-  if (!panel) return;
-  const t = readGlobalT && readGlobalT() || null;
-  panel.querySelectorAll("button[data-kfp]").forEach(b => {
-    const k = t && omKeyableOf(t, b.dataset.kfp);
-    b.classList.toggle("on", !!(k && k.kfs && k.kfs.length));
-  });
-  const cb = panel.querySelector("#om-open-curve");
-  const any = t && (["loc", "rot", "sc", "op"].some(n => {
-    const k = omKeyableOf(t, n);
-    return k && k.kfs && k.kfs.length >= 2;
-  }));
-  cb && (cb.disabled = !any);
-  panel.querySelectorAll("button[data-kfp]").forEach(b => {
-    const k = t && omKeyableOf(t, b.dataset.kfp);
-    b.title = (k && k.kfs && k.kfs.length) ? "KF aktif (" + k.kfs.length + ")" : "Tambah keyframe";
-  });
-}
-function readGlobalT() {
-  const l = rt.omPropsLayerId != null ? rt.omResolveLayer(rt.omPropsLayerId) : null;
-  return l && l.transform ? l.transform : null;
-}
-function omKfInsert(propName, optLayer) {
-  const l9 = optLayer || (rt.omPropsLayerId != null ? rt.omResolveLayer(rt.omPropsLayerId) : null);
-  if (l9) l9.userTouched = true;
-  if (propName === "gain" && l9) {
-    if (!l9.gain) l9.gain = { value: [1], kfs: [] };
-    else if (typeof l9.gain === "number") l9.gain = { value: [l9.gain], kfs: [] };
-    const k = l9.gain;
-    const snap = rt.sceneSnapshot();
-    const tt = rt.H / 1000;
-    const arr = Array.isArray(k.value) ? k.value.concat() : [Number(k.value) || 1];
-    k.kfs = k.kfs || [];
-    const i = k.kfs.findIndex(x => Math.abs(Number(x.t) - tt) < 0.002);
-    if (i >= 0) k.kfs[i].v = arr;
-    else k.kfs.push({ t: tt, v: arr, e: null, easing: null });
-    k.kfs.sort((x, y) => x.t - y.t);
-    rt.pushUndo(snap), rt.V = true;
-    rt.handle9("[EDIT] Keyframe gain @ " + tt.toFixed(3) + "s");
-    try { rt.val2 && rt.val2.renderAt(rt.H); } catch(e){}
-    omKfRefresh();
-    return;
-  }
-  if ((propName === "stroke" || propName === "strokeWidth") && l9) {
-    if (!l9.strokeKeyable) {
-      const curW = l9.strokeWidth !== undefined ? Number(l9.strokeWidth) : 10;
-      l9.strokeKeyable = { value: [curW], kfs: [] };
-    }
-    const k = l9.strokeKeyable;
-    const snap = rt.sceneSnapshot();
-    const tt = rt.H / 1000;
-    const curW = l9.strokeWidth !== undefined ? Number(l9.strokeWidth) : 10;
-    k.value = [curW];
-    k.kfs = k.kfs || [];
-    const i = k.kfs.findIndex(x => Math.abs(Number(x.t) - tt) < 0.002);
-    if (i >= 0) k.kfs[i].v = [curW];
-    else k.kfs.push({ t: tt, v: [curW], e: null, easing: null });
-    k.kfs.sort((x, y) => x.t - y.t);
-    rt.pushUndo(snap), rt.V = true;
-    rt.handle9("[EDIT] Keyframe stroke @ " + tt.toFixed(3) + "s");
-    try { rt.val2 && rt.val2.renderAt(rt.H); } catch(e){}
-    omKfRefresh();
-    return;
-  }
-  if ((propName === "shadow" || propName === "shadowRadius") && l9) {
-    if (!l9.shadowKeyable) {
-      const curR = l9.shadowRadius !== undefined ? Number(l9.shadowRadius) : 25;
-      l9.shadowKeyable = { value: [curR], kfs: [] };
-    }
-    const k = l9.shadowKeyable;
-    const snap = rt.sceneSnapshot();
-    const tt = rt.H / 1000;
-    const curR = l9.shadowRadius !== undefined ? Number(l9.shadowRadius) : 25;
-    k.value = [curR];
-    k.kfs = k.kfs || [];
-    const i = k.kfs.findIndex(x => Math.abs(Number(x.t) - tt) < 0.002);
-    if (i >= 0) k.kfs[i].v = [curR];
-    else k.kfs.push({ t: tt, v: [curR], e: null, easing: null });
-    k.kfs.sort((x, y) => x.t - y.t);
-    rt.pushUndo(snap), rt.V = true;
-    rt.handle9("[EDIT] Keyframe shadow @ " + tt.toFixed(3) + "s");
-    try { rt.val2 && rt.val2.renderAt(rt.H); } catch(e){}
-    omKfRefresh();
-    return;
-  }
-  const t = readGlobalT();
-  if (!t) return;
-  const k = omKeyableOf(t, propName);
-  if (!k) return;
-  const snap = rt.sceneSnapshot();
-  const tt = rt.H / 1000;
-  const arr = Array.isArray(k.value) ? k.value.concat() : [Number(k.value) || 0];
-  k.kfs = k.kfs || [];
-  const i = k.kfs.findIndex(x => Math.abs(Number(x.t) - tt) < 0.001);
-  if (i >= 0) k.kfs[i].v = arr;
-  else k.kfs.push({ t: tt, v: arr, e: null, easing: null });
-  k.kfs.sort((x, y) => x.t - y.t);
-  rt.pushUndo(snap), rt.V = true;
-  rt.handle9("[EDIT] Keyframe " + propName + " @ " + (rt.H / 1000).toFixed(3) + "s");
-  try {
-    rt.val2 && rt.val2.renderAt(rt.H);
-  } catch (e) {}
-  omKfRefresh();
-}
-function omKfRemoveAt(propName, optLayer) {
-  if (propName === "gain") {
-    const l = optLayer || (rt.omPropsLayerId != null ? rt.omResolveLayer(rt.omPropsLayerId) : null);
-    const k = l ? l.gain : null;
-    if (!k || !k.kfs || !k.kfs.length) return;
-    const tt = rt.H / 1000;
-    const i = k.kfs.findIndex(x => Math.abs(Number(x.t) - tt) < 0.002);
-    if (i < 0) return rt.handle9("[EDIT] tidak ada keyframe di playhead");
-    const snap = rt.sceneSnapshot();
-    k.kfs.splice(i, 1), rt.pushUndo(snap), rt.V = true;
-    rt.handle9("[EDIT] Keyframe gain dihapus @ " + tt.toFixed(3) + "s");
-    try { rt.val2 && rt.val2.renderAt(rt.H); } catch(e){}
-    omKfRefresh();
-    return;
-  }
-  if (propName === "stroke" || propName === "strokeWidth") {
-    const l = optLayer || (rt.omPropsLayerId != null ? rt.omResolveLayer(rt.omPropsLayerId) : null);
-    const k = l ? l.strokeKeyable : null;
-    if (!k || !k.kfs || !k.kfs.length) return;
-    const tt = rt.H / 1000;
-    const i = k.kfs.findIndex(x => Math.abs(Number(x.t) - tt) < 0.002);
-    if (i < 0) return rt.handle9("[EDIT] tidak ada keyframe di playhead");
-    const snap = rt.sceneSnapshot();
-    k.kfs.splice(i, 1), rt.pushUndo(snap), rt.V = true;
-    rt.handle9("[EDIT] Keyframe stroke dihapus @ " + tt.toFixed(3) + "s");
-    try { rt.val2 && rt.val2.renderAt(rt.H); } catch(e){}
-    omKfRefresh();
-    return;
-  }
-  if (propName === "shadow" || propName === "shadowRadius") {
-    const l = optLayer || (rt.omPropsLayerId != null ? rt.omResolveLayer(rt.omPropsLayerId) : null);
-    const k = l ? l.shadowKeyable : null;
-    if (!k || !k.kfs || !k.kfs.length) return;
-    const tt = rt.H / 1000;
-    const i = k.kfs.findIndex(x => Math.abs(Number(x.t) - tt) < 0.002);
-    if (i < 0) return rt.handle9("[EDIT] tidak ada keyframe di playhead");
-    const snap = rt.sceneSnapshot();
-    k.kfs.splice(i, 1), rt.pushUndo(snap), rt.V = true;
-    rt.handle9("[EDIT] Keyframe shadow dihapus @ " + tt.toFixed(3) + "s");
-    try { rt.val2 && rt.val2.renderAt(rt.H); } catch(e){}
-    omKfRefresh();
-    return;
-  }
-  const t = readGlobalT();
-  if (!t) return;
-  const k = omKeyableOf(t, propName);
-  if (!k || !k.kfs || !k.kfs.length) return;
-  const tt = rt.H / 1000;
-  const i = k.kfs.findIndex(x => Math.abs(Number(x.t) - tt) < 0.001);
-  if (i < 0) return rt.handle9("[EDIT] tidak ada keyframe di playhead");
-  const snap = rt.sceneSnapshot();
-  k.kfs.splice(i, 1), rt.pushUndo(snap), rt.V = true;
-  rt.handle9("[EDIT] Keyframe " + propName + " dihapus @ " + tt.toFixed(3) + "s");
-  try {
-    rt.val2 && rt.val2.renderAt(rt.H);
-  } catch (e) {}
-  omKfRefresh();
-}
-function omKfSetEasing(propName, token) {
-  const t = readGlobalT();
-  if (!t) return;
-  const k = omKeyableOf(t, propName);
-  if (!k || !k.kfs || !k.kfs.length) return;
-  const snap = rt.sceneSnapshot();
-  k.kfs.forEach(f => {
-    f.e = token, f.easing = obj(token);
-  });
-  rt.pushUndo(snap), rt.V = true;
-  rt.handle9("[EDIT] Easing " + propName + " → " + token);
-  try {
-    rt.val2.renderAt(rt.H);
-  } catch (e) {}
-}
-function omOpenCurve(opts) {
-  if (typeof window.omOpenCurveEditor === "function") {
-    window.omOpenCurveEditor(opts);
-    return;
-  }
-  const l = rt.omPropsLayerId != null ? rt.omResolveLayer(rt.omPropsLayerId) : null;
-  if (!l || !l.transform || document.getElementById("om-curve-back")) return;
-  const props = [["loc", "Posisi"], ["rot", "Rotasi"], ["sc", "Skala"], ["op", "Opacity"]];
-  const av = props.filter(([n]) => {
-    const k = omKeyableOf(l.transform, n);
-    return k && k.kfs && k.kfs.length >= 2;
-  });
-  if (!av.length) return rt.handle9("[EDIT] tambah keyframe dulu (tombol ◇ di panel transform)");
-  const curProp = omActProp && av.some(a => a[0] === omActProp) ? omActProp : av[0][0];
-  const back = document.createElement("div");
-  back.id = "om-curve-back";
-  back.style.cssText = "position:fixed;inset:0;z-index:100005;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px";
-  back.innerHTML = '<div class="om-dialog" style="max-width:460px"><h2>Curve Editor</h2>' + '<label class="field">Properti<select id="om-curve-prop">' + av.map(([n, lab]) => '<option value="' + n + '">' + lab + "</option>").join("") + '</select></label>' + '<canvas id="om-curve-canvas" width="420" height="150" style="width:100%;background:#0c0e14;border:1px solid var(--line2);border-radius:8px"></canvas>' + '<div class="om-props-sec">Easing preset</div><div class="om-chips" id="om-curve-presets" style="margin-bottom:8px"><button type="button" class="om-chip" data-e="linear">Linear</button><button type="button" class="om-chip" data-e="cubicBezier 0.42 0.0 1.0 1.0">Ease In</button><button type="button" class="om-chip" data-e="cubicBezier 0.0 0.0 0.58 1.0">Ease Out</button><button type="button" class="om-chip" data-e="cubicBezier 0.42 0.0 0.58 1.0">Ease In-Out</button></div>' + '<button class="btn sm" type="button" id="om-curve-delkf" style="margin-right:6px">✕ Hapus KF di playhead</button><button class="btn sm primary" type="button" id="om-curve-close">Tutup</button></div>';
-  document.body.appendChild(back);
-  const sel = back.querySelector("#om-curve-prop");
-  sel.value = curProp;
-  const cv = back.querySelector("#om-curve-canvas"), g = cv.getContext("2d");
-  const dur = () => rt.val && rt.val.totalTime || 10000;
-  const draw = () => {
-    const t = readGlobalT(), k = t && omKeyableOf(t, sel.value);
-    g.clearRect(0, 0, cv.width, cv.height);
-    if (!k || !k.kfs || k.kfs.length < 2) return;
-    const ks = [...k.kfs].sort((a, b) => a.t - b.t);
-    const t0 = ks[0].t, t1 = ks[ks.length - 1].t, span = Math.max(0.001, t1 - t0);
-    let mn = Infinity, mx = -Infinity;
-    ks.forEach(f => f.v.forEach(v => { mn = Math.min(mn, v), mx = Math.max(mx, v); }));
-    if (mx === mn) mx = mn + 1;
-    const X = s => (s - t0) / span * cv.width;
-    const Y = v => cv.height - (v - mn) / (mx - mn) * (cv.height - 12) - 6;
-    // grid
-    g.strokeStyle = "rgba(255,255,255,.06)", g.beginPath();
-    for (let i = 0; i <= 4; i++) { const x = i / 4 * cv.width; g.moveTo(x, 0), g.lineTo(x, cv.height); }
-    g.stroke();
-    g.strokeStyle = "#1fc8ee", g.beginPath();
-    ks.forEach((f, i) => i ? g.lineTo(X(f.t), Y(f.v[0])) : g.moveTo(X(f.t), Y(f.v[0])));
-    g.stroke();
-    // playhead
-    const pt = (rt.H / 1000 - t0) / span * cv.width;
-    g.strokeStyle = "rgba(255,150,80,.9)", g.beginPath(), g.moveTo(pt, 0), g.lineTo(pt, cv.height), g.stroke();
-    // kf points
-    ks.forEach(f => {
-      g.beginPath(), g.arc(X(f.t), Y(f.v[0]), 4, 0, 7), g.fillStyle = "#fff", g.fill();
-    });
-  };
-  sel.addEventListener("change", draw);
-  back.querySelector("#om-curve-presets").addEventListener("click", e => {
-    const b = e.target.closest("button[data-e]");
-    if (!b) return;
-    omKfSetEasing(sel.value, b.dataset.e), draw();
-  });
-  back.querySelector("#om-curve-delkf").addEventListener("click", () => {
-    omKfRemoveAt(sel.value), draw();
-  });
-  back.querySelector("#om-curve-close").addEventListener("click", () => back.remove());
-  back.addEventListener("pointerdown", e => {
-    if (e.target === back) back.remove();
-  });
-  draw();
-}
 
-  defineRtProp('omActProp', () => omActProp, v => { omActProp = v; });
-  registerRt({ omEffectObjFromXml, omFxParamDef, omFxWriteChannel, omAddFxToLayer, omKeyableOf, omKfRefresh, omKfInsert, omKfRemoveAt, omKfSetEasing, omOpenCurve });
+      const effectIndex = Number(removeButton.dataset.fxrm);
+      const currentLayer = dialogLayer;
+      if (!currentLayer || !currentLayer.effects) return;
+      const snapshot = state.sceneSnapshot();
+      currentLayer.effects.splice(effectIndex, 1);
+      state.pushUndo(snapshot);
+      markDirty();
+      log(`[FX] Efek dihapus dari "${currentLayer.label || currentLayer.id}"`);
+      try {
+        state.renderEngine.renderAt(state.playheadTimeMs);
+      } catch {}
+      renderActiveEffects();
+    });
+
+    activeList.addEventListener('input', (event) => {
+      const wrapper = event.target.closest('[data-pi]');
+      if (!wrapper) return;
+      const [effectIndex, paramIndex] = String(wrapper.dataset.pi).split(':').map(Number);
+      const { param } = effectParamAt(effectIndex, paramIndex);
+      if (!param) return;
+      if (!wrapper.__snap) {
+        wrapper.__snap = state.sceneSnapshot();
+        wrapper.__committed = false;
+      }
+      wrapper.__committed = false;
+
+      let value;
+      if (param.dataType === 'bool') value = event.target.checked ? 1 : 0;
+      else if (param.dataType === 'color') value = parseHexColor(`ff${String(event.target.value).slice(1)}`);
+      else if (param.dataType === 'int') value = parseInt(event.target.value) || 0;
+      else value = Number(event.target.value) || 0;
+
+      writeChannelValue(param.channel, value, Boolean(param.channel.kfs.length));
+      markDirty();
+      renderPreview();
+    });
+
+    activeList.addEventListener('change', (event) => {
+      const wrapper = event.target.closest('[data-pi]');
+      if (!wrapper) return;
+      if (wrapper.__snap) {
+        state.pushUndo(wrapper.__snap);
+        wrapper.__snap = null;
+      }
+      markDirty();
+      renderPreview();
+    });
+
+    activeList.addEventListener('click', (event) => {
+      const curveButton = event.target.closest('button[data-fxcurve]');
+      if (curveButton) {
+        const [effectIndex, paramIndex] = String(curveButton.dataset.fxcurve).split(':').map(Number);
+        const { layer: currentLayer, effect, param } = effectParamAt(effectIndex, paramIndex);
+        if (param && param.channel && typeof window.mcOpenCurveEditor === 'function') {
+          window.mcOpenCurveEditor({
+            layer: currentLayer,
+            channel: param.channel,
+            title: `${effect.name || effect.id} - ${param.id}`,
+          });
+        }
+        return;
+      }
+
+      const keyframeButton = event.target.closest('button[data-fxkf]');
+      if (!keyframeButton) return;
+      const [effectIndex, paramIndex] = String(keyframeButton.dataset.fxkf).split(':').map(Number);
+      const { param } = effectParamAt(effectIndex, paramIndex);
+      if (!param) return;
+      const snapshot = state.sceneSnapshot();
+      writeChannelValue(param.channel, param.channel.value || [0], true);
+      state.pushUndo(snapshot);
+      markDirty();
+      renderPreview();
+      renderActiveEffects();
+    });
+
+    openEffectBrowser();
+  }
+
+  function openEffectBrowser() {
+    const list = document.getElementById('mc-fx-list');
+    if (!list) return;
+    list.innerHTML = '<div class="hint">Menyiapkan katalog efek…</div>';
+    loadEffectCatalog().then((catalog) => {
+      const categoriesEl = document.getElementById('mc-fx-cats');
+      const categories = [...new Set(catalog.list.map((entry) => entry.cat))].sort();
+
+      const allButton = document.createElement('button');
+      allButton.type = 'button';
+      allButton.className = 'mc-chip on';
+      allButton.textContent = `Semua (${catalog.list.length})`;
+      allButton.addEventListener('click', () => {
+        categoriesEl.querySelectorAll('button').forEach((button) => {
+          button.classList.toggle('on', button === allButton);
+        });
+        renderEffectBrowser('');
+      });
+      categoriesEl.appendChild(allButton);
+
+      categories.forEach((category) => {
+        const count = catalog.list.filter((entry) => entry.cat === category).length;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'mc-chip';
+        button.dataset.cat = category;
+        button.textContent = `${category} (${count})`;
+        button.addEventListener('click', () => {
+          categoriesEl.querySelectorAll('button').forEach((chip) => {
+            chip.classList.toggle('on', chip === button);
+          });
+          renderEffectBrowser(document.getElementById('mc-fx-q').value);
+        });
+        categoriesEl.appendChild(button);
+      });
+
+      renderEffectBrowser('');
+    }).catch((error) => {
+      list.innerHTML = `<div class="hint">Katalog gagal dimuat: ${error.message}</div>`;
+    });
+  }
+
+  function renderEffectBrowser(query) {
+    const list = document.getElementById('mc-fx-list');
+    if (!list || !effectCatalogCache) return;
+    const activeCategory = document.querySelector('#mc-fx-cats .mc-chip.on');
+    const category = activeCategory && activeCategory.dataset.cat;
+    const needle = (query || '').toLowerCase().trim();
+    const items = effectCatalogCache.list.filter((entry) => {
+      if (category && entry.cat !== category) return false;
+      if (!needle) return true;
+      return entry.name.toLowerCase().includes(needle)
+        || entry.id.toLowerCase().includes(needle);
+    });
+    list.innerHTML = items.length
+      ? items.map((entry) => `<button type="button" class="btn sm" data-fx="${entry.id}" style="width:100%;text-align:left;margin-bottom:5px">${entry.name} <span style="opacity:.6;font-size:.68rem">${entry.cat}</span></button>`).join('')
+      : '<div class="hint">Efek tidak ditemukan</div>';
+  }
+
+  function buildParamWidget(param, entry, effectIndex, paramIndex) {
+    const channel = param.channel || { value: [0], kfs: [] };
+    param.channel = channel;
+    const firstValue = channel.value[0];
+    const fieldKey = `${effectIndex}:${paramIndex}`;
+
+    if (param.dataType === 'bool') {
+      return `<label class="check"><input type="checkbox" data-pi="${fieldKey}"${firstValue ? ' checked' : ''}><span>aktif</span></label>`;
+    }
+    if (param.dataType === 'color') {
+      const hex = state.mcHexFrom(channel.value);
+      return `<div class="mc-props-row"><input type="color" data-pi="${fieldKey}" value="${hex}" title="warna"></div>`;
+    }
+    if (param.dataType === 'int') {
+      const definition = readParamDefinition(entry, param.id);
+      if (definition && definition.choices && definition.choices.length) {
+        const options = definition.choices.map((choice, choiceIndex) => {
+          const selected = Math.round(Number(channel.value[0])) === choiceIndex ? ' selected' : '';
+          return `<option value="${choiceIndex}"${selected}>${choice}</option>`;
+        }).join('');
+        return `<select data-pi="${fieldKey}">${options}</select>`;
+      }
+      return `<input type="number" data-pi="${fieldKey}" step="1" value="${Number(channel.value[0])}">`;
+    }
+
+    const definition = readParamDefinition(entry, param.id) || {};
+    const step = definition.step || 0.01;
+    const current = Number(channel.value[0]);
+    return `<input type="range" data-pi="${fieldKey}" min="${definition.min}" max="${definition.max}" step="${step}" value="${current}"> <b data-v="${fieldKey}">${current.toFixed(2)}</b>`;
+  }
+
+  function renderActiveEffects() {
+    const box = document.getElementById('mc-fx-set');
+    const layer = dialogLayer;
+    if (!box || !layer) return;
+    box.innerHTML = '';
+
+    (layer.effects || []).forEach((effect, effectIndex) => {
+      const entry = effectCatalogCache && effectCatalogCache.byId.get(effect.id);
+      const row = document.createElement('div');
+      row.style.cssText = 'border:1px solid var(--line2);border-radius:10px;padding:8px;margin-bottom:8px';
+      const title = entry ? entry.name : effect.shortId || effect.id;
+      const checked = effect.hidden === true || effect.hidden === 'true' ? '' : ' checked';
+      row.innerHTML = `<div class="mc-props-row" style="justify-content:space-between"><span style="font-weight:600;font-size:.82rem">${title}</span><span class="mc-props-row"><label class="check"><input type="checkbox" data-fxtg="${effectIndex}"${checked}><span>on</span></label><button type="button" class="btn sm" data-fxrm="${effectIndex}">✕ hapus</button></span></div>`;
+
+      (effect.params || []).forEach((param, paramIndex) => {
+        if (param.dataType === 'texture') return;
+        const paramRow = document.createElement('div');
+        paramRow.className = 'mc-props-row';
+        paramRow.style.cssText = 'margin-top:6px;gap:6px';
+        const hasCurve = param.channel && param.channel.kfs && param.channel.kfs.length >= 2;
+        const keyframeStyle = param.channel.kfs && param.channel.kfs.length
+          ? 'style="height:26px;border-color:var(--accent)"'
+          : '';
+        const curveButton = hasCurve
+          ? `<button type="button" class="btn sm icon" style="height:26px;padding:0 6px;margin-left:2px" data-fxcurve="${effectIndex}:${paramIndex}" title="Kurva Easing Animasi"><img src="./icons/mc_anim_curve.svg" style="width:14px;height:14px;filter:brightness(0) invert(1);"></button>`
+          : '';
+        paramRow.innerHTML = `<span style="font-size:.72rem;min-width:80px;color:var(--muted)">${param.id}</span>`
+          + buildParamWidget(param, entry, effectIndex, paramIndex)
+          + `<button type="button" class="btn sm icon" style="height:26px;padding:0 6px" data-fxkf="${effectIndex}:${paramIndex}" title="Tambah keyframe" ${keyframeStyle}>◇</button>`
+          + curveButton;
+        if (!paramRow.querySelector('[data-v]')) {
+          paramRow.addEventListener('input', (event) => {
+            const valueLabel = paramRow.querySelector(`[data-v="${effectIndex}:${paramIndex}"]`);
+            if (valueLabel) valueLabel.textContent = Number(event.target.value).toFixed(2);
+          });
+        }
+        row.appendChild(paramRow);
+      });
+
+      box.appendChild(row);
+    });
+
+    if (!layer.effects || !layer.effects.length) {
+      box.innerHTML = '<div class="hint">Belum ada efek. Buka tab Tambah Efek.</div>';
+    }
+  }
+
+  const elementBar = document.getElementById('mc-elembar');
+  if (elementBar) {
+    const effectButton = [...document.querySelectorAll('#mc-elembar button')]
+      .find((button) => button.dataset.role === 'Efek');
+    if (effectButton) {
+      effectButton.disabled = false;
+      effectButton.title = 'Browser efek';
+      effectButton.onclick = openEffectDialog;
+    }
+  }
+
+  function currentPropsLayer() {
+    if (state.mcPropsLayerId == null) return null;
+    return state.mcResolveLayer(state.mcPropsLayerId);
+  }
+
+  function currentTransform() {
+    const layer = currentPropsLayer();
+    return layer && layer.transform ? layer.transform : null;
+  }
+
+  function keyableChannel(transform, propertyName) {
+    if (propertyName === 'gain') {
+      const layer = currentPropsLayer();
+      return layer ? layer.gain : null;
+    }
+    switch (propertyName) {
+      case 'loc': return transform.location;
+      case 'rot': return transform.rotation;
+      case 'sc': return transform.scale;
+      case 'op': return transform.opacity;
+      case 'skew': return transform.skew;
+      case 'pivot': return transform.pivot;
+      default: return null;
+    }
+  }
+
+  function refreshKeyframeButtons() {
+    const panel = document.getElementById('mc-props');
+    if (!panel) return;
+    const transform = currentTransform();
+    panel.querySelectorAll('button[data-kfp]').forEach((button) => {
+      const channel = transform && keyableChannel(transform, button.dataset.kfp);
+      const hasKeyframes = Boolean(channel && channel.kfs && channel.kfs.length);
+      button.classList.toggle('on', hasKeyframes);
+      button.title = hasKeyframes
+        ? `KF aktif (${channel.kfs.length})`
+        : 'Tambah keyframe';
+    });
+    const curveButton = panel.querySelector('#mc-open-curve');
+    const hasCurve = transform && ['loc', 'rot', 'sc', 'op'].some((propertyName) => {
+      const channel = keyableChannel(transform, propertyName);
+      return channel && channel.kfs && channel.kfs.length >= 2;
+    });
+    if (curveButton) curveButton.disabled = !hasCurve;
+  }
+
+  function upsertKeyframe(channel, value, toleranceSec) {
+    if (!channel.kfs) channel.kfs = [];
+    const timeSec = state.playheadTimeMs / 1000;
+    const existingIndex = channel.kfs.findIndex(
+      (keyframe) => Math.abs(Number(keyframe.t) - timeSec) < toleranceSec,
+    );
+    if (existingIndex >= 0) channel.kfs[existingIndex].v = value;
+    else channel.kfs.push({ t: timeSec, v: value, e: null, easing: null });
+    channel.kfs.sort((left, right) => left.t - right.t);
+    return timeSec;
+  }
+
+  function finishKeyframeEdit(snapshot, message) {
+    state.pushUndo(snapshot);
+    markDirty();
+    log(message);
+    renderPreview();
+    refreshKeyframeButtons();
+  }
+
+  function specialChannel(layer, propertyName) {
+    if (!layer) return null;
+    if (propertyName === 'gain') {
+      if (!layer.gain) layer.gain = { value: [1], kfs: [] };
+      else if (typeof layer.gain === 'number') layer.gain = { value: [layer.gain], kfs: [] };
+      return {
+        channel: layer.gain,
+        value: Array.isArray(layer.gain.value)
+          ? layer.gain.value.concat()
+          : [Number(layer.gain.value) || 1],
+        label: 'gain',
+      };
+    }
+    if (propertyName === 'stroke' || propertyName === 'strokeWidth') {
+      const width = layer.strokeWidth !== undefined ? Number(layer.strokeWidth) : 10;
+      if (!layer.strokeKeyable) layer.strokeKeyable = { value: [width], kfs: [] };
+      return {
+        channel: layer.strokeKeyable,
+        value: [width],
+        label: 'stroke',
+        syncValue: () => { layer.strokeKeyable.value = [width]; },
+      };
+    }
+    if (propertyName === 'shadow' || propertyName === 'shadowRadius') {
+      const radius = layer.shadowRadius !== undefined ? Number(layer.shadowRadius) : 25;
+      if (!layer.shadowKeyable) layer.shadowKeyable = { value: [radius], kfs: [] };
+      return {
+        channel: layer.shadowKeyable,
+        value: [radius],
+        label: 'shadow',
+        syncValue: () => { layer.shadowKeyable.value = [radius]; },
+      };
+    }
+    return null;
+  }
+
+  function insertKeyframe(propertyName, explicitLayer) {
+    const layer = explicitLayer || currentPropsLayer();
+    if (layer) layer.userTouched = true;
+
+    const special = specialChannel(layer, propertyName);
+    if (special) {
+      const snapshot = state.sceneSnapshot();
+      if (special.syncValue) special.syncValue();
+      const timeSec = upsertKeyframe(special.channel, special.value, 0.002);
+      finishKeyframeEdit(snapshot, `[EDIT] Keyframe ${special.label} @ ${timeSec.toFixed(3)}s`);
+      return;
+    }
+    if (propertyName === 'gain'
+      || propertyName === 'stroke' || propertyName === 'strokeWidth'
+      || propertyName === 'shadow' || propertyName === 'shadowRadius') {
+      return;
+    }
+
+    const transform = currentTransform();
+    if (!transform) return;
+    const channel = keyableChannel(transform, propertyName);
+    if (!channel) return;
+    const snapshot = state.sceneSnapshot();
+    const value = Array.isArray(channel.value)
+      ? channel.value.concat()
+      : [Number(channel.value) || 0];
+    const timeSec = upsertKeyframe(channel, value, 0.001);
+    finishKeyframeEdit(snapshot, `[EDIT] Keyframe ${propertyName} @ ${timeSec.toFixed(3)}s`);
+  }
+
+  function existingSpecialChannel(layer, propertyName) {
+    if (!layer) return null;
+    if (propertyName === 'gain') return { channel: layer.gain, label: 'gain' };
+    if (propertyName === 'stroke' || propertyName === 'strokeWidth') {
+      return { channel: layer.strokeKeyable, label: 'stroke' };
+    }
+    if (propertyName === 'shadow' || propertyName === 'shadowRadius') {
+      return { channel: layer.shadowKeyable, label: 'shadow' };
+    }
+    return null;
+  }
+
+  function removeKeyframeAtPlayhead(propertyName, explicitLayer) {
+    const specialNames = ['gain', 'stroke', 'strokeWidth', 'shadow', 'shadowRadius'];
+    let channel;
+    let label;
+    let toleranceSec;
+
+    if (specialNames.includes(propertyName)) {
+      const special = existingSpecialChannel(explicitLayer || currentPropsLayer(), propertyName);
+      channel = special && special.channel;
+      label = special && special.label;
+      toleranceSec = 0.002;
+    } else {
+      const transform = currentTransform();
+      if (!transform) return;
+      channel = keyableChannel(transform, propertyName);
+      label = propertyName;
+      toleranceSec = 0.001;
+    }
+
+    if (!channel || !channel.kfs || !channel.kfs.length) return;
+    const timeSec = state.playheadTimeMs / 1000;
+    const index = channel.kfs.findIndex(
+      (keyframe) => Math.abs(Number(keyframe.t) - timeSec) < toleranceSec,
+    );
+    if (index < 0) {
+      log('[EDIT] tidak ada keyframe di playhead');
+      return;
+    }
+    const snapshot = state.sceneSnapshot();
+    channel.kfs.splice(index, 1);
+    finishKeyframeEdit(snapshot, `[EDIT] Keyframe ${label} dihapus @ ${timeSec.toFixed(3)}s`);
+  }
+
+  function setKeyframeEasing(propertyName, token) {
+    const transform = currentTransform();
+    if (!transform) return;
+    const channel = keyableChannel(transform, propertyName);
+    if (!channel || !channel.kfs || !channel.kfs.length) return;
+    const snapshot = state.sceneSnapshot();
+    channel.kfs.forEach((keyframe) => {
+      keyframe.e = token;
+      keyframe.easing = parseEasingExpression(token);
+    });
+    state.pushUndo(snapshot);
+    markDirty();
+    log(`[EDIT] Easing ${propertyName} → ${token}`);
+    try {
+      state.renderEngine.renderAt(state.playheadTimeMs);
+    } catch {}
+  }
+
+  function openCurveEditor(options) {
+    if (typeof window.mcOpenCurveEditor === 'function') {
+      window.mcOpenCurveEditor(options);
+      return;
+    }
+    const layer = currentPropsLayer();
+    if (!layer || !layer.transform || document.getElementById('mc-curve-back')) return;
+
+    const properties = [
+      ['loc', 'Posisi'],
+      ['rot', 'Rotasi'],
+      ['sc', 'Skala'],
+      ['op', 'Opacity'],
+    ];
+    const available = properties.filter(([propertyName]) => {
+      const channel = keyableChannel(layer.transform, propertyName);
+      return channel && channel.kfs && channel.kfs.length >= 2;
+    });
+    if (!available.length) {
+      log('[EDIT] tambah keyframe dulu (tombol ◇ di panel transform)');
+      return;
+    }
+    const initialProperty = activeCurveProperty
+      && available.some(([propertyName]) => propertyName === activeCurveProperty)
+      ? activeCurveProperty
+      : available[0][0];
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'mc-curve-back';
+    backdrop.style.cssText = 'position:fixed;inset:0;z-index:100005;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+    const propertyOptions = available
+      .map(([propertyName, label]) => `<option value="${propertyName}">${label}</option>`)
+      .join('');
+    backdrop.innerHTML = '<div class="mc-dialog" style="max-width:460px"><h2>Curve Editor</h2>'
+      + `<label class="field">Properti<select id="mc-curve-prop">${propertyOptions}</select></label>`
+      + '<canvas id="mc-curve-canvas" width="420" height="150" style="width:100%;background:#0c0e14;border:1px solid var(--line2);border-radius:8px"></canvas>'
+      + '<div class="mc-props-sec">Easing preset</div><div class="mc-chips" id="mc-curve-presets" style="margin-bottom:8px"><button type="button" class="mc-chip" data-e="linear">Linear</button><button type="button" class="mc-chip" data-e="cubicBezier 0.42 0.0 1.0 1.0">Ease In</button><button type="button" class="mc-chip" data-e="cubicBezier 0.0 0.0 0.58 1.0">Ease Out</button><button type="button" class="mc-chip" data-e="cubicBezier 0.42 0.0 0.58 1.0">Ease In-Out</button></div>'
+      + '<button class="btn sm" type="button" id="mc-curve-delkf" style="margin-right:6px">✕ Hapus KF di playhead</button><button class="btn sm primary" type="button" id="mc-curve-close">Tutup</button></div>';
+    document.body.appendChild(backdrop);
+
+    const propertySelect = backdrop.querySelector('#mc-curve-prop');
+    propertySelect.value = initialProperty;
+    const canvas = backdrop.querySelector('#mc-curve-canvas');
+    const context = canvas.getContext('2d');
+
+    function drawCurve() {
+      const transform = currentTransform();
+      const channel = transform && keyableChannel(transform, propertySelect.value);
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      if (!channel || !channel.kfs || channel.kfs.length < 2) return;
+
+      const keyframes = [...channel.kfs].sort((left, right) => left.t - right.t);
+      const firstTime = keyframes[0].t;
+      const lastTime = keyframes[keyframes.length - 1].t;
+      const timeSpan = Math.max(0.001, lastTime - firstTime);
+      let minValue = Infinity;
+      let maxValue = -Infinity;
+      keyframes.forEach((keyframe) => {
+        keyframe.v.forEach((value) => {
+          minValue = Math.min(minValue, value);
+          maxValue = Math.max(maxValue, value);
+        });
+      });
+      if (maxValue === minValue) maxValue = minValue + 1;
+
+      const xAt = (timeSec) => (timeSec - firstTime) / timeSpan * canvas.width;
+      const yAt = (value) => canvas.height
+        - (value - minValue) / (maxValue - minValue) * (canvas.height - 12) - 6;
+
+      context.strokeStyle = 'rgba(255,255,255,.06)';
+      context.beginPath();
+      for (let index = 0; index <= 4; index += 1) {
+        const x = index / 4 * canvas.width;
+        context.moveTo(x, 0);
+        context.lineTo(x, canvas.height);
+      }
+      context.stroke();
+
+      context.strokeStyle = '#1fc8ee';
+      context.beginPath();
+      keyframes.forEach((keyframe, index) => {
+        if (index) context.lineTo(xAt(keyframe.t), yAt(keyframe.v[0]));
+        else context.moveTo(xAt(keyframe.t), yAt(keyframe.v[0]));
+      });
+      context.stroke();
+
+      const playheadX = (state.playheadTimeMs / 1000 - firstTime) / timeSpan * canvas.width;
+      context.strokeStyle = 'rgba(255,150,80,.9)';
+      context.beginPath();
+      context.moveTo(playheadX, 0);
+      context.lineTo(playheadX, canvas.height);
+      context.stroke();
+
+      keyframes.forEach((keyframe) => {
+        context.beginPath();
+        context.arc(xAt(keyframe.t), yAt(keyframe.v[0]), 4, 0, 7);
+        context.fillStyle = '#fff';
+        context.fill();
+      });
+    }
+
+    propertySelect.addEventListener('change', drawCurve);
+    backdrop.querySelector('#mc-curve-presets').addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-e]');
+      if (!button) return;
+      setKeyframeEasing(propertySelect.value, button.dataset.e);
+      drawCurve();
+    });
+    backdrop.querySelector('#mc-curve-delkf').addEventListener('click', () => {
+      removeKeyframeAtPlayhead(propertySelect.value);
+      drawCurve();
+    });
+    backdrop.querySelector('#mc-curve-close').addEventListener('click', () => backdrop.remove());
+    backdrop.addEventListener('pointerdown', (event) => {
+      if (event.target === backdrop) backdrop.remove();
+    });
+    drawCurve();
+  }
+
+  defineRuntimeProperty('mcActProp', () => activeCurveProperty, (value) => { activeCurveProperty = value; });
+  registerRuntimeExports({
+    mcEffectObjFromXml: buildEffectFromXml,
+    mcFxParamDef: readParamDefinition,
+    mcFxWriteChannel: writeChannelValue,
+    mcAddFxToLayer: addEffectToLayer,
+    mcKeyableOf: keyableChannel,
+    mcKfRefresh: refreshKeyframeButtons,
+    mcKfInsert: insertKeyframe,
+    mcKfRemoveAt: removeKeyframeAtPlayhead,
+    mcKfSetEasing: setKeyframeEasing,
+    mcOpenCurve: openCurveEditor,
+  });
 }

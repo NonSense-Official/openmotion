@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.repeat" name="Repeat" desc="Dynamically generates multiple copies of the layer." category="repeat" tags="repeat" thumb="thumb/repeat.webp">
+<effect id="com.motioncraft.effects.repeat" name="Repeat" desc="Generates repeated layer instances using Repeat." category="repeat" tags="repeat" thumb="thumb/repeat.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Drawing Progress</string>-->
-            <!--<string name="desc">Drawing Progress</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+        
+    
 
     <params>
         <spinner id="count" default="10" min="0" max="9999" step="1" label="Count" />

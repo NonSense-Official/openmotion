@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.wavewarp" name="@string/name" desc="@string/desc" category="distort" deprecated="true">
+<effect id="com.motioncraft.effects.wavewarp" name="@string/name" desc="Deforms layer coordinates with a @string/name spatial warp." category="distort" deprecated="true">
 
     <strings>
         <locale lang="en">

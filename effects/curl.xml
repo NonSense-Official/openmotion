@@ -1,17 +1,17 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.curl" name="Curl" desc="Deforms the layer by curling it into a circular shape from one end." category="distort" tags="warp,bend,raster,membersOnly" thumb="thumb/curl.webp">
+<effect id="com.motioncraft.effects.curl" name="Curl" desc="Deforms layer coordinates with a Curl spatial warp." category="distort" tags="warp,bend,raster,membersOnly" thumb="thumb/curl.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
-        <!--<point id="center" default="500,500" label="Center" />-->
+        
         <spinner id="offset" default="0.5" min="-.5" max="1.5" label="Offset" step="0.001" ticks="0., 0.5, 1." />
         <spinner id="radius" default="1.0" min="0.0" max="50." label="Radius" step="0.001" ticks="0., 0.5, 1." />
-        <!--<selector id="origin" default="0" style="radio" label="Origin" >-->
-            <!--<choice label="┓" value="0" />-->
-            <!--<choice label="┏" value="1" />-->
-            <!--<choice label="┛" value="2" />-->
-            <!--<choice label="┗" value="3" />-->
-        <!--</selector>-->
+        
+            
+            
+            
+            
+        
         <selector id="curlFrom" default="1" style="radio" label="Curl From" >
             <choice label="Left" value="0" />
             <choice label="Right" value="1" />
@@ -21,9 +21,9 @@
             <choice label="Down" value="1" />
         </selector>
         <spinner id="stretch" default="1.0" min=".01" max="50.0" label="Stretch" step="0.001" snap="1" ticks="1" />
-        <!--<section text="Circle" />-->
-        <!--<slider id="circleAlpha" default="0.0" min="0.0" max="1.0" label="Alpha" />-->
-        <!--<color id="circleColor" default="#FF0088FF" label="Color" alpha="false" />-->
+        
+        
+        
     </params>
 
     <shader type="fragment" precision="high"><![CDATA[
@@ -35,9 +35,8 @@
         }
 
         void main() {
-            //vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
+
             vec2 st = acLayerNorm;
-            //st.x *= acLayerSize.x/acLayerSize.y;
 
             vec2 adjCenter;// = center/1000.;
             if( curlDirection==0 ) {
@@ -54,8 +53,6 @@
             float a = 0.5 - (atan(dd.x,dd.y) / (2. * PI));
             float r = length(dd);
 
-            //bool top = (origin==0 || origin==1);
-            //bool right = (origin==1 || origin==3);
             bool top = (curlDirection==1); // (center.y>=500.);
             bool right = (curlFrom==0);
 

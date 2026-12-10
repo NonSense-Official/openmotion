@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.circularripple2" name="Circular Ripple" desc="Distorts the layer in a pattern concentric circles around a center point, similar to the ripples caused by a pebble dropped in water." tags="warp,raster" category="distort" thumb="thumb/circularripple.webp">
-
+<effect id="com.motioncraft.effects.circularripple2" name="Circular Ripple" desc="Bends the image with concentric waves inside a soft-edged circle." tags="warp,raster" category="distort" thumb="thumb/circularripple.webp">
     <params>
         <texture id="inputImg" srcType="content" />
         <point id="centerPoint" label="Center" />
@@ -10,40 +9,24 @@
         <spinner id="radius" default="0.3" min="0.0" max="0.8" label="Radius" step="0.01" />
         <spinner id="feather" default="0.1" min="0.001" max="1.0" step="0.001" label="Feather" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        const float PI = 3.14159;
-
-        void main() {
-
-            vec2 st = acScreenNorm;
-            vec2 center = centerPoint/1000. * vec2(-1.,1.);
-
-            float featherSize = radius*0.5*feather;
-            float innerRadius = max(0.0,radius-featherSize);
-            float outerRadius = max(innerRadius+0.00001,radius+featherSize);
-
-            st -= acLayerCenterNorm-center;
-
-            st.y *= (acScreenSize.y/acScreenSize.x);
-
-            float dist = length(st);
-
-            float damping = smoothstep(outerRadius,innerRadius,dist);
-
-            vec2 offset = sin((dist*frequency*PI*2.0)+(phase*PI*2.0))*strength/2.0 * normalize(st) * damping;
-
-            st += offset;
-
-            st.y /= (acScreenSize.y/acScreenSize.x);
-
-            st += acLayerCenterNorm-center;
-
-            gl_FragColor = texture2DCv(inputImg.texture,st);
-
+        vec2 displacedUv() {
+            vec2 hub = mcLayerCenterUv + vec2(centerPoint.x / 1000.0, -centerPoint.y / 1000.0);
+            vec2 offset = mcScreenUv - hub;
+            offset.y *= mcScreenPx.y / mcScreenPx.x;
+            float range = length(offset);
+            float halfBand = 0.5 * radius * feather;
+            float nearEdge = max(radius - halfBand, 0.0);
+            float farEdge = max(radius + halfBand, nearEdge + 0.00001);
+            float falloff = smoothstep(farEdge, nearEdge, range);
+            float oscillation = sin(6.28318 * (range * frequency + phase));
+            offset += normalize(offset) * (oscillation * falloff * strength * 0.5);
+            offset.y *= mcScreenPx.x / mcScreenPx.y;
+            return hub + offset;
         }
 
-    ]]></shader>
-
+        void main() {
+            gl_FragColor = mcSampleTex(inputImg.texture, displacedUv());
+        }
+]]></shader>
 </effect>

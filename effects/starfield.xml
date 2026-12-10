@@ -1,13 +1,7 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.starfield" name="@string/name" desc="@string/desc" category="procedural" thumb="thumb/starfield.webp" deprecated="true">
+<effect id="com.motioncraft.effects.starfield" name="@string/name" desc="Synthesizes a procedural @string/name pattern over the layer." category="procedural" thumb="thumb/starfield.webp" deprecated="true">
 
-    <!--
-    Based on the 'Star Nest' shader by Pablo RomÃ¡n Andrioli
-
-    Original 'Star Nest' shader provided under the MIT License.
-
-    https://www.shadertoy.com/view/XlfGRj
-    -->
+    
 
     <strings>
         <locale lang="en">
@@ -22,28 +16,13 @@
         <slider id="speed" default="0.010" min="0.001" max=".500" label="Speed" />
         <slider id="darkmatter" default="0.300" min="0.005" max=".900" label="Darkmatter" />
         <slider id="brightness" default="0.0015" min="0.0005" max=".0050" label="Brightness" />
-        <!--<slider id="green" default="1.0" min="0.0" max="2.0" label="Green" />-->
-        <!--<slider id="blue" default="1.0" min="0.0" max="2.0" label="Blue" />-->
-        <!--<slider id="strength" default="1.0" min="0.0" max="100.0" label="@string/strength" />-->
-        <!--<color id="userColor" default="#FF0000" label="@string/color" />-->
+        
+        
+        
+        
     </params>
 
     <shader type="fragment" precision="high"><![CDATA[
-
-        //#define iterations 17
-        //#define formuparam 0.53
-        //
-        //#define volsteps 20
-        //#define stepsize 0.1
-        //
-        //#define zoom   0.800
-        //#define tile   0.850
-        //#define speed  0.010
-        //
-        //#define brightness 0.0015
-        //#define darkmatter 0.300
-        //#define distfading 0.730
-        //#define saturation 0.450
 
         #define iterations 14
         #define formuparam 0.53
@@ -51,12 +30,8 @@
         #define volsteps 16
         #define stepsize 0.1
 
-        //#define zoom   0.300
         #define tile   0.850
-        //#define speed  0.010
 
-        //#define brightness 0.0015
-        //#define darkmatter 0.300
         #define distfading 0.730
         #define saturation 0.450
 
@@ -66,25 +41,17 @@
             if( texColor.a <= 0.0001 )
                 discard;
 
-            // --- Inputs ------------------------------------
             vec2 fragCoord = gl_FragCoord.xy;
             vec2 iResolution = acScreenSize;
             float iTime = acTime;
             vec2 iMouse = vec2(.5,.5);
 
-            // --- Shader -------------------------------------
-
-            //get coords and direction
-
             vec2 uv = ((vec2(acScreenNorm.x,1.0-acScreenNorm.y)*acScreenSize)-acLayerCenter)/acLayerSize;
             uv.y*=acLayerSize.y/acLayerSize.x;
-            //vec2 uv=fragCoord.xy/iResolution.xy-.5;
-            //uv.y*=iResolution.y/iResolution.x;
 
             vec3 dir=vec3(uv*zoom,1.);
             float time=iTime*speed+.25;
 
-            //mouse rotation
             float a1=.5+iMouse.x/iResolution.x*2.;
             float a2=.8+iMouse.y/iResolution.y*2.;
             mat2 rot1=mat2(cos(a1),sin(a1),-sin(a1),cos(a1));
@@ -96,7 +63,6 @@
             from.xz*=rot1;
             from.xy*=rot2;
 
-            //volumetric rendering
             float s=0.1,fade=1.;
             vec3 v=vec3(0.);
             for (int r=0; r<volsteps; r++) {
@@ -111,7 +77,7 @@
                 float dm=max(0.,darkmatter-a*a*.001); //dark matter
                 a*=a*a; // add contrast
                 if (r>6) fade*=1.-dm; // dark matter, don't render near
-                //v+=vec3(dm,dm*.5,0.);
+
                 v+=fade;
                 v+=vec3(s,s*s,s*s*s*s)*a*brightness*fade; // coloring based on distance
                 fade*=distfading; // distance fading

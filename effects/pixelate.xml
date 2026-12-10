@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.pixelate" name="Pixelate" desc="Decreases the layer resolution so that individual pixels become visible, sampling at the centers of the pixels, and drawing each pixel with an optional vignette." category="distort" tags="distort,block,retro,raster" thumb="thumb/pixelate.webp" deprecated="true">
+<effect id="com.motioncraft.effects.pixelate" name="Pixelate" desc="Deforms layer coordinates with a Pixelate spatial warp." category="distort" tags="distort,block,retro,raster" thumb="thumb/pixelate.webp" deprecated="true">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -55,13 +55,12 @@
                 color /= color.a / max(color.a,saturation);
             }
             color = color * tclamp;
-            //color = mix(color, vec4(0.0,0.0,0.0,color.a), vignette * distCenter);
+
             color = mix(color, vec4(min(color.rgb * color.rgb * color.rgb, vec3(0.9, 0.9, 0.9)),color.a * color.a * color.a), step(1.5, size) * vignette * distCenter);
-            //color = vec4(color.rgb * (1.0-(vignette*distCenter)), color.a);
+
             gl_FragColor = color;
         }
 
     ]]></shader>
 
 </effect>
-

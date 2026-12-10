@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.torus" name="Torus" desc="Renders a faux-3D torus using the layer as a surface texture." category="3d" tags="3d,lighting,shape,raster,membersOnly" thumb="thumb/torus.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
+<effect id="com.motioncraft.effects.torus" name="Torus" desc="Projects and transforms the layer in 3D space using Torus." category="3d" tags="3d,lighting,shape,raster,membersOnly" thumb="thumb/torus.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -84,8 +84,6 @@
     <shader type="fragment" precision="high"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //vec3(0.,1.,zdist)
-        //#define MAX_ITER 35
 
         varying mat4 invOrient;
 
@@ -160,7 +158,7 @@
             	surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float dd = 1. - ((d - (position.z/100.) + radius + thickness)/((radius+thickness)*2.));
                 result = vec4( dd,dd,dd, 1. ) * a;
             } else if( shadingType == 4 ) {         // Normal Map

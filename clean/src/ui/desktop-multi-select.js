@@ -1,503 +1,590 @@
-import { registerRt } from '../core/runtime-shared.js';
-import { parseHexColor, get, on, obj, _r } from '../core/easing.js';
-import { max, get2, handle5 } from '../core/geometry.js';
-import { Lt, handle6 } from '../effects/webgl-engine.js';
-import { getVal, TeRef, getLiveState } from '../core/engine-runtime.js';
+import { registerRuntimeExports } from '../core/runtime-shared.js';
+import { parseHexColor, createElasticEasing, SIMPLEX_PERM_TABLE, parseEasingExpression, resolveEasingFunction } from '../core/easing.js';
+import { evaluateLayerGain, indexSceneHierarchy, formatRgbaString } from '../core/geometry.js';
+import { WebGLRenderEngine, probeExportCapabilities } from '../effects/webgl-engine.js';
+import { getActiveScene, groupStackRef, getRuntimeState } from '../core/engine-runtime.js';
 
-export function initDesktopMultiSelect(ctx) {
-  const _rtLive = ctx.liveState;
-  const { sceneSnapshot, pushUndo, findParentArray } = ctx.undoBridge;
+export function initDesktopMultiSelect(context) {
+  const live = context.liveState;
+  const { sceneSnapshot, pushUndo, findParentArray } = context.undoBridge;
 
-// ===== P0: Multi-select (tahan ikon EYE) → toolbar Grup / Hapus =====
-var omMulti = new Set(),
-  omMultiTimer = null,
-  omMultiTrack = null;
-var omMultiSuppress = 0;
-// dbg => ({ ids: [...omMulti], suppress: omMultiSuppress - Date.now(), fireAt: window.__fireAt || -1, clickAt: window.__clickAt || -1, supVal: window.__supVal || -1, log: (//log||[]).slice(-30) });
-function omMultiRefreshStyles() {
-  const st = document.getElementById("om-am-style") || document.getElementById("om-feature-style");
-  if (!st) return;
-  if (st.textContent.indexOf("#omMultiBar") < 0) st.textContent += `
-#omMultiBar{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:902;display:flex;gap:8px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:8px 10px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-#omMultiBar button{background:var(--card);border:1px solid var(--line2);color:var(--text);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
-#omMultiBar button:hover{background:var(--card2)}
-#omMultiBar .primary{background:var(--accent)!important;color:#03231A!important;border-color:transparent!important}
-.tl-label.om-multi{outline:2px solid var(--accent);border-radius:6px;background:rgba(0,255,169,.08)}
-.tl-eye.om-multi{color:var(--accent)}
-.tl-block.om-multi{outline:1px solid var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  const selectedIds = new Set();
+  let longPressTimer = null;
+  let pressTracking = null;
+  let suppressClicksUntil = 0;
+  let listenersBound = false;
+
+  function ensureSelectionStyles() {
+    const styleElement = document.getElementById("mc-mc-style") || document.getElementById("mc-feature-style");
+    if (!styleElement || styleElement.textContent.includes("#mcMultiBar")) return;
+    styleElement.textContent += `
+#mcMultiBar{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:902;display:flex;gap:8px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:8px 10px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#mcMultiBar button{background:var(--card);border:1px solid var(--line2);color:var(--text);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+#mcMultiBar button:hover{background:var(--card2)}
+#mcMultiBar .primary{background:var(--accent)!important;color:#03231A!important;border-color:transparent!important}
+.tl-label.mc-multi{outline:2px solid var(--accent);border-radius:6px;background:rgba(0,255,169,.08)}
+.tl-eye.mc-multi{color:var(--accent)}
+.tl-block.mc-multi{outline:1px solid var(--accent);box-shadow:0 0 0 1px var(--accent)}
 `;
-}
-function omMultiTc(id) {
-  const rows = [...document.querySelectorAll(".tl-label")].concat([...document.querySelectorAll(".tl-block")]);
-  rows.forEach(r => {
-    if (r.dataset && r.dataset.key === id) r.classList.toggle("om-multi", omMulti.has(id));
-  });
-  const eyes = [...document.querySelectorAll(".tl-eye")].forEach(ey => {
-    const lb = ey.closest(".tl-label");
-    if (lb && lb.dataset && lb.dataset.key === id) ey.classList.toggle("om-multi", omMulti.has(id));
-  });
-}
-function omMultiRefresh() {
-  omMultiRefreshStyles();
-  let bar = document.getElementById("omMultiBar");
-  const isMobileUi = !!document.getElementById("am-mobile-root");
-  if (omMulti.size && !isMobileUi) {
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "omMultiBar";
-      bar.innerHTML = '<button type="button" class="primary" id="omMGroup">Grup</button><button type="button" id="omMDelete">Hapus</button><button type="button" id="omMClear">Batal</button>';
-      document.body.appendChild(bar);
-      bar.querySelector("#omMGroup").addEventListener("click", omMultiGroup);
-      bar.querySelector("#omMDelete").addEventListener("click", omMultiDelete);
-      bar.querySelector("#omMClear").addEventListener("click", () => omMultiClear());
-    }
-  } else if (bar) {
-    bar.remove();
-    bar = null;
   }
-  document.body.classList.toggle("om-in-multiselect", omMulti.size > 0);
-  document.querySelectorAll(".tl-label, .tl-block, .tl-eye").forEach(el => {
-    const id = el.closest && el.closest(".tl-label") ? (el.closest(".tl-label").dataset && el.closest(".tl-label").dataset.key) : (el.dataset && el.dataset.key);
-    if (el.classList.contains("tl-label") || el.classList.contains("tl-block")) el.classList.toggle("om-multi", !!(id && omMulti.has(id)));
-    else if (el.classList.contains("tl-eye") && id) el.classList.toggle("om-multi", omMulti.has(id));
-  });
-  if (typeof window.omOnMultiSelectChanged === "function") window.omOnMultiSelectChanged([...omMulti]);
-}
-function omMultiToggle(id) {
-  if (!id) return;
-  omMulti.has(id) ? omMulti.delete(id) : omMulti.add(id);
-  omMultiRefresh();
-}
-function omMultiClear() {
-  omMulti.clear(), omMultiRefresh();
-}
-function omMultiIds() {
-  return [...omMulti];
-}
-function omMultiGroup(mode) {
-  if (!getVal()) return omMultiClear();
-  const ids = omMultiIds();
-  const layers = ids.map(id => _rtLive.omResolveLayer(id)).filter(Boolean);
-  if (!layers.length) return omMultiClear();
-  const m = _rtLive.omMeta();
-  const parents = new Set(layers.map(l => findParentArray(l)));
-  if (parents.size > 1) {
-    _rtLive.handle9("[GRUP] pilih layer dari tempat yang sama dulu");
-    return;
-  }
-  const par = parents.values().next().value;
-  if (!par) return omMultiClear();
-  const snap = sceneSnapshot();
-  const minStart = Math.min(...layers.map(l => l.startTime || 0));
-  const maxEnd = Math.max(...layers.map(l => l.endTime != null ? l.endTime : m.total));
 
-  let g = null;
-  const xmls = layers.map(l => l.sourceXml || "").filter(Boolean);
-  if (xmls.length === layers.length) {
-    const inner = '<scene title="Grup" width="' + m.w + '" height="' + m.h + '" exportWidth="' + m.w + '" exportHeight="' + m.h + '" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="' + (maxEnd - minStart) + '" fps="' + m.fps + '">' + xmls.join('') + '</scene>';
-    const gXml = '<embedScene id="' + _rtLive.omId() + '" label="Grup" startTime="' + minStart + '" endTime="' + maxEnd + '">' + inner + _rtLive.omTransformXml(Math.round(m.w / 2), Math.round(m.h / 2), 1) + '</embedScene>';
-    g = _rtLive.omParseLayer(gXml);
+  function layerIdForElement(element) {
+    const label = element.closest ? element.closest(".tl-label") : null;
+    if (label && label.dataset) return label.dataset.key;
+    return element.dataset ? element.dataset.key : undefined;
   }
-  if (!g) {
-    const groupId = "group_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
-    g = {
-      id: groupId,
+
+  function buildSelectionBar() {
+    const bar = document.createElement("div");
+    bar.id = "mcMultiBar";
+    const actions = [
+      ["mcMGroup", "Grup", "primary", () => groupSelectedLayers()],
+      ["mcMDelete", "Hapus", "", () => deleteSelectedLayers()],
+      ["mcMClear", "Batal", "", () => clearSelection()]
+    ];
+    for (const [id, label, className, handler] of actions) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = id;
+      button.textContent = label;
+      if (className) button.className = className;
+      button.addEventListener("click", handler);
+      bar.appendChild(button);
+    }
+    document.body.appendChild(bar);
+    return bar;
+  }
+
+  function refreshSelectionUi() {
+    ensureSelectionStyles();
+    const existingBar = document.getElementById("mcMultiBar");
+    const showBar = selectedIds.size > 0 && !document.getElementById("mc-mobile-root");
+    if (showBar && !existingBar) buildSelectionBar();
+    if (!showBar && existingBar) existingBar.remove();
+
+    document.body.classList.toggle("mc-in-multiselect", selectedIds.size > 0);
+    document.querySelectorAll(".tl-label, .tl-block, .tl-eye").forEach(element => {
+      const id = layerIdForElement(element);
+      element.classList.toggle("mc-multi", Boolean(id && selectedIds.has(id)));
+    });
+    if (typeof window.mcOnMultiSelectChanged === "function") {
+      window.mcOnMultiSelectChanged([...selectedIds]);
+    }
+  }
+
+  function toggleSelection(id) {
+    if (!id) return;
+    if (selectedIds.has(id)) selectedIds.delete(id);
+    else selectedIds.add(id);
+    refreshSelectionUi();
+  }
+
+  function clearSelection() {
+    selectedIds.clear();
+    refreshSelectionUi();
+  }
+
+  function selectedIdList() {
+    return [...selectedIds];
+  }
+
+  function resolveSelectedLayers() {
+    return selectedIdList().map(id => live.mcResolveLayer(id)).filter(Boolean);
+  }
+
+  function layersForAlignment() {
+    if (selectedIds.size) return resolveSelectedLayers();
+    const current = live.mcLayerCur();
+    return current ? [current] : [];
+  }
+
+  function finishSceneEdit(snapshot, options = {}) {
+    pushUndo(snapshot);
+    live.isDirty = true;
+    if (options.clearSelection) selectedIds.clear();
+    if (options.refreshSelection) refreshSelectionUi();
+    if (options.timeline) live.renderTimeline();
+    if (live.renderEngine) live.renderEngine.renderAt(live.playheadTimeMs);
+    if (options.save) live.mcScheduleSave();
+  }
+
+  function buildGroupFromXml(layers, meta, startMs, endMs) {
+    const layerXml = layers.map(layer => layer.sourceXml || "");
+    if (layerXml.some(xml => !xml)) return null;
+    const innerScene =
+      `<scene title="Grup" width="${meta.w}" height="${meta.h}" exportWidth="${meta.w}" exportHeight="${meta.h}" ` +
+      `precompose="dynamicResolution" bgcolor="#ff000000" totalTime="${endMs - startMs}" fps="${meta.fps}">` +
+      `${layerXml.join("")}</scene>`;
+    const groupXml =
+      `<embedScene id="${live.mcId()}" label="Grup" startTime="${startMs}" endTime="${endMs}">` +
+      innerScene +
+      live.mcTransformXml(Math.round(meta.w / 2), Math.round(meta.h / 2), 1) +
+      `</embedScene>`;
+    return live.mcParseLayer(groupXml);
+  }
+
+  function buildGroupObject(layers, meta, startMs, endMs) {
+    return {
+      id: `group_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
       tag: "group",
       label: "Grup",
-      startTime: minStart,
-      endTime: maxEnd,
+      startTime: startMs,
+      endTime: endMs,
       inTime: 0,
-      outTime: maxEnd - minStart,
+      outTime: endMs - startMs,
       transform: {
-        location: { value: [m.w / 2, m.h / 2, 0], kfs: [] },
+        location: { value: [meta.w / 2, meta.h / 2, 0], kfs: [] },
         scale: { value: [1, 1], kfs: [] },
         rotation: { value: [0], kfs: [] },
         opacity: { value: [1], kfs: [] }
       },
       scene: {
         title: "Grup",
-        width: m.w,
-        height: m.h,
-        totalTime: maxEnd - minStart,
-        fps: m.fps,
-        layers: layers.map(l => {
-          const cl = _rtLive.cloneLayerSafe(l);
-          cl.startTime = Math.max(0, (cl.startTime || 0) - minStart);
-          if (cl.endTime != null) cl.endTime = Math.max(0, cl.endTime - minStart);
-          return cl;
+        width: meta.w,
+        height: meta.h,
+        totalTime: endMs - startMs,
+        fps: meta.fps,
+        layers: layers.map(layer => {
+          const copy = live.cloneLayerSafe(layer);
+          copy.startTime = Math.max(0, (copy.startTime || 0) - startMs);
+          if (copy.endTime != null) copy.endTime = Math.max(0, copy.endTime - startMs);
+          return copy;
         })
       },
       effects: []
     };
   }
-  if (mode === "mask") {
-    g.mask = true;
-    g.label = "Masking Grup";
-    if (g.scene && g.scene.layers && g.scene.layers.length > 0) {
-      g.scene.layers[0].mask = true;
-      g.scene.layers[0].maskType = "alpha";
+
+  function applyGroupMode(group, mode) {
+    if (mode === "mask") {
+      group.mask = true;
+      group.label = "Masking Grup";
+      const firstChild = group.scene && group.scene.layers && group.scene.layers[0];
+      if (firstChild) {
+        firstChild.mask = true;
+        firstChild.maskType = "alpha";
+      }
+    } else if (mode === "exclude") {
+      group.blendMode = "exclude";
+      group.label = "Exclude Grup";
     }
-  } else if (mode === "exclude") {
-    g.blendMode = "exclude";
-    g.label = "Exclude Grup";
   }
-  const firstIndex = par.indexOf(layers[0]);
-  layers.forEach(l => {
-    const p = findParentArray(l);
-    if (p) {
-      const idx = p.indexOf(l);
-      if (idx >= 0) p.splice(idx, 1);
+
+  function groupSelectedLayers(mode) {
+    if (!getActiveScene()) {
+      clearSelection();
+      return;
     }
-  });
-  if (firstIndex >= 0) par.splice(firstIndex, 0, g);
-  else par.push(g);
+    const layers = resolveSelectedLayers();
+    if (!layers.length) {
+      clearSelection();
+      return;
+    }
+    const parents = new Set(layers.map(layer => findParentArray(layer)));
+    if (parents.size > 1) {
+      live.appendLogMessage("[GRUP] pilih layer dari tempat yang sama dulu");
+      return;
+    }
+    const parentLayers = parents.values().next().value;
+    if (!parentLayers) {
+      clearSelection();
+      return;
+    }
 
-  pushUndo(snap), _rtLive.V = true, omMulti.clear();
-  _rtLive.handle9("[GRUP] " + layers.length + " layer digabung jadi \"" + g.label + "\"");
-  omMultiRefresh();
-  _rtLive.bind4(), _rtLive.val2 && _rtLive.val2.renderAt(_rtLive.H);
-  _rtLive.apply13(g);
-}
-function omMultiAlignScreen(type) {
-  if (!getVal()) return;
-  const ids = omMulti.size ? omMultiIds() : [];
-  const layers = ids.length ? ids.map(_rtLive.omResolveLayer).filter(Boolean) : [_rtLive.omLayerCur()].filter(Boolean);
-  if (!layers.length) return _rtLive.handle9("[ALIGN] Pilih layer terlebih dahulu");
+    const meta = live.mcMeta();
+    const snapshot = sceneSnapshot();
+    const startMs = Math.min(...layers.map(layer => layer.startTime || 0));
+    const endMs = Math.max(...layers.map(layer => layer.endTime != null ? layer.endTime : meta.total));
+    const group = buildGroupFromXml(layers, meta, startMs, endMs) || buildGroupObject(layers, meta, startMs, endMs);
+    applyGroupMode(group, mode);
 
-  const m = _rtLive.omMeta();
-  const snap = sceneSnapshot();
+    const insertionIndex = parentLayers.indexOf(layers[0]);
+    for (const layer of layers) {
+      const owner = findParentArray(layer);
+      if (!owner) continue;
+      const index = owner.indexOf(layer);
+      if (index >= 0) owner.splice(index, 1);
+    }
+    if (insertionIndex >= 0) parentLayers.splice(insertionIndex, 0, group);
+    else parentLayers.push(group);
 
-  function getBounds(layer) {
-    let w = 100, h = 100;
+    finishSceneEdit(snapshot, { clearSelection: true, refreshSelection: true, timeline: true });
+    live.appendLogMessage(`[GRUP] ${layers.length} layer digabung jadi "${group.label}"`);
+    live.activeSlotIndex(group);
+  }
+
+  function measureLayer(layer, meta) {
+    let width = 100;
+    let height = 100;
     try {
-      if (_rtLive.val2 && typeof _rtLive.val2.se === "function") {
-        const se2 = _rtLive.val2.se(layer, layer.N || getVal());
-        const fe2 = typeof _rtLive.val2.fe === "function" ? _rtLive.val2.fe(layer, se2) : se2;
-        if (fe2 && fe2[0] > 0 && fe2[1] > 0) {
-          w = fe2[0];
-          h = fe2[1];
+      if (live.renderEngine && typeof live.renderEngine.se === "function") {
+        const measured = live.renderEngine.se(layer, layer.N || getActiveScene());
+        const fitted = typeof live.renderEngine.fe === "function" ? live.renderEngine.fe(layer, measured) : measured;
+        if (fitted && fitted[0] > 0 && fitted[1] > 0) {
+          width = fitted[0];
+          height = fitted[1];
         }
       }
     } catch {}
-    if ((!w || !h || (w === 100 && h === 100)) && layer.size) {
-      if (Array.isArray(layer.size.value)) {
-        w = layer.size.value[0] || w;
-        h = layer.size.value[1] || h;
-      } else if (Array.isArray(layer.size)) {
-        w = layer.size[0] || w;
-        h = layer.size[1] || h;
+    if (width === 100 && height === 100 && layer.size) {
+      const sizeValues = Array.isArray(layer.size.value) ? layer.size.value : layer.size;
+      if (Array.isArray(sizeValues)) {
+        width = sizeValues[0] || width;
+        height = sizeValues[1] || height;
       }
     }
-    let cx = m.w / 2, cy = m.h / 2;
-    if (layer.transform && layer.transform.location) {
-      const loc = layer.transform.location;
-      if (Array.isArray(loc.value)) {
-        cx = loc.value[0];
-        cy = loc.value[1];
-      } else if (Array.isArray(loc)) {
-        cx = loc[0];
-        cy = loc[1];
+    let centerX = meta.w / 2;
+    let centerY = meta.h / 2;
+    const location = layer.transform && layer.transform.location;
+    if (location) {
+      const values = Array.isArray(location.value) ? location.value : location;
+      if (Array.isArray(values)) {
+        centerX = values[0];
+        centerY = values[1];
       }
     }
     return {
       layer,
-      w,
-      h,
-      cx,
-      cy,
-      left: cx - w / 2,
-      right: cx + w / 2,
-      top: cy - h / 2,
-      bottom: cy + h / 2
+      width,
+      height,
+      centerX,
+      centerY,
+      left: centerX - width / 2,
+      right: centerX + width / 2,
+      top: centerY - height / 2,
+      bottom: centerY + height / 2
     };
   }
 
-  function translateLayer(layer, dx, dy) {
-    if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return;
+  function moveLayer(layer, deltaX, deltaY, meta) {
+    if (Math.abs(deltaX) < 0.001 && Math.abs(deltaY) < 0.001) return;
     layer.transform = layer.transform || {};
     if (!layer.transform.location) {
-      layer.transform.location = { value: [Math.round(m.w / 2 + dx), Math.round(m.h / 2 + dy), 0], kfs: [] };
+      layer.transform.location = {
+        value: [Math.round(meta.w / 2 + deltaX), Math.round(meta.h / 2 + deltaY), 0],
+        kfs: []
+      };
       return;
     }
-    const loc = layer.transform.location;
-    if (Array.isArray(loc.value)) {
-      loc.value[0] = Math.round(loc.value[0] + dx);
-      loc.value[1] = Math.round(loc.value[1] + dy);
-      if (Array.isArray(loc.kfs)) {
-        loc.kfs.forEach(kf => {
-          if (Array.isArray(kf.value)) {
-            kf.value[0] = Math.round(kf.value[0] + dx);
-            kf.value[1] = Math.round(kf.value[1] + dy);
-          }
-        });
+    const location = layer.transform.location;
+    if (Array.isArray(location.value)) {
+      location.value[0] = Math.round(location.value[0] + deltaX);
+      location.value[1] = Math.round(location.value[1] + deltaY);
+      if (Array.isArray(location.kfs)) {
+        for (const keyframe of location.kfs) {
+          if (!Array.isArray(keyframe.value)) continue;
+          keyframe.value[0] = Math.round(keyframe.value[0] + deltaX);
+          keyframe.value[1] = Math.round(keyframe.value[1] + deltaY);
+        }
       }
-    } else if (Array.isArray(loc)) {
-      loc[0] = Math.round(loc[0] + dx);
-      loc[1] = Math.round(loc[1] + dy);
+    } else if (Array.isArray(location)) {
+      location[0] = Math.round(location[0] + deltaX);
+      location[1] = Math.round(location[1] + deltaY);
     }
   }
 
-  const items = layers.map(getBounds);
-
-  if (type === "left") {
-    if (layers.length === 1) {
-      translateLayer(layers[0], -items[0].left, 0);
-    } else {
-      const minLeft = Math.min(...items.map(it => it.left));
-      items.forEach(it => translateLayer(it.layer, minLeft - it.left, 0));
-    }
-    _rtLive.handle9("[ALIGN] Rata Kiri Layar");
-  } else if (type === "center-h") {
-    if (layers.length === 1) {
-      translateLayer(layers[0], (m.w / 2) - items[0].cx, 0);
-    } else {
-      const minLeft = Math.min(...items.map(it => it.left));
-      const maxRight = Math.max(...items.map(it => it.right));
-      const targetCx = (minLeft + maxRight) / 2;
-      items.forEach(it => translateLayer(it.layer, targetCx - it.cx, 0));
-    }
-    _rtLive.handle9("[ALIGN] Tengah Horizontal Layar");
-  } else if (type === "right") {
-    if (layers.length === 1) {
-      translateLayer(layers[0], m.w - items[0].right, 0);
-    } else {
-      const maxRight = Math.max(...items.map(it => it.right));
-      items.forEach(it => translateLayer(it.layer, maxRight - it.right, 0));
-    }
-    _rtLive.handle9("[ALIGN] Rata Kanan Layar");
-  } else if (type === "top") {
-    if (layers.length === 1) {
-      translateLayer(layers[0], 0, -items[0].top);
-    } else {
-      const minTop = Math.min(...items.map(it => it.top));
-      items.forEach(it => translateLayer(it.layer, 0, minTop - it.top));
-    }
-    _rtLive.handle9("[ALIGN] Rata Atas Layar");
-  } else if (type === "center-v") {
-    if (layers.length === 1) {
-      translateLayer(layers[0], 0, (m.h / 2) - items[0].cy);
-    } else {
-      const minTop = Math.min(...items.map(it => it.top));
-      const maxBottom = Math.max(...items.map(it => it.bottom));
-      const targetCy = (minTop + maxBottom) / 2;
-      items.forEach(it => translateLayer(it.layer, 0, targetCy - it.cy));
-    }
-    _rtLive.handle9("[ALIGN] Tengah Vertikal Layar");
-  } else if (type === "bottom") {
-    if (layers.length === 1) {
-      translateLayer(layers[0], 0, m.h - items[0].bottom);
-    } else {
-      const maxBottom = Math.max(...items.map(it => it.bottom));
-      items.forEach(it => translateLayer(it.layer, 0, maxBottom - it.bottom));
-    }
-    _rtLive.handle9("[ALIGN] Rata Bawah Layar");
-  } else if (type === "distribute-h") {
-    if (layers.length <= 2) {
-      if (layers.length === 1) translateLayer(layers[0], (m.w / 2) - items[0].cx, 0);
-    } else {
-      const sorted = [...items].sort((a, b) => a.cx - b.cx);
-      const firstCx = sorted[0].cx;
-      const lastCx = sorted[sorted.length - 1].cx;
-      const step = (lastCx - firstCx) / (sorted.length - 1);
-      sorted.forEach((it, idx) => {
-        if (idx > 0 && idx < sorted.length - 1) {
-          const target = firstCx + idx * step;
-          translateLayer(it.layer, target - it.cx, 0);
-        }
-      });
-    }
-    _rtLive.handle9("[ALIGN] Distribusi Horizontal Layar");
-  } else if (type === "distribute-v") {
-    if (layers.length <= 2) {
-      if (layers.length === 1) translateLayer(layers[0], 0, (m.h / 2) - items[0].cy);
-    } else {
-      const sorted = [...items].sort((a, b) => a.cy - b.cy);
-      const firstCy = sorted[0].cy;
-      const lastCy = sorted[sorted.length - 1].cy;
-      const step = (lastCy - firstCy) / (sorted.length - 1);
-      sorted.forEach((it, idx) => {
-        if (idx > 0 && idx < sorted.length - 1) {
-          const target = firstCy + idx * step;
-          translateLayer(it.layer, 0, target - it.cy);
-        }
-      });
-    }
-    _rtLive.handle9("[ALIGN] Distribusi Vertikal Layar");
-  }
-
-  pushUndo(snap);
-  _rtLive.V = true;
-  _rtLive.val2 && _rtLive.val2.renderAt(_rtLive.H);
-  _rtLive.omScheduleSave();
-}
-function omMultiAlignTimeline(mode) {
-  if (!getVal()) return;
-  const ids = omMulti.size ? omMultiIds() : [];
-  const layers = ids.length ? ids.map(_rtLive.omResolveLayer).filter(Boolean) : [_rtLive.omLayerCur()].filter(Boolean);
-  if (!layers.length) return _rtLive.handle9("[ALIGN] Pilih layer terlebih dahulu");
-  const m = _rtLive.omMeta();
-  const total = m.total || (getVal() ? getVal().totalTime : 3000);
-  const snap = sceneSnapshot();
-
-  if (mode === "left") {
-    const minStart = Math.min(...layers.map(l => l.startTime || 0));
-    layers.forEach(l => {
-      const dur = (l.endTime != null ? l.endTime : total) - (l.startTime || 0);
-      l.startTime = minStart;
-      l.endTime = minStart + dur;
-    });
-    _rtLive.handle9("[TIMELINE] Rata Kiri Timeline (" + minStart + " ms)");
-  } else if (mode === "right") {
-    const maxEnd = Math.max(...layers.map(l => l.endTime != null ? l.endTime : total));
-    layers.forEach(l => {
-      const dur = (l.endTime != null ? l.endTime : total) - (l.startTime || 0);
-      l.endTime = maxEnd;
-      l.startTime = Math.max(0, maxEnd - dur);
-    });
-    _rtLive.handle9("[TIMELINE] Rata Kanan Timeline (" + maxEnd + " ms)");
-  } else if (mode === "distribute") {
-    if (layers.length <= 2) {
-      _rtLive.handle9("[TIMELINE] Distribusi memerlukan minimal 3 layer");
+  function alignLayersOnCanvas(kind) {
+    if (!getActiveScene()) return;
+    const layers = layersForAlignment();
+    if (!layers.length) {
+      live.appendLogMessage("[ALIGN] Pilih layer terlebih dahulu");
       return;
     }
-    const sorted = [...layers].sort((a, b) => (a.startTime || 0) - (b.startTime || 0));
-    const firstStart = sorted[0].startTime || 0;
-    const lastStart = sorted[sorted.length - 1].startTime || 0;
-    const step = (lastStart - firstStart) / (sorted.length - 1);
-    sorted.forEach((l, idx) => {
-      const dur = (l.endTime != null ? l.endTime : total) - (l.startTime || 0);
-      const newStart = Math.round(firstStart + idx * step);
-      l.startTime = newStart;
-      l.endTime = newStart + dur;
-    });
-    _rtLive.handle9("[TIMELINE] Distribusi Timeline Selesai");
+    const meta = live.mcMeta();
+    const snapshot = sceneSnapshot();
+    const boxes = layers.map(layer => measureLayer(layer, meta));
+    const single = boxes.length === 1 ? boxes[0] : null;
+    const moveBox = (box, deltaX, deltaY) => moveLayer(box.layer, deltaX, deltaY, meta);
+    const logMessages = {
+      left: "[ALIGN] Rata Kiri Layar",
+      "center-h": "[ALIGN] Tengah Horizontal Layar",
+      right: "[ALIGN] Rata Kanan Layar",
+      top: "[ALIGN] Rata Atas Layar",
+      "center-v": "[ALIGN] Tengah Vertikal Layar",
+      bottom: "[ALIGN] Rata Bawah Layar",
+      "distribute-h": "[ALIGN] Distribusi Horizontal Layar",
+      "distribute-v": "[ALIGN] Distribusi Vertikal Layar"
+    };
+
+    switch (kind) {
+      case "left": {
+        const target = single ? 0 : Math.min(...boxes.map(box => box.left));
+        boxes.forEach(box => moveBox(box, target - box.left, 0));
+        break;
+      }
+      case "center-h": {
+        const target = single
+          ? meta.w / 2
+          : (Math.min(...boxes.map(box => box.left)) + Math.max(...boxes.map(box => box.right))) / 2;
+        boxes.forEach(box => moveBox(box, target - box.centerX, 0));
+        break;
+      }
+      case "right": {
+        const target = single ? meta.w : Math.max(...boxes.map(box => box.right));
+        boxes.forEach(box => moveBox(box, target - box.right, 0));
+        break;
+      }
+      case "top": {
+        const target = single ? 0 : Math.min(...boxes.map(box => box.top));
+        boxes.forEach(box => moveBox(box, 0, target - box.top));
+        break;
+      }
+      case "center-v": {
+        const target = single
+          ? meta.h / 2
+          : (Math.min(...boxes.map(box => box.top)) + Math.max(...boxes.map(box => box.bottom))) / 2;
+        boxes.forEach(box => moveBox(box, 0, target - box.centerY));
+        break;
+      }
+      case "bottom": {
+        const target = single ? meta.h : Math.max(...boxes.map(box => box.bottom));
+        boxes.forEach(box => moveBox(box, 0, target - box.bottom));
+        break;
+      }
+      case "distribute-h":
+      case "distribute-v": {
+        const horizontal = kind === "distribute-h";
+        if (single) {
+          moveBox(single, horizontal ? meta.w / 2 - single.centerX : 0, horizontal ? 0 : meta.h / 2 - single.centerY);
+        } else if (boxes.length > 2) {
+          const axis = horizontal ? "centerX" : "centerY";
+          const ordered = [...boxes].sort((a, b) => a[axis] - b[axis]);
+          const first = ordered[0][axis];
+          const step = (ordered[ordered.length - 1][axis] - first) / (ordered.length - 1);
+          ordered.forEach((box, index) => {
+            if (index === 0 || index === ordered.length - 1) return;
+            const delta = first + index * step - box[axis];
+            moveBox(box, horizontal ? delta : 0, horizontal ? 0 : delta);
+          });
+        }
+        break;
+      }
+      default:
+        break;
+    }
+
+    if (logMessages[kind]) live.appendLogMessage(logMessages[kind]);
+    finishSceneEdit(snapshot, { save: true });
   }
 
-  pushUndo(snap);
-  _rtLive.V = true;
-  _rtLive.bind4();
-  _rtLive.val2 && _rtLive.val2.renderAt(_rtLive.H);
-  _rtLive.omScheduleSave();
-}
-function omUngroup(groupLayer) {
-  const g = groupLayer || _rtLive.omLayerCur();
-  if (!g || !_rtLive.get13(g)) return _rtLive.handle9("[GRUP] Pilih layer grup terlebih dahulu");
-  const par = findParentArray(g);
-  if (!par) return;
-  const snap = sceneSnapshot();
-  const children = (g.scene && g.scene.layers) || [];
-  const gStart = g.startTime || 0;
-  const idx = par.indexOf(g);
-  if (idx < 0) return;
-  par.splice(idx, 1);
-  children.forEach((c, i) => {
-    const cl = _rtLive.cloneLayerSafe(c);
-    cl.startTime = (cl.startTime || 0) + gStart;
-    if (cl.endTime != null) cl.endTime += gStart;
-    par.splice(idx + i, 0, cl);
-  });
-  pushUndo(snap), _rtLive.V = true;
-  _rtLive.handle9("[GRUP] Grup dibubarkan menjadi " + children.length + " layer");
-  _rtLive.bind4(), _rtLive.val2 && _rtLive.val2.renderAt(_rtLive.H);
-  _rtLive.apply13(null);
-}
-function omEnterGroup(groupLayer) {
-  const g = groupLayer || _rtLive.omLayerCur();
-  if (!g || !_rtLive.get13(g)) return;
-  _rtLive.compute13(g);
-  if (typeof window.omOnGroupStateChanged === "function") window.omOnGroupStateChanged(TeRef.value.length, _rtLive.join());
-}
-function omExitGroup() {
-  if (!TeRef.value.length) return;
-  _rtLive.render13();
-  if (typeof window.omOnGroupStateChanged === "function") window.omOnGroupStateChanged(TeRef.value.length, _rtLive.join());
-}
-function omMultiDelete() {
-  if (!getVal()) return omMultiClear();
-  const ids = omMultiIds();
-  const layers = ids.map(id => _rtLive.omResolveLayer(id)).filter(Boolean);
-  if (!layers.length) return omMultiClear();
-  const snap = sceneSnapshot();
-  layers.forEach(l => {
-    const p = findParentArray(l);
-    if (p) p.splice(p.indexOf(l), 1);
-  });
-  pushUndo(snap), _rtLive.V = true, omMulti.clear();
-  _rtLive.handle9("[EDIT] " + layers.length + " layer dihapus");
-  omMultiRefresh();
-  _rtLive.val2 && _rtLive.val2.renderAt(_rtLive.H);
-  _rtLive.bind4();
-}
-function omBindMulti() {
-  if (omMultiBound) return;
-  omMultiBound = true;
-  omMultiRefreshStyles();
-  document.addEventListener("pointerdown", e => {
-    const label = e.target && e.target.closest && (e.target.closest(".tl-label") || e.target.closest(".tl-block"));
-    if (!label || !label.dataset || !label.dataset.key) return;
-    const id = label.dataset.key;
-    const rec = omMultiTrack = { id, x: e.clientX, y: e.clientY, moved: false };
-    clearTimeout(omMultiTimer);
-    omMultiTimer = setTimeout(() => {
-      const cur = omMultiTrack;
-      if (cur && cur.id === id && !cur.moved) {
-        omMultiSuppress = Date.now() + 1600;
-        omMultiToggle(id);
-      }
-    }, 420);
-  }, true);
-  document.addEventListener("pointermove", e => {
-    if (omMultiTrack && Math.abs(e.clientX - omMultiTrack.x) + Math.abs(e.clientY - omMultiTrack.y) > 6) omMultiTrack.moved = true;
-  }, true);
-  const cancelTrack = e => {
-    if (omMultiTrack) clearTimeout(omMultiTimer), omMultiTrack = null;
-  };
-  document.addEventListener("pointerup", cancelTrack, true);
-  document.addEventListener("pointercancel", cancelTrack, true);
-  document.addEventListener("click", e => {
-    if (Date.now() < omMultiSuppress) {
-      const eye = e.target && e.target.closest && (e.target.closest(".tl-eye") || e.target.closest(".tl-thumb"));
-      if (eye) {
-        e.preventDefault(), e.stopPropagation(), e.stopImmediatePropagation();
-      }
+  function layerDuration(layer, totalMs) {
+    return (layer.endTime != null ? layer.endTime : totalMs) - (layer.startTime || 0);
+  }
+
+  function alignLayersOnTimeline(mode) {
+    if (!getActiveScene()) return;
+    const layers = layersForAlignment();
+    if (!layers.length) {
+      live.appendLogMessage("[ALIGN] Pilih layer terlebih dahulu");
+      return;
     }
-    if (omMulti.size) {
-      if (e.target.closest("#omMultiBar") || e.target.closest("#am-navbar-select") || e.target.closest("#am-select-bottom-bar")) {
+    const meta = live.mcMeta();
+    const totalMs = meta.total || (getActiveScene() ? getActiveScene().totalTime : 3000);
+    const snapshot = sceneSnapshot();
+
+    if (mode === "left") {
+      const earliestStart = Math.min(...layers.map(layer => layer.startTime || 0));
+      for (const layer of layers) {
+        const duration = layerDuration(layer, totalMs);
+        layer.startTime = earliestStart;
+        layer.endTime = earliestStart + duration;
+      }
+      live.appendLogMessage(`[TIMELINE] Rata Kiri Timeline (${earliestStart} ms)`);
+    } else if (mode === "right") {
+      const latestEnd = Math.max(...layers.map(layer => layer.endTime != null ? layer.endTime : totalMs));
+      for (const layer of layers) {
+        const duration = layerDuration(layer, totalMs);
+        layer.endTime = latestEnd;
+        layer.startTime = Math.max(0, latestEnd - duration);
+      }
+      live.appendLogMessage(`[TIMELINE] Rata Kanan Timeline (${latestEnd} ms)`);
+    } else if (mode === "distribute") {
+      if (layers.length <= 2) {
+        live.appendLogMessage("[TIMELINE] Distribusi memerlukan minimal 3 layer");
         return;
       }
-      const targetLabel = e.target.closest && (e.target.closest(".tl-label") || e.target.closest(".tl-block"));
-      if (targetLabel && targetLabel.dataset && targetLabel.dataset.key) {
-        e.preventDefault(), e.stopPropagation(), e.stopImmediatePropagation();
-        omMultiToggle(targetLabel.dataset.key);
+      const ordered = [...layers].sort((a, b) => (a.startTime || 0) - (b.startTime || 0));
+      const firstStart = ordered[0].startTime || 0;
+      const step = ((ordered[ordered.length - 1].startTime || 0) - firstStart) / (ordered.length - 1);
+      ordered.forEach((layer, index) => {
+        const duration = layerDuration(layer, totalMs);
+        layer.startTime = Math.round(firstStart + index * step);
+        layer.endTime = layer.startTime + duration;
+      });
+      live.appendLogMessage("[TIMELINE] Distribusi Timeline Selesai");
+    }
+
+    finishSceneEdit(snapshot, { timeline: true, save: true });
+  }
+
+  function ungroupLayer(groupLayer) {
+    const group = groupLayer || live.mcLayerCur();
+    if (!group || !live.isGroupContainerLayer(group)) {
+      live.appendLogMessage("[GRUP] Pilih layer grup terlebih dahulu");
+      return;
+    }
+    const parentLayers = findParentArray(group);
+    if (!parentLayers) return;
+    const groupIndex = parentLayers.indexOf(group);
+    if (groupIndex < 0) return;
+
+    const snapshot = sceneSnapshot();
+    const children = (group.scene && group.scene.layers) || [];
+    const groupStart = group.startTime || 0;
+    const released = children.map(child => {
+      const copy = live.cloneLayerSafe(child);
+      copy.startTime = (copy.startTime || 0) + groupStart;
+      if (copy.endTime != null) copy.endTime += groupStart;
+      return copy;
+    });
+    parentLayers.splice(groupIndex, 1, ...released);
+
+    finishSceneEdit(snapshot, { timeline: true });
+    live.appendLogMessage(`[GRUP] Grup dibubarkan menjadi ${children.length} layer`);
+    live.activeSlotIndex(null);
+  }
+
+  function enterGroup(groupLayer) {
+    const group = groupLayer || live.mcLayerCur();
+    if (!group || !live.isGroupContainerLayer(group)) return;
+    live.enterGroupScene(group);
+    if (typeof window.mcOnGroupStateChanged === "function") {
+      window.mcOnGroupStateChanged(groupStackRef.value.length, live.join());
+    }
+  }
+
+  function exitGroup() {
+    if (!groupStackRef.value.length) return;
+    live.activeOverlayEl();
+    if (typeof window.mcOnGroupStateChanged === "function") {
+      window.mcOnGroupStateChanged(groupStackRef.value.length, live.join());
+    }
+  }
+
+  function deleteSelectedLayers() {
+    if (!getActiveScene()) {
+      clearSelection();
+      return;
+    }
+    const layers = resolveSelectedLayers();
+    if (!layers.length) {
+      clearSelection();
+      return;
+    }
+    const snapshot = sceneSnapshot();
+    for (const layer of layers) {
+      const owner = findParentArray(layer);
+      if (!owner) continue;
+      const index = owner.indexOf(layer);
+      if (index >= 0) owner.splice(index, 1);
+    }
+    finishSceneEdit(snapshot, { clearSelection: true, refreshSelection: true, timeline: true });
+    live.appendLogMessage(`[EDIT] ${layers.length} layer dihapus`);
+  }
+
+  function timelineRowFromEvent(event) {
+    if (!event.target || !event.target.closest) return null;
+    return event.target.closest(".tl-label") || event.target.closest(".tl-block");
+  }
+
+  function stopPressTracking() {
+    clearTimeout(longPressTimer);
+    pressTracking = null;
+  }
+
+  function bindSelectionListeners() {
+    if (listenersBound) return;
+    listenersBound = true;
+    ensureSelectionStyles();
+
+    document.addEventListener("pointerdown", event => {
+      const row = timelineRowFromEvent(event);
+      const id = row && row.dataset && row.dataset.key;
+      if (!id) return;
+      pressTracking = { id, x: event.clientX, y: event.clientY, moved: false };
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        if (pressTracking && pressTracking.id === id && !pressTracking.moved) {
+          suppressClicksUntil = Date.now() + 1600;
+          toggleSelection(id);
+        }
+      }, 420);
+    }, true);
+
+    document.addEventListener("pointermove", event => {
+      if (!pressTracking) return;
+      const distance = Math.abs(event.clientX - pressTracking.x) + Math.abs(event.clientY - pressTracking.y);
+      if (distance > 6) pressTracking.moved = true;
+    }, true);
+
+    document.addEventListener("pointerup", stopPressTracking, true);
+    document.addEventListener("pointercancel", stopPressTracking, true);
+
+    document.addEventListener("click", event => {
+      if (Date.now() < suppressClicksUntil && event.target.closest) {
+        const suppressedTarget = event.target.closest(".tl-eye") || event.target.closest(".tl-thumb");
+        if (suppressedTarget) {
+          event.preventDefault();
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+        }
+      }
+      if (!selectedIds.size || !event.target.closest) return;
+      if (event.target.closest("#mcMultiBar, #mc-navbar-select, #mc-select-bottom-bar")) return;
+
+      const row = timelineRowFromEvent(event);
+      if (row && row.dataset && row.dataset.key) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        toggleSelection(row.dataset.key);
         return;
       }
-      const insideTimeline = e.target.closest && (e.target.closest("#am-bottom-container") || e.target.closest("#pane-layer") || e.target.closest(".tl-timeline"));
-      if (!insideTimeline) {
-        omMultiClear();
+      const insideTimeline = event.target.closest("#mc-bottom-container, #pane-layer, .tl-timeline");
+      if (!insideTimeline) clearSelection();
+    }, true);
+
+    document.addEventListener("keydown", event => {
+      if (!selectedIds.size) return;
+      const target = event.target;
+      const tagName = target && target.tagName;
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(tagName) || (target && target.isContentEditable)) return;
+      if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        deleteSelectedLayers();
+      } else if (event.key === "Escape") {
+        clearSelection();
       }
-    }
-  }, true);
-  // Delete / Backspace hapus seleksi banyak
-  document.addEventListener("keydown", e => {
-    if (!omMulti.size) return;
-    const tgt = e.target, tn = tgt && tgt.tagName;
-    if (["INPUT", "SELECT", "TEXTAREA"].includes(tn) || tgt && tgt.isContentEditable) return;
-    if (e.key === "Delete" || e.key === "Backspace") {
-      e.preventDefault(), omMultiDelete();
-    } else if (e.key === "Escape") omMultiClear();
-  }, true);
-  document.addEventListener("keydown", e => { if (e.key === "Escape") omMultiClear(); }, true);
-}
-var omMultiBound = false;
+    }, true);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") clearSelection();
+    }, true);
+  }
 
+  bindSelectionListeners();
+  setInterval(() => {
+    const needsAddButton =
+      document.querySelector("#pane-layer .tl-toolbar") &&
+      !document.getElementById("mc-add") &&
+      typeof window.mcInitAddButton === "function";
+    if (!needsAddButton) return;
+    try {
+      window.mcInitAddButton();
+    } catch {}
+  }, 1200);
 
-omBindMulti();
-
-
-
-
-
-setInterval(()=>{ if(document.querySelector("#pane-layer .tl-toolbar") && !document.getElementById("om-add") && typeof window.omInitAddButton==="function"){ try{window.omInitAddButton()}catch(e){} } },1200);
-
-  registerRt({ omMulti, omMultiRefresh, omMultiIds, omMultiToggle, omMultiClear, omMultiGroup, omMultiAlignScreen, omMultiAlignTimeline, omUngroup, omEnterGroup, omExitGroup, omMultiDelete });
+  registerRuntimeExports({
+    mcMulti: selectedIds,
+    mcMultiRefresh: refreshSelectionUi,
+    mcMultiIds: selectedIdList,
+    mcMultiToggle: toggleSelection,
+    mcMultiClear: clearSelection,
+    mcMultiGroup: groupSelectedLayers,
+    mcMultiAlignScreen: alignLayersOnCanvas,
+    mcMultiAlignTimeline: alignLayersOnTimeline,
+    mcUngroup: ungroupLayer,
+    mcEnterGroup: enterGroup,
+    mcExitGroup: exitGroup,
+    mcMultiDelete: deleteSelectedLayers
+  });
 }

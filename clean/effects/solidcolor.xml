@@ -1,32 +1,20 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.solidcolor" name="Solid Color" desc="Fills the opaque parts of the layer with a solid color." category="color" tags="color,raster" thumb="thumb/solidcolor.webp">
-
-    <params>
-        <texture id="inputImg" srcType="content" />
-        <color id="color" default="#FF2D1EF6" label="Color" alpha="true" />
-        <spinner id="alpha" default="1.0" min="0.0" max="1.0" step="0.01" label="Alpha" type="percent" />
-        <selector id="blendMode" style="dropdown" label="Blending Mode">
-            <choice label="Normal" value="0" />
-            <choice label="Multiply" value="1" />
-            <choice label="Screen" value="2" />
-        </selector>
-    </params>
-
-    <shader type="fragment"><![CDATA[
-
-        void main() {
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec4 result;
-            if( blendMode==1 ) {
-                result = vec4((texColor.rgb/texColor.a)*color.rgb,1.0) * texColor.a;
-            } else if( blendMode==2 ) {
-                result = vec4( 1.-((1.-(texColor.rgb/texColor.a))*(1.-color.rgb)),1.0) * texColor.a;
-            } else {
-                result = vec4(color.rgb,1.0)*texColor.a;
-            }
-            gl_FragColor = mix(texColor,result,alpha);
-        }
-
-    ]]></shader>
-
+<effect id="com.motioncraft.solidcolor" name="Solid Color" desc="Mengisi bentuk layer dengan satu warna rata, atau mencampurnya lewat mode kali dan layar." category="color" tags="color,raster" thumb="thumb/solidcolor.webp">
+<params>
+<texture id="inputImg" srcType="content" />
+<color id="color" default="#FF2D1EF6" label="Color" alpha="true" />
+<spinner id="alpha" default="1.0" min="0.0" max="1.0" step="0.01" label="Alpha" type="percent" />
+<selector id="blendMode" style="dropdown" label="Blending Mode">
+<choice label="Normal" value="0" /><choice label="Multiply" value="1" /><choice label="Screen" value="2" />
+</selector>
+</params>
+<shader type="fragment"><![CDATA[
+void main(){
+  vec4 pixel=mcSampleTex(inputImg.texture,mcScreenUv);
+  vec3 base=pixel.rgb/pixel.a;
+  vec3 painted=blendMode==1?base*color.rgb
+             :(blendMode==2?1.0-(1.0-base)*(1.0-color.rgb):color.rgb);
+  gl_FragColor=mix(pixel,vec4(painted,1.0)*pixel.a,alpha);
+}
+]]></shader>
 </effect>

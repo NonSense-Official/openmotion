@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.spill-cleanup"
+    id="com.motioncraft.effects.spill-cleanup"
     name="Key Spill Cleaner"
-    desc="Cleans up greenscreen or bluescreen spill near the edges of a layer, such as the green fringe left over after applying a matte effect such a Chroma Key, by isolating a feathered region around the inside of the edges of the layer and propagating interior hue and saturation outward into the isolated region while maintaining the original luminance."
+    desc="Composites layer alpha and matte regions via Key Spill Cleaner."
     tags="key,matte,mask,raster"
     category="matte"
     experimental="false"
@@ -17,7 +17,7 @@
     </params>
     
     <passes>
-        <pass target="blurImg" effect="com.alightcreative.effects.gaussianblur" />
+        <pass target="blurImg" effect="com.motioncraft.effects.gaussianblur" />
         <pass target="hstreak" blend="overwrite"/>
         <pass target="vstreak" blend="overwrite"/>
         <pass />

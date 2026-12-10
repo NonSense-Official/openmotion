@@ -1,17 +1,17 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.hueshift" name="Hue Shift" desc="Rotates the color hues in the layer." category="color" tags="color,raster" thumb="thumb/hueshift.webp">
+<effect id="com.motioncraft.effects.hueshift" name="Hue Shift" desc="Adjusts layer color and tone using Hue Shift processing." category="color" tags="color,raster" thumb="thumb/hueshift.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Hue Shift</string>-->
-            <!--<string name="desc">Rotates the color hues in an image.</string>-->
-            <!--<string name="hue">Hue Shift</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
-        <!--<slider id="hue" default="0.0" min="0.0" max="360.0" label="@am:string/effect_hue" ticks="0,60,120,180,240,300,360" snap="60,120,180,240,300" type="integer" steps="360" />-->
+        
         <spinner id="hue" default="0.0" min="0.0" max="3600.0" label="Hue Shift" ticks="0,60,120,180,240,300,360" snap="60,120,180,240,300" type="angle" step="0.5" />
     </params>
 
@@ -38,10 +38,10 @@
             highp vec3 rgb = texColor.rgb;
             lowp float a = texColor.a;
             highp vec3 yuv = rgb * rgb2yuv;
-            //yuv.yz = yuv.yz * (saturation+1.0);
+
             yuv = yuv * huemat;
             rgb = yuv * yuv2rgb;
-            //rgb = (rgb - 0.5) * (contrast+1.0) + 0.5 + brightness;
+
             gl_FragColor = vec4(rgb,a);
         }
 

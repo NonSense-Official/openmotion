@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.voronoi2" name="Voronoi Cells" desc="Renders procedurally-generated pattern of Voronoi cells based on randomly placed points." category="procedural" tags="procedural,random,raster" thumb="thumb/voronoi.webp">
-
+<effect id="com.motioncraft.effects.voronoi2" name="Voronoi Cells" desc="Synthesizes a procedural Voronoi Cells pattern over the layer." category="procedural" tags="procedural,random,raster" thumb="thumb/voronoi.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -10,7 +9,7 @@
         <color id="color" default="#FFFFFFFF" label="Color 1" alpha="false" />
         <color id="color2" default="#FF000000" label="Color 2" alpha="false" />
         <color id="lineColor" default="#FF0000FF" label="Line Color" alpha="false" />
-        <!--<slider id="density" default="1" min="1" max="3" label="Density" step="1" type="integer" ticks="1,2,3,4,5,6,7,8,9" />-->
+        
         <spinner id="seed" default="0.0" min="0.0" max="5.0" step="0.01" label="Seed" />
     </params>
 
@@ -53,9 +52,6 @@
 
             float maxDist = 100.0;
             vec2 nearestTile = vec2(0.0,0.0);
-            //vec2 nearestTileOffs = vec2(0.0,0.0);
-            //vec2 nearest_r = vec2(0.0,0.0);
-
 
             float actualPhase = phase * 6.28318;
 
@@ -70,10 +66,9 @@
                     float dist = dot(r,r);
                     if( dist < maxDist ) {
                         maxDist = dist;
-                        //nearest_k = float(k);
-                        //nearest_r = r;
+
                         nearestTile = checkTileOffs + tile;
-                        //nearestTileOffs = checkTileOffs;
+
                     }
                 }
             }
@@ -81,8 +76,6 @@
             float colorPct =  random(nearestTile + vec2(721.117,433.215)*seed);
 
             vec4 result = mix(color,color2,colorPct);
-
-            //result = vec4(actualMaxDist,abs(actualMaxDist),0.5,1.0);
 
             result = result * texColor.a;
 
@@ -120,7 +113,6 @@
             vec2 nearestTileOffs = vec2(0.0,0.0);
             vec2 nearest_r = vec2(0.0,0.0);
 
-
             float actualPhase = phase * 6.28318;
 
             vec2 seedVec = vec2(123.215,272.055)*seed;
@@ -134,7 +126,7 @@
                     float dist = dot(r,r);
                     if( dist < maxDist ) {
                         maxDist = dist;
-                        //nearest_k = float(k);
+
                         nearest_r = r;
                         nearestTile = checkTileOffs + tile;
                         nearestTileOffs = checkTileOffs;
@@ -162,8 +154,6 @@
 
             vec4 line = lineWidth<0.00001 ? vec4(0.0) : lineColor * (1.0-smoothstep(lineWidth-0.02,lineWidth+0.001,actualMaxDist));
 
-            //result = vec4(actualMaxDist,abs(actualMaxDist),0.5,1.0);
-
             result = line + ((1.0-line.a)*result);
 
             result = result * texColor.a;
@@ -172,6 +162,5 @@
         }
 
     ]]></shader>
-
 
 </effect>

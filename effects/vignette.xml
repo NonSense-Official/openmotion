@@ -1,14 +1,14 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.vignette" name="Vignette" desc="Darkens the edges of the layer." category="matte" tags="matte,classic,frame,raster" thumb="thumb/vignette.png">
+<effect id="com.motioncraft.effects.vignette" name="Vignette" desc="Composites layer alpha and matte regions via Vignette." category="matte" tags="matte,classic,frame,raster" thumb="thumb/vignette.png">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Directional Blur</string>-->
-            <!--<string name="desc">Blurs the layer in a specific direction</string>-->
-            <!--<string name="strength">Strength</string>-->
-            <!--<string name="angle">Angle</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />

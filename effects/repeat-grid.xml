@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.repeat.grid" name="Grid Repeat" desc="Dynamically generates multiple copies of the layer, arranged in a grid." category="repeat" tags="repeat,pattern,membersOnly" thumb="thumb/grid-repeat.webp">
+<effect id="com.motioncraft.effects.repeat.grid" name="Grid Repeat" desc="Generates repeated layer instances using Grid Repeat." category="repeat" tags="repeat,pattern,membersOnly" thumb="thumb/grid-repeat.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Drawing Progress</string>-->
-            <!--<string name="desc">Drawing Progress</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+        
+    
 
     <params>
         <spinner id="count" default="5" min="0" max="150" step="1" label="Count" />
@@ -44,8 +44,8 @@
         <switch id="randomOrder" default="false" label="Random Order" />
         <spinner id="seed" default="0.0" min="0.0" max="5.0" step="0.01" label="Seed" />
 
-        <!--<section text="Time Shift" />-->
-        <!--<spinner id="timeShift" default="0" min="0" max="9999" step="0.1" label="Offset" type="seconds" />-->
+        
+        
     </params>
 
 </effect>

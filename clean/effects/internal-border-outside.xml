@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.internal.border-outside" name="@string/name" desc="@string/desc" internal="true">
-
+<effect id="com.motioncraft.internal.border-outside" name="@string/name" desc="Pembantu dalam untuk garis tepi yang tumbuh ke arah luar bentuk." internal="true">
     <strings>
         <locale lang="en">
             <string name="name">[INTERNAL] Border</string>
@@ -8,120 +7,53 @@
             <string name="radius">Radius</string>
         </locale>
     </strings>
-
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="xDistBuf" srcType="buffer" />
         <slider   id="b0size" default="5.0" min="0.0" max="200.0" label="Inner Size" logscale="2.5" />
         <color    id="b0color" default="#FFFFFFFF" label="Inner Color" alpha="true" />
     </params>
-
     <passes>
         <pass target="xDistBuf" />
         <pass />
     </passes>
-
     <shader type="fragment"><![CDATA[
-
-        #define MULTISAMPLE 1.0
-        #define MAX_RADIUS 16383.0
-
-        vec2 encodeFloat(float v) {
-            highp vec2 enc = fract(vec2(1.0, 255.0)*v);
-            enc.x -= enc.y/255.0;
-            return enc;
+        const float JARAK_MAKS = 16383.0;
+        vec2 kemasJarak(float jarak) {
+            vec2 kemasan = fract(vec2(1.0, 255.0) * (jarak / JARAK_MAKS));
+            kemasan.x -= kemasan.y / 255.0;
+            return kemasan;
         }
-
-        float decodeFloat(vec2 v) {
-            return dot(v,vec2(1.0,1.0/255.0));
-        }
-
-        struct Border {
-            int direction;
-            float size;
-            vec4 color;
-        };
-
         void main() {
-
-            float radius=b0size*MULTISAMPLE;
-
-            int from = -max(1,int(radius));
-            int to = max(1,int(radius));
-            int incr = clamp(abs(to-from)/30,1,3);
-
-            // Size of a pixel
-            float px = 1.0 / 2048.0;
-            vec2 fullViewSize = getTexSize(inputImg.size);
-            float py = 1.0 / (2048.0 / (fullViewSize.x/fullViewSize.y));
-
-            if( acPass==0 ) {
-
-                // Calculate distance on X-axis and encode in a texture
-
-                float nearestOutside = MAX_RADIUS;
-                //float nearestInside = MAX_RADIUS;
-
-                for(int i=from; i<to; i+=incr ) {
-
-                    float x = float(i);
-
-                    vec4 sample = texture2DCv(inputImg.texture,vec2(acScreenNorm.s + x*(px/MULTISAMPLE),acScreenNorm.t));
-                    float xdistOut = sample.a > 0.0 ? abs(x) : radius*2.0;
-                    //float xdistIn = sample.a < 0.003 ? abs(x) : radius*2.0;
-                    nearestOutside = min(nearestOutside,xdistOut);
-                    //nearestInside = min(nearestInside,xdistIn);
-
+            int jangkauan = max(1, int(b0size));
+            int langkahIndeks = clamp(abs(jangkauan * 2) / 30, 1, 3);
+            vec2 ukuran = mcTexSize(inputImg.size);
+            if (mcPassIndex == 0) {
+                float terdekat = JARAK_MAKS;
+                for (int i = -jangkauan; i < jangkauan; i += langkahIndeks) {
+                    float alpha = mcSampleTex(inputImg.texture,
+                        vec2(mcScreenUv.s + float(i) / 2048.0, mcScreenUv.t)).a;
+                    terdekat = min(terdekat, alpha > 0.0 ? abs(float(i)) : b0size * 2.0);
                 }
-
-                gl_FragColor = vec4(encodeFloat(nearestOutside/MAX_RADIUS),0.,0.);
-
+                gl_FragColor = vec4(kemasJarak(terdekat), 0.0, 0.0);
             } else {
-
-                // Final pass
-
-                float nearestOutside = MAX_RADIUS;
-                //float nearestInside = MAX_RADIUS;
-
-                for(int i=from; i<to; i+=incr ) {
-
-                    float y = float(i);
-
-                    vec4 sample = texture2DCv(xDistBuf.texture,vec2(acScreenNorm.s,acScreenNorm.t + y*(py/MULTISAMPLE)));
-
-                    float xdistOut = decodeFloat(sample.rg) * MAX_RADIUS;
-                    //float xdistIn = decodeFloat(sample.ba) * MAX_RADIUS;
-                    float ydist = abs(y);
-                    float distOut = length(vec2(xdistOut,ydist));
-                    //float distIn = length(vec2(xdistIn,ydist));
-
-                    //nearestInside = min(nearestInside,distIn);
-                    nearestOutside = min(nearestOutside,distOut);
+                float langkahY = (ukuran.x / ukuran.y) / 2048.0;
+                float terdekat = JARAK_MAKS;
+                for (int i = -jangkauan; i < jangkauan; i += langkahIndeks) {
+                    vec4 tersimpan = mcSampleTex(xDistBuf.texture,
+                        vec2(mcScreenUv.s, mcScreenUv.t + float(i) * langkahY));
+                    float jarakX = dot(tersimpan.rg, vec2(1.0, 1.0 / 255.0)) * JARAK_MAKS;
+                    terdekat = min(terdekat, sqrt(jarakX * jarakX + float(i * i)));
                 }
-
-                //float nearestMid = max(nearestInside, nearestOutside);
-
-                vec4 original = texture2DCv(inputImg.texture,acScreenNorm.st);
-
-                vec4 result = original;
-
-                if( b0size > 0.003 ) {
-                    //if( direction == -1 ) {
-                    //    vec4 c = mix(b0color,  vec4(0.0), smoothstep(1.0-1.5/b0size,1.0,nearestInside/(b0size/MULTISAMPLE))) * original.a;
-                    //    result = c + result*(1.0-c.a);
-                    //} else if (direction == 0) {
-                    //    vec4 c = mix(b0color, vec4(0.0), smoothstep(1.0-1.5/b0size,1.0,nearestMid/(b0size/MULTISAMPLE)));;
-                    //    result = c + result*(1.0-c.a);
-                    //} else if (direction == 1) {
-                        vec4 c = mix(b0color,  vec4(0.0), smoothstep(1.0-1.5/b0size,1.0,nearestOutside/(b0size/MULTISAMPLE))) * (1.-original.a);
-                        result = result + c*(1.0-result.a);
-                    //}
+                vec4 asli = mcSampleTex(inputImg.texture, mcScreenUv.st);
+                vec4 hasil = asli;
+                if (b0size > 0.003) {
+                    float pudar = smoothstep(1.0 - 1.5 / b0size, 1.0, terdekat / b0size);
+                    vec4 garis = mix(b0color, vec4(0.0), pudar) * (1.0 - asli.a);
+                    hasil = hasil + garis * (1.0 - hasil.a);
                 }
-
-                gl_FragColor = result;
+                gl_FragColor = hasil;
             }
         }
-
     ]]></shader>
-
 </effect>

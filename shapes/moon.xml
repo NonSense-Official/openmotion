@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.moon"  name="Moon">
+<shape id="com.motioncraft.shapes.moon"  name="Moon">
 
     <params>
         <spinner id="radius" min="0" max="2000" default="100" step="1" label="Radius"  />

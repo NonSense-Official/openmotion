@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.softglow"
+    id="com.motioncraft.effects.softglow"
     name="Soft Glow"
-    desc="Creates a soft Gaussian-based glow within a photo or video layer, or around the outside edge of any layer."
+    desc="Adjusts layer color and tone using Soft Glow processing."
     category="color"
     tags="color,colorGrading"
     thumb="thumb/glowscan.webp"
@@ -23,7 +23,7 @@
     </params>
 
     <passes>
-        <pass target="blurBuf" effect="com.alightcreative.effects.gaussianblur"/>
+        <pass target="blurBuf" effect="com.motioncraft.effects.gaussianblur"/>
         <pass />
     </passes>
 
@@ -61,4 +61,3 @@
     ]]></shader>
 
 </effect>
-

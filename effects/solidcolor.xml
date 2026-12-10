@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.solidcolor" name="Solid Color" desc="Fills the opaque parts of the layer with a solid color." category="color" tags="color,raster" thumb="thumb/solidcolor.webp">
+<effect id="com.motioncraft.solidcolor" name="Solid Color" desc="Adjusts layer color and tone using Solid Color processing." category="color" tags="color,raster" thumb="thumb/solidcolor.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />

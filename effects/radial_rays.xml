@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.radialrays" name="Radial Rays" desc="Overlays multiple solid-color radial rays in the opaque parts of the layer." category="procedural" tags="procedural,retro,pop,raster" thumb="thumb/radialrays.webp">
+<effect id="com.motioncraft.effects.radialrays" name="Radial Rays" desc="Synthesizes a procedural Radial Rays pattern over the layer." category="procedural" tags="procedural,retro,pop,raster" thumb="thumb/radialrays.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -51,20 +51,11 @@
             float low = smoothstep(0.5-halfWidth-h,0.5-halfWidth+h,t);
             float high = smoothstep(0.5+halfWidth+h,0.5+halfWidth-h,t);
             float rf = radialFeather/2. * pixelSize;
-            //float rt0 = abs(t-0.5)/halfWidth;
-            //float rt1 = 1.-clamp((outerRadius-r)/halfWidth,0.,1.);
-            //float rt = rt0*rt1;
+
             float orad = outerRadius; //-((cos(rt))*rounding);
             float ir = innerRadius;
             float inside = smoothstep(ir-rf, ir+rf, r);
             float outside = smoothstep(orad+rf, orad-rf, r);
-
-            //float insideRound = smoothstep(ir-rounding, ir+rounding, r);
-            //float outsideRound = smoothstep(or+rounding, or-rounding, r);
-            //float lowRound = smoothstep(0.5-halfWidth-rounding,0.5-halfWidth+rounding,t);
-            //float highRound = smoothstep(0.5+halfWidth+rounding,0.5+halfWidth-rounding,t);
-            //
-            //float roundLimit = smoothstep(0.5,0.501,insideRound * outsideRound * lowRound * highRound);
 
             return low*high*inside*outside;
         }

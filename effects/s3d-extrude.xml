@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.extrude"
+    id="com.motioncraft.effects.extrude"
     name="Raster Extrude"
-    desc="Renders a faux-3D raster extrusion of the layer based on the opaque and transparent pixels within the layer, using the opaque parts of the layer as a surface texture for the front and back of the extrusion."
+    desc="Projects and transforms the layer in 3D space using Raster Extrude."
     category="3d"
     tags="3d,lighting,raster,membersOnly"
     thumb="thumb/3dbox.webp"
@@ -19,7 +19,7 @@
         <spinner id="heightRatio" default="1.0" min="0.01" max="10" label="Height" step="0.001" ticks="1" type="percent" />
         <spinner id="depth" default="0.1" min="0.01" max="10" label="Depth" step="0.001" ticks="1" multiplier="100" />
         <float id="strength" value="0.1" />
-<!--        <spinner id="normres" default="0.01" min="0.001" max="100.0" label="NormalRes" step="0.001" />-->
+
         <xyz id="position" default="0.,100.,500." label="Position" step="0.01" ticks="1.0" />
         <spinner id="scale" default="1.0" min="0" max="10.0" label="Scale" step="0.01" ticks="1.0" />
 
@@ -53,7 +53,7 @@
     </params>
 
     <passes>
-        <pass target="blurBuf" effect="com.alightcreative.effects.gaussianblur"/>
+        <pass target="blurBuf" effect="com.motioncraft.effects.gaussianblur"/>
         <pass />
     </passes>
 
@@ -123,7 +123,6 @@
             float td = (1.-t) * (maxdim*2.*(1.+strength))/MAX_ITER;
             return vec2( max(td,sdBox(p,r*vec3(2.,2.,1.))), z);
         }
-
 
         vec2 dist(vec3 p, vec3 rd) {
             p = p-OBJECT_CENTER;
@@ -210,7 +209,7 @@
                 surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = max(max(width,height),depth)*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -260,39 +259,11 @@
 
             vec2 texCoord;
             float a;
-            /*if( n.x > 0.5 ) {
-                texCoord = ((pp.zy+1.)/2.);
-                a = height<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            } else if ( n.x < -0.5 ) {
-                texCoord = ((pp.zy+1.)/2.);
-                texCoord.x = 1.-texCoord.x;
-                a = height<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            } else if ( n.y > 0.5 ) {
-                texCoord = ((pp.xz+1.)/2.);
-                a = width<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            } else if ( n.y < -0.5 ) {
-                texCoord = 1.-((pp.xz+1.)/2.);
-                texCoord.x = 1.-texCoord.x;
-                a = width<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            } else if ( n.z > 0.5 ) {
-                texCoord = (pp.xy+1.)/2.;
-                texCoord.x = 1.-texCoord.x;
-                a = width<0.0105 || height<0.0105 ? 0.0 : 1.0;
-            } else if ( n.z < -0.5 ) {
-                texCoord = (pp.xy+1.)/2.;
-                a = width<0.0105 || height<0.0105 ? 0.0 : 1.0;
-            } else {
-                texCoord = vec2(0.,0.);
-                a = 1.0;
-            }*/
+            
             
             texCoord = (pp.xy+1.)/2.;
             a = width<0.0105 || height<0.0105 ? 0.0 : 1.0;
             
-            //vec2 texCoord = (qq.xz+1.)/2.;
-
-            //texCoord = mod(texCoord*crop, 1.);
-            //texCoord = mapTexture(texCoord);
 
             vec2 tc = l2s(texCoord);
             vec4 baseColor = texture2DCv( inputImg.texture, tc );
@@ -314,7 +285,6 @@
                     texColor = mix(texColor,fadeColor*texColor.a,fadeBlend*dz);
                 }
             }
-
 
             gl_FragColor = applyShading(texColor, p, nn, d) * a;
 

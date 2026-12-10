@@ -1,12 +1,12 @@
-DEAD CODE REPORT
+# Catatan kode yang tidak terpakai
 
-Functions found in the original engine during modular decomposition that have no remaining callers in the application (preserved in their respective modules rather than silently deleted):
+Tiga pembantu lama berikut sudah tidak dipanggil jalur aktif mana pun sejak
+kode dipecah per modul. Namanya dicatat di sini supaya tidak dicari lagi saat
+membersihkan modul inti dan antarmuka.
 
-1. showOmProjectDialog (src/core/runtime-project.js)
-   Legacy project creation modal replaced by openNewProjectModal in src/ui/home-screen.js.
-
-2. omFillRecent (src/core/runtime-project.js)
-   Legacy recent-projects list filler with no remaining callers.
-
-3. omMultiTc (src/ui/desktop-multi-select.js)
-   Legacy multi-select timecode helper with no remaining callers.
+- `showMcProjectDialog` di `src/core/runtime-project.js`: dialog lama yang
+  perannya kini dipegang `openNewProjectModal` di `src/ui/home-screen.js`.
+- `mcFillRecent` di `src/core/runtime-project.js`: pengisi daftar proyek
+  terakhir versi lama, tidak lagi ikut saat aplikasi mulai.
+- `mcMultiTc` di `src/ui/desktop-multi-select.js`: penanda pilihan ganda
+  versi lama, digantikan penyegaran panel secara penuh.

@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.dots" name="Dots" desc="Draws a pattern of random dots in the opaque parts of the layer. Each dot is placed randomly, but the randomness is controlled so that the overall distribution of dots when taken together is approximately uniform." category="procedural" tags="particle,procedural,random,raster" thumb="thumb/dots4.webp" deprecated="true">
-
+<effect id="com.motioncraft.effects.dots" name="Dots" desc="Synthesizes a procedural Dots pattern over the layer." category="procedural" tags="particle,procedural,random,raster" thumb="thumb/dots4.webp" deprecated="true">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -18,44 +17,16 @@
 
     <shader type="fragment" precision="high"><![CDATA[
 
-        //float rand(vec2 co)
-        //{
-        //    float a = 719.310;
-        //    float b = 178.233;
-        //    float c = 33758.5453;
-        //    float dt= dot(co.xy ,vec2(a,b));
-        //    float sn= mod(dt,3.14);
-        //    return fract(sin(sn) * c);
-        //}
-        //
-        //float rand_alt(vec2 co)
-        //{
-        //    float a = 317.541;
-        //    float b = 142.123;
-        //    float c = 31758.5362;
-        //    float dt= dot(co.xy ,vec2(a,b));
-        //    float sn= mod(dt,3.14);
-        //    return fract(sin(sn) * c);
-        //}
-        //
-        //vec2 rand2v(vec2 co) {
-        //    return vec2(rand(co),rand_alt(co));
-        //}
-
-
         float random (in vec2 st) {
             return fract(sin(dot(st.xy,
                                  vec2(12.9898,78.233)))*
                 43758.5453123);
         }
 
-        // Based on Morgan McGuire @morgan3d
-        // https://www.shadertoy.com/view/4dS3Wd
         float noise (vec2 st) {
             vec2 i = floor(st);
             vec2 f = fract(st);
 
-            // Four corners in 2D of a tile
             float a = random(i);
             float b = random(i + vec2(1.0, 0.0));
             float c = random(i + vec2(0.0, 1.0));
@@ -69,12 +40,11 @@
         }
 
         float fbm (vec2 st, vec2 parallax, int octaveCount, float intens) {
-            // Initial values
+
             float value = 0.;
             float amplitude = 0.5;
             float frequency = 0.;
-            //
-            // Loop of octaves
+
             for (int i = 0; i < octaveCount; i++) {
                 value += amplitude * noise(st);
                 st *= 2.0;
@@ -83,7 +53,6 @@
             }
             return value;
         }
-
 
         vec2 rand2v(vec2 co) {
             return vec2(noise(co),noise(co+vec2(613.312,736.019)));

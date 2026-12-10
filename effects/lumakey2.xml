@@ -1,15 +1,15 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.lumakey2" name="Luma Key" desc="Keys out all pixels lighter than or darker than a given threshold, making those parts of the layer transparent." category="matte" tags="matte,mask,key,compositing,membersOnly,glitch,raster" thumb="thumb/luma-key.png" deprecated="true">
+<effect id="com.motioncraft.effects.lumakey2" name="Luma Key" desc="Composites layer alpha and matte regions via Luma Key." category="matte" tags="matte,mask,key,compositing,membersOnly,glitch,raster" thumb="thumb/luma-key.png" deprecated="true">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Luma Key</string>-->
-            <!--<string name="desc">Makes pixels in the layer transparent based on how light or dark they are.</string>-->
-            <!--<string name="threshold">Threshold</string>-->
-            <!--<string name="feather">Feather</string>-->
-            <!--<string name="invert">Invert</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -33,7 +33,7 @@
         void main() {
             vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
             float luma = weighted ? length(texColor.rgb * luminanceWeighting) : length(texColor.rgb * uniformWeighting);
-            //float alpha = smoothstep( threshold-feather/2., threshold+feather/2., length(texColor.rgb) );
+
             float lowThresholdA = clamp(lowThreshold-feather/2.,0.,1.);
             float lowThresholdB = clamp(lowThresholdA+feather,0.,1.);
             float highThresholdA = clamp(highThreshold-feather/2.,0.,1.);

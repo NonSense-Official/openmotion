@@ -1,9 +1,8 @@
-<?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.channelmaphsv" name="Channel Remap (HSV)" desc="Remaps the hue, saturation, value, and alpha channels in the layer." tags="color,channel,lumaMap,utility,membersOnly,raster" thumb="thumb/cremaphsv.webp" experimental="false">
-
+<?xml version="1.0" encoding="UTF-8" ?>
+<effect id="com.motioncraft.effects.channelmaphsv" name="Channel Remap (HSV)" desc="Rewires hue, saturation, value, and alpha from one another before converting back to RGB." tags="color,channel,lumaMap,utility,raster" thumb="thumb/cremaphsv.webp" experimental="false">
     <params>
         <texture id="inputImg" srcType="content" />
-        <selector id="hue" default="0" style="radio" label="H" >
+        <selector id="hue" default="0" style="radio" label="H">
             <choice label="H" value="0" />
             <choice label="S" value="1" />
             <choice label="V" value="2" />
@@ -11,7 +10,7 @@
             <choice label="0" value="5" />
             <choice label="1" value="6" />
         </selector>
-        <selector id="sat" default="1" style="radio" label="S" >
+        <selector id="sat" default="1" style="radio" label="S">
             <choice label="H" value="0" />
             <choice label="S" value="1" />
             <choice label="V" value="2" />
@@ -19,7 +18,7 @@
             <choice label="0" value="5" />
             <choice label="1" value="6" />
         </selector>
-        <selector id="val" default="2" style="radio" label="V" >
+        <selector id="val" default="2" style="radio" label="V">
             <choice label="H" value="0" />
             <choice label="S" value="1" />
             <choice label="V" value="2" />
@@ -27,7 +26,7 @@
             <choice label="0" value="5" />
             <choice label="1" value="6" />
         </selector>
-        <selector id="alpha" default="3" style="radio" label="A" >
+        <selector id="alpha" default="3" style="radio" label="A">
             <choice label="H" value="0" />
             <choice label="S" value="1" />
             <choice label="V" value="2" />
@@ -36,115 +35,78 @@
             <choice label="1" value="6" />
         </selector>
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
+        vec3 toHsv(vec3 rgb) {
+            float highest = max(rgb.r, max(rgb.g, rgb.b));
+            float lowest = min(rgb.r, min(rgb.g, rgb.b));
+            float span = highest - lowest;
 
-        const vec3 luminanceWeighting = vec3(0.2126, 0.7152, 0.0722);
+            float hueValue = 0.0;
+            if (span > 0.0) {
+                if (highest == rgb.r) {
+                    hueValue = mod((rgb.g - rgb.b) / span, 6.0);
+                } else if (highest == rgb.g) {
+                    hueValue = (rgb.b - rgb.r) / span + 2.0;
+                } else {
+                    hueValue = (rgb.r - rgb.g) / span + 4.0;
+                }
+                hueValue /= 6.0;
+            }
 
-        vec3 hsv2rgb(vec3 c)
-        {
-            vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
-            vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
-            return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+            float saturation = highest == 0.0 ? 0.0 : span / highest;
+            return vec3(hueValue, saturation, highest);
         }
 
-        vec3 rgb2hsv(vec3 c)
-        {
-            vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
-            vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
-            vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+        vec3 fromHsv(vec3 hsv) {
+            float sectorPos = fract(hsv.x) * 6.0;
+            float sector = floor(sectorPos);
+            float fraction = sectorPos - sector;
 
-            float d = q.x - min(q.w, q.y);
-            float e = 1.0e-10;
-            return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+            float v = hsv.z;
+            float p = v * (1.0 - hsv.y);
+            float q = v * (1.0 - hsv.y * fraction);
+            float t = v * (1.0 - hsv.y * (1.0 - fraction));
+
+            if (sector < 1.0) return vec3(v, t, p);
+            if (sector < 2.0) return vec3(q, v, p);
+            if (sector < 3.0) return vec3(p, v, t);
+            if (sector < 4.0) return vec3(p, q, v);
+            if (sector < 5.0) return vec3(t, p, v);
+            return vec3(v, p, q);
+        }
+
+        float pickComponent(int choice, vec4 source, float luminance) {
+            if (choice == 0) return source.r;
+            if (choice == 1) return source.g;
+            if (choice == 2) return source.b;
+            if (choice == 3) return source.a;
+            if (choice == 4) return luminance;
+            if (choice == 5) return 0.0;
+            return 1.0;
         }
 
         void main() {
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
+            vec4 pixel = mcSampleTex(inputImg.texture, mcScreenUv);
+            float luminance = dot(pixel.rgb, vec3(0.2126, 0.7152, 0.0722));
 
-            float luminance = dot(texColor.rgb, luminanceWeighting);
+            vec2 inside = step(vec2(0.0), mcLayerUv) - step(vec2(1.0), mcLayerUv);
+            float layerMask = inside.x * inside.y;
 
-            vec2 s = step(vec2(0.,0.), acLayerNorm) - step(vec2(1.,1.), acLayerNorm);
-            float maskFactor = s.x * s.y;
-
-            vec4 outColor = vec4(0.0);
-
-            if( texColor.a > 0.0 )
-                texColor.rgb /= texColor.a;
-
-            texColor.rgb = rgb2hsv(texColor.rgb);
-
-            if( hue==0 ) {
-                outColor.r = texColor.r;
-            } else if( hue==1 ) {
-                outColor.r = texColor.g;
-            } else if( hue==2 ) {
-                outColor.r = texColor.b;
-            } else if( hue==3 ) {
-                outColor.r = texColor.a;
-            } else if( hue==4 ) {
-                outColor.r = luminance;
-            } else if( hue==5 ) {
-                outColor.r = 0.0;
-            } else {
-                outColor.r = 1.0;
+            if (pixel.a > 0.0) {
+                pixel.rgb /= pixel.a;
             }
+            pixel.rgb = toHsv(pixel.rgb);
 
-            if( sat==0 ) {
-                outColor.g = texColor.r;
-            } else if( sat==1 ) {
-                outColor.g = texColor.g;
-            } else if( sat==2 ) {
-                outColor.g = texColor.b;
-            } else if( sat==3 ) {
-                outColor.g = texColor.a;
-            } else if( sat==4 ) {
-                outColor.g = luminance;
-            } else if( sat==5 ) {
-                outColor.g = 0.0;
-            } else {
-                outColor.g = 1.0;
-            }
+            vec4 remapped = vec4(
+                pickComponent(hue, pixel, luminance),
+                pickComponent(sat, pixel, luminance),
+                pickComponent(val, pixel, luminance),
+                pickComponent(alpha, pixel, luminance)
+            );
+            remapped.rgb = fromHsv(remapped.rgb);
+            remapped.rgb *= remapped.a;
 
-            if( val==0 ) {
-                outColor.b = texColor.r;
-            } else if( val==1 ) {
-                outColor.b = texColor.g;
-            } else if( val==2 ) {
-                outColor.b = texColor.b;
-            } else if( val==3 ) {
-                outColor.b = texColor.a;
-            } else if( val==4 ) {
-                outColor.b = luminance;
-            } else if( val==5 ) {
-                outColor.b = 0.0;
-            } else {
-                outColor.b = 1.0;
-            }
-
-            if( alpha==0 ) {
-                outColor.a = texColor.r;
-            } else if( alpha==1 ) {
-                outColor.a = texColor.g;
-            } else if( alpha==2 ) {
-                outColor.a = texColor.b;
-            } else if( alpha==3 ) {
-                outColor.a = texColor.a;
-            } else if( alpha==4 ) {
-                outColor.a = luminance;
-            } else if( alpha==5 ) {
-                outColor.a = 0.0;
-            } else {
-                outColor.a = 1.0;
-            }
-
-            outColor.rgb = hsv2rgb(outColor.rgb);
-
-            outColor.rgb *= outColor.a;
-
-            gl_FragColor = outColor * maskFactor;
+            gl_FragColor = remapped * layerMask;
         }
-
     ]]></shader>
-
 </effect>

@@ -1,16 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.lumakey3" name="Luma Key" desc="Keys out all pixels lighter than or darker than a given threshold, making those parts of the layer transparent." category="matte" tags="matte,mask,key,compositing,membersOnly,glitch,raster" thumb="thumb/luma-key.png">
-
-    <!--<strings>-->
-    <!--<locale lang="en">-->
-    <!--<string name="name">Luma Key</string>-->
-    <!--<string name="desc">Makes pixels in the layer transparent based on how light or dark they are.</string>-->
-    <!--<string name="threshold">Threshold</string>-->
-    <!--<string name="feather">Feather</string>-->
-    <!--<string name="invert">Invert</string>-->
-    <!--</locale>-->
-    <!--</strings>-->
-
+<effect id="com.motioncraft.effects.lumakey3" name="Luma Key" desc="Memotong layer berdasarkan rentang kecerahan dengan tepi yang bisa dilembutkan." category="matte" tags="matte,mask,key,compositing,glitch,raster" thumb="thumb/luma-key.png">
     <params>
         <texture id="inputImg" srcType="content" />
         <spinner id="lowThreshold" default="0" min="0" max="1" step="0.001" label="Low"/>
@@ -19,28 +8,20 @@
         <switch id="invert" default="false" label="Invert" />
         <switch id="weighted" default="true" label="Weighted RGB" />
     </params>
-
     <shader type="fragment"><![CDATA[
-
-        const vec3 luminanceWeighting = vec3(0.2126, 0.7152, 0.0722);
-        const vec3 uniformWeighting = vec3(0.3333, 0.3334, 0.3333);
-
         void main() {
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            float luma = dot(texColor.rgb, weighted ? luminanceWeighting : uniformWeighting);
-
-            float lowThresholdB = (lowThreshold*(1.0+feather))-0.001;
-            float lowThresholdA = lowThresholdB-max(feather,0.00001);
-            float highThresholdA = (highThreshold*(1.0+feather)-feather)+0.001;
-            float highThresholdB = highThresholdA+max(feather,0.00001);
-
-            float lowBlend = smoothstep( lowThresholdA, lowThresholdB, luma );
-            float highBlend = 1. - smoothstep( highThresholdA, highThresholdB, luma );
-            float alpha = min(lowBlend,highBlend);
-            if(invert) alpha = 1.-alpha;
-            gl_FragColor = texColor*alpha;
+            vec4 sumber = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec3 bobot = weighted ? vec3(0.2126, 0.7152, 0.0722)
+                                  : vec3(0.3333, 0.3334, 0.3333);
+            float terang = dot(sumber.rgb, bobot);
+            float lembut = max(feather, 0.00001);
+            float ujungBawah = lowThreshold + lowThreshold * feather - 0.001;
+            float ujungAtas = highThreshold + highThreshold * feather - feather + 0.001;
+            float dariBawah = smoothstep(ujungBawah - lembut, ujungBawah, terang);
+            float dariAtas = 1.0 - smoothstep(ujungAtas, ujungAtas + lembut, terang);
+            float alpha = min(dariBawah, dariAtas);
+            if (invert) alpha = 1.0 - alpha;
+            gl_FragColor = sumber * alpha;
         }
-
     ]]></shader>
-
 </effect>

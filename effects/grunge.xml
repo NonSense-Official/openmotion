@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.grunge"
+    id="com.motioncraft.effects.grunge"
     name="Grunge"
-    desc="Builds up multiple layers of simulated grunge, grime, spots, specks, stains and blemishes within the center and inner edges of the layer based on preset textures or grains, creating an aged, worn, or textured look to the layer."
+    desc="Synthesizes a procedural Grunge pattern over the layer."
     category="procedural"
     tags="texture,lighting,raster"
     thumb="thumb/glowscan.webp"
@@ -75,7 +75,6 @@
             <choice label="Copy Original" value="4" />
         </selector>
 
-
         <section text="Texture 3" />
         <switch id="t3active" default="false" label="Texture 3" enableTargets="t3region" />
         <selector id="t3region" default="3" style="radio" enabled="false" >
@@ -105,7 +104,6 @@
             <choice label="Punch Out" value="3" />
             <choice label="Copy Original" value="4" />
         </selector>
-
 
         <section text="Texture 4" />
         <switch id="t4active" default="false" label="Texture 4" enableTargets="t4region" />
@@ -137,7 +135,6 @@
             <choice label="Copy Original" value="4" />
         </selector>
 
-
         <section text="Texture 5" />
         <switch id="t5active" default="false" label="Texture 5" enableTargets="t5region" enabled="false" />
         <selector id="t5region" default="3" style="radio" enabled="false" >
@@ -167,7 +164,6 @@
             <choice label="Punch Out" value="3" />
             <choice label="Copy Original" value="4" />
         </selector>
-
 
         <section text="Texture 6" />
         <switch id="t6active" default="false" label="Texture 6" enableTargets="t6region" />
@@ -299,7 +295,7 @@
     </params>
 
     <passes>
-        <pass target="blurBuf" effect="com.alightcreative.effects.gaussianblur"/>
+        <pass target="blurBuf" effect="com.motioncraft.effects.gaussianblur"/>
         <pass />
     </passes>
 

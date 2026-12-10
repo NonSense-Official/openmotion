@@ -1,13 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect
-    id="com.alightcreative.effects.magnifybg"
-    name="Magnify Background"
-    desc="Makes the layer transparent and magnifies the area behind the layer, as if the layer were a magnifying glass."
-    category="other"
-    tags="compositing,utility"
-    experimental="false"
-    thumb="thumb/stretch.webp">
-
+<effect id="com.motioncraft.effects.magnifybg" name="Magnify Background" desc="Membesarkan gambar latar di belakang lapisan, dengan pilihan ikut membesarkan masker lapisannya atau membiarkannya tetap." category="other" tags="compositing,utility" experimental="false" thumb="thumb/stretch.webp">
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="comp" srcType="comp" />
@@ -18,51 +10,20 @@
             <choice label="Linear" value="1"/>
         </selector>
     </params>
-
-    vec4 composite( vec4 a, vec4 b) {
-        return a * (1. - b.a) + b;
-    }
-
     <shader type="fragment"><![CDATA[
-
-        mat2 rot2(float a) {
-            float c = cos(a);
-            float s = sin(a);
-            return mat2(c, -s, s, c);
+        vec2 keLayar(vec2 titikLapisan) {
+            return (vec4(titikLapisan, 0.0, 1.0) * mcLayerToScreenMat).xy;
         }
-        
-        vec2 l2s( vec2 v ) {
-            return (vec4(v,0.,1.)*acLayerToScreen).xy;
-        }
-
         void main() {
-        
-            vec2 st = acLayerNorm;
-            st -= 0.5;
-            st.x *= acLayerSize.x/acLayerSize.y;
-            st /= scale;
-            st.x /= acLayerSize.x/acLayerSize.y;
-            st += 0.5;
-
-            vec2 sampleCoord = l2s(st);
-
-            if( sample == 0 ) {
-                sampleCoord *= acScreenSize;
-                sampleCoord = floor(sampleCoord) + 0.5;
-                sampleCoord /= acScreenSize;
+            float rasio = mcLayerPx.x / mcLayerPx.y;
+            vec2 dariTengah = (mcLayerUv - 0.5) * vec2(rasio, 1.0);
+            vec2 titikAmbil = keLayar(dariTengah / scale / vec2(rasio, 1.0) + 0.5);
+            if (sample == 0) {
+                titikAmbil = (floor(titikAmbil * mcScreenPx) + 0.5) / mcScreenPx;
             }
-
-            vec4 scaledTexColor = texture2DCv(comp.texture,sampleCoord);
-            if( scaleMask ) {
-                vec4 baseColor = texture2DCv(inputImg.texture,sampleCoord);
-                gl_FragColor = scaledTexColor*baseColor.a;
-            } else {
-                vec4 baseColor = texture2DCv(inputImg.texture,acScreenNorm);
-                gl_FragColor = scaledTexColor*baseColor.a;
-            }
-            
+            vec4 latar = mcSampleTex(comp.texture, titikAmbil);
+            vec4 penutup = mcSampleTex(inputImg.texture, scaleMask ? titikAmbil : mcScreenUv);
+            gl_FragColor = latar * penutup.a;
         }
-
     ]]></shader>
-
 </effect>

@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.hollowbox"
+    id="com.motioncraft.effects.hollowbox"
     name="Hollow Box"
-    desc="Renders a faux-3D hollow box, using the layer as a surface texture, with sides that can be turned on or off, punched out with preset shapes, or offset outward."
+    desc="Projects and transforms the layer in 3D space using Hollow Box."
     category="3d"
     tags="3d,shape,lighting,raster,membersOnly"
     thumb="thumb/3dbox.webp"
@@ -23,7 +23,6 @@
         <spinner id="smooth" default="0" min="0" max="5.0" label="Smoothing" step="0.001" multiplier="100" />
         <xyz id="position" default="0.,100.,600." label="Position" step="0.01" ticks="1.0" />
         <spinner id="scale" default="1.0" min="0" max="10.0" label="Scale" step="0.01" ticks="1.0" />
-
 
         <section text="Front Side" />
         <selector id="frontMode" default="0" style="dropdown" label="Style" >
@@ -242,7 +241,7 @@
     <shader type="fragment" precision="high" group="0"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
+
         varying mat4 orientAndRotate;
 
         float sdBox( vec3 p, vec3 b )
@@ -413,7 +412,7 @@
             	surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = max(max(width,height),depth)*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -483,12 +482,6 @@
             vec4 pp = localCoord;
 	        vec4 qq = pp * (vecToVec(n,pp.xyz*vec3(0.,1.,0.)));
 
-            //vec2 texCoord = pp.xy;
-
-            //vec2 texCoordOutside = qq.zx;
-            //vec2 texCoordEnds = pp.xy;
-            //vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.z));
-
             if( texStretch ) {
                 pp /= vec4(width,height,depth,1.);
             }
@@ -521,17 +514,11 @@
                 a = 1.0;
             }
 
-            //vec2 texCoord = (qq.xz+1.)/2.;
-
-            //texCoord = mod(texCoord*crop, 1.);
             texCoord = mapTexture(texCoord);
 
         	vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d) * a;
-            //gl_FragColor = vec4(n.xyz,applyShading(texColor, p, nn, d).a);
-
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 
@@ -540,7 +527,7 @@
     <shader type="fragment" precision="high" group="1"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
+
         varying mat4 orientAndRotate;
 
         float sdBox( vec3 p, vec3 b )
@@ -694,7 +681,7 @@
             	surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = max(max(width,height),depth)*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -764,12 +751,6 @@
             vec4 pp = localCoord;
 	        vec4 qq = pp * (vecToVec(n,pp.xyz*vec3(0.,1.,0.)));
 
-            //vec2 texCoord = pp.xy;
-
-            //vec2 texCoordOutside = qq.zx;
-            //vec2 texCoordEnds = pp.xy;
-            //vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.z));
-
             if( texStretch ) {
                 pp /= vec4(width,height,depth,1.);
             }
@@ -802,17 +783,11 @@
                 a = 1.0;
             }
 
-            //vec2 texCoord = (qq.xz+1.)/2.;
-
-            //texCoord = mod(texCoord*crop, 1.);
             texCoord = mapTexture(texCoord);
 
         	vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d) * a;
-            //gl_FragColor = vec4(n.xyz,applyShading(texColor, p, nn, d).a);
-
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 
@@ -821,7 +796,7 @@
     <shader type="fragment" precision="high" group="2"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
+
         varying mat4 orientAndRotate;
 
         float sdBox( vec3 p, vec3 b )
@@ -1022,12 +997,6 @@
             vec4 pp = localCoord;
 	        vec4 qq = pp * (vecToVec(n,pp.xyz*vec3(0.,1.,0.)));
 
-            //vec2 texCoord = pp.xy;
-
-            //vec2 texCoordOutside = qq.zx;
-            //vec2 texCoordEnds = pp.xy;
-            //vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.z));
-
             if( texStretch ) {
                 pp /= vec4(width,height,depth,1.);
             }
@@ -1060,17 +1029,11 @@
                 a = 1.0;
             }
 
-            //vec2 texCoord = (qq.xz+1.)/2.;
-
-            //texCoord = mod(texCoord*crop, 1.);
             texCoord = mapTexture(texCoord);
 
         	vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d) * a;
-            //gl_FragColor = vec4(n.xyz,applyShading(texColor, p, nn, d).a);
-
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

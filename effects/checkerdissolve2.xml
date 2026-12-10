@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.checkerdissolve2" name="Block Dissolve" desc="Randomly removes grid-aligned rectangular pieces from the layer by making them transparent. Keyframe animation can be applied to remove progressively more and more rectangles over time." tags="block,opacity,visibility,random,membersOnly,raster" category="opacity" thumb="thumb/checkerdissolve.webp">
+<effect id="com.motioncraft.effects.checkerdissolve2" name="Block Dissolve" desc="Controls layer transparency and masking with Block Dissolve." tags="block,opacity,visibility,random,membersOnly,raster" category="opacity" thumb="thumb/checkerdissolve.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -37,15 +37,8 @@
             st.y /= stretch.y;
             st = floor(st);
 
-            // st.x /= stretch;
-            // st /= tileSize;
-            // st += offset/1000.0;
-            // st.x /= acLayerSize.x/acLayerSize.y;
-
             float r = rand( st*t );
-            //r = step(amount,r);
-            //float scale = 1.0/(1.0+fade);
-            //r = smoothstep(amount*scale, (amount+fade)*scale, r);
+
             float adjFade = max(fade,0.00001);
             float adjAmount = amount;
             adjAmount -= 0.5;

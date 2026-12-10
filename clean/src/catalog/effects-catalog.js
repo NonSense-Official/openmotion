@@ -1,71 +1,94 @@
-  let cachedEffectCatalog = null;
-  async function loadEffectCatalog() {
-    if (cachedEffectCatalog) return cachedEffectCatalog;
-    try {
-      const res = await fetch("/effects-catalog.json");
-      if (res.ok) cachedEffectCatalog = await res.json();
-    } catch (e) {}
-    if (!cachedEffectCatalog || !Array.isArray(cachedEffectCatalog)) {
-      try {
-        const res2 = await fetch("/effect-index.json");
-        if (res2.ok) {
-          const idx = await res2.json();
-          cachedEffectCatalog = Object.entries(idx).map(([id, file]) => {
-            const cleanName = id.split(".").pop().replace(/-/g, " ");
-            const formatted = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
-            return {
-              id,
-              file,
-              name: formatted,
-              category: "other",
-              categoryLabel: "Lainnya",
-              desc: file.replace(/\.xml$/i, ""),
-              tags: [],
-              thumb: "./icons/ac_ic_effects.svg",
-              params: []
-            };
-          });
-        }
-      } catch (e2) {}
-    }
-    if (!cachedEffectCatalog) cachedEffectCatalog = [];
-    return cachedEffectCatalog;
+import effectCategoryData from '../../effect-categories.json' with { type: 'json' };
+
+const EFFECT_CATEGORIES = effectCategoryData;
+const FALLBACK_THUMBNAIL = './icons/mc_effects.svg';
+
+let rememberedCatalog = null;
+
+async function requestJsonDocument(address) {
+  try {
+    const response = await fetch(address);
+    if (!response.ok) return { succeeded: false, payload: null };
+    return { succeeded: true, payload: await response.json() };
+  } catch {
+    return { succeeded: false, payload: null };
+  }
+}
+
+function titleFromEffectId(effectId) {
+  const lastSegment = effectId.split('.').pop();
+  const spaced = lastSegment.split('-').join(' ');
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function descriptionFromFileName(fileName) {
+  return fileName.toLowerCase().endsWith('.xml') ? fileName.slice(0, -4) : fileName;
+}
+
+function catalogEntryFromIndexPair([effectId, fileName]) {
+  return {
+    id: effectId,
+    file: fileName,
+    name: titleFromEffectId(effectId),
+    category: 'other',
+    categoryLabel: 'Lainnya',
+    desc: descriptionFromFileName(fileName),
+    tags: [],
+    thumb: FALLBACK_THUMBNAIL,
+    params: []
+  };
+}
+
+async function buildCatalogFromIndex() {
+  const indexReply = await requestJsonDocument('/effect-index.json');
+  if (!indexReply.succeeded) return null;
+  try {
+    return Object.entries(indexReply.payload).map(catalogEntryFromIndexPair);
+  } catch {
+    return null;
+  }
+}
+
+async function loadEffectCatalog() {
+  if (rememberedCatalog) return rememberedCatalog;
+
+  const catalogReply = await requestJsonDocument('/effects-catalog.json');
+  if (catalogReply.succeeded) rememberedCatalog = catalogReply.payload;
+
+  if (!rememberedCatalog || !Array.isArray(rememberedCatalog)) {
+    const rebuilt = await buildCatalogFromIndex();
+    if (rebuilt) rememberedCatalog = rebuilt;
   }
 
-  const EFFECT_CATEGORIES = [
-    { id: "all", label: "Semua" },
-    { id: "drawing", label: "Gambar & Tepi" },
-    { id: "color", label: "Warna & Cahaya" },
-    { id: "blur", label: "Buram" },
-    { id: "distort", label: "Distorsi / Warp" },
-    { id: "procedural", label: "Prosedural" },
-    { id: "3d", label: "3D" },
-    { id: "text", label: "Teks" },
-    { id: "opacity", label: "Opasitas & Masker" },
-    { id: "repeat", label: "Ulangi" },
-    { id: "transform", label: "Transformasi" },
-    { id: "other", label: "Lainnya" }
-  ];
+  if (!rememberedCatalog) rememberedCatalog = [];
+  return rememberedCatalog;
+}
 
-  function hexToRgba(hex) {
-    hex = String(hex || "").replace("#", "").trim();
-    if (hex.length === 6) hex = hex + "ff";
-    if (hex.length === 8) {
-      const r = parseInt(hex.slice(0, 2), 16) / 255;
-      const g = parseInt(hex.slice(2, 4), 16) / 255;
-      const b = parseInt(hex.slice(4, 6), 16) / 255;
-      const a = parseInt(hex.slice(6, 8), 16) / 255;
-      return [r, g, b, a];
-    }
-    return [1, 1, 1, 1];
-  }
+function stripLeadingHashMark(text) {
+  const hashPosition = text.indexOf('#');
+  const withoutHash = hashPosition === -1 ? text : text.slice(0, hashPosition) + text.slice(hashPosition + 1);
+  return withoutHash.trim();
+}
 
-  function rgbaToHex(arr) {
-    if (!Array.isArray(arr)) return "#ffffff";
-    const r = Math.round(Math.max(0, Math.min(1, arr[0] || 0)) * 255).toString(16).padStart(2, "0");
-    const g = Math.round(Math.max(0, Math.min(1, arr[1] || 0)) * 255).toString(16).padStart(2, "0");
-    const b = Math.round(Math.max(0, Math.min(1, arr[2] || 0)) * 255).toString(16).padStart(2, "0");
-    return `#${r}${g}${b}`;
+function hexToRgba(hex) {
+  const digits = stripLeadingHashMark(String(hex || ''));
+  const withAlpha = digits.length === 6 ? digits + 'ff' : digits;
+  if (withAlpha.length !== 8) return [1, 1, 1, 1];
+  const channels = [];
+  for (let offset = 0; offset < 8; offset += 2) {
+    channels.push(parseInt(withAlpha.slice(offset, offset + 2), 16) / 255);
   }
+  return channels;
+}
+
+function channelToHexByte(channelValue) {
+  const clamped = Math.max(0, Math.min(1, channelValue || 0));
+  return Math.round(clamped * 255).toString(16).padStart(2, '0');
+}
+
+function rgbaToHex(channels) {
+  if (!Array.isArray(channels)) return '#ffffff';
+  return '#' + channelToHexByte(channels[0]) + channelToHexByte(channels[1]) + channelToHexByte(channels[2]);
+}
 
 export { loadEffectCatalog, EFFECT_CATEGORIES, hexToRgba, rgbaToHex };

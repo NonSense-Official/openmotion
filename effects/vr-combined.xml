@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.vrcombined" name="VR Combined" desc="@am:string/effect_vrcombined_desc" category="distort" thumb="thumb/vrcombined.webp" overdraw="false" experimental="true" deprecated="false">
+<effect id="com.motioncraft.effects.vrcombined" name="VR Combined" desc="Deforms layer coordinates with a VR Combined spatial warp." category="distort" thumb="thumb/vrcombined.webp" overdraw="false" experimental="true" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -64,7 +64,6 @@
             {
                 vec2 uv = st.xy * 2.0 - 1.0;
 
-                //to spherical
                 vec3 camDir = normalize(vec3(uv.xy * vec2(tan(0.5 * hfovDegrees * DEG2RAD), tan(0.5 * vfovDegrees * DEG2RAD)), 1.0 / dist));
 
                 vec3 r = rotate * 0.0174533;
@@ -90,7 +89,6 @@
                     cutting.x = 0.5 * (1.0 - (asp_i / asp_o));
                 }
 
-                //radial azmuth polar
                 vec2 conv_uv = vec2(atan(rd.z, rd.x) + M_PI, acos(-rd.y)) / vec2(2.0 * M_PI, M_PI);
                 float inside = step(cutting.x,st.x) * step(st.x,1.0 - cutting.x) * step(cutting.y,st.y) * step(st.y,1.0 - cutting.y);
                 gl_FragColor = texture2DCv(inputImg.texture,l2s(conv_uv)) * inside;

@@ -1,17 +1,17 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.tile" name="Tiles" desc="Repeats the layer in a tile pattern, filling the screen." category="distort" tags="distort,geometric,essentials,raster" thumb="thumb/tiles.webp" overdraw="true" max-overdraw="0.5" >
+<effect id="com.motioncraft.effects.tile" name="Tiles" desc="Deforms layer coordinates with a Tiles spatial warp." category="distort" tags="distort,geometric,essentials,raster" thumb="thumb/tiles.webp" overdraw="true" max-overdraw="0.5" >
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Tiles</string>-->
-            <!--<string name="desc">Repeats the contents of the layer, filing the screen. Alternate rows of tiles can be offset for a brick-like effect, and tiles can be mirrored.</string>-->
-            <!--<string name="crop">Crop</string>-->
-            <!--<string name="angle">Angle</string>-->
-            <!--<string name="offset">Offset</string>-->
-            <!--<string name="mirror">Mirror</string>-->
-            <!--<string name="vertoffs">Offset Vertically</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />

@@ -1,10 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.contourgrad" name="Contour Gradient" category="drawing" desc="Renders a gradient around the contours of the opaque parts of the layer." tags="edge,gradient,contour,raster,membersOnly" thumb="thumb/contour-grad.webp" >
-
+<effect id="com.motioncraft.contourgrad" name="Contour Gradient" category="drawing" desc="Grows a two-colour gradient outward from the layer edge over the chosen width." tags="edge,gradient,contour,raster" thumb="thumb/contour-grad.webp" >
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="xDistBuf" srcType="buffer" />
-
         <color id="color1" default="#FFFAE965" label="Color 1" alpha="true" />
         <color id="color2" default="#FFF16751" label="Color 2" alpha="true" />
         <spinner id="width" default="25.0" min="0.0" max="100.0" step="0.1" label="Width" />
@@ -13,111 +11,54 @@
         <spinner id="fill" default="1.0" min="0.0" max="1.0" step="0.01" label="Fill" type="percent" />
         <switch id="fade" default="false" label="Fade" />
     </params>
-
     <passes>
         <pass target="xDistBuf" />
         <pass />
     </passes>
-
     <shader type="fragment"><![CDATA[
-
-        #define MULTISAMPLE 1.0
-        #define MAX_RADIUS 16383.0
-
-        vec2 encodeFloat(float v) {
-            highp vec2 enc = fract(vec2(1.0, 255.0)*v);
-            enc.x -= enc.y/255.0;
-            return enc;
+        const float FAR = 16383.0;
+        vec2 stash(float d) {
+            vec2 packed = fract(vec2(1.0, 255.0) * (d / FAR));
+            return vec2(packed.x - packed.y / 255.0, packed.y);
         }
-
-        float decodeFloat(vec2 v) {
-            return dot(v,vec2(1.0,1.0/255.0));
+        float unstash(vec2 packed) {
+            return (packed.x + packed.y / 255.0) * FAR;
         }
-
         void main() {
-            float offset2 =offset * length(getTexSize(inputImg.size))/length(vec2(1024, 1024));
-            float width2 = width *length(getTexSize(inputImg.size))/length(vec2(1024, 1024));
-            float radius=(offset2+width2)*MULTISAMPLE;
-
-            int from = -max(1,int(radius));
-            int to = max(1,int(radius));
-
-            // Size of a pixel
-            vec2 imgSize = getTexSize(inputImg.size);
-            float px = (1.0/imgSize.x);
-            float py = (1.0/imgSize.y);
-
-            if( acPass==0 ) {
-
-                // Calculate distance on X-axis and encode in a texture
-
-                float nearestOutside = MAX_RADIUS;
-                float nearestInside = MAX_RADIUS;
-
-                for(int i=from; i<to; i++ ) {
-
-                    float x = float(i);
-
-                    vec4 sample = texture2DCv(inputImg.texture,vec2(acScreenNorm.s + x*(px/MULTISAMPLE),acScreenNorm.t));
-                    float xdistOut = sample.a > 0.0 ? abs(x) : radius*2.0;
-                    float xdistIn = sample.a < 0.003 ? abs(x) : radius*2.0;
-                    nearestOutside = min(nearestOutside,xdistOut);
-                    nearestInside = min(nearestInside,xdistIn);
-
+            vec2 dims = mcTexSize(inputImg.size);
+            float unit = length(dims) / length(vec2(1024.0, 1024.0));
+            float outsetPx = offset * unit;
+            float bandPx = width * unit;
+            float reach = outsetPx + bandPx;
+            int span = max(1, int(reach));
+            if (mcPassIndex == 0) {
+                vec2 nearest = vec2(FAR);
+                for (int step = -span; step < span; step++) {
+                    float dx = float(step);
+                    float a = mcSampleTex(inputImg.texture,
+                        vec2(mcScreenUv.s + dx / dims.x, mcScreenUv.t)).a;
+                    nearest.x = min(nearest.x, a > 0.0 ? abs(dx) : reach * 2.0);
+                    nearest.y = min(nearest.y, a < 0.003 ? abs(dx) : reach * 2.0);
                 }
-
-                gl_FragColor = vec4(encodeFloat(nearestOutside/MAX_RADIUS),encodeFloat(nearestInside/MAX_RADIUS));
-
+                gl_FragColor = vec4(stash(nearest.x), stash(nearest.y));
             } else {
-
-                // Final pass
-
-                float nearestOutside = MAX_RADIUS;
-                float nearestInside = MAX_RADIUS;
-
-                for(int i=from; i<to; i++ ) {
-
-                    float y = float(i);
-
-                    vec4 sample = texture2DCv(xDistBuf.texture,vec2(acScreenNorm.s,acScreenNorm.t + y*(py/MULTISAMPLE)));
-
-                    float xdistOut = decodeFloat(sample.rg) * MAX_RADIUS;
-                    float xdistIn = decodeFloat(sample.ba) * MAX_RADIUS;
-                    float ydist = abs(y);
-                    float distOut = length(vec2(xdistOut,ydist));
-                    float distIn = length(vec2(xdistIn,ydist));
-
-                    nearestInside = min(nearestInside,distIn);
-                    nearestOutside = min(nearestOutside,distOut);
+                float distFilled = FAR;
+                for (int step = -span; step < span; step++) {
+                    float dy = float(step);
+                    vec4 stored = mcSampleTex(xDistBuf.texture,
+                        vec2(mcScreenUv.s, mcScreenUv.t + dy / dims.y));
+                    distFilled = min(distFilled,
+                        sqrt(unstash(stored.rg) * unstash(stored.rg) + dy * dy));
                 }
-
-                float nearestMid = max(nearestInside, nearestOutside);
-
-                vec4 original = texture2DCv(inputImg.texture,acScreenNorm.st);
-
-                //float ow = offset + width;
-                //float outer = smoothstep(1.0-1.5/ow,1.0,nearestOutside/(ow/MULTISAMPLE));
-                //float inner = smoothstep(1.0-1.5/offset,1.0,nearestOutside/(offset/MULTISAMPLE));
-                //float p = (1.-outer)-(1.-inner);
-
-                float aa = 1./width2/2.;
-                float p = clamp((nearestOutside-offset2) / width2,0.,1.);
-                float mask;
-                if( fade ) {
-                    //mask = smoothstep(0.,1.,p) * smoothstep(1., 1.-aa, p); // Fade inside
-                    mask = smoothstep(1.,0.,p) * smoothstep(0.,aa,p);
-                } else {
-                    mask = smoothstep(0.,aa,p) * smoothstep(1., 1.-aa, p);
-                }
-
-                vec4 c = mix(color1,color2,p)*alpha*mask * (1.-original.a);
-
-                original *= fill;
-
-                gl_FragColor = original*(1.-c.a)+c;
+                vec4 base = mcSampleTex(inputImg.texture, mcScreenUv.st);
+                float soft = 1.0 / bandPx / 2.0;
+                float t = clamp((distFilled - outsetPx) / bandPx, 0.0, 1.0);
+                float envelope = fade ? smoothstep(1.0, 0.0, t) * smoothstep(0.0, soft, t)
+                                      : smoothstep(0.0, soft, t) * smoothstep(1.0, 1.0 - soft, t);
+                vec4 halo = mix(color1, color2, t) * alpha * envelope * (1.0 - base.a);
+                vec4 kept = base * fill;
+                gl_FragColor = kept * (1.0 - halo.a) + halo;
             }
         }
-
     ]]></shader>
-
 </effect>

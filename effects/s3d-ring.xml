@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.ring"
+    id="com.motioncraft.effects.ring"
     name="Ring"
-    desc="Renders a faux-3D ring with flat faces, using the layer as a surface texture."
+    desc="Projects and transforms the layer in 3D space using Ring."
     category="3d"
     tags="3d,lighting,raster,shape"
     thumb="thumb/cylinder.webp"
@@ -85,7 +85,6 @@
     <shader type="fragment" precision="high"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
 
         varying mat4 orientAndRotate;
         
@@ -191,7 +190,7 @@
                 surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = max(radius,height)*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -270,19 +269,17 @@
             }
             vec2 texCoordOutside = vec2(aa,pp.y/2. + 0.5);
             texCoordOutside.x = 1.-mod(texCoordOutside.x + 0.5, 1.);
-            //texCoordEnds.x = 1. - texCoordEnds.x;
+
             vec2 texCoordEnds = localCoord.xz / (radius/1.5);
             texCoordEnds = (texCoordEnds + 1.) / 2.;
             texCoordEnds.y = n.y < 0.0 ? 1. - texCoordEnds.y : texCoordEnds.y;
             vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.y));
 
-//            texCoord = mod(texCoord*crop, 1.);
             texCoord = mapTexture(texCoord);
 
             vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d);
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

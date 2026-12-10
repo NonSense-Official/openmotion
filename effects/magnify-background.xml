@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.magnifybg"
+    id="com.motioncraft.effects.magnifybg"
     name="Magnify Background"
-    desc="Makes the layer transparent and magnifies the area behind the layer, as if the layer were a magnifying glass."
+    desc="Processes layer pixels with the Magnify Background effect."
     category="other"
     tags="compositing,utility"
     experimental="false"

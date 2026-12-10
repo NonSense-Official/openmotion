@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.bumpmap" name="Bump Map" desc="Uses a height map to model bumps or perturbations in the surface of the layer, then applies simulated lighting and shading." category="color" thumb="thumb/bumpmap.webp" tags="lighting,texture, raster, membersOnly" overdraw="true" max-overdraw="0.1" experimental="false" deprecated="true">
+<effect id="com.motioncraft.effects.bumpmap" name="Bump Map" desc="Adjusts layer color and tone using Bump Map processing." category="color" thumb="thumb/bumpmap.webp" tags="lighting,texture, raster, membersOnly" overdraw="true" max-overdraw="0.1" experimental="false" deprecated="true">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -27,11 +27,11 @@
         <spinner id="texStretch" default="0" min="-10.0" max="10.0" step="0.01" label="Stretch" ticks="0" />
         <spinner id="texAngle" default="0.0" min="-3600" max="3600" label="Angle" step="0.1" ticks="0" type="angle" />
         <spinner id="texCrop" default="1" min="0.01" max="2.0" label="Crop" step="0.001" ticks="1.0" />
-        <!--        <spinner id="texTwirl" default="0.0" min="-3600" max="3600" label="Twirl" step="0.1" ticks="0" type="angle" />-->
+        
         <point id="texOffset" label="Offset" />
         <section text="Light Source" />
         <selector id="shadingType" default="1" style="dropdown" label="Shading" >
-<!--            <choice label="Flat" value="0" />-->
+
             <choice label="Point Light" value="1" />
             <choice label="Directional Light" value="2" />
         </selector>
@@ -48,8 +48,8 @@
         <spinner id="height" default="0.1" min="-1." max="1." step="0.01" label="Height" ticks="0., -0.5, 0.5" type="percent" />
         <spinner id="smoothing" default="1." min="1." max="10." step="0.01" label="Smoothing" />
 
-        <!--        <section text="Masking" />-->
-        <!--        <switch id="mask" deafult="true" label="Mask" />-->
+        
+        
 
     </params>
 
@@ -109,7 +109,6 @@
             mat2 texRot = mat2( texCos, -texSin, texSin, texCos );
 
             float texTwirl = 0.0;
-            //float texCrop = 1.0;
 
             float texTwirlRad = texTwirl * 0.0174533;
             float texTwirlCos = cos(texTwirlRad);
@@ -131,13 +130,10 @@
             texCoord.x /= rate;
             texCoord /= texScaleVec;
             texCoord += 0.5;
-            //if( mirror ) {
-            //    texCoord = 1.0 - texCoord;
-            //}
 
             texCoord -= 0.5;
             texCoord = texCoord * (1.-5./acScreenSize);
-            //texCoord *= texCrop;
+
             texCoord *= texTwirlRot;
             texCoord += 0.5;
             return texCoord;
@@ -155,7 +151,7 @@
             vec2 gradient = vec2(0,0);
 
             if(imgNo == 0) {
-                //st calc----------------------------------------------------
+
                 st = mapTexture(st, acScreenSize.x / acScreenSize.y);
                 st = (vec4(st.xy, 0, 1)*acScreenToLayer).xy;
                 if( mirror ) {
@@ -168,7 +164,7 @@
                 st -= acLayerCenterNorm;
                 st *= texCrop;
                 st += acLayerCenterNorm;
-                //----------------------------------------------------st calc
+
                 fragSize = vec2(1.)/getTexSize(inputImg.size) * smoothing;
                 curHeight = length(texture2DCv(inputImg.texture, st).xyz*luminanceWeighting);
                 left = length(texture2DCv(inputImg.texture, vec2(st.x - fragSize.x, st.y) ).xyz*luminanceWeighting);
@@ -176,7 +172,7 @@
                 top = length(texture2DCv(inputImg.texture, vec2(st.x, st.y + fragSize.y) ).xyz*luminanceWeighting);
                 bottom = length(texture2DCv(inputImg.texture, vec2(st.x, st.y - fragSize.y) ).xyz*luminanceWeighting);
             } else if(imgNo == 1) {
-                //st calc----------------------------------------------------
+
                 st = mapTexture(st, acScreenSize.x / acScreenSize.y);
                 if( mirror ) {
                     st = abs(mod(st,2.0)-1.0);
@@ -187,7 +183,7 @@
                 st -= acLayerCenterNorm;
                 st *= texCrop;
                 st += acLayerCenterNorm;
-                //----------------------------------------------------st calc
+
                 fragSize = vec2(1.)/getTexSize(comp.size) * smoothing;
                 curHeight = length(texture2DCv(comp.texture, st).xyz*luminanceWeighting);
                 left = length(texture2DCv(comp.texture, vec2(st.x - fragSize.x, st.y) ).xyz*luminanceWeighting);

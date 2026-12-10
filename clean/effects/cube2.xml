@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.cube2" name="Cube" desc="Renders a faux-3D cube using the layer as a surface texture." category="3d" thumb="thumb/cube4.webp" overdraw="true" tags="3d,shape,lighting,raster,membersOnly" max-overdraw="0.2" experimental="false" deprecated="false">
-
+<effect id="com.motioncraft.effects.cube2" name="Cube" desc="Balok tiga dimensi bertekstur layer dengan pilihan gaya pencahayaan." category="3d" thumb="thumb/cube4.webp" overdraw="true" tags="3d,shape,lighting,raster" max-overdraw="0.2" experimental="false" deprecated="false">
     <params>
         <texture id="inputImg" srcType="content" />
         <orient id="orient" label="Orientation" invert="true" />
@@ -11,9 +10,8 @@
         <spinner id="texCrop" default="1" min="0.01" max="2.0" label="Crop" step="0.001" ticks="1.0" />
         <xyz id="position" default="0.,100.,600." label="Position" step="0.01" ticks="1.0" />
         <spinner id="scale" default="1.0" min="0" max="10.0" label="Scale" step="0.01" ticks="1.0" />
-
         <section text="Light Source" />
-        <selector id="shadingType" default="1" style="dropdown" label="Shading" >
+        <selector id="shadingType" default="1" style="dropdown" label="Shading">
             <choice label="Flat" value="0" />
             <choice label="Point Light" value="1" />
             <choice label="Directional Light" value="2" />
@@ -27,259 +25,129 @@
         <spinner id="ambient" default="0.1" min="0.0" max="1.0" label="Ambient" step="0.01" />
         <color id="lightColor" default="#FFFFFFFF" label="Color" alpha="false" />
         <point id="lightDir" default="75,-75" label="Direction" />
-        <spinner id="lightDepth" default="100" min="-100" max="800" label="Elevation" step="0.5" ticks="1,100"  />
+        <spinner id="lightDepth" default="100" min="-100" max="800" label="Elevation" step="0.5" ticks="1,100" />
     </params>
-
     <shader type="vertex" precision="high"><![CDATA[
-
         varying mat4 invOrient;
-
-        mat4 inverse( in mat4 m )
-        {
-            return mat4(
-                m[0][0], m[1][0], m[2][0], 0.0,
-                m[0][1], m[1][1], m[2][1], 0.0,
-                m[0][2], m[1][2], m[2][2], 0.0,
-                -dot(m[0].xyz,m[3].xyz),
-                -dot(m[1].xyz,m[3].xyz),
-                -dot(m[2].xyz,m[3].xyz),
-                1.0 );
+        mat4 spinX(float a) {
+            float c = cos(a); float s = sin(a);
+            return mat4(1.0, 0.0, 0.0, 0.0, 0.0, c, s, 0.0,
+                        0.0, -s, c, 0.0, 0.0, 0.0, 0.0, 1.0);
         }
-
-        mat4 rotationAxisAngle( vec3 v, float angle )
-        {
-            float s = sin( angle );
-            float c = cos( angle );
-            float ic = 1.0 - c;
-
-            return mat4( v.x*v.x*ic + c,     v.y*v.x*ic - s*v.z, v.z*v.x*ic + s*v.y, 0.0,
-                         v.x*v.y*ic + s*v.z, v.y*v.y*ic + c,     v.z*v.y*ic - s*v.x, 0.0,
-                         v.x*v.z*ic - s*v.y, v.y*v.z*ic + s*v.x, v.z*v.z*ic + c,     0.0,
-                         0.0,                0.0,                0.0,                1.0 );
+        mat4 spinY(float a) {
+            float c = cos(a); float s = sin(a);
+            return mat4(c, 0.0, -s, 0.0, 0.0, 1.0, 0.0, 0.0,
+                        s, 0.0, c, 0.0, 0.0, 0.0, 0.0, 1.0);
         }
-
+        mat4 spinZ(float a) {
+            float c = cos(a); float s = sin(a);
+            return mat4(c, s, 0.0, 0.0, -s, c, 0.0, 0.0,
+                        0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+        }
         void main() {
-            vertShaderInit();
-            vec3 r = rotate * 0.0174533;
-            mat4 rx = rotationAxisAngle(vec3(1.,0.,0.),r.x);
-            mat4 ry = rotationAxisAngle(vec3(0.,1.,0.),r.y);
-            mat4 rz = rotationAxisAngle(vec3(0.,0.,1.),r.z);
-            invOrient = orient * rz * rx * ry;
+            mcInitVertex();
+            vec3 rad = rotate * 0.0174533;
+            invOrient = orient * spinZ(rad.z) * spinX(rad.x) * spinY(rad.y);
         }
-
     ]]></shader>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        #define OBJECT_CENTER (position/100.)
-        #define MAX_ITER 35
-
         varying mat4 invOrient;
-
-        float sdBox( vec3 p, vec3 b )
-        {
-          vec3 d = abs(p) - b;
-          return length(max(d,0.0))
-                 + min(max(d.x,max(d.y,d.z)),0.0); // remove this line for an only partially signed sdf
+        float boxDistance(vec3 q, vec3 halfSize) {
+            vec3 outside = abs(q) - halfSize;
+            float outer = length(max(outside, 0.0));
+            float inner = min(max(outside.x, max(outside.y, outside.z)), 0.0);
+            return outer + inner;
         }
-
-        mat2 rot(float a) {
-            float c = cos(a);
-            float s = sin(a);
-            return mat2(
-                c, -s,
-                s, c
-            );
+        float sceneDistance(vec3 worldPoint) {
+            vec3 local = (vec4(worldPoint - position / 100.0, 1.0) * invOrient).xyz;
+            return boxDistance(local, vec3(width, height, depth));
         }
-
-
-        float dist(vec3 p) {
-            float d = 100000000.0;
-
-            p = p-OBJECT_CENTER;
-            p = (vec4(p,1.) * invOrient).xyz;
-
-            //p.yz *= rot(3.14159/2.0);
-
-            d = min(d,sdBox(p,vec3(width,height,depth)));
-            return d;
-        }
-
-        float march(vec3 ro, vec3 rd) {
-            float d = 0.0;
-            for( int i=0; i<int(MAX_ITER); i++ ) {
-                vec3 p = ro + rd*d;
-                float dd = dist(p);
-                d += dd;
-                if( dd < 0.00001 || d > 1000.0 ) break;
+        float traceRay(vec3 start, vec3 dir) {
+            float travelled = 0.0;
+            for (int step = 0; step < 35; step++) {
+                float gap = sceneDistance(start + dir * travelled);
+                travelled += gap;
+                if (gap < 0.00001 || travelled > 1000.0) break;
             }
-            return d;
+            return travelled;
         }
-
-        mat4 rotationAxisAngle( vec3 v, float angle )
-        {
-            float s = sin( angle );
-            float c = cos( angle );
-            float ic = 1.0 - c;
-
-            return mat4( v.x*v.x*ic + c,     v.y*v.x*ic - s*v.z, v.z*v.x*ic + s*v.y, 0.0,
-                         v.x*v.y*ic + s*v.z, v.y*v.y*ic + c,     v.z*v.y*ic - s*v.x, 0.0,
-                         v.x*v.z*ic - s*v.y, v.y*v.z*ic + s*v.x, v.z*v.z*ic + c,     0.0,
-                         0.0,                0.0,                0.0,                1.0 );
+        vec3 surfaceNormal(vec3 point) {
+            float here = sceneDistance(point);
+            vec3 grad = vec3(
+                here - sceneDistance(point - vec3(0.01, 0.0, 0.0)),
+                here - sceneDistance(point - vec3(0.0, 0.01, 0.0)),
+                here - sceneDistance(point - vec3(0.0, 0.0, 0.01)));
+            return normalize(grad);
         }
-
-        mat4 vecToVec( vec3 from, vec3 to ) {
-            vec3 w = cross(normalize(from),normalize(to));
-            vec3 axis = normalize(w);
-            float angle = asin(length(w));
-            return rotationAxisAngle(axis,angle);
+        float lampAmount(vec3 point, vec3 normal, bool directional) {
+            vec3 lamp = vec3(lightDir.x * 0.5, -lightDir.y * 0.5, -lightDepth * 2.0);
+            vec3 toward = directional ? normalize(lamp) : normalize(lamp - point);
+            return dot(normal, toward);
         }
-
-        vec3 calcNormal(vec3 p) {
-            float d = dist(p);
-            vec2 e = vec2(.01,0.);
-            return normalize(d - vec3(
-                dist(p-e.xyy),
-                dist(p-e.yxy),
-                dist(p-e.yyx)));
-        }
-
-        float lighting(vec3 p, vec3 n) {
-            vec3 lightPos = vec3(lightDir.x/2.0, -lightDir.y/2.0, -lightDepth*2.0);
-            vec3 l = normalize(lightPos-p);
-            return dot(n,l);
-        }
-
-        float directionalLighting(vec3 p, vec3 n) {
-            vec3 lightPos = vec3(lightDir.x/2.0, -lightDir.y/2.0, -lightDepth*2.0);
-            vec3 l = normalize(lightPos);
-            return dot(n,l);
-        }
-
-        vec4 applyShading(vec4 texColor, vec3 p, vec3 n, float d ) {
-            vec4 result = vec4(0.);
-            float a = smoothstep(30.0,9.,d);
-            a *= smoothstep(0.3,0.2,n.z);
-            if( shadingType == 0 ) {                // Flat
-                result = texColor * a;
-            } else if( shadingType == 1 ) {         // Point Light
-                float l = lighting(p,n);
-                vec3 tc = texColor.rgb;
-                vec3 surface = tc * ambient + tc * lightColor.rgb * l * (1.-ambient);
-                surface *= lightIntensity;
-                float s = pow(l,spec);
-                surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
-                result = vec4(surface, texColor.a) * a;
-            } else if( shadingType == 2 ) {         // Directonal Light
-                float l = directionalLighting(p,n);
-                vec3 tc = texColor.rgb;
-                vec3 surface = tc * ambient + tc * lightColor.rgb * l * (1.-ambient);
-                surface *= lightIntensity;
-                float s = pow(l,spec);
-                surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
-                result = vec4(surface, texColor.a) * a;
-            } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
-                float ds = max(max(width,height),depth)*2.5;
-                float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
-                result = vec4( dd,dd,dd, 1. ) * a;
-            } else if( shadingType == 4 ) {         // Normal Map
-                result = vec4( (n/2.)+0.5, 1. ) * a;
-            } else if( shadingType == 5 ) {         // Normal * Depth
-                float ds = max(max(width,height),depth)*2.5;
-                float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
-                result = vec4( ((n/2.)+0.5)*dd, 1. ) * a;
+        vec4 shadeSurface(vec4 texel, vec3 point, vec3 normal, float travelled) {
+            float fade = smoothstep(30.0, 9.0, travelled) * smoothstep(0.3, 0.2, normal.z);
+            if (shadingType == 0) return texel * fade;
+            if (shadingType == 1 || shadingType == 2) {
+                float amount = lampAmount(point, normal, shadingType == 2);
+                vec3 base = texel.rgb * ambient
+                          + texel.rgb * lightColor.rgb * amount * (1.0 - ambient);
+                base *= lightIntensity;
+                float highlight = pow(max(amount, 0.0), spec);
+                vec3 finished = mix(base * (1.0 - shine * 0.1), vec3(1.0), shine * highlight);
+                return vec4(finished, texel.a) * fade;
             }
-
-            return result;
+            float span = max(max(width, height), depth) * 2.5;
+            float depthShade = 1.0 - ((travelled - position.z / 100.0 + span * 0.5) / span);
+            if (shadingType == 3) return vec4(vec3(depthShade), 1.0) * fade;
+            if (shadingType == 4) return vec4(normal * 0.5 + 0.5, 1.0) * fade;
+            if (shadingType == 5) return vec4((normal * 0.5 + 0.5) * depthShade, 1.0) * fade;
+            return vec4(0.0);
         }
-
-        vec2 mapTexture( vec2 texCoord ) {
-            
-            texCoord = mod(texCoord, 1.);
-
-            texCoord -= 0.5;
-            texCoord = texCoord * (1.-5./acScreenSize);
-            texCoord *= texCrop;
-            texCoord += 0.5;
-            texCoord = vec2(mod(texCoord.x, 1.0), mod(texCoord.y, 1.0));
-            return texCoord;
+        vec2 croppedUv(vec2 uv) {
+            uv = mod(uv, 1.0) - 0.5;
+            uv *= (1.0 - 5.0 / mcScreenPx) * texCrop;
+            return mod(uv + 0.5, 1.0);
         }
-
         void main() {
-
-            vec2 st = acLayerNorm;
-            st -= 0.5;
-            st.x *= acLayerSize.x/acLayerSize.y;
-
-            st /= scale;
-
-            vec3 ro = vec3(0., 1., -1.);
-            vec3 rd = normalize(vec3(st, 1.));
-
-            float d = march(ro,rd);
-            vec3 p = ro + rd * d;
-
-            vec3 n = calcNormal(p);
-            vec3 nn = n;
-            float l = lighting(p,n);
-
-            vec4 localCoord = vec4(p-OBJECT_CENTER, 1.);
-            n = (vec4(n,0.) * invOrient).xyz;
-            localCoord *= invOrient;
-            vec4 pp = localCoord;
-            vec4 qq = pp * (vecToVec(n,pp.xyz*vec3(0.,1.,0.)));
-
-            //vec2 texCoord = pp.xy;
-
-            //vec2 texCoordOutside = qq.zx;
-            //vec2 texCoordEnds = pp.xy;
-            //vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.z));
-
-            pp /= vec4(width,height,depth,1.);
-
-            vec2 texCoord;
-            float a;
-            if( n.x > 0.5 ) {
-                texCoord = ((pp.zy+1.)/2.);
-                a = height<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            } else if ( n.x < -0.5 ) {
-                texCoord = ((pp.zy+1.)/2.);
-                texCoord.x = 1.-texCoord.x;
-                a = height<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            } else if ( n.y > 0.5 ) {
-                texCoord = ((pp.xz+1.)/2.);
-                a = width<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            } else if ( n.y < -0.5 ) {
-                texCoord = 1.-((pp.xz+1.)/2.);
-                texCoord.x = 1.-texCoord.x;
-                a = width<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            } else if ( n.z > 0.5 ) {
-                texCoord = (pp.xy+1.)/2.;
-                texCoord.x = 1.-texCoord.x;
-                a = width<0.0105 || height<0.0105 ? 0.0 : 1.0;
-            } else if ( n.z < -0.5 ) {
-                texCoord = (pp.xy+1.)/2.;
-                a = width<0.0105 || height<0.0105 ? 0.0 : 1.0;
-            } else {
-                texCoord = vec2(0.,0.);
-                a = 1.0;
+            vec2 plane = mcLayerUv - 0.5;
+            plane.x *= mcLayerPx.x / mcLayerPx.y;
+            plane /= scale;
+            vec3 eye = vec3(0.0, 1.0, -1.0);
+            vec3 ray = normalize(vec3(plane, 1.0));
+            float travelled = traceRay(eye, ray);
+            vec3 hit = eye + ray * travelled;
+            vec3 worldNormal = surfaceNormal(hit);
+            vec4 local4 = vec4(hit - position / 100.0, 1.0) * invOrient;
+            vec3 localNormal = (vec4(worldNormal, 0.0) * invOrient).xyz;
+            vec3 unit = local4.xyz / vec3(width, height, depth);
+            vec2 uv = vec2(0.0);
+            float faceVisible = 1.0;
+            if (localNormal.x > 0.5) {
+                uv = (unit.zy + 1.0) * 0.5;
+                faceVisible = (height < 0.0105 || depth < 0.0105) ? 0.0 : 1.0;
+            } else if (localNormal.x < -0.5) {
+                uv = (unit.zy + 1.0) * 0.5;
+                uv.x = 1.0 - uv.x;
+                faceVisible = (height < 0.0105 || depth < 0.0105) ? 0.0 : 1.0;
+            } else if (localNormal.y > 0.5) {
+                uv = (unit.xz + 1.0) * 0.5;
+                faceVisible = (width < 0.0105 || depth < 0.0105) ? 0.0 : 1.0;
+            } else if (localNormal.y < -0.5) {
+                uv = 1.0 - (unit.xz + 1.0) * 0.5;
+                uv.x = 1.0 - uv.x;
+                faceVisible = (width < 0.0105 || depth < 0.0105) ? 0.0 : 1.0;
+            } else if (localNormal.z > 0.5) {
+                uv = (unit.xy + 1.0) * 0.5;
+                uv.x = 1.0 - uv.x;
+                faceVisible = (width < 0.0105 || height < 0.0105) ? 0.0 : 1.0;
+            } else if (localNormal.z < -0.5) {
+                uv = (unit.xy + 1.0) * 0.5;
+                faceVisible = (width < 0.0105 || height < 0.0105) ? 0.0 : 1.0;
             }
-
-            //vec2 texCoord = (qq.xz+1.)/2.;
-
-            //texCoord = mod(texCoord*crop, 1.);
-            texCoord = mapTexture(texCoord);
-
-            vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
-
-            gl_FragColor = applyShading(texColor, p, nn, d) * a;
-            //gl_FragColor = vec4(n.xyz,applyShading(texColor, p, nn, d).a);
-
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
-
+            vec2 finalUv = croppedUv(uv);
+            vec4 texel = mcSampleTex(inputImg.texture,
+                (vec4(finalUv, 0.0, 1.0) * mcLayerToScreenMat).xy);
+            gl_FragColor = shadeSurface(texel, hit, worldNormal, travelled) * faceVisible;
         }
-
     ]]></shader>
-
 </effect>

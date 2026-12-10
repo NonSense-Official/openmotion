@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.posterize" name="Posterize" desc="Decreases the number of step in the layer's color channels." category="color" tags="color,retro,pop,raster" thumb="thumb/posterize.webp">
+<effect id="com.motioncraft.effects.posterize" name="Posterize" desc="Adjusts layer color and tone using Posterize processing." category="color" tags="color,retro,pop,raster" thumb="thumb/posterize.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />

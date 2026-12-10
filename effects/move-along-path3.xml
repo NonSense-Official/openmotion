@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effect.movealongpath3" name="Move Along Path" desc="Positions the layer at a point partway way along the outline path of the layer immediately beneath." auto-transform="true" category="transform" tags="transform,kinetic,path,propAdjust,membersOnly,parenting" thumb="thumb/movealongpath.webp">
+<effect id="com.motioncraft.effect.movealongpath3" name="Move Along Path" desc="Applies geometric Move Along Path transforms to the layer." auto-transform="true" category="transform" tags="transform,kinetic,path,propAdjust,membersOnly,parenting" thumb="thumb/movealongpath.webp">
 
     <params>
         <spinner id="progress" default="0.0" min="0.0" max="1.0" type="percent"  step="0.001" label="Progress" ticks="-1.0,0.0,1.0" />
@@ -9,6 +9,6 @@
         <point id="offset" default="0.0,0.0" label="Offset" />
     </params>
 
-    <script external="com.alightcreative.script.movealongpath3" />
+    <script external="com.motioncraft.script.movealongpath3" />
 
 </effect>

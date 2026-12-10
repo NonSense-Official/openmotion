@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.box" name="Box" desc="Renders a faux-3D box using the layer as a surface texture." category="3d" tags="3d,shape,lighting,raster,membersOnly" thumb="thumb/3dbox.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
+<effect id="com.motioncraft.effects.box" name="Box" desc="Projects and transforms the layer in 3D space using Box." category="3d" tags="3d,shape,lighting,raster,membersOnly" thumb="thumb/3dbox.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -87,7 +87,6 @@
     <shader type="fragment" precision="high"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
 
         varying mat4 invOrient;
 
@@ -107,14 +106,11 @@
             );
         }
 
-
         float dist(vec3 p) {
             float d = 100000000.0;
 
             p = p-OBJECT_CENTER;
             p = (vec4(p,1.) * invOrient).xyz;
-
-            //p.yz *= rot(3.14159/2.0);
 
         	d = min(d,sdBox(p,vec3(width-smooth,height-smooth,depth-smooth))-smooth);
             return d;
@@ -194,7 +190,7 @@
             	surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = max(max(width,height),depth)*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -264,12 +260,6 @@
             vec4 pp = localCoord;
 	        vec4 qq = pp * (vecToVec(n,pp.xyz*vec3(0.,1.,0.)));
 
-            //vec2 texCoord = pp.xy;
-
-            //vec2 texCoordOutside = qq.zx;
-            //vec2 texCoordEnds = pp.xy;
-            //vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.z));
-
             if( texStretch ) {
                 pp /= vec4(width,height,depth,1.);
             }
@@ -302,17 +292,11 @@
                 a = 1.0;
             }
 
-            //vec2 texCoord = (qq.xz+1.)/2.;
-
-            //texCoord = mod(texCoord*crop, 1.);
             texCoord = mapTexture(texCoord);
 
         	vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d) * a;
-            //gl_FragColor = vec4(n.xyz,applyShading(texColor, p, nn, d).a);
-
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

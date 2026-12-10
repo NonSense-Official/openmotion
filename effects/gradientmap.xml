@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.gradientmap" name="Gradient Map" desc="Maps colors in the layer onto a gradient based on their lightness." category="color" thumb="thumb/gradientmap.webp" tags="color,gradient,lumaMap,raster,membersOnly" deprecated="false">
+<effect id="com.motioncraft.gradientmap" name="Gradient Map" desc="Adjusts layer color and tone using Gradient Map processing." category="color" thumb="thumb/gradientmap.webp" tags="color,gradient,lumaMap,raster,membersOnly" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />

@@ -1,13 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.repeat.radial" name="Radial Repeat" desc="Dynamically generates multiple copies of the layer, arranged in a circular pattern." category="repeat" tags="repeat" thumb="thumb/repeat-radial.png">
-
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Drawing Progress</string>-->
-            <!--<string name="desc">Drawing Progress</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
-
+<effect id="com.motioncraft.effects.repeat.radial" name="Radial Repeat" desc="Mengelilingi titik pusat dengan salinan layer yang tersusun melingkar." category="repeat" tags="repeat" thumb="thumb/repeat-radial.png">
     <params>
         <spinner id="count" default="8" min="0" max="150" step="1" label="Count" />
         <spinner id="radius" default="300" min="0" max="2000" step="1" label="Radius" />
@@ -24,12 +16,10 @@
         <color id="fillColor" default="#FF2D1EF6" label="Color" alpha="false" />
         <slider id="blend" default="0.00" min="0.0" max="2" ticks="1" snap="1" label="Blend" />
         <switch id="colorAltCopies" default="false" label="Alternate Copies" />
-
         <section text="Range" />
         <spinner id="start" default="0.0" min="0.0" max="1.0" type="percent" step="0.001" label="Start" ticks="0.0,0.5,1.0" />
         <spinner id="end" default="1.0" min="0.0" max="1.0"  type="percent" step="0.001"  label="End" ticks="0.0,0.5,1.0" />
         <spinner id="phase" default="0.0" min="-1.0" max="2.0" type="percent"  step="0.001" label="Phase" ticks="-1.0,0.0,1.0" />
-
         <section text="Interpolation &amp; Easing" />
         <slider id="easeIn" default="0" min="-1" max="1" label="Ease In" step="0.01" type="percent" snap="0" ticks="0" />
         <slider id="easeOut" default="0" min="-1" max="1" label="Ease Out" step="0.01" type="percent" snap="0" ticks="0"  />
@@ -41,13 +31,8 @@
             <choice label="Triangle" value="3" />
         </selector>
         <switch id="invert" default="false" label="Invert" />
-
         <section text="Random Order" />
         <switch id="randomOrder" default="false" label="Random Order" />
         <spinner id="seed" default="0.0" min="0.0" max="5.0" step="0.01" label="Seed" />
-
-        <!--<section text="Time Shift" />-->
-        <!--<spinner id="timeShift" default="0" min="0" max="9999" step="0.1" label="Offset" type="seconds" />-->
     </params>
-
 </effect>

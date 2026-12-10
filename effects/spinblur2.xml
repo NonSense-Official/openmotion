@@ -1,22 +1,22 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.spinblur2" name="Spin Blur" desc="Applies an angular blur to the layer, as though it were spinning." category="blur" tags="blur,raster,membersOnly" thumb="thumb/spinblur.webp">
+<effect id="com.motioncraft.effects.spinblur2" name="Spin Blur" desc="Applies a customizable Spin Blur blur pass across the layer." category="blur" tags="blur,raster,membersOnly" thumb="thumb/spinblur.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Spin Blur</string>-->
-            <!--<string name="desc">Applies an angular blur to the layer, as though spinning</string>-->
-            <!--<string name="angle">Angle</string>-->
-            <!--<string name="center">Center</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
         <point id="centerPoint" label="Center" />
         <spinner id="angle" default="5" min="0.0" max="60.0" label="Angle" step="0.1" type="angle" />
-        <!--<slider id="radius" default="0.15" min="0.0" max="1.0" label="@string/radius" />-->
-        <!--<slider id="cx" default="0.5" min="0.0" max="1.0" label="X" ticks="0.5" snap="0.5" />-->
-        <!--<slider id="cy" default="0.5" min="0.0" max="1.0" label="Y" ticks="0.5" snap="0.5" />-->
+        
+        
+        
     </params>
 
     <shader type="fragment"><![CDATA[

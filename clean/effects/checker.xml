@@ -1,6 +1,5 @@
-<?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.checker" name="Checker" desc="Renders a checkerboard pattern in the opaque parts of the layer." tags="pattern,procedural,block,raster" category="procedural" thumb="thumb/checker.png" deprecated="true">
-
+<?xml version="1.0" encoding="UTF-8" ?>
+<effect id="com.motioncraft.effects.checker" name="Checker" desc="Overlays a two-tone checkerboard, or cuts alternate squares out of the layer." tags="pattern,procedural,block,raster" category="procedural" thumb="thumb/checker.png" deprecated="true">
     <params>
         <texture id="inputImg" srcType="content" />
         <point id="position" label="Offset" />
@@ -8,45 +7,39 @@
         <spinner id="stretch" default="1.0" min="0.01" max="10.0" label="Stretch" step="0.01" ticks="1" />
         <color id="color" default="#FF2D1EF6" label="Color" alpha="false" />
         <switch id="punchout" default="false" label="Punch Out" />
-        <!--<slider id="smoothing" default="0.01" min="0.0" max="1.0" label="Smoothing" />-->
         <spinner id="angle" default="0.0" min="0.0" max="3600.0" label="Angle" type="angle" ticks="0,45,90,135,180,225,270,315,360" step="0.5" />
         <switch id="screenSpace" default="false" label="Screen Space" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
         void main() {
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec2 st;
-            if(screenSpace) {
-                st = acScreenNorm;
-                st.y = 1.0  - st.y;
-                st -= 0.5;
-                st.x *= acScreenSize.x/acScreenSize.y;
-                st -= (position/1200.0);
+            vec4 pixel = mcSampleTex(inputImg.texture, mcScreenUv);
+
+            vec2 boardPos;
+            if (screenSpace) {
+                boardPos = vec2(mcScreenUv.x, 1.0 - mcScreenUv.y) - 0.5;
+                boardPos.x *= mcScreenPx.x / mcScreenPx.y;
             } else {
-                st = ((vec2(acScreenNorm.x,1.0-acScreenNorm.y)*acScreenSize)-acLayerCenter)/length(acLayerSize)-(position/1200.0);
+                vec2 flippedPx = vec2(mcScreenUv.x, 1.0 - mcScreenUv.y) * mcScreenPx;
+                boardPos = (flippedPx - mcLayerCenterPx) / length(mcLayerPx);
             }
-            
-            //st.y *= stretch;
-            float a = angle * 0.0174533;
-            st *= mat2(
-                sin(a), -cos(a),
-                cos(a), sin(a)
+            boardPos -= position / 1200.0;
+
+            float radians = angle * 0.0174533;
+            vec2 rotated = vec2(
+                dot(boardPos, vec2(sin(radians), cos(radians))),
+                dot(boardPos, vec2(-cos(radians), sin(radians)))
             );
-            float px = floor(st.x*amount);
-            float py = floor(st.y*amount/stretch);
-            float p = step(mod(px+py,2.0),0.5);
-            //p = smoothstep(0.5+smoothing/2.0,0.5,p)*smoothstep(0.0,smoothing/0.2,p);
-            vec4 c = color * p;
-            if( punchout ) {
-                gl_FragColor = texColor * (1.0-p);
+
+            float column = floor(rotated.x * amount);
+            float row = floor(rotated.y * amount / stretch);
+            float squareOn = 1.0 - step(0.5, mod(column + row, 2.0));
+
+            if (punchout) {
+                gl_FragColor = pixel * (1.0 - squareOn);
             } else {
-                c *= texColor.a;
-                gl_FragColor = c + (texColor*(1.0-c.a));
+                vec4 tile = color * squareOn * pixel.a;
+                gl_FragColor = tile + pixel * (1.0 - tile.a);
             }
         }
-
     ]]></shader>
-
 </effect>

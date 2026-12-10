@@ -1,16 +1,16 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.hexprism" name="Hexagonal Prism" desc="Renders a faux-3D hexagonal prism using the layer as a surface texture." category="3d" tags="3d,shape,lighting" thumb="thumb/hexagon.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
+<effect id="com.motioncraft.effects.hexprism" name="Hexagonal Prism" desc="Projects and transforms the layer in 3D space using Hexagonal Prism." category="3d" tags="3d,shape,lighting" thumb="thumb/hexagon.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />
-        <!--<point id="position" label="Position" />-->
+        
         <orient id="orient" label="Orientation" invert="true" />
         <xyz id="rotate" label="Rotation" type="rotate" />
-        <!--<spinner id="angle" default="0.0" min="-3600" max="3600" label="Angle" step="0.1" ticks="0" type="angle" />-->
+        
         <spinner id="radius" default="1.0" min="0.01" max="10" label="Radius" step="0.001" ticks="1" multiplier="100" />
-        <!--<spinner id="thickness" default=".2" min="0.01" max="10" label="Width" step="0.001" ticks="1" />-->
+        
         <spinner id="height" default="3.0" min="0.01" max="10" label="Length" step="0.001" ticks="1" multiplier="100" />
-        <!--<spinner id="depth" default="1.0" min="0.01" max="10" label="Depth" step="0.001" ticks="1" />-->
+        
         <spinner id="smooth" default="0" min="0" max="5.0" label="Smoothing" step="0.001" />
         <xyz id="position" default="0.,55.,500." label="Position" step="0.01" ticks="1.0" />
         <spinner id="scale" default="1.0" min="0" max="10.0" label="Scale" step="0.01" ticks="1.0" />
@@ -44,7 +44,6 @@
         <section text="Ray Marching" />
         <tip text="Increase precision for better edge quality; decrease for faster preview performance. For best results, an precision between 30 and 60 is recommended." />
         <slider id="MAX_ITER" default="60" min="10" max="200" label="Precision" type="integer" step="1" ticks="30,60,100" snap="30,60,100" />
-
 
     </params>
 
@@ -89,7 +88,6 @@
     <shader type="fragment" precision="high"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
 
         varying mat4 invOrient;
 
@@ -112,7 +110,6 @@
                 s, c
             );
         }
-
 
         float dist(vec3 p) {
             float d = 100000000.0;
@@ -200,7 +197,7 @@
             	surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = max(radius,height)*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -265,65 +262,24 @@
         	float l = lighting(p,n);
             n = (vec4(n,1.) * invOrient).xyz;
 
-            //vec4 localCoord = vec4(p-OBJECT_CENTER, 1.);
-            //n = (vec4(n,1.) * invOrient).xyz;
-            //localCoord *= invOrient;
-            //vec4 pp = localCoord;
-	        //vec4 qq = pp * (vecToVec(n,pp.xyz*vec3(0.,1.,0.)));
-            //
-            //vec2 texCoordOutside = qq.zx; //vec2(atan(pp.x,pp.z),pp.y);
-            //vec2 texCoordEnds = pp.xy;
-            //vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.z));
-
-            //vec2 texCoord;
-            //float a;
-            //if ( n.y > 0.5 ) {
-            //    texCoord = ((pp.xz+1.)/2.);
-            //    a = width<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            //} else if ( n.y < -0.5 ) {
-            //    texCoord = 1.-((pp.xz+1.)/2.);
-            //    texCoord.x = 1.-texCoord.x;
-            //    a = width<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            //} else if( n.x > 0.5 ) {
-            //    texCoord = ((pp.zy+1.)/2.);
-            //    a = height<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            //} else if ( n.x < -0.5 ) {
-            //    texCoord = ((pp.zy+1.)/2.);
-            //    texCoord.x = 1.-texCoord.x;
-            //    a = height<0.0105 || depth<0.0105 ? 0.0 : 1.0;
-            //} else if ( n.z > 0.5 ) {
-            //    texCoord = (pp.xy+1.)/2.;
-            //    texCoord.x = 1.-texCoord.x;
-            //    a = width<0.0105 || height<0.0105 ? 0.0 : 1.0;
-            //} else if ( n.z < -0.5 ) {
-            //    texCoord = (pp.xy+1.)/2.;
-            //    a = width<0.0105 || height<0.0105 ? 0.0 : 1.0;
-            //} else {
-            //    texCoord = vec2(0.,0.);
-            //    a = 1.0;
-            //}
-
             vec4 localCoord = vec4(p-OBJECT_CENTER, 1.);
-            //n = (vec4(n,1.) * invOrient).xyz;
+
             localCoord *= invOrient;
             vec4 pp = localCoord;
 
             vec2 texCoordOutside = vec2(atan(pp.x,pp.z)/6.2831+0.5,pp.y/height/2. + 0.5);
             texCoordOutside.x = 1.-mod(texCoordOutside.x + 0.5, 1.);
-            //texCoordEnds.x = 1. - texCoordEnds.x;
+
             vec2 texCoordEnds = pp.xz / (radius*2.);
             texCoordEnds = (texCoordEnds + 1.) / 2.;
             texCoordEnds.y = n.y < 0.0 ? 1. - texCoordEnds.y : texCoordEnds.y;
             vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.y));
 
-            //texCoord = mod(texCoord*crop, 1.);
             texCoord = mapTexture(texCoord);
 
         	vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d);
-
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.internal.smoothbevel" name="Smooth Bevel" desc="Draws a smooth curved bevel inside the edges of the opaque parts of the layer." thumb="thumb/softbevel.webp" category="drawing" tags="edge,drawing,raster,membersOnly">
+<effect id="com.motioncraft.internal.smoothbevel" name="Smooth Bevel" desc="Styles vector strokes and outlines using Smooth Bevel." thumb="thumb/softbevel.webp" category="drawing" tags="edge,drawing,raster,membersOnly">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Smooth Bevel</string>-->
-            <!--<string name="desc">Creates a smooth curved bevel effect inside the edges of the layer. The specularity (amount of shine) can be adjusted, as can the elevation and direction of the lighting.</string>-->
-            <!--<string name="radius">Radius</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -48,19 +48,14 @@
 
             vec2 imgSize = getTexSize(inputImg.size);
             float radius2 = radius * length(imgSize) / length(vec2(1024, 1024));
-            //float radius=max(max(innerBorderSize,outerBorderSize),centerBorderSize)*MULTISAMPLE;
 
             int from = -max(1,int(radius2));
             int to = max(1,int(radius2));
-
-            // Size of a pixel
 
             float px = (1.0/imgSize.x);
             float py = (1.0/imgSize.y);
 
             if( acPass==0 ) {
-
-                // Calculate distance on X-axis and encode in a texture
 
                 float nearestLeft = MAX_RADIUS;
                 float nearestRight = MAX_RADIUS;
@@ -87,8 +82,6 @@
                 float ad = angle_d * 0.0174533;
                 vec3 light_s = vec3( cos(as), -sin(as), -elevation_s );
                 vec3 light_d = vec3( cos(ad), -sin(ad), -elevation_d );
-
-                // Final pass
 
                 float nearestTopLeft        = MAX_RADIUS;
                 float nearestTopRight       = MAX_RADIUS;
@@ -142,13 +135,6 @@
                 vec3 tr = vec3(1.0,1.0,-1.0)*nearestTopRight;
 
                 vec3 v = (bl + br + tl + tr) / 4.0; // / (radius2/MULTISAMPLE);
-
-                //vec4 innerBorderColor = vec4(1.0,0.5,0.0,1.0);
-
-                //vec4 inColor = radius2<0.003 ? vec4(0.0)  : mix(innerBorderColor,  vec4(0.0), smoothstep(1.0-1.5/radius2,1.0,nearestInside/(radius2/MULTISAMPLE))) * original.a;
-                //vec4 inColor = vec4(nearestTopLeft/(radius2/MULTISAMPLE), nearestTopRight/(radius2/MULTISAMPLE), nearestBottomLeft/(radius2/MULTISAMPLE), 1.0 );
-
-                //vec4 inColor = vec4(vec2(0.5,0.5)+v, 0.5, 1.0 )*original.a;
 
                 float lum_s = pow(dot(normalize(v),normalize(light_s)),spec);
                 float lum_d = dot(normalize(v),normalize(light_d));

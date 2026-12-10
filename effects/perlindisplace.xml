@@ -1,18 +1,18 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.perlindisplace" name="Random Displacement" desc="Automatically moves the layer smoothly but randomly over time" auto-transform="true" category="transform" thumb="thumb/simplexdisplace.webp" deprecated="true">
+<effect id="com.motioncraft.effects.perlindisplace" name="Random Displacement" desc="Applies geometric Random Displacement transforms to the layer." auto-transform="true" category="transform" thumb="thumb/simplexdisplace.webp" deprecated="true">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Random Simplex Displacement</string>-->
-            <!--<string name="desc">Displaces element position randomly using a perlin simplex noise field.</string>-->
-            <!--<string name="freq">Frequency</string>-->
-            <!--<string name="mag">Magnitude</string>-->
-            <!--<string name="basis">Basis</string>-->
-            <!--<string name="time">Time</string>-->
-            <!--<string name="position">Position</string>-->
-            <!--<string name="seed">Seed</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <spinner id="freq" default="2.0" min="0.05" max="16.0" label="Frequency" />
@@ -31,11 +31,11 @@
             let t = env.time * p.freq * 4.0;
             let dx, dy;
             if( p.basis==0 ) {
-                dx = AM.simplexNoise(t,0,p.seed);
-                dy = AM.simplexNoise(0,t,p.seed);
+                dx = MC.simplexNoise(t,0,p.seed);
+                dy = MC.simplexNoise(0,t,p.seed);
             } else {
-                dx = AM.simplexNoise(el.transform.location.x * p.freq / 500.0, el.transform.location.y * p.freq / 500.0, p.seed);
-                dy = AM.simplexNoise(el.transform.location.x * p.freq / 500.0, el.transform.location.y * p.freq / 500.0, p.seed+7468.329);
+                dx = MC.simplexNoise(el.transform.location.x * p.freq / 500.0, el.transform.location.y * p.freq / 500.0, p.seed);
+                dy = MC.simplexNoise(el.transform.location.x * p.freq / 500.0, el.transform.location.y * p.freq / 500.0, p.seed+7468.329);
             }
             let m = 1.0;
             dx *= p.mag * m;

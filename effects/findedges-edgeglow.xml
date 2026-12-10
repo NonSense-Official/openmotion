@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.findedges-edgeglow" name="Find Edges" desc="Finds edges in a photo or video layer by detecting sharp changes in luminance between nearby pixels." category="drawing" tags="edge,drawing,neon,raster" thumb="thumb/findedges.webp" internal="true">
+<effect id="com.motioncraft.effects.findedges-edgeglow" name="Find Edges" desc="Styles vector strokes and outlines using Find Edges." category="drawing" tags="edge,drawing,neon,raster" thumb="thumb/findedges.webp" internal="true">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Fractal Warp</string>-->
-            <!--<string name="desc">Distorts the layer using a fractal displacement map. For a heatwave effect, keyframe Parallax Y. For a handmade glass window effect, turn up intensity and scale, turn on Screen Space, and keyframe the layer position.</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />

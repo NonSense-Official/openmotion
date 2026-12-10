@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.simplestars" name="Simple Starfield" desc="Renders a simple parallax starfield pattern, with a depth component, in the opaque parts of the layer." category="procedural" tags="procedural,random,raster" thumb="thumb/simplestars.webp" deprecated="true">
+<effect id="com.motioncraft.effects.simplestars" name="Simple Starfield" desc="Synthesizes a procedural Simple Starfield pattern over the layer." category="procedural" tags="procedural,random,raster" thumb="thumb/simplestars.webp" deprecated="true">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -45,7 +45,6 @@
 
             float f = fract(depth);
             float layer = floor(depth);
-            //const float layers = 25.;
 
             for( float i=1.; i<starCount; i+=1.) {
                 vec2 uv = st;
@@ -56,7 +55,6 @@
 
             return p;
         }
-
 
         void main() {
             vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.cylinder" name="Cylinder" desc="Renders a faux-3D cylinder using the layer as a surface texture." category="3d" tags="3d,lighting,raster" thumb="thumb/cylinder.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
+<effect id="com.motioncraft.effects.cylinder" name="Cylinder" desc="Projects and transforms the layer in 3D space using Cylinder." category="3d" tags="3d,lighting,raster" thumb="thumb/cylinder.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -85,7 +85,6 @@
     <shader type="fragment" precision="high"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
 
         varying mat4 invOrient;
 
@@ -179,7 +178,7 @@
             	surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = max(radius,height)*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -250,19 +249,17 @@
 
             vec2 texCoordOutside = vec2(atan(pp.x,pp.z)/6.2831+0.5,pp.y/height/2. + 0.5);
             texCoordOutside.x = 1.-mod(texCoordOutside.x + 0.5, 1.);
-            //texCoordEnds.x = 1. - texCoordEnds.x;
+
             vec2 texCoordEnds = pp.xz / (radius*2.);
             texCoordEnds = (texCoordEnds + 1.) / 2.;
             texCoordEnds.y = n.y < 0.0 ? 1. - texCoordEnds.y : texCoordEnds.y;
             vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.y));
 
-//            texCoord = mod(texCoord*crop, 1.);
             texCoord = mapTexture(texCoord);
 
         	vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d);
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

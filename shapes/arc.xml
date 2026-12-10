@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.arc" name="Arc">
+<shape id="com.motioncraft.shapes.arc" name="Arc">
 
     <params>
         <spinner id="startAngle" min="-3600" max="3600" default="0" step="1" label="Start" ticks="0,45,90,135,180,225,270,315,360" type="angle" />
@@ -34,32 +34,7 @@
                 highAngle += Math.PI*2.0;
             }
 
-            //let radiusAngle = (lowAngle + Math.abs(highAngle-lowAngle)/2.0);
-            //let radiusAngle = (highAngle+lowAngle)/2.0;
             let radiusAngle = (startAngle+endAngle)/2.0 + Math.PI;
-
-            //if( diff < 1.0 ) {
-            //    radiusAngle = (radiusAngle + Math.PI) % (Math.PI*2.0);
-            //}
-
-            //AM.log(`arcShape: diff=${diff} lowAngle=${lowAngle} highAngle=${highAngle} radiusAngle=${radiusAngle} l>h=${lowAngle>highAngle} d=${(highAngle-lowAngle)/(Math.PI*2.0)}`);
-
-            //if( Math.abs(lowAngle-highAngle) < Math.PI/6.0 ) {
-            //    radiusAngle += Math.PI/3.0;
-            //}
-
-            //let radiusHandle = [radius,0];
-            //let rightHandleOK = Math.abs(startAngle) > Math.PI / 3 && Math.abs(endAngle) > Math.PI / 3 && Math.abs(startAngle-Math.PI*2.0) > Math.PI / 3 && Math.abs(endAngle-Math.PI*2.0) > Math.PI / 3;
-            //let leftHandleOK = Math.abs(startAngle-Math.PI) > Math.PI / 4 && Math.abs(endAngle-Math.PI) > Math.PI / 4;
-            //let topHandleOK = Math.abs(startAngle-Math.PI/2) > Math.PI / 4 && Math.abs(endAngle-Math.PI/2) > Math.PI / 4;
-            //
-            //if( rightHandleOK ) {
-            //    radiusHandle = [radius,0];
-            //} else if( leftHandleOK ) {
-            //    radiusHandle = [-radius,0];
-            //} else if( topHandleOK ) {
-            //    radiusHandle = [0,-radius];
-            //}
 
             return {
                 r: [radius*Math.cos(radiusAngle),radius*-Math.sin(radiusAngle)],
@@ -82,12 +57,6 @@
             let piOverTwo = Math.PI / 2.0;
             let sgn = (startAngle < endAngle) ? +1 : -1; // clockwise or counterclockwise
             let a1 = startAngle;
-
-            //AM.log(`PieShape createArc: sgn=${sgn}`);
-
-            //if( (startAngle < endAngle) != (startAngleN < endAngleN) ) {
-            //    [startAngleN,endAngleN] = [endAngleN,startAngleN];
-            //}
 
             for (var totalAngle = Math.min(twoPI, Math.abs(endAngleN - startAngleN)); totalAngle > 0.00001; ) {
                 var a2 = a1 + sgn * Math.min(totalAngle, piOverTwo);
@@ -116,7 +85,7 @@
          * http://creativecommons.org/licenses/by/3.0/
          */
         function createSmallArc(r, a1, a2) {
-          // compute for an arc of the same angle, but centered around the x-axis
+
           var
           a = (a2 - a1) / 2.0,
 
@@ -186,10 +155,9 @@
                 }
                 points.push({in:[c.x3 * xscale,c.y3], p:[c.x4 * xscale,c.y4]})
             }
-            //points.push([0,0]);
+
             points.push({closed:params.closed});
             return points;
-
 
         }
 

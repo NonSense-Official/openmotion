@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.wideline" name="Wide Line">
+<shape id="com.motioncraft.shapes.wideline" name="Wide Line">
 
     <params>
         <point id="start" label="Start" default="0,0" />

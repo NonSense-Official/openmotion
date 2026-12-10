@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.channelmaphsv" name="Channel Remap (HSV)" desc="Remaps the hue, saturation, value, and alpha channels in the layer." tags="color,channel,lumaMap,utility,membersOnly,raster" thumb="thumb/cremaphsv.webp" experimental="false">
+<effect id="com.motioncraft.effects.channelmaphsv" name="Channel Remap (HSV)" desc="Processes layer pixels with the Channel Remap (HSV) effect." tags="color,channel,lumaMap,utility,membersOnly,raster" thumb="thumb/cremaphsv.webp" experimental="false">
 
     <params>
         <texture id="inputImg" srcType="content" />

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#090a0e">
 <script>
 /* Mode simple/instant: aktif lewat mode=simple|instant atau simple=true/instant=true.
-   ?alight=... bersifat opsional; tanpa itu simple mode menampilkan input link. */
+   ?motioncraft=... bersifat opsional; tanpa itu simple mode menampilkan input link. */
 (function () {
     try {
         var q = new URLSearchParams(location.search);
@@ -18,10 +18,10 @@
     } catch (e) {}
 })();
 </script>
-<title>Open Motion</title>
+<title>MotionCraft</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231fc8ee'/%3E%3Cpolygon points='24,16 48,32 24,48' fill='%23000'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./am-mobile-ui.css">
+<link rel="stylesheet" href="./mc-mobile-ui.css">
 <style>
     :root {
         --bg: #090a0e; --panel: #11131a; --card: #171a22; --card2: #1e222c;
@@ -332,7 +332,7 @@
         pointer-events: none; z-index: 2;
     }
     .tl-kf.tl-kf-edge { opacity: .45; }
-    /* Bookmark (penanda merah ala AM) di penggaris + strip bookmark yang bisa diklik. */
+    /* Bookmark (penanda merah ala MC) di penggaris + strip bookmark yang bisa diklik. */
     /* Penanda waktu (bookmark): centak merah pendek di penggaris waktu saja.
        Dulu garis panjang menembus semua track dan menutupi layer. */
     .tl-bookmark {
@@ -632,7 +632,7 @@
         <div class="brand">
             <div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg></div>
             <div class="brand-text">
-                <h1>Open Motion</h1>
+                <h1>MotionCraft</h1>
                 <div class="subtitle" id="subtitle">Memuat preset...</div>
             </div>
         </div>
@@ -705,12 +705,12 @@
     </div>
     <div id="sPanel">
         <section id="sp-start" class="s-start" hidden>
-            <div class="s-start-title">Masukkan link Alight Motion</div>
+            <div class="s-start-title">Masukkan link MotionCraft</div>
             <div class="s-start-row">
-                <input type="url" id="sAlightInput" placeholder="https://alight.link/..." inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Link Alight Motion">
-                <button id="sAlightLoad" class="btn primary sm" type="button">Buka</button>
+                <input type="url" id="sMotionCraftInput" placeholder="https://motioncraft.link/..." inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Link MotionCraft">
+                <button id="sMotionCraftLoad" class="btn primary sm" type="button">Buka</button>
             </div>
-            <div class="s-start-error" id="sAlightError" hidden></div>
+            <div class="s-start-error" id="sMotionCraftError" hidden></div>
         </section>
         <section id="sp-media">
             <div class="s-strip" id="sMediaStrip"><div class="s-empty">Memuat media...</div></div>
@@ -762,9 +762,9 @@
                 </div>
 
                 <div class="card">
-                    <div class="card-head"><svg class="i"><use href="#i-link"/></svg><h2>Ambil dari link Alight Motion</h2></div>
+                    <div class="card-head"><svg class="i"><use href="#i-link"/></svg><h2>Ambil dari link MotionCraft</h2></div>
                     <div class="url-row">
-                        <input type="url" id="urlAm" placeholder="https://alightcreative.com/am/share/..." inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Link Alight Motion">
+                        <input type="url" id="urlMc" placeholder="https://motioncraft.com/am/share/..." inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Link MotionCraft">
                         <button id="urlAmGo" class="btn" type="button">Ambil</button>
                     </div>
                     <label class="field" id="urlAmPickRow" style="display:none">Project XML dari Paket
@@ -814,7 +814,7 @@
                     </label>
                     <label class="field">Ukuran kotak layer
                         <select id="sizeScale">
-                            <option value="auto" selected>Auto x2 (bawaan AM)</option>
+                            <option value="auto" selected>Auto x2 (bawaan MC)</option>
                             <option value="1">1x = bentang penuh</option>
                             <option value="2">x2 = setengah bentang</option>
                         </select>
@@ -1149,7 +1149,7 @@
     </div>
 </dialog>
 
-<div id="bootError" style="display:none;position:fixed;inset:12px;z-index:99999;background:#11131a;color:#e9ecf3;border:1px solid #323949;border-radius:12px;padding:14px;font:13px/1.45 monospace;white-space:pre-wrap;overflow:auto;"><b style="color:#1fc8ee;">AM Runtime Error</b>
+<div id="bootError" style="display:none;position:fixed;inset:12px;z-index:99999;background:#11131a;color:#e9ecf3;border:1px solid #323949;border-radius:12px;padding:14px;font:13px/1.45 monospace;white-space:pre-wrap;overflow:auto;"><b style="color:#1fc8ee;">MC Runtime Error</b>
 <span id="bootErrorText"></span></div>
 <script>
 (function () {
@@ -1165,7 +1165,7 @@
 })();
 </script>
 <script type="module" src="./preset.js"></script>
-<script type="module" src="./am-movetransform.js"></script>
-<script type="module" src="./am-mobile-ui.js"></script>
+<script type="module" src="./mc-movetransform.js"></script>
+<script type="module" src="./mc-mobile-ui.js"></script>
 </body>
 </html>

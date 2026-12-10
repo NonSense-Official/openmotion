@@ -1,12 +1,11 @@
-<?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.bumpmap" name="Bump Map" desc="Uses a height map to model bumps or perturbations in the surface of the layer, then applies simulated lighting and shading." category="color" thumb="thumb/bumpmap.webp" tags="lighting,texture, raster, membersOnly" overdraw="true" max-overdraw="0.1" experimental="false" deprecated="true">
-
+<?xml version="1.0" encoding="UTF-8" ?>
+<effect id="com.motioncraft.effects.bumpmap" name="Bump Map" desc="Lights the layer as if its surface were embossed from a chosen height pattern." category="color" thumb="thumb/bumpmap.webp" tags="lighting,texture,raster" overdraw="true" max-overdraw="0.1" experimental="false" deprecated="true">
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="comp" srcType="comp" />
         <texture id="bumpmap_a" srcType="image" src="resource/bumpmap_a.webp" />
         <texture id="bumpmap_b" srcType="image" src="resource/bumpmap_b.webp" />
-        <selector id="imgNo" default="2" style="dropdown" label="Bump map" >
+        <selector id="imgNo" default="2" style="dropdown" label="Bump map">
             <choice label="Layer Luminance" value="0" />
             <choice label="Background Luminance" value="1" />
             <choice label="Preset - Canvas" value="2" />
@@ -16,7 +15,7 @@
             <choice label="Preset - Wood" value="6" />
             <choice label="Preset - Weave" value="7" />
         </selector>
-        <selector id="texNo" default="1" style="dropdown" label="Fill" >
+        <selector id="texNo" default="1" style="dropdown" label="Fill">
             <choice label="Layer" value="1" />
             <choice label="Background" value="0" />
             <choice label="Color" value="2" />
@@ -27,11 +26,9 @@
         <spinner id="texStretch" default="0" min="-10.0" max="10.0" step="0.01" label="Stretch" ticks="0" />
         <spinner id="texAngle" default="0.0" min="-3600" max="3600" label="Angle" step="0.1" ticks="0" type="angle" />
         <spinner id="texCrop" default="1" min="0.01" max="2.0" label="Crop" step="0.001" ticks="1.0" />
-        <!--        <spinner id="texTwirl" default="0.0" min="-3600" max="3600" label="Twirl" step="0.1" ticks="0" type="angle" />-->
         <point id="texOffset" label="Offset" />
         <section text="Light Source" />
-        <selector id="shadingType" default="1" style="dropdown" label="Shading" >
-<!--            <choice label="Flat" value="0" />-->
+        <selector id="shadingType" default="1" style="dropdown" label="Shading">
             <choice label="Point Light" value="1" />
             <choice label="Directional Light" value="2" />
         </selector>
@@ -42,298 +39,154 @@
         <color id="lightColor" default="#FFFFFFFF" label="Color" alpha="false" />
         <color id="shineColor" default="#FFFFFFFF" label="Shine" alpha="false" />
         <point id="lightDir" default="75,-75" label="Direction" />
-        <spinner id="lightDepth" default="600" min="0" max="1000" label="Elevation" step="0.5" ticks="1,100"  />
-
+        <spinner id="lightDepth" default="600" min="0" max="1000" label="Elevation" step="0.5" ticks="1,100" />
         <section text="Surface" />
         <spinner id="height" default="0.1" min="-1." max="1." step="0.01" label="Height" ticks="0., -0.5, 0.5" type="percent" />
         <spinner id="smoothing" default="1." min="1." max="10." step="0.01" label="Smoothing" />
-
-        <!--        <section text="Masking" />-->
-        <!--        <switch id="mask" deafult="true" label="Mask" />-->
-
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        const vec3 luminanceWeighting = vec3(0.2126, 0.7152, 0.0722);
-
-        float lighting(vec3 p, vec3 n) {
-            vec3 lightPos = vec3(lightDir.x/2.0, -lightDir.y/2.0, lightDepth*2.0) / 1000.0;
-            vec3 l = normalize(lightPos-p);
-            return dot(n,l);
+        vec2 wrapPattern(vec2 p) {
+            return mirror ? abs(mod(p, 2.0) - 1.0) : mod(p, 1.0);
         }
 
-        float directionalLighting(vec3 p, vec3 n) {
-            vec3 lightPos = vec3(lightDir.x/2.0, -lightDir.y/2.0, lightDepth*2.0) / 1000.0;
-            vec3 l = normalize(lightPos);
-            return dot(n,l);
-        }
+        vec2 placePattern(vec2 coord, float aspect) {
+            float radians = texAngle * 0.0174533;
+            float cosine = cos(radians);
+            float sine = sin(radians);
 
-        vec4 applyShading(vec4 texColor, vec3 p, vec3 n, float d ) {
-            vec4 result = vec4(0.);
-            float a = smoothstep(30.0,9.,d);
-            a *= smoothstep(0.3,0.2,n.z);
-            if( shadingType == 0 ) {                // Flat
-                result = texColor * a;
-            } else if( shadingType == 1 ) {         // Point Light
-                float l = lighting(p,n);
-                vec3 tc = texColor.rgb;
-                vec3 surface = tc * ambient + tc * lightColor.rgb * l * (1.-ambient);
-                surface *= lightIntensity;
-                float s = abs(pow(l,spec));
-                surface = mix(surface*(1.-shine*0.1),shineColor.rgb,shine*s);
-                result = vec4(surface, texColor.a);// * a;
-            } else if( shadingType == 2 ) {         // Directonal Light
-                float l = directionalLighting(p,n);
-                vec3 tc = texColor.rgb;
-                vec3 surface = tc * ambient + tc * lightColor.rgb * l * (1.-ambient);
-                surface *= lightIntensity;
-                float s = abs(pow(l,spec));
-                surface = mix(surface*(1.-shine*0.1),shineColor.rgb,shine*s);
-                result = vec4(surface, texColor.a);// * a;
-            } else if( shadingType == 3 ) {         // Depth Map
-                result = vec4( (n/2.)+0.5, 1. ) * a;
-            } else if( shadingType == 4 ) {         // Normal Map
-                result = vec4( (n/2.)+0.5, 1. ) * a;
-            } else if( shadingType == 5 ) {         // Normal * Depth
-                result = vec4( (n/2.)+0.5, 1. ) * a;
+            vec2 scale = vec2(texScale);
+            if (texStretch > 0.0) {
+                scale.x *= 1.0 + texStretch;
+            } else if (texStretch < 0.0) {
+                scale.y *= 1.0 - texStretch;
             }
 
-            return result;
+            vec2 centred = coord - texOffset * vec2(1.0, -1.0) / 1000.0 - 0.5;
+            vec2 turned = vec2(
+                centred.x * aspect * cosine + centred.y * sine,
+                -centred.x * aspect * sine + centred.y * cosine
+            );
+            vec2 placed = vec2(turned.x / aspect, turned.y) / scale;
+            return placed * (1.0 - 5.0 / mcScreenPx) + 0.5;
         }
 
-        vec2 mapTexture( vec2 texCoord, float rate ) {
-            float texRad = texAngle * 0.0174533;
-            float texCos = cos(texRad);
-            float texSin = sin(texRad);
-            mat2 texRot = mat2( texCos, -texSin, texSin, texCos );
+        vec2 cropAroundCentre(vec2 p) {
+            return mcLayerCenterUv + (p - mcLayerCenterUv) * texCrop;
+        }
 
-            float texTwirl = 0.0;
-            //float texCrop = 1.0;
+        float presetHeight(vec2 p) {
+            if (imgNo == 2) return texture2D(bumpmap_b.texture, p).g;
+            if (imgNo == 3) return texture2D(bumpmap_b.texture, p).r;
+            if (imgNo == 4) return texture2D(bumpmap_a.texture, p).b;
+            if (imgNo == 5) return texture2D(bumpmap_a.texture, p).g;
+            if (imgNo == 6) return texture2D(bumpmap_a.texture, p).r;
+            return texture2D(bumpmap_b.texture, p).b;
+        }
 
-            float texTwirlRad = texTwirl * 0.0174533;
-            float texTwirlCos = cos(texTwirlRad);
-            float texTwirlSin = sin(texTwirlRad);
-            mat2 texTwirlRot = mat2( texTwirlCos, -texTwirlSin, texTwirlSin, texTwirlCos );
-
-            vec2 texScaleVec = vec2(texScale,texScale);
-
-            if( texStretch > 0.0 ) {
-                texScaleVec.x *= 1.0 + texStretch;
-            } else if( texStretch < 0.0 ) {
-                texScaleVec.y *= 1.0 - texStretch;
+        float heightAt(vec2 p) {
+            vec3 weights = vec3(0.2126, 0.7152, 0.0722);
+            if (imgNo == 0) {
+                return length(mcSampleTex(inputImg.texture, p).xyz * weights);
             }
+            if (imgNo == 1) {
+                return length(mcSampleTex(comp.texture, p).xyz * weights);
+            }
+            return presetHeight(p);
+        }
 
-            texCoord -= texOffset * vec2(1.0,-1.0) / 1000.0;
-            texCoord -= 0.5;
-            texCoord.x *= rate;
-            texCoord *= texRot;
-            texCoord.x /= rate;
-            texCoord /= texScaleVec;
-            texCoord += 0.5;
-            //if( mirror ) {
-            //    texCoord = 1.0 - texCoord;
-            //}
+        vec4 shadeSurface(vec4 fill, vec3 surfacePoint, vec3 normal) {
+            float fade = smoothstep(30.0, 9.0, 1.0) * smoothstep(0.3, 0.2, normal.z);
 
-            texCoord -= 0.5;
-            texCoord = texCoord * (1.-5./acScreenSize);
-            //texCoord *= texCrop;
-            texCoord *= texTwirlRot;
-            texCoord += 0.5;
-            return texCoord;
+            if (shadingType == 0) {
+                return fill * fade;
+            }
+            if (shadingType == 1 || shadingType == 2) {
+                vec3 anchor = vec3(lightDir.x / 2.0, -lightDir.y / 2.0,
+                                   lightDepth * 2.0) / 1000.0;
+                vec3 towardLight = shadingType == 1
+                    ? normalize(anchor - surfacePoint)
+                    : normalize(anchor);
+                float diffuse = dot(normal, towardLight);
+                vec3 lit = (fill.rgb * ambient
+                            + fill.rgb * lightColor.rgb * diffuse * (1.0 - ambient))
+                           * lightIntensity;
+                float glint = abs(pow(diffuse, spec));
+                vec3 finished = mix(lit * (1.0 - shine * 0.1),
+                                    shineColor.rgb, shine * glint);
+                return vec4(finished, fill.a);
+            }
+            if (shadingType == 3 || shadingType == 4 || shadingType == 5) {
+                return vec4(normal * 0.5 + 0.5, 1.0) * fade;
+            }
+            return vec4(0.0);
         }
 
         void main() {
+            float aspect = mcScreenPx.x / mcScreenPx.y;
+            vec2 patternUv;
+            vec2 stepUv;
 
-            vec2 st = acScreenNorm;
-            vec2 fragSize;
-            float curHeight = 0.0;
-            float left = 0.0;
-            float right = 0.0;
-            float top = 0.0;
-            float bottom = 0.0;
-            vec2 gradient = vec2(0,0);
-
-            if(imgNo == 0) {
-                //st calc----------------------------------------------------
-                st = mapTexture(st, acScreenSize.x / acScreenSize.y);
-                st = (vec4(st.xy, 0, 1)*acScreenToLayer).xy;
-                if( mirror ) {
-                    st = abs(mod(st,2.0)-1.0);
-                } else {
-                    st = mod(st, 1.);
-                }
-                st = mod(st, 1.);
-                st = (vec4(st.xy, 0,1)*acLayerToScreen).xy;
-                st -= acLayerCenterNorm;
-                st *= texCrop;
-                st += acLayerCenterNorm;
-                //----------------------------------------------------st calc
-                fragSize = vec2(1.)/getTexSize(inputImg.size) * smoothing;
-                curHeight = length(texture2DCv(inputImg.texture, st).xyz*luminanceWeighting);
-                left = length(texture2DCv(inputImg.texture, vec2(st.x - fragSize.x, st.y) ).xyz*luminanceWeighting);
-                right = length(texture2DCv(inputImg.texture, vec2(st.x + fragSize.x, st.y) ).xyz*luminanceWeighting);
-                top = length(texture2DCv(inputImg.texture, vec2(st.x, st.y + fragSize.y) ).xyz*luminanceWeighting);
-                bottom = length(texture2DCv(inputImg.texture, vec2(st.x, st.y - fragSize.y) ).xyz*luminanceWeighting);
-            } else if(imgNo == 1) {
-                //st calc----------------------------------------------------
-                st = mapTexture(st, acScreenSize.x / acScreenSize.y);
-                if( mirror ) {
-                    st = abs(mod(st,2.0)-1.0);
-                } else {
-                    st = mod(st, 1.);
-                }
-                st = mod(st, 1.);
-                st -= acLayerCenterNorm;
-                st *= texCrop;
-                st += acLayerCenterNorm;
-                //----------------------------------------------------st calc
-                fragSize = vec2(1.)/getTexSize(comp.size) * smoothing;
-                curHeight = length(texture2DCv(comp.texture, st).xyz*luminanceWeighting);
-                left = length(texture2DCv(comp.texture, vec2(st.x - fragSize.x, st.y) ).xyz*luminanceWeighting);
-                right = length(texture2DCv(comp.texture, vec2(st.x + fragSize.x, st.y) ).xyz*luminanceWeighting);
-                top = length(texture2DCv(comp.texture, vec2(st.x, st.y + fragSize.y) ).xyz*luminanceWeighting);
-                bottom = length(texture2DCv(comp.texture, vec2(st.x, st.y - fragSize.y) ).xyz*luminanceWeighting);
-            } else if(imgNo == 2) {//canvas - bumpmap_b.g
-                st = (vec4(st.xy, 0, 1)*acScreenToLayer).xy;
-                st.x *= (acLayerSize.x / bumpmap_b.size.x);
-                st.y *= (acLayerSize.y / bumpmap_b.size.y);
-                st = mapTexture(st, 1.0);
-                if( mirror ) {
-                    st = abs(mod(st,2.0)-1.0);
-                } else {
-                    st = mod(st, 1.);
-                }
-                fragSize = vec2(1.)/bumpmap_b.size * smoothing;
-                curHeight = texture2D(bumpmap_b.texture, st).g;
-                left = texture2D(bumpmap_b.texture, vec2(st.x - fragSize.x, st.y)).g;
-                right = texture2D(bumpmap_b.texture, vec2(st.x + fragSize.x, st.y)).g;
-                top = texture2D(bumpmap_b.texture, vec2(st.x, st.y + fragSize.y)).g;
-                bottom = texture2D(bumpmap_b.texture, vec2(st.x, st.y - fragSize.y)).g;
-            } else if(imgNo == 3) {//bumpmap_b - bumpmap_b.r
-                st = (vec4(st.xy, 0, 1)*acScreenToLayer).xy;
-                st.x *= (acLayerSize.x / bumpmap_b.size.x);
-                st.y *= (acLayerSize.y / bumpmap_b.size.y);
-                st = mapTexture(st, 1.0);
-                if( mirror ) {
-                    st = abs(mod(st,2.0)-1.0);
-                } else {
-                    st = mod(st, 1.);
-                }
-                fragSize = vec2(1.)/bumpmap_b.size * smoothing;
-                curHeight = texture2D(bumpmap_b.texture, st).r;
-                left = texture2D(bumpmap_b.texture, vec2(st.x - fragSize.x, st.y) ).r;
-                right = texture2D(bumpmap_b.texture, vec2(st.x + fragSize.x, st.y) ).r;
-                top = texture2D(bumpmap_b.texture, vec2(st.x, st.y + fragSize.y) ).r;
-                bottom = texture2D(bumpmap_b.texture, vec2(st.x, st.y - fragSize.y) ).r;
-            } else if(imgNo == 4) {//mud - bumpmap_a.b
-                st = (vec4(st.xy, 0, 1)*acScreenToLayer).xy;
-                st.x *= (acLayerSize.x / bumpmap_a.size.x);
-                st.y *= (acLayerSize.y / bumpmap_a.size.y);
-                st = mapTexture(st, 1.0);
-                if( mirror ) {
-                    st = abs(mod(st,2.0)-1.0);
-                } else {
-                    st = mod(st, 1.);
-                }
-                fragSize = vec2(1.)/bumpmap_a.size * smoothing;
-                curHeight = texture2D(bumpmap_a.texture, st).b;
-                left = texture2D(bumpmap_a.texture, vec2(st.x - fragSize.x, st.y) ).b;
-                right = texture2D(bumpmap_a.texture, vec2(st.x + fragSize.x, st.y) ).b;
-                top = texture2D(bumpmap_a.texture, vec2(st.x, st.y + fragSize.y) ).b;
-                bottom = texture2D(bumpmap_a.texture, vec2(st.x, st.y - fragSize.y) ).b;
-            } else if(imgNo == 5) { //parchment - bumpmap_a.g
-                st = (vec4(st.xy, 0, 1)*acScreenToLayer).xy;
-                st.x *= (acLayerSize.x / bumpmap_a.size.x);
-                st.y *= (acLayerSize.y / bumpmap_a.size.y);
-                st = mapTexture(st, 1.0);
-                if( mirror ) {
-                    st = abs(mod(st,2.0)-1.0);
-                } else {
-                    st = mod(st, 1.);
-                }
-                fragSize = vec2(1.)/bumpmap_a.size * smoothing;
-                curHeight = texture2D(bumpmap_a.texture, st).g;
-                left = texture2D(bumpmap_a.texture, vec2(st.x - fragSize.x, st.y) ).g;
-                right = texture2D(bumpmap_a.texture, vec2(st.x + fragSize.x, st.y) ).g;
-                top = texture2D(bumpmap_a.texture, vec2(st.x, st.y + fragSize.y) ).g;
-                bottom = texture2D(bumpmap_a.texture, vec2(st.x, st.y - fragSize.y) ).g;
-            } else if(imgNo == 6) {//wood - bumpmap_a.r
-                st = (vec4(st.xy, 0, 1)*acScreenToLayer).xy;
-                st.x *= (acLayerSize.x / bumpmap_a.size.x);
-                st.y *= (acLayerSize.y / bumpmap_a.size.y);
-                st = mapTexture(st, 1.0);
-                if( mirror ) {
-                    st = abs(mod(st,2.0)-1.0);
-                } else {
-                    st = mod(st, 1.);
-                }
-                fragSize = vec2(1.)/bumpmap_a.size * smoothing;
-                curHeight = texture2D(bumpmap_a.texture, st).r;
-                left = texture2D(bumpmap_a.texture, vec2(st.x - fragSize.x, st.y) ).r;
-                right = texture2D(bumpmap_a.texture, vec2(st.x + fragSize.x, st.y) ).r;
-                top = texture2D(bumpmap_a.texture, vec2(st.x, st.y + fragSize.y) ).r;
-                bottom = texture2D(bumpmap_a.texture, vec2(st.x, st.y - fragSize.y) ).r;
-            }
-            else if(imgNo == 7) { // weave - bumpmap_b.b
-                st = (vec4(st.xy, 0, 1)*acScreenToLayer).xy;
-                st.x *= (acLayerSize.x / bumpmap_b.size.x);
-                st.y *= (acLayerSize.y / bumpmap_b.size.y);
-                st = mapTexture(st, 1.0);
-                if( mirror ) {
-                    st = abs(mod(st,2.0)-1.0);
-                } else {
-                    st = mod(st, 1.);
-                }
-                fragSize = vec2(1.)/bumpmap_b.size * smoothing;
-                curHeight = texture2D(bumpmap_b.texture, st).b;
-                left = texture2D(bumpmap_b.texture, vec2(st.x - fragSize.x, st.y) ).b;
-                right = texture2D(bumpmap_b.texture, vec2(st.x + fragSize.x, st.y) ).b;
-                top = texture2D(bumpmap_b.texture, vec2(st.x, st.y + fragSize.y) ).b;
-                bottom = texture2D(bumpmap_b.texture, vec2(st.x, st.y - fragSize.y) ).b;
-            }
-            gradient = normalize(vec2((right - left) / (2.*fragSize.x), (top - bottom) / (2.*fragSize.y)));
-
-            float adjHeight = height / 10.0;
-            curHeight *= adjHeight;
-            left *= adjHeight;
-            right *= adjHeight;
-            top *= adjHeight;
-            bottom *= adjHeight;
-
-            vec3 va = normalize(vec3(fragSize.x*2.0,0.0,right-left));
-            vec3 vb = normalize(vec3(0.0,fragSize.y*2.0,top-bottom));
-            vec3 n = normalize(cross(va,vb));
-
-            vec4 baseColor;
-            if(texNo == 0) {
-                baseColor = texture2DCv(comp.texture, acScreenNorm);
-            } else if(texNo == 1) {
-                baseColor = texture2DCv(inputImg.texture, acScreenNorm);
+            if (imgNo == 0) {
+                patternUv = placePattern(mcScreenUv, aspect);
+                patternUv = (vec4(patternUv, 0.0, 1.0) * mcScreenToLayerMat).xy;
+                patternUv = mod(wrapPattern(patternUv), 1.0);
+                patternUv = (vec4(patternUv, 0.0, 1.0) * mcLayerToScreenMat).xy;
+                patternUv = cropAroundCentre(patternUv);
+                stepUv = vec2(smoothing) / mcTexSize(inputImg.size);
+            } else if (imgNo == 1) {
+                patternUv = placePattern(mcScreenUv, aspect);
+                patternUv = mod(wrapPattern(patternUv), 1.0);
+                patternUv = cropAroundCentre(patternUv);
+                stepUv = vec2(smoothing) / mcTexSize(comp.size);
             } else {
-                baseColor = texColor;
+                bool fromSheetA = imgNo == 4 || imgNo == 5 || imgNo == 6;
+                vec2 sheetSize = fromSheetA ? bumpmap_a.size : bumpmap_b.size;
+                patternUv = (vec4(mcScreenUv, 0.0, 1.0) * mcScreenToLayerMat).xy;
+                patternUv *= mcLayerPx / sheetSize;
+                patternUv = wrapPattern(placePattern(patternUv, 1.0));
+                stepUv = vec2(smoothing) / sheetSize;
             }
 
-            baseColor = applyShading(baseColor,vec3(acScreenNorm.x - 0.5, acScreenNorm.y - 0.5, curHeight), n, 1.0);
-            float alpha = texture2DCv(inputImg.texture, acScreenNorm).a;
-            vec4 result = baseColor*alpha;
-            if(acShowGuides)
-            {
-                vec2 ld = acScreenNorm - (acLayerCenterNorm+vec2(lightDir.x/2.0, -lightDir.y/2.0)/1000.0);
-                ld.x *= acScreenSize.x / acScreenSize.y;
-                vec4 lightColor= vec4(0.,0.,0.,1.);
-                float lightSize = 0.02;
-                float lightIntensity = 0.5;
-                result = mix(result,lightColor,lightIntensity * smoothstep(0., .05, max(0.,lightSize-length(ld))*(1.0/lightSize)));
-                lightColor= vec4(1.,1.,1.,1.);
-                lightSize = 0.01;
-                lightIntensity = 1.0;
-                result = mix(result,lightColor,lightIntensity * smoothstep(0., .05, max(0.,lightSize-length(ld))*(1.0/lightSize)));
+            float centreH = heightAt(patternUv);
+            float westH = heightAt(patternUv - vec2(stepUv.x, 0.0));
+            float eastH = heightAt(patternUv + vec2(stepUv.x, 0.0));
+            float northH = heightAt(patternUv + vec2(0.0, stepUv.y));
+            float southH = heightAt(patternUv - vec2(0.0, stepUv.y));
+
+            float heightScale = height / 10.0;
+            vec3 tangentX = normalize(vec3(stepUv.x * 2.0, 0.0,
+                                           (eastH - westH) * heightScale));
+            vec3 tangentY = normalize(vec3(0.0, stepUv.y * 2.0,
+                                           (northH - southH) * heightScale));
+            vec3 normal = normalize(cross(tangentX, tangentY));
+
+            vec4 fill;
+            if (texNo == 0) {
+                fill = mcSampleTex(comp.texture, mcScreenUv);
+            } else if (texNo == 1) {
+                fill = mcSampleTex(inputImg.texture, mcScreenUv);
+            } else {
+                fill = texColor;
             }
+
+            vec3 surfacePoint = vec3(mcScreenUv - 0.5, centreH * heightScale);
+            vec4 result = shadeSurface(fill, surfacePoint, normal)
+                          * mcSampleTex(inputImg.texture, mcScreenUv).a;
+
+            if (mcGuidesVisible) {
+                vec2 marker = mcScreenUv
+                    - (mcLayerCenterUv + vec2(lightDir.x / 2.0, -lightDir.y / 2.0) / 1000.0);
+                marker.x *= aspect;
+                float markerDist = length(marker);
+                result = mix(result, vec4(0.0, 0.0, 0.0, 1.0),
+                             0.5 * smoothstep(0.0, 0.05,
+                                              max(0.0, 0.02 - markerDist) / 0.02));
+                result = mix(result, vec4(1.0),
+                             smoothstep(0.0, 0.05,
+                                        max(0.0, 0.01 - markerDist) / 0.01));
+            }
+
             gl_FragColor = result;
-
         }
-
     ]]></shader>
-
 </effect>

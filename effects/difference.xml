@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.diff" name="@string/name" desc="@string/desc" category="color" internal="true">
+<effect id="com.motioncraft.effects.diff" name="@string/name" desc="Adjusts layer color and tone using @string/name processing." category="color" internal="true">
 
     <strings>
         <locale lang="en">

@@ -1,94 +1,46 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.gaussianblur" name="Gaussian Blur" desc="Applies a fast, smooth blur to the layer using a gaussian function, reducing noise and details in the layer." category="blur" tags="blur,essentials,raster" thumb="thumb/gaussianblur.webp" overdraw="true" max-overdraw="0.1" >
-    <params>
-        <spinner id="strength" default="0.15" min="0.0" max="2.0" label="Strength" step="0.005" />
-        <texture id="inputImg" srcType="content" />
-        <texture id="downImg" srcType="buffer" downsample="2" />
-        <texture id="hblur" srcType="buffer" downsample="2"/>
-        <texture id="vblur" srcType="buffer" downsample="2"/>
-    </params>
-    <passes>
-        <pass target="downImg" />
-        <pass target="hblur" />
-        <pass target="vblur" />
-        <pass />
-    </passes>
-
-    <script lang="js"><![CDATA[
-
-        function animate(env,el,p) {
-            let groups = [];
-            if( p.strength > 0.0001 ) {
-                groups.push(0);
-            }
-            el.shaderGroups = groups;
-            return el;
-        }
-
-    ]]></script>
-
-    <shader type="fragment" precision="high" group="0"><![CDATA[
-
-        vec4 blurInternal(sampler2D texture, vec2 texOffset, vec2 st, float numBlurPixelsPerSide)
-        {
-            if(strength <= 0.0)
-                return vec4(0,0,0,0);
-            const float PI = 3.14159265;
-            //To get gauss(x) <= gauss(0)*0.1
-            //x>=sigma*sqrt(2*ln10) = 2.14596602...
-            //If you want to get gauss(x) <= gauss(0)*0.01 to get more dedicated result,
-            //x>=2.0*sigma*sqrt(ln10) = 3.03485425....
-            //currently, in my thought, 0.1 of the center pixel will be enough.
-            float adjSigma = numBlurPixelsPerSide / 2.14596602;
-
-            highp vec3 incrementalGaussian;
-            incrementalGaussian.x = 1.0 / (sqrt(2.0 * PI) * adjSigma);
-            incrementalGaussian.y = exp(-0.5 / (adjSigma * adjSigma));
-            incrementalGaussian.z = incrementalGaussian.y * incrementalGaussian.y;
-
-            vec4 avgValue = vec4(0.0, 0.0, 0.0, 0.0);
-            highp float coefficientSum = 0.0;
-
-            avgValue += (texture2DCv(texture,st).rgba * incrementalGaussian.x);
-            coefficientSum += incrementalGaussian.x;
-
-            for (float i = 1.0; i <= numBlurPixelsPerSide; i += 2.0) {
-
-                float offset0 = i;
-                float offset1 = i + 1.0;
-
-                incrementalGaussian.xy *= incrementalGaussian.yz;
-                coefficientSum += (2.0 * incrementalGaussian.x);
-                float weight0 = incrementalGaussian.x;
-                incrementalGaussian.xy *= incrementalGaussian.yz;
-                coefficientSum += (2.0 * incrementalGaussian.x);
-                float weight1 = incrementalGaussian.x;
-                float weightL = weight0 + weight1;
-                float offsetL = (offset0*weight0 + offset1*weight1) / weightL;
-                vec2 stL = st - offsetL * texOffset;//clamp(st - offsetL * texOffset, vec2(0.0, 0.0), vec2(1.0,1.0));
-                vec2 stR = st + offsetL * texOffset;//clamp(st + offsetL * texOffset, vec2(0.0, 0.0), vec2(1.0, 1.0));
-                avgValue += (texture2DCv(texture, stL) * weightL);
-                avgValue += (texture2DCv(texture, stR) * weightL);
-            }
-
-            return avgValue / coefficientSum;
-        }
-        void main() {
-            if( acPass == 0 ) {
-                gl_FragColor = texture2DCv(inputImg.texture, acScreenNorm.st);
-            }
-            else if( acPass==1 ) {
-                float kernelSize = strength / 2.0 * 1.14 / 4.0 / 3.0 * length(acPreviewSize);
-                vec2 texOffset = vec2(1.0/downImg.size.x, 0.0);
-                gl_FragColor = blurInternal(downImg.texture, texOffset, acScreenNorm.st, kernelSize);
-            } else if( acPass==2 ) {
-                float kernelSize = strength / 2.0 * 1.14 / 4.0 / 3.0 * length(acPreviewSize);
-                vec2 texOffset = vec2(0.0, 1.0/hblur.size.y);
-                vec4 result = blurInternal(hblur.texture, texOffset, acScreenNorm.st, kernelSize);
-                gl_FragColor = strength <= 0.0 ? texture2DCv(inputImg.texture, acScreenNorm.st) : result;
-            } else {
-                gl_FragColor = texture2DCv(vblur.texture, acScreenNorm.st);
-            }
-        }
-    ]]></shader>
+<effect id="com.motioncraft.effects.gaussianblur" name="Gaussian Blur" desc="Melembutkan gambar dengan sebaran bobot lonceng, dikerjakan mendatar lalu tegak pada salinan yang dikecilkan." category="blur" tags="blur,raster" thumb="thumb/gaussianblur.webp" overdraw="true" max-overdraw="0.1" >
+<params>
+<spinner id="strength" default="0.15" min="0.0" max="2.0" label="Strength" step="0.005" />
+<texture id="inputImg" srcType="content" />
+<texture id="downImg" srcType="buffer" downsample="2" />
+<texture id="hblur" srcType="buffer" downsample="2"/>
+<texture id="vblur" srcType="buffer" downsample="2"/>
+</params>
+<passes><pass target="downImg" /><pass target="hblur" /><pass target="vblur" /><pass /></passes>
+<script lang="js"><![CDATA[
+function animate(env,el,p){
+ el.shaderGroups=p.strength>0.0001?[0]:[];
+ return el;
+}
+]]></script>
+<shader type="fragment" precision="high" group="0"><![CDATA[
+vec4 bellBlur(sampler2D tex,vec2 uv,vec2 texelStep,float radiusPx){
+ if(strength<=0.0) return vec4(0.0);
+ float sigma=max(radiusPx/2.14596602,1e-5);
+ float centerWeight=0.3989422804/sigma;
+ float ratio=exp(-0.5/(sigma*sigma));
+ vec4 sum=mcSampleTex(tex,uv)*centerWeight;
+ float weightSum=centerWeight;
+ float w=centerWeight;
+ for(float i=1.0;i<=radiusPx;i+=2.0){
+  w*=ratio*ratio; float w0=w;
+  w*=ratio*ratio; float w1=w;
+  float pair=w0+w1;
+  float offset=(i*w0+(i+1.0)*w1)/max(pair,1e-8);
+  sum+=(mcSampleTex(tex,uv-texelStep*offset)+mcSampleTex(tex,uv+texelStep*offset))*pair;
+  weightSum+=2.0*pair;
+ }
+ return sum/weightSum;
+}
+float kernelRadius(){ return strength*0.0475*length(mcPreviewPx); }
+void main(){
+ if(mcPassIndex==0) gl_FragColor=mcSampleTex(inputImg.texture,mcScreenUv.st);
+ else if(mcPassIndex==1) gl_FragColor=bellBlur(downImg.texture,mcScreenUv.st,vec2(1.0/downImg.size.x,0.0),kernelRadius());
+ else if(mcPassIndex==2){
+  vec4 blurred=bellBlur(hblur.texture,mcScreenUv.st,vec2(0.0,1.0/hblur.size.y),kernelRadius());
+  gl_FragColor=strength<=0.0?mcSampleTex(inputImg.texture,mcScreenUv.st):blurred;
+ }else gl_FragColor=mcSampleTex(vblur.texture,mcScreenUv.st);
+}
+]]></shader>
 </effect>

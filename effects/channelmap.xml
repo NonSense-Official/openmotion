@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.channelmap" name="Channel Remap (RGB)" desc="Remaps the red, green, blue, and alpha channels in the layer." tags="color,channel,utility,raster,lumaMap" thumb="thumb/cremap.webp">
+<effect id="com.motioncraft.effects.channelmap" name="Channel Remap (RGB)" desc="Processes layer pixels with the Channel Remap (RGB) effect." tags="color,channel,utility,raster,lumaMap" thumb="thumb/cremap.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />

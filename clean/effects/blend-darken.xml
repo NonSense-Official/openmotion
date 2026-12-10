@@ -1,27 +1,22 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.blend.darken" name="Blend/Darken" internal="true">
-
+<effect id="com.motioncraft.blend.darken" name="Blend/Darken" internal="true">
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="comp" srcType="comp" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        void main() {
-            // Setup
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec4 compColor = texture2DCv(comp.texture,acScreenNorm);
-            vec3 top = texColor.rgb;
-            vec3 bot = compColor.rgb * texColor.a;
-
-            // Blend top, bot
-            vec3 result = min(top,bot);
-
-            // Output result
-            gl_FragColor = vec4(result,texColor.a);
+        float lowerOf(float first, float second) {
+            return first < second ? first : second;
         }
-
-    ]]></shader>
-
+        void main() {
+            vec4 sheet = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 underneath = mcSampleTex(comp.texture, mcScreenUv);
+            vec3 dimmedBase = underneath.rgb * sheet.a;
+            vec3 chosen = vec3(
+                lowerOf(sheet.r, dimmedBase.r),
+                lowerOf(sheet.g, dimmedBase.g),
+                lowerOf(sheet.b, dimmedBase.b));
+            gl_FragColor = vec4(chosen, sheet.a);
+        }
+]]></shader>
 </effect>

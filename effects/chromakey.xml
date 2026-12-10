@@ -1,15 +1,15 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.chromakey" name="Chroma Key" desc="Keys out all pixels similar to a particular color, making those parts of the layer transparent. Useful for greenscreening or bluescreening." tags="key,matte,mask,compositing,greenscreen,essentials,raster" category="matte" thumb="thumb/chroma-key.png">
+<effect id="com.motioncraft.effects.chromakey" name="Chroma Key" desc="Composites layer alpha and matte regions via Chroma Key." tags="key,matte,mask,compositing,greenscreen,essentials,raster" category="matte" thumb="thumb/chroma-key.png">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Chroma Key</string>-->
-            <!--<string name="desc">Removes all pixels close to a certain color from the layer. This can be used to remove a green-screen or blue-screen background, or to generate a mask from a solid color object in a photo or video.</string>-->
-            <!--<string name="threshold">Threshold</string>-->
-            <!--<string name="feather">Feather</string>-->
-            <!--<string name="invert">Invert</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />

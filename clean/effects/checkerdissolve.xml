@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.checkerdissolve" name="Block Dissolve" desc="Randomly removes grid-aligned rectangular pieces from the layer by making them transparent. Keyframe animation can be applied to remove progressively more and more rectangles over time." tags="block,opacity,visibility,random,membersOnly,raster" category="opacity" thumb="thumb/checkerdissolve.webp" deprecated="true">
-
+<effect id="com.motioncraft.effects.checkerdissolve" name="Block Dissolve" desc="Fades the layer out tile by tile in a seeded random order." tags="block,opacity,visibility,random,raster" category="opacity" thumb="thumb/checkerdissolve.webp" deprecated="true">
     <params>
         <texture id="inputImg" srcType="content" />
         <spinner id="amount" default="0.75" min="0.0" max="1.0" step="0.005" label="Strength" />
@@ -10,54 +9,30 @@
         <spinner id="fade" default="0" min="0" max="0.5" step="0.01" label="Fade" />
         <point id="offset" label="Offset" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        float rand(vec2 co)
-        {
-            float a = 719.310;
-            float b = 178.233;
-            float c = 33758.5453;
-            float dt= dot(co.xy ,vec2(a,b));
-            float sn= mod(dt,3.14);
-            return fract(sin(sn) * c);
+        float tileNoise(vec2 cell) {
+            float phase = mod(cell.x * 719.310 + cell.y * 178.233, 3.14);
+            return fract(sin(phase) * 33758.5453);
         }
 
         void main() {
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec2 st = floor((vec2(acScreenNorm.x,1.0-acScreenNorm.y)*acScreenSize)-acLayerCenter)/acLayerSize;
-            float t = seed*3197.3791;
-            t = mod(t,2.8)+2.7;
-            float tileSize = min(acLayerSize.x, acLayerSize.y)/size;
-            st.x *= acLayerSize.x/acLayerSize.y;
-            st -= offset/1000.0;
-            st *= tileSize;
-            vec2 scaleVec;
-            if( stretch < 0.0 ) {
-                st.x /= 1.0-stretch;
+            vec4 source = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec2 flipped = vec2(mcScreenUv.x, 1.0 - mcScreenUv.y);
+            vec2 grid = floor(flipped * mcScreenPx - mcLayerCenterPx) / mcLayerPx;
+            grid.x *= mcLayerPx.x / mcLayerPx.y;
+            grid = (grid - offset / 1000.0) * (min(mcLayerPx.x, mcLayerPx.y) / size);
+            if (stretch < 0.0) {
+                grid.x /= 1.0 - stretch;
             } else {
-                st.y /= 1.0+stretch;
+                grid.y /= 1.0 + stretch;
             }
-            st = floor(st);
 
-            // st.x /= stretch;
-            // st /= tileSize;
-            // st += offset/1000.0;
-            // st.x /= acLayerSize.x/acLayerSize.y;
-
-            float r = rand( st*t );
-            //r = step(amount,r);
-            //float scale = 1.0/(1.0+fade);
-            //r = smoothstep(amount*scale, (amount+fade)*scale, r);
-            float adjFade = max(fade,0.00001);
-            float adjAmount = amount;
-            adjAmount -= 0.5;
-            adjAmount *= 1.0+(adjFade*2.0);
-            adjAmount += 0.5;
-            r = smoothstep(adjAmount-adjFade, adjAmount+adjFade, r);
-            gl_FragColor = texColor*r;
+            float seedScale = mod(seed * 3197.3791, 2.8) + 2.7;
+            float roll = tileNoise(floor(grid) * seedScale);
+            float softness = max(fade, 0.00001);
+            float pivot = 0.5 + (amount - 0.5) * (1.0 + 2.0 * softness);
+            float kept = smoothstep(pivot - softness, pivot + softness, roll);
+            gl_FragColor = source * kept;
         }
-
-    ]]></shader>
-
+]]></shader>
 </effect>

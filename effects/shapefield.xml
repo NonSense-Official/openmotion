@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.shapefield"
+    id="com.motioncraft.effects.shapefield"
     name="Scatter Field"
-    desc="Scatters copies of the layer within an infinite 3D field while hiding the original layer, and allows simulated motion within the field in three dimensions through keyframe animation."
+    desc="Generates repeated layer instances using Scatter Field."
     category="repeat"
     tags="particle,repeat,random"
     thumb="thumb/simplestars.webp"
@@ -177,13 +177,13 @@
             }
             return result;
             
-            //return texture2DCv(inputImg.texture,l2s(uv)) * step(rand3(id),density);
+
         }
         
         void main() {
-            //vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
+
             
-            //vec2 st = (acScreenNorm - 0.5) * vec2(1., -1.);
+
             vec2 st = acLayerNorm;
             st.y = 1. - st.y;
             st -= 0.5;
@@ -227,5 +227,3 @@
     ]]></shader>
 
 </effect>
-
-

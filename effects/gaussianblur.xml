@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.gaussianblur" name="Gaussian Blur" desc="Applies a fast, smooth blur to the layer using a gaussian function, reducing noise and details in the layer." category="blur" tags="blur,essentials,raster" thumb="thumb/gaussianblur.webp" overdraw="true" max-overdraw="0.1" >
+<effect id="com.motioncraft.effects.gaussianblur" name="Gaussian Blur" desc="Applies a customizable Gaussian Blur blur pass across the layer." category="blur" tags="blur,essentials,raster" thumb="thumb/gaussianblur.webp" overdraw="true" max-overdraw="0.1" >
     <params>
         <spinner id="strength" default="0.15" min="0.0" max="2.0" label="Strength" step="0.005" />
         <texture id="inputImg" srcType="content" />
@@ -34,11 +34,7 @@
             if(strength <= 0.0)
                 return vec4(0,0,0,0);
             const float PI = 3.14159265;
-            //To get gauss(x) <= gauss(0)*0.1
-            //x>=sigma*sqrt(2*ln10) = 2.14596602...
-            //If you want to get gauss(x) <= gauss(0)*0.01 to get more dedicated result,
-            //x>=2.0*sigma*sqrt(ln10) = 3.03485425....
-            //currently, in my thought, 0.1 of the center pixel will be enough.
+
             float adjSigma = numBlurPixelsPerSide / 2.14596602;
 
             highp vec3 incrementalGaussian;

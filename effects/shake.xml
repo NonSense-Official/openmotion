@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.shake" name="Auto-Shake" desc="Moves the layer randomly over time within specified parameters." auto-transform="true" category="transform" tags="transform,auto,shake,propAdjust" deprecated="true" thumb="thumb/shake.webp">
+<effect id="com.motioncraft.effects.shake" name="Auto-Shake" desc="Applies geometric Auto-Shake transforms to the layer." auto-transform="true" category="transform" tags="transform,auto,shake,propAdjust" deprecated="true" thumb="thumb/shake.webp">
 
     <params>
         <spinner id="mag" min="0" max="2000" step="1" default="50" label="Magnitude" />
@@ -21,9 +21,8 @@
             var s = Math.sin(a);
             var c = Math.cos(a);
 
-
-            let dx = AM.simplexNoise(el.transform.location.x + p.seed*54623.245, el.transform.location.y, evolution + p.seed*49235.319798);
-            let dy = AM.simplexNoise(el.transform.location.x, el.transform.location.y + p.seed*8723.5647, evolution+7468.329 + p.seed*19337.940385);
+            let dx = MC.simplexNoise(el.transform.location.x + p.seed*54623.245, el.transform.location.y, evolution + p.seed*49235.319798);
+            let dy = MC.simplexNoise(el.transform.location.x, el.transform.location.y + p.seed*8723.5647, evolution+7468.329 + p.seed*19337.940385);
             dx *= p.mag;
             dy *= p.mag * p.slack;
 

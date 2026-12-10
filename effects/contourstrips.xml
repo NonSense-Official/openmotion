@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.contourstrips"
+    id="com.motioncraft.effects.contourstrips"
     name="Contour Strips"
-    desc="Renders strips of thin paper-like material, layered front to back, using the layer luminance or opacity as a height map for each strip."
+    desc="Synthesizes a procedural Contour Strips pattern over the layer."
     category="procedural"
     tags="pattern,procedural,raster"
     thumb="thumb/contrast.jpg"
@@ -32,7 +32,7 @@
     </params>
 
     <passes>
-        <pass target="blurBuf" effect="com.alightcreative.effects.gaussianblur"/>
+        <pass target="blurBuf" effect="com.motioncraft.effects.gaussianblur"/>
         <pass />
     </passes>
 
@@ -154,5 +154,3 @@
     ]]></shader>
 
 </effect>
-
-

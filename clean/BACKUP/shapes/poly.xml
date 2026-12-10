@@ -1,0 +1,35 @@
+<shape id="com.motioncraft.shapes.poly" name="Polygon">
+  <params>
+    <slider id="sideCount" default="6" min="3" max="32" label="Sides" step="1" type="integer" ticks="3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32" />
+    <spinner id="radius" min="0" max="2000" default="100" step="1" label="Radius" />
+    <spinner id="offsetAngle" min="-3600" max="3600" default="0" step="1" label="Angle" ticks="45,90,135,180,225,270" type="angle" />
+  </params>
+  <handle id="r" param="radius" type="radius" icon="grip" />
+  <handle id="a" param="offsetAngle" type="angle" icon="grip" />
+  <script lang="js"><![CDATA[
+    // Vertices sit on a circle, first one pointing up before rotation.
+    // Screen y grows downward, hence the negated sine.
+    function vertex(radius, angle) {
+      return [radius * Math.cos(angle), -radius * Math.sin(angle)];
+    }
+    function layout(p) {
+      const step = (Math.PI * 2) / p.sideCount;
+      const start = Math.PI / 2 + (p.offsetAngle * Math.PI) / 180;
+      return { step, start };
+    }
+    function getHandles(p) {
+      const { step, start } = layout(p);
+      return {
+        r: vertex(p.radius, start - step * Math.floor(p.sideCount / 3)),
+        a: vertex(p.radius, start)
+      };
+    }
+    function getPath(p) {
+      const { step, start } = layout(p);
+      const pts = Array.from({ length: p.sideCount },
+        (_, i) => vertex(p.radius, start + step * i));
+      pts.push({ closed: true });
+      return pts;
+    }
+  ]]></script>
+</shape>

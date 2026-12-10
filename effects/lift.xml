@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.lift" name="Copy Background" desc="Copies the background into the layer, effectively turning the layer into an adjustment layer. Effects applied to the layer after this will apply to the background pixels covered by the opaque parts of the layer." thumb="thumb/liftfx.webp" tags="compositing,utility,raster">
+<effect id="com.motioncraft.effects.lift" name="Copy Background" desc="Processes layer pixels with the Copy Background effect." thumb="thumb/liftfx.webp" tags="compositing,utility,raster">
 
     <params>
         <texture id="inputImg" srcType="content" />

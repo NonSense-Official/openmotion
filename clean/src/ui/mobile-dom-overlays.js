@@ -1,422 +1,390 @@
+const icon = (file, alt, extra = '') =>
+  `<img src="./icons/${file}" alt="${alt}"${extra ? ` ${extra}` : ''}>`;
+
+function iconButton({ id, className, title, file, alt, imgId, hidden, type, data }) {
+  const attrs = [
+    type ? `type="${type}"` : '',
+    id ? `id="${id}"` : '',
+    `class="${className}"`,
+    data || '',
+    hidden ? 'style="display:none;"' : '',
+    title ? `title="${title}"` : '',
+  ].filter(Boolean).join(' ');
+  const img = icon(file, alt, imgId ? `id="${imgId}"` : '');
+  return `<button ${attrs}>${img}</button>`;
+}
+
+function labelledButton({ id, className, file, alt, label, labelId, imgId, title, data, hidden }) {
+  const attrs = [
+    id ? `id="${id}"` : '',
+    `class="${className}"`,
+    data || '',
+    hidden ? 'style="display:none;"' : '',
+    title ? `title="${title}"` : '',
+  ].filter(Boolean).join(' ');
+  const caption = labelId
+    ? `<span id="${labelId}">${label}</span>`
+    : `<span>${label}</span>`;
+  return `<button ${attrs}>${icon(file, alt, imgId ? `id="${imgId}"` : '')}${caption}</button>`;
+}
+
+function emptyDockState() {
+  return `
+    <div id="mc-dock-empty-state" class="mc-dock-empty">
+      <div class="mc-dock-empty-icon">
+        ${icon('motioncraft_logo.svg', 'MotionCraft', 'style="width:36px;height:36px;opacity:0.4;"')}
+      </div>
+      <div class="mc-dock-empty-title">Tidak ada layer terpilih</div>
+      <div class="mc-dock-empty-desc">Pilih layer di timeline untuk melihat dan mengedit properti objek.</div>
+    </div>`;
+}
+
+function elementPanel() {
+  const trimGroup = [
+    ['mc-btn-trim-left', 'Potong Kiri', 'mc_trimleft.svg', 'Trim Left'],
+    ['mc-btn-split', 'Bagi di Playhead', 'mc_split.svg', 'Split'],
+    ['mc-btn-trim-right', 'Potong Kanan', 'mc_trimright.svg', 'Trim Right'],
+  ].map(([id, title, file, alt]) =>
+    iconButton({ id, className: 'mc-pbtn-sub', title, file, alt })).join('');
+
+  const grid = [
+    { id: 'mc-btn-colorfill', file: 'mc_colorfill.svg', alt: 'Color & Fill', label: 'Warna & Isi' },
+    { id: 'mc-btn-bordershadow', file: 'mc_bordersh.svg', alt: 'Border & Shadow', label: 'Batas & Bayangan' },
+    { id: 'mc-btn-blendopacity', file: 'mc_blendop.svg', alt: 'Blending & Opacity', label: 'Blending & Opasitas' },
+    { id: 'mc-btn-movetransform', file: 'mc_movetransform.svg', alt: 'Move & Transform', label: 'Move & Transform' },
+    {
+      id: 'mc-btn-editcontext', file: 'mc_add_shape.svg', alt: 'Edit', label: 'Edit Objek',
+      imgId: 'mc-context-icon', labelId: 'mc-context-text',
+    },
+    {
+      id: 'mc-btn-camera', file: 'mc_camera_options.svg', alt: 'Opsi Kamera', label: 'Opsi Kamera',
+      data: 'data-id="buttonEditCamera"', hidden: true, title: 'Opsi Kamera',
+    },
+    { id: 'mc-btn-effects', file: 'mc_effects.svg', alt: 'Effects', label: 'Efek' },
+  ].map((item) => labelledButton({ ...item, className: 'mc-grid-btn' })).join('');
+
+  return `
+    <div id="mc-element-edit-panel">
+      <div class="mc-panel-row1">
+        <div id="mc-btn-speed" class="mc-pbtn-standalone" title="Kecepatan">
+          ${icon('mc_speed.svg', 'Speed')}
+        </div>
+        <div class="mc-pbtn-group">${trimGroup}</div>
+        <div id="mc-btn-audio" class="mc-pbtn-standalone" title="Audio">
+          ${icon('mc_audio.svg', 'Audio')}
+        </div>
+      </div>
+      <div class="mc-panel-grid">${grid}</div>
+    </div>
+    <div id="mc-subpanel-container">
+      <div id="mc-subpanel-content" class="mc-subpanel-body"></div>
+    </div>`;
+}
+
+function liveShapePanel() {
+  const rail = [
+    ['mc-btn-liveshape-panel-back', 'Kembali', 'mc_back.svg', 'Back', ''],
+    ['mc-btn-liveshape-kf', 'Tambah / Hapus Keyframe', 'mc_add_keyframe.svg', 'Keyframe', 'mc-img-liveshape-kf'],
+    ['mc-btn-liveshape-curve', 'Kurva Animasi', 'mc_anim_curve.svg', 'Curve', ''],
+    ['mc-btn-liveshape-overflow', 'Opsi', 'mc_overflow_horiz.svg', 'More', ''],
+  ].map(([id, title, file, alt, imgId]) => iconButton({
+    id, className: 'mc-ls-rail-btn', title, file, alt, imgId, type: 'button',
+  })).join('');
+
+  return `
+    <div id="mc-liveshape-panel" class="mc-ls-root">
+      <div class="mc-ls-sidebar-left">${rail}</div>
+      <div class="mc-ls-center">
+        <div id="mc-liveshape-list" class="mc-liveshape-settings-list"></div>
+      </div>
+    </div>`;
+}
+
+function pointEditorPanel() {
+  const tools = [
+    { id: 'mc-ep-btn-back', title: 'Kembali / Selesai', file: 'mc_back.svg', alt: 'Back' },
+    { id: 'mc-ep-btn-openclose', title: 'Buka/Tutup Garis Kontur', file: 'mc_path_close.svg', alt: 'Open/Close', imgId: 'mc-ep-img-openclose' },
+    { id: 'mc-ep-btn-curvetype', title: 'Tipe Kelengkungan Titik', file: 'mc_vertex_curved.svg', alt: 'Curve Type', imgId: 'mc-ep-img-curvetype' },
+    { id: 'mc-ep-btn-adddelpoint', title: 'Hapus / Tambah Titik', file: 'mc_delete_point_filled.svg', alt: 'Add/Del Point', imgId: 'mc-ep-img-adddelpoint' },
+    { id: 'mc-ep-btn-kf-toggle', title: 'Tambah/Hapus Keyframe', file: 'mc_add_keyframe.svg', alt: 'Keyframe', imgId: 'mc-ep-img-kf', hidden: true },
+    { id: 'mc-ep-btn-kf-curve', title: 'Kurva Easing Animasi', file: 'mc_anim_curve.svg', alt: 'Easing', hidden: true },
+  ].map((item) => iconButton({ ...item, className: 'mc-ep-tool-btn' })).join('');
+
+  const corners = ['nw', 'ne', 'sw', 'se']
+    .map((corner) => `<div class="mc-trackpad-guide mc-corner-${corner}"></div>`)
+    .join('');
+
+  return `
+    <div id="mc-editpoints-panel">
+      <div class="mc-ep-toolbar-left">${tools}</div>
+      <div class="mc-ep-trackpad-col">
+        <div id="mc-ep-trackpad" class="mc-ep-trackpad">
+          ${corners}
+          <div id="mc-ep-trackpad-hint" class="mc-ep-trackpad-hint">Geser di sini untuk memindahkan titik</div>
+        </div>
+        <div class="mc-ep-contour-nav">
+          ${iconButton({ id: 'mc-ep-btn-prev-contour', className: 'mc-ep-contour-btn', title: 'Titik Sebelumnya', file: 'mc_prev_element.svg', alt: 'Prev' })}
+          <span id="mc-ep-contour-info" class="mc-ep-contour-info">Titik 1 / 4</span>
+          ${iconButton({ id: 'mc-ep-btn-next-contour', className: 'mc-ep-contour-btn', title: 'Titik Berikutnya', file: 'mc_next_element.svg', alt: 'Next' })}
+        </div>
+      </div>
+      <div class="mc-ep-scroller-col">
+        <div id="mc-ep-outline-scroller" class="mc-ep-scroller"></div>
+      </div>
+    </div>`;
+}
+
+function drawingPanel() {
+  const tools = [
+    ['mc-draw-tool-pen', 'Pena', 'mc_pen.svg', 'Pen', ' active'],
+    ['mc-draw-tool-brush', 'Kuas', 'mc_brush.svg', 'Brush', ''],
+    ['mc-draw-tool-fill', 'Isi', 'mc_fill.svg', 'Fill', ''],
+    ['mc-draw-tool-eraser', 'Penghapus', 'mc_eraser.svg', 'Eraser', ''],
+  ].map(([id, title, file, alt, active]) =>
+    iconButton({ id, className: `mc-draw-tool-btn${active}`, title, file, alt })).join('');
+
+  return `
+    <div id="mc-drawing-panel">
+      <div class="mc-drawing-body">
+        <div class="mc-drawing-controls">
+          <div class="mc-draw-row">
+            ${icon('mc_handdrawing_size.svg', 'Size', 'class="mc-draw-icon"')}
+            <input type="range" id="mc-draw-size-slider" min="0" max="41" value="11" class="mc-draw-slider">
+            <span id="mc-draw-size-badge" class="mc-draw-badge">12 px</span>
+          </div>
+          <div class="mc-draw-row">
+            <span class="mc-draw-label">Kehalusan</span>
+            <input type="range" id="mc-draw-smooth-slider" min="0" max="100" value="35" class="mc-draw-slider">
+            <span id="mc-draw-smooth-badge" class="mc-draw-badge">35%</span>
+          </div>
+          <div class="mc-draw-row mc-draw-color-row">
+            <div class="mc-draw-swatches" id="mc-draw-swatches"></div>
+            <label class="mc-draw-picker-label" title="Pilih Warna Kustom">
+              <input type="color" id="mc-draw-color-picker" value="#00ffa8">
+              <div class="mc-draw-picker-btn"></div>
+            </label>
+          </div>
+        </div>
+        <div class="mc-drawing-divider"></div>
+        <div class="mc-drawing-tools-col">${tools}</div>
+      </div>
+    </div>`;
+}
+
+function curvePanel() {
+  const menuItems = [
+    ['mc-curve-menu-copy', 'Salin Kurva'],
+    ['mc-curve-menu-paste', 'Tempel Kurva'],
+    ['mc-curve-menu-paste-all', 'Tempel Kurva ke Semua Keyframe'],
+  ].map(([id, label]) =>
+    `<button type="button" class="mc-curve-menu-item" id="${id}">${label}</button>`).join('');
+
+  const presets = [
+    ['mc_easing_linear.svg', 'Linear'],
+    ['mc_easing_bezier_easein.svg', 'Ease In'],
+    ['mc_easing_bezier_easeout.svg', 'Ease Out'],
+    ['mc_easing_bezier_easeinout.svg', 'Ease In & Out'],
+  ].map(([file, title], index) => iconButton({
+    id: `mc-curve-preset-${index}`,
+    className: `mc-curve-preset-btn${index === 0 ? ' active' : ''}`,
+    title,
+    file,
+    alt: `Curve ${index}`,
+    type: 'button',
+    data: `data-idx="${index}"`,
+  })).join('');
+
+  const categories = [
+    ['bezier', 'Bezier', 'mc_easing_bezier_easeinout.svg', true],
+    ['bounce', 'Bounce', 'mc_easing_bouncein.svg', false],
+    ['steps', 'Steps', 'mc_easing_stairstep.svg', false],
+    ['custom', 'Custom / Oscillate', 'mc_easing_oscillate.svg', false],
+  ].map(([key, title, file, active]) => `
+    <div class="mc-curve-tab-holder">
+      ${iconButton({
+        id: `mc-curve-cat-${key}`,
+        className: `mc-curve-cat-btn${active ? ' active' : ''}`,
+        title,
+        file,
+        alt: title.split(' ')[0],
+        type: 'button',
+        data: `data-cat="${key}"`,
+      })}
+      <div class="mc-curve-cat-cue${active ? ' active' : ''}"></div>
+    </div>`).join('');
+
+  const railButton = (id, title, file, alt, imgId) => iconButton({
+    id, className: 'mc-curve-rail-btn', title, file, alt, imgId, type: 'button',
+  });
+
+  return `
+    <div id="mc-animcurve-panel">
+      <div class="mc-curve-rail-left">
+        ${railButton('mc-curve-btn-back', 'Kembali', 'mc_back.svg', 'Back')}
+        ${railButton('mc-curve-btn-kf', 'Tambah / Hapus Keyframe', 'mc_add_keyframe.svg', 'Keyframe', 'mc-curve-img-kf')}
+        ${railButton('mc-curve-btn-reverse', 'Balik Kurva', 'mc_reverse.svg', 'Reverse')}
+        <div class="mc-curve-overflow-wrap">
+          ${railButton('mc-curve-btn-overflow', 'Opsi Kurva', 'mc_overflow_horiz.svg', 'More')}
+          <div id="mc-curve-overflow-menu" class="mc-curve-overflow-menu" style="display:none;">${menuItems}</div>
+        </div>
+      </div>
+      <div class="mc-curve-center-area">
+        <div class="mc-curve-canvas-wrap">
+          <canvas id="mc-curve-canvas"></canvas>
+          <div id="mc-curve-warning" class="mc-curve-warning" style="display:none;">
+            <div class="mc-curve-warning-text">Sebelum menyesuaikan kurva animasi, buat minimal dua keyframe terlebih dahulu.</div>
+            <button type="button" id="mc-curve-btn-add-kf-prompt" class="mc-curve-prompt-btn">+ Tambah Keyframe</button>
+          </div>
+        </div>
+        <div class="mc-curve-nav-bar">
+          ${iconButton({ id: 'mc-curve-btn-prev', className: 'mc-curve-nav-btn', title: 'Keyframe Sebelumnya', file: 'mc_prev_element.svg', alt: 'Prev', type: 'button' })}
+          <span id="mc-curve-label" class="mc-curve-label">LINEAR</span>
+          ${iconButton({ id: 'mc-curve-btn-next', className: 'mc-curve-nav-btn', title: 'Keyframe Berikutnya', file: 'mc_next_element.svg', alt: 'Next', type: 'button' })}
+        </div>
+      </div>
+      <div class="mc-curve-rail-options">${presets}</div>
+      <div class="mc-curve-rail-categories">${categories}</div>
+    </div>`;
+}
+
+function addPopup() {
+  const tabs = [
+    ['shape', 'mc_add_object.svg', 'Shape', 'Bentuk', true],
+    ['media', 'mc_add_imagevideo.svg', 'Media', 'Media', false],
+    ['audio', 'mc_add_audio.svg', 'Audio', 'Audio', false],
+    ['object', 'mc_add_object_element.svg', 'Object', 'Objek', false],
+    ['templates', 'mc_add_templates.svg', 'Templates', 'Template', false],
+  ].map(([key, file, alt, label, active]) => labelledButton({
+    className: `mc-add-tab-item${active ? ' active' : ''}`,
+    file,
+    alt,
+    label,
+    data: `data-tab="${key}"`,
+  })).join('');
+
+  const quick = [
+    ['mc-btn-quick-draw', 'Gambar Bebas', 'mc_add_freehanddrawing.svg', 'Drawing', 'Gambar'],
+    ['mc-btn-quick-vector', 'Gambar Vektor', 'mc_add_vectordrawing.svg', 'Vector', 'Vektor'],
+    ['mc-btn-quick-text', 'Teks', 'mc_add_text.svg', 'Text', 'Teks'],
+  ].map(([id, title, file, alt, label]) => labelledButton({
+    id, className: 'mc-quick-item', title, file, alt, label,
+  })).join('');
+
+  return `
+    <div id="mc-add-popup">
+      <div class="mc-add-main">
+        <div class="mc-add-body">
+          <nav class="mc-add-tabs">${tabs}</nav>
+          <div id="mc-add-content-area" class="mc-add-content"></div>
+        </div>
+        <aside class="mc-add-quickbar">
+          ${quick}
+          ${iconButton({ id: 'mc-btn-close-add', className: 'mc-quick-close', title: 'Tutup', file: 'mc_button_close_add.svg', alt: 'Close' })}
+        </aside>
+      </div>
+    </div>`;
+}
+
+function textPopups() {
+  const connector = (left) =>
+    `<div class="mc-text-popup-connector" style="left:${left}px"></div>`;
+
+  const spacingRow = (label, valueId, value, sliderId, min, max, step, start) => `
+    <div class="mc-text-spacing-row">
+      <div class="mc-text-spacing-header">
+        <span>${label}</span>
+        <b id="${valueId}">${value}</b>
+      </div>
+      <input type="range" id="${sliderId}" class="mc-text-range-slider" min="${min}" max="${max}" step="${step}" value="${start}">
+    </div>`;
+
+  return `
+    <div id="mc-text-popups-container">
+      <div id="mc-text-popup-backdrop" class="mc-text-popup-backdrop" style="display:none"></div>
+      <div id="mc-text-font-popup" class="mc-text-popup">
+        ${connector(88)}
+        <div class="mc-text-minifont-list" id="mc-text-minifont-list"></div>
+        <button type="button" id="mc-btn-view-all-fonts" class="mc-font-view-all-btn">
+          ${icon('mc_media_addpopup_view_all.svg', 'All')}
+          <span>Lihat Semua Fon</span>
+        </button>
+      </div>
+      <div id="mc-text-size-popup" class="mc-text-popup">
+        ${connector(210)}
+        <div class="mc-text-size-content">
+          <div class="mc-text-size-stepper">
+            <button type="button" id="mc-btn-size-minus" class="mc-text-step-btn">−</button>
+            <span id="mc-text-size-stepper-val" class="mc-text-size-val-display">28 pt</span>
+            <button type="button" id="mc-btn-size-plus" class="mc-text-step-btn">+</button>
+          </div>
+          <input type="range" id="mc-text-size-slider" class="mc-text-range-slider" min="6" max="200" step="1" value="28">
+        </div>
+      </div>
+      <div id="mc-text-spacing-popup" class="mc-text-popup">
+        ${connector(265)}
+        <div class="mc-text-spacing-content">
+          ${spacingRow('Spasi Huruf (Tracking)', 'mc-letter-spacing-val', '0.00 em', 'mc-letter-spacing-slider', '-0.5', '1.0', '0.01', '0')}
+          ${spacingRow('Spasi Baris (Leading)', 'mc-line-spacing-val', '1.00×', 'mc-line-spacing-slider', '0.5', '3.0', '0.05', '1')}
+          <button type="button" id="mc-btn-spacing-reset" class="mc-text-spacing-reset-btn">Reset Spasi</button>
+        </div>
+      </div>
+      <div id="mc-text-color-popup" class="mc-text-popup">
+        ${connector(308)}
+        <div class="mc-text-color-content">
+          <div class="mc-text-swatches-grid" id="mc-text-swatches-grid"></div>
+          <div class="mc-text-custom-color-row">
+            <button type="button" id="mc-btn-text-eyedropper" class="mc-text-eyedropper-btn" title="Ambil warna dari layar">
+              <span>Pipet</span>
+            </button>
+            <input type="color" id="mc-text-native-picker" class="mc-text-native-color-picker" value="#ffffff">
+            <input type="text" id="mc-text-hex-input" class="mc-text-hex-input" value="#FFFFFF" maxlength="9">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="mc-text-edit-bar">
+      <div class="mc-text-input-frame">
+        <textarea id="mc-text-input-box" rows="2" placeholder="Masukkan teks di sini..." spellcheck="false"></textarea>
+      </div>
+    </div>`;
+}
+
+function fontBrowser() {
+  return `
+    <div id="mc-font-browser-modal">
+      <div class="mc-fb-topbar">
+        ${iconButton({ id: 'mc-btn-fb-back', className: 'mc-fb-back-btn', file: 'mc_back.svg', alt: 'Back', type: 'button' })}
+        <span class="mc-fb-title">Semua Fon</span>
+        <div class="mc-fb-search-wrap">
+          ${icon('mc_visibility.svg', 'Search', 'class="mc-fb-search-icon"')}
+          <input type="text" id="mc-fb-search-input" class="mc-fb-search-input" placeholder="Cari fon...">
+        </div>
+      </div>
+      <div class="mc-fb-toolbar">
+        <input type="file" id="mc-fb-file-input" accept=".ttf,.otf,.woff,.woff2" style="display:none">
+        <button type="button" id="mc-btn-fb-import" class="mc-fb-import-btn">
+          <span>+ Impor Fon (.ttf/.otf)</span>
+        </button>
+      </div>
+      <div class="mc-fb-grid" id="mc-fb-grid"></div>
+    </div>`;
+}
+
 export function getMobileOverlaysHtml() {
-  return `          <!-- Dock Content Body -->
-          <div class="am-dock-body">
-            <!-- Empty state when no layer is selected -->
-            <div id="am-dock-empty-state" class="am-dock-empty">
-              <div class="am-dock-empty-icon">
-                <img src="./icons/open_motion_logo.svg" alt="OpenMotion" style="width:36px;height:36px;opacity:0.4;">
-              </div>
-              <div class="am-dock-empty-title">Tidak ada layer terpilih</div>
-              <div class="am-dock-empty-desc">Pilih layer di timeline untuk melihat dan mengedit properti objek.</div>
-            </div>
+  const dockBody = [
+    emptyDockState(),
+    elementPanel(),
+    liveShapePanel(),
+    pointEditorPanel(),
+    drawingPanel(),
+  ].join('');
 
-        <!-- 2. Selected State: fragment_element_edit.xml -->
-        <div id="am-element-edit-panel">
-          <!-- Row 1: Speed, Trim Left, Split, Trim Right, Audio -->
-          <div class="am-panel-row1">
-            <div id="am-btn-speed" class="am-pbtn-standalone" title="Kecepatan">
-              <img src="./icons/ac_ic_speed.svg" alt="Speed">
-            </div>
-            <div class="am-pbtn-group">
-              <button id="am-btn-trim-left" class="am-pbtn-sub" title="Potong Kiri">
-                <img src="./icons/ac_ic_trimleft.svg" alt="Trim Left">
-              </button>
-              <button id="am-btn-split" class="am-pbtn-sub" title="Bagi di Playhead">
-                <img src="./icons/ac_ic_split.svg" alt="Split">
-              </button>
-              <button id="am-btn-trim-right" class="am-pbtn-sub" title="Potong Kanan">
-                <img src="./icons/ac_ic_trimright.svg" alt="Trim Right">
-              </button>
-            </div>
-            <div id="am-btn-audio" class="am-pbtn-standalone" title="Audio">
-              <img src="./icons/ac_ic_audio.svg" alt="Audio">
-            </div>
-          </div>
-
-          <!-- Rows 2 & 3: Iconic Alight Motion Grid Buttons -->
-          <div class="am-panel-grid">
-            <button id="am-btn-colorfill" class="am-grid-btn">
-              <img src="./icons/ac_ic_colorfill.svg" alt="Color & Fill">
-              <span>Warna & Isi</span>
-            </button>
-            <button id="am-btn-bordershadow" class="am-grid-btn">
-              <img src="./icons/ac_ic_bordersh.svg" alt="Border & Shadow">
-              <span>Batas & Bayangan</span>
-            </button>
-            <button id="am-btn-blendopacity" class="am-grid-btn">
-              <img src="./icons/ac_ic_blendop.svg" alt="Blending & Opacity">
-              <span>Blending & Opasitas</span>
-            </button>
-
-            <button id="am-btn-movetransform" class="am-grid-btn">
-              <img src="./icons/ac_ic_movetransform.svg" alt="Move & Transform">
-              <span>Move & Transform</span>
-            </button>
-            <button id="am-btn-editcontext" class="am-grid-btn">
-              <img id="am-context-icon" src="./icons/ac_add_shape.svg" alt="Edit">
-              <span id="am-context-text">Edit Objek</span>
-            </button>
-            <button id="am-btn-camera" class="am-grid-btn" data-id="buttonEditCamera" style="display:none;" title="Opsi Kamera">
-              <img src="./icons/ic_camera_options.svg" alt="Opsi Kamera">
-              <span>Opsi Kamera</span>
-            </button>
-            <button id="am-btn-effects" class="am-grid-btn">
-              <img src="./icons/ac_ic_effects.svg" alt="Effects">
-              <span>Efek</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="am-subpanel-container">
-          <div id="am-subpanel-content" class="am-subpanel-body"></div>
-        </div>
-
-        <!-- Live Shape Panel: fragment_settings_base.xml + fragment_live_shape.xml -->
-        <div id="am-liveshape-panel" class="am-ls-root">
-          <div class="am-ls-sidebar-left">
-            <button type="button" id="am-btn-liveshape-panel-back" class="am-ls-rail-btn" title="Kembali">
-              <img src="./icons/ac_ic_back.svg" alt="Back">
-            </button>
-            <button type="button" id="am-btn-liveshape-kf" class="am-ls-rail-btn" title="Tambah / Hapus Keyframe">
-              <img id="am-img-liveshape-kf" src="./icons/ac_ic_add_keyframe.svg" alt="Keyframe">
-            </button>
-            <button type="button" id="am-btn-liveshape-curve" class="am-ls-rail-btn" title="Kurva Animasi">
-              <img src="./icons/ac_ic_anim_curve.svg" alt="Curve">
-            </button>
-            <button type="button" id="am-btn-liveshape-overflow" class="am-ls-rail-btn" title="Opsi">
-              <img src="./icons/ac_ic_overflow_horiz.svg" alt="More">
-            </button>
-          </div>
-          <div class="am-ls-center">
-            <div id="am-liveshape-list" class="am-liveshape-settings-list"></div>
-          </div>
-        </div>
-
-        <!-- Edit Points Panel: fragment_edit_points2.xml -->
-        <div id="am-editpoints-panel">
-          <!-- Toolbar Kiri -->
-          <div class="am-ep-toolbar-left">
-            <button id="am-ep-btn-back" class="am-ep-tool-btn" title="Kembali / Selesai">
-              <img src="./icons/ac_ic_back.svg" alt="Back">
-            </button>
-            <button id="am-ep-btn-openclose" class="am-ep-tool-btn" title="Buka/Tutup Garis Kontur">
-              <img id="am-ep-img-openclose" src="./icons/ac_ic_path_close.svg" alt="Open/Close">
-            </button>
-            <button id="am-ep-btn-curvetype" class="am-ep-tool-btn" title="Tipe Kelengkungan Titik">
-              <img id="am-ep-img-curvetype" src="./icons/ac_ic_vertex_curved.svg" alt="Curve Type">
-            </button>
-            <button id="am-ep-btn-adddelpoint" class="am-ep-tool-btn" title="Hapus / Tambah Titik">
-              <img id="am-ep-img-adddelpoint" src="./icons/ac_ic_delete_point_filled.svg" alt="Add/Del Point">
-            </button>
-            <button id="am-ep-btn-kf-toggle" class="am-ep-tool-btn" title="Tambah/Hapus Keyframe" style="display:none;">
-              <img id="am-ep-img-kf" src="./icons/ac_ic_add_keyframe.svg" alt="Keyframe">
-            </button>
-            <button id="am-ep-btn-kf-curve" class="am-ep-tool-btn" title="Kurva Easing Animasi" style="display:none;">
-              <img src="./icons/ac_ic_anim_curve.svg" alt="Easing">
-            </button>
-          </div>
-
-          <!-- Center Trackpad -->
-          <div class="am-ep-trackpad-col">
-            <div id="am-ep-trackpad" class="am-ep-trackpad">
-              <div class="am-trackpad-guide am-corner-nw"></div>
-              <div class="am-trackpad-guide am-corner-ne"></div>
-              <div class="am-trackpad-guide am-corner-sw"></div>
-              <div class="am-trackpad-guide am-corner-se"></div>
-              <div id="am-ep-trackpad-hint" class="am-ep-trackpad-hint">Geser di sini untuk memindahkan titik</div>
-            </div>
-            <!-- Bottom Contour Navigator -->
-            <div class="am-ep-contour-nav">
-              <button id="am-ep-btn-prev-contour" class="am-ep-contour-btn" title="Titik Sebelumnya">
-                <img src="./icons/ic_prev_element.svg" alt="Prev">
-              </button>
-              <span id="am-ep-contour-info" class="am-ep-contour-info">Titik 1 / 4</span>
-              <button id="am-ep-btn-next-contour" class="am-ep-contour-btn" title="Titik Berikutnya">
-                <img src="./icons/ic_next_element.svg" alt="Next">
-              </button>
-            </div>
-          </div>
-
-          <!-- Scroller Kanan (OutlineScrollerView) -->
-          <div class="am-ep-scroller-col">
-            <div id="am-ep-outline-scroller" class="am-ep-scroller"></div>
-          </div>
-        </div>
-
-        <!-- Drawing Panel: fragment_drawing.xml -->
-        <div id="am-drawing-panel">
-          <div class="am-drawing-body">
-            <div class="am-drawing-controls">
-              <div class="am-draw-row">
-                <img src="./icons/ic_handdrawing_size.svg" class="am-draw-icon" alt="Size">
-                <input type="range" id="am-draw-size-slider" min="0" max="41" value="11" class="am-draw-slider">
-                <span id="am-draw-size-badge" class="am-draw-badge">12 px</span>
-              </div>
-              <div class="am-draw-row">
-                <span class="am-draw-label">Kehalusan</span>
-                <input type="range" id="am-draw-smooth-slider" min="0" max="100" value="35" class="am-draw-slider">
-                <span id="am-draw-smooth-badge" class="am-draw-badge">35%</span>
-              </div>
-              <div class="am-draw-row am-draw-color-row">
-                <div class="am-draw-swatches" id="am-draw-swatches"></div>
-                <label class="am-draw-picker-label" title="Pilih Warna Kustom">
-                  <input type="color" id="am-draw-color-picker" value="#00ffa8">
-                  <div class="am-draw-picker-btn"></div>
-                </label>
-              </div>
-            </div>
-            <div class="am-drawing-divider"></div>
-            <div class="am-drawing-tools-col">
-              <button id="am-draw-tool-pen" class="am-draw-tool-btn active" title="Pena">
-                <img src="./icons/ic_pen.svg" alt="Pen">
-              </button>
-              <button id="am-draw-tool-brush" class="am-draw-tool-btn" title="Kuas">
-                <img src="./icons/ic_brush.svg" alt="Brush">
-              </button>
-              <button id="am-draw-tool-fill" class="am-draw-tool-btn" title="Isi">
-                <img src="./icons/ic_fill.svg" alt="Fill">
-              </button>
-              <button id="am-draw-tool-eraser" class="am-draw-tool-btn" title="Penghapus">
-                <img src="./icons/ic_eraser.svg" alt="Eraser">
-              </button>
-            </div>
-          </div>
-        </div>
-          </div>
-        </div>
-
-        <!-- Animation Curve Panel: fragment_animation_curve.xml -->
-        <div id="am-animcurve-panel">
-          <div class="am-curve-rail-left">
-            <button type="button" id="am-curve-btn-back" class="am-curve-rail-btn" title="Kembali">
-              <img src="./icons/ac_ic_back.svg" alt="Back">
-            </button>
-            <button type="button" id="am-curve-btn-kf" class="am-curve-rail-btn" title="Tambah / Hapus Keyframe">
-              <img id="am-curve-img-kf" src="./icons/ac_ic_add_keyframe.svg" alt="Keyframe">
-            </button>
-            <button type="button" id="am-curve-btn-reverse" class="am-curve-rail-btn" title="Balik Kurva">
-              <img src="./icons/ic_reverse.svg" alt="Reverse">
-            </button>
-            <div class="am-curve-overflow-wrap">
-              <button type="button" id="am-curve-btn-overflow" class="am-curve-rail-btn" title="Opsi Kurva">
-                <img src="./icons/ac_ic_overflow_horiz.svg" alt="More">
-              </button>
-              <div id="am-curve-overflow-menu" class="am-curve-overflow-menu" style="display:none;">
-                <button type="button" class="am-curve-menu-item" id="am-curve-menu-copy">Salin Kurva</button>
-                <button type="button" class="am-curve-menu-item" id="am-curve-menu-paste">Tempel Kurva</button>
-                <button type="button" class="am-curve-menu-item" id="am-curve-menu-paste-all">Tempel Kurva ke Semua Keyframe</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="am-curve-center-area">
-            <div class="am-curve-canvas-wrap">
-              <canvas id="am-curve-canvas"></canvas>
-              <div id="am-curve-warning" class="am-curve-warning" style="display:none;">
-                <div class="am-curve-warning-text">Sebelum menyesuaikan kurva animasi, buat minimal dua keyframe terlebih dahulu.</div>
-                <button type="button" id="am-curve-btn-add-kf-prompt" class="am-curve-prompt-btn">+ Tambah Keyframe</button>
-              </div>
-            </div>
-            <div class="am-curve-nav-bar">
-              <button type="button" id="am-curve-btn-prev" class="am-curve-nav-btn" title="Keyframe Sebelumnya">
-                <img src="./icons/ic_prev_element.svg" alt="Prev">
-              </button>
-              <span id="am-curve-label" class="am-curve-label">LINEAR</span>
-              <button type="button" id="am-curve-btn-next" class="am-curve-nav-btn" title="Keyframe Berikutnya">
-                <img src="./icons/ic_next_element.svg" alt="Next">
-              </button>
-            </div>
-          </div>
-
-          <div class="am-curve-rail-options">
-            <button type="button" class="am-curve-preset-btn active" data-idx="0" id="am-curve-preset-0" title="Linear">
-              <img src="./icons/ic_easing_linear.svg" alt="Curve 0">
-            </button>
-            <button type="button" class="am-curve-preset-btn" data-idx="1" id="am-curve-preset-1" title="Ease In">
-              <img src="./icons/ic_easing_bezier_easein.svg" alt="Curve 1">
-            </button>
-            <button type="button" class="am-curve-preset-btn" data-idx="2" id="am-curve-preset-2" title="Ease Out">
-              <img src="./icons/ic_easing_bezier_easeout.svg" alt="Curve 2">
-            </button>
-            <button type="button" class="am-curve-preset-btn" data-idx="3" id="am-curve-preset-3" title="Ease In & Out">
-              <img src="./icons/ic_easing_bezier_easeinout.svg" alt="Curve 3">
-            </button>
-          </div>
-
-          <div class="am-curve-rail-categories">
-            <div class="am-curve-tab-holder">
-              <button type="button" class="am-curve-cat-btn active" data-cat="bezier" id="am-curve-cat-bezier" title="Bezier">
-                <img src="./icons/ic_easing_bezier_easeinout.svg" alt="Bezier">
-              </button>
-              <div class="am-curve-cat-cue active"></div>
-            </div>
-            <div class="am-curve-tab-holder">
-              <button type="button" class="am-curve-cat-btn" data-cat="bounce" id="am-curve-cat-bounce" title="Bounce">
-                <img src="./icons/ic_easing_bouncein.svg" alt="Bounce">
-              </button>
-              <div class="am-curve-cat-cue"></div>
-            </div>
-            <div class="am-curve-tab-holder">
-              <button type="button" class="am-curve-cat-btn" data-cat="steps" id="am-curve-cat-steps" title="Steps">
-                <img src="./icons/ic_easing_stairstep.svg" alt="Steps">
-              </button>
-              <div class="am-curve-cat-cue"></div>
-            </div>
-            <div class="am-curve-tab-holder">
-              <button type="button" class="am-curve-cat-btn" data-cat="custom" id="am-curve-cat-custom" title="Custom / Oscillate">
-                <img src="./icons/ic_easing_oscillate.svg" alt="Custom">
-              </button>
-              <div class="am-curve-cat-cue"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 3. Add Layer Popup: activity_edit_addpopup.xml -->
-        <div id="am-add-popup">
-          <div class="am-add-main">
-            <div class="am-add-body">
-              <!-- Top Horizontal Tabs -->
-              <nav class="am-add-tabs">
-                <button class="am-add-tab-item active" data-tab="shape">
-                  <img src="./icons/ic_add_object.svg" alt="Shape">
-                  <span>Bentuk</span>
-                </button>
-                <button class="am-add-tab-item" data-tab="media">
-                  <img src="./icons/ic_add_imagevideo.svg" alt="Media">
-                  <span>Media</span>
-                </button>
-                <button class="am-add-tab-item" data-tab="audio">
-                  <img src="./icons/ic_add_audio.svg" alt="Audio">
-                  <span>Audio</span>
-                </button>
-                <button class="am-add-tab-item" data-tab="object">
-                  <img src="./icons/ic_add_object_element.svg" alt="Object">
-                  <span>Objek</span>
-                </button>
-                <button class="am-add-tab-item" data-tab="templates">
-                  <img src="./icons/ic_add_templates.svg" alt="Templates">
-                  <span>Template</span>
-                </button>
-              </nav>
-
-              <!-- Tab Contents -->
-              <div id="am-add-content-area" class="am-add-content">
-                <!-- Shape cards injected dynamically -->
-              </div>
-            </div>
-
-            <!-- Right Quick Add Bar -->
-            <aside class="am-add-quickbar">
-              <button id="am-btn-quick-draw" class="am-quick-item" title="Gambar Bebas">
-                <img src="./icons/ic_add_freehanddrawing.svg" alt="Drawing">
-                <span>Gambar</span>
-              </button>
-              <button id="am-btn-quick-vector" class="am-quick-item" title="Gambar Vektor">
-                <img src="./icons/ic_add_vectordrawing.svg" alt="Vector">
-                <span>Vektor</span>
-              </button>
-              <button id="am-btn-quick-text" class="am-quick-item" title="Teks">
-                <img src="./icons/ic_add_text.svg" alt="Text">
-                <span>Teks</span>
-              </button>
-              <button id="am-btn-close-add" class="am-quick-close" title="Tutup">
-                <img src="./icons/ic_button_close_add.svg" alt="Close">
-              </button>
-            </aside>
-          </div>
-        </div>
-
-        <!-- Text Edit Popups Container (sizePopup, fontPopup, spacingPopup, colorPopup) -->
-        <div id="am-text-popups-container">
-          <div id="am-text-popup-backdrop" class="am-text-popup-backdrop" style="display:none"></div>
-
-          <!-- Font Popup -->
-          <div id="am-text-font-popup" class="am-text-popup">
-            <div class="am-text-popup-connector" style="left:88px"></div>
-            <div class="am-text-minifont-list" id="am-text-minifont-list"></div>
-            <button type="button" id="am-btn-view-all-fonts" class="am-font-view-all-btn">
-              <img src="./icons/ac_media_addpopup_view_all.svg" alt="All">
-              <span>Lihat Semua Fon</span>
-            </button>
-          </div>
-
-          <!-- Size Popup -->
-          <div id="am-text-size-popup" class="am-text-popup">
-            <div class="am-text-popup-connector" style="left:210px"></div>
-            <div class="am-text-size-content">
-              <div class="am-text-size-stepper">
-                <button type="button" id="am-btn-size-minus" class="am-text-step-btn">−</button>
-                <span id="am-text-size-stepper-val" class="am-text-size-val-display">28 pt</span>
-                <button type="button" id="am-btn-size-plus" class="am-text-step-btn">+</button>
-              </div>
-              <input type="range" id="am-text-size-slider" class="am-text-range-slider" min="6" max="200" step="1" value="28">
-            </div>
-          </div>
-
-          <!-- Spacing Popup -->
-          <div id="am-text-spacing-popup" class="am-text-popup">
-            <div class="am-text-popup-connector" style="left:265px"></div>
-            <div class="am-text-spacing-content">
-              <div class="am-text-spacing-row">
-                <div class="am-text-spacing-header">
-                  <span>Spasi Huruf (Tracking)</span>
-                  <b id="am-letter-spacing-val">0.00 em</b>
-                </div>
-                <input type="range" id="am-letter-spacing-slider" class="am-text-range-slider" min="-0.5" max="1.0" step="0.01" value="0">
-              </div>
-              <div class="am-text-spacing-row">
-                <div class="am-text-spacing-header">
-                  <span>Spasi Baris (Leading)</span>
-                  <b id="am-line-spacing-val">1.00×</b>
-                </div>
-                <input type="range" id="am-line-spacing-slider" class="am-text-range-slider" min="0.5" max="3.0" step="0.05" value="1">
-              </div>
-              <button type="button" id="am-btn-spacing-reset" class="am-text-spacing-reset-btn">Reset Spasi</button>
-            </div>
-          </div>
-
-          <!-- Color Popup -->
-          <div id="am-text-color-popup" class="am-text-popup">
-            <div class="am-text-popup-connector" style="left:308px"></div>
-            <div class="am-text-color-content">
-              <div class="am-text-swatches-grid" id="am-text-swatches-grid"></div>
-              <div class="am-text-custom-color-row">
-                <button type="button" id="am-btn-text-eyedropper" class="am-text-eyedropper-btn" title="Ambil warna dari layar">
-                  <span>Pipet</span>
-                </button>
-                <input type="color" id="am-text-native-picker" class="am-text-native-color-picker" value="#ffffff">
-                <input type="text" id="am-text-hex-input" class="am-text-hex-input" value="#FFFFFF" maxlength="9">
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bottom Live Text Input Bar (fragment_text_edit.xml) -->
-        <div id="am-text-edit-bar">
-          <div class="am-text-input-frame">
-            <textarea id="am-text-input-box" rows="2" placeholder="Masukkan teks di sini..." spellcheck="false"></textarea>
-          </div>
-        </div>
-
-        <!-- Full Font Browser Modal (activity_fontbrowser.xml) -->
-        <div id="am-font-browser-modal">
-          <div class="am-fb-topbar">
-            <button type="button" id="am-btn-fb-back" class="am-fb-back-btn">
-              <img src="./icons/ac_ic_back.svg" alt="Back">
-            </button>
-            <span class="am-fb-title">Semua Fon</span>
-            <div class="am-fb-search-wrap">
-              <img src="./icons/ic_visibility.svg" class="am-fb-search-icon" alt="Search">
-              <input type="text" id="am-fb-search-input" class="am-fb-search-input" placeholder="Cari fon...">
-            </div>
-          </div>
-          <div class="am-fb-toolbar">
-            <input type="file" id="am-fb-file-input" accept=".ttf,.otf,.woff,.woff2" style="display:none">
-            <button type="button" id="am-btn-fb-import" class="am-fb-import-btn">
-              <span>+ Impor Fon (.ttf/.otf)</span>
-            </button>
-          </div>
-          <div class="am-fb-grid" id="am-fb-grid"></div>
-        </div>
-      </section>`;
+  return `
+    <div class="mc-dock-body">${dockBody}</div>
+    </div>
+    ${curvePanel()}
+    ${addPopup()}
+    ${textPopups()}
+    ${fontBrowser()}
+  </section>`;
 }

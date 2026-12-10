@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.innerblur" name="Inner Blur" desc="Blurs the opaque parts of the layer without blurring the opacity." category="blur" tags="blur,raster" thumb="thumb/innerblur4.webp" overdraw="true" max-overdraw="0.1" >
-
+<effect id="com.motioncraft.effects.innerblur" name="Inner Blur" desc="Mengaburkan isi layer dari dalam tanpa melebar keluar batas bentuknya." category="blur" tags="blur,raster" thumb="thumb/innerblur4.webp" overdraw="true" max-overdraw="0.1" >
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="hblur" srcType="buffer" />
@@ -8,22 +7,17 @@
         <slider id="iter" default="2" min="1" max="6" label="Iterations" type="integer" step="1" />
         <tip text="More iterations give better quality, but slower preview performance. We recommend 2 iterations." />
     </params>
-
     <iterations param="iter" />
-
     <passes>
-        <pass target="hblur" effect="com.alightcreative.effects.boxblur2"/>
+        <pass target="hblur" effect="com.motioncraft.effects.boxblur2"/>
         <pass />
     </passes>
-
     <shader type="fragment"><![CDATA[
-
         void main() {
-            vec4 baseColor = texture2DCv(inputImg.texture,acScreenNorm.st);
-            vec4 compColor =  texture2DCv(hblur.texture, acScreenNorm.st);
-            gl_FragColor = vec4(compColor.rgb / compColor.a,1.) * baseColor.a;
+            float alphaAsli = mcSampleTex(inputImg.texture, mcScreenUv.st).a;
+            vec4 kabur = mcSampleTex(hblur.texture, mcScreenUv.st);
+            vec3 warnaLurus = kabur.rgb / kabur.a;
+            gl_FragColor = vec4(warnaLurus, 1.0) * alphaAsli;
         }
-
     ]]></shader>
-
 </effect>

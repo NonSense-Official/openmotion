@@ -1,13 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.repeat" name="Repeat" desc="Dynamically generates multiple copies of the layer." category="repeat" tags="repeat" thumb="thumb/repeat.webp">
-
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Drawing Progress</string>-->
-            <!--<string name="desc">Drawing Progress</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
-
+<effect id="com.motioncraft.effects.repeat" name="Repeat" desc="Membuat banyak salinan layer yang bergeser, berputar, dan berubah ukuran bertahap." category="repeat" tags="repeat" thumb="thumb/repeat.webp">
     <params>
         <spinner id="count" default="10" min="0" max="9999" step="1" label="Count" />
         <spinner id="time" default="0" min="0" max="9999" step="0.1" label="Time" />
@@ -16,5 +8,4 @@
         <spinner id="scale" default="1.0" min="0" max="10.0" label="Scale" ticks="0.25,0.5,0.75,1,2" snap="-90,-45,0,45,90" step="0.01" />
         <spinner id="alpha" default="1" min="0" max="1" step="0.001" label="Alpha" type="percent" />
     </params>
-
 </effect>

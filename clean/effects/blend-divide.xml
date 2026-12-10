@@ -1,27 +1,22 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.blend.divide" name="Blend/Subtract" internal="true">
-
-<params>
-    <texture id="inputImg" srcType="content" />
-    <texture id="comp" srcType="comp" />
-</params>
-
-<shader type="fragment" precision="high"><![CDATA[
-
-        void main() {
-            // Setup
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec4 compColor = texture2DCv(comp.texture,acScreenNorm);
-            vec3 top = texColor.rgb;
-            vec3 bot = compColor.rgb * texColor.a;
-
-            // Blend top, bot
-            vec3 result = bot / top;
-
-            // Output result
-            gl_FragColor = vec4(result,texColor.a);
+<effect id="com.motioncraft.blend.divide" name="Blend/Divide" internal="true">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <texture id="comp" srcType="comp" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        float ratioChannel(float numerator, float denominator) {
+            return numerator * (1.0 / denominator);
         }
-
-    ]]></shader>
-
+        void main() {
+            vec4 divisorLayer = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 dividendScene = mcSampleTex(comp.texture, mcScreenUv);
+            vec3 scaledScene = dividendScene.rgb * divisorLayer.a;
+            vec3 quotient;
+            quotient.r = ratioChannel(scaledScene.r, divisorLayer.r);
+            quotient.g = ratioChannel(scaledScene.g, divisorLayer.g);
+            quotient.b = ratioChannel(scaledScene.b, divisorLayer.b);
+            gl_FragColor = vec4(quotient, divisorLayer.a);
+        }
+]]></shader>
 </effect>

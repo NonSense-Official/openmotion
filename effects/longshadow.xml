@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.longshadow" name="Long Shadow" desc="Renders long parallel shadows extending from opaque parts of the layer." category="color" thumb="thumb/longshadow.webp" overdraw="true" deprecated="true" max-overdraw="0.1">
+<effect id="com.motioncraft.effects.longshadow" name="Long Shadow" desc="Adjusts layer color and tone using Long Shadow processing." category="color" thumb="thumb/longshadow.webp" overdraw="true" deprecated="true" max-overdraw="0.1">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -60,7 +60,7 @@
             } else if( fadeType==3 ) {
                 dist = abs((acScreenNorm-acLayerCenterNorm).y) / abs(velocity.y);
             }
-            //gl_FragColor = mix(mix(color * alpha * (1.0-dist*fade) * resultAlpha, baseColor, baseColor.a * fill),vec4(1.0,0.0,0.0,1.0),abs(sin(dist*25.0)));
+
             gl_FragColor = mix(color * alpha * (1.0-dist*fade) * resultAlpha, baseColor, baseColor.a * fill);
         }
 

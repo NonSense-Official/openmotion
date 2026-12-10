@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.callout.roundrect" name="Callout">
+<shape id="com.motioncraft.shapes.callout.roundrect" name="Callout">
 
     <params>
         <point id="size" label="Size" default="100,100" min="1,1" type="size" />
@@ -86,50 +86,45 @@
             let pointOffs = r * (1.0-0.552228474);
             let result = [
 
-                // TOP SIDE
                 {
                     in: [-width + pointOffs, -height],
                     p: [-width + r, -height]
                 },
-                // <-- Position for TOP tail (index 1)
+
                 {
                     p: [width - r, -height],
                     out: [width-pointOffs, -height]
                 },
 
-                // RIGHT SIDE
                 {
                     in: [width, -height + pointOffs],
                     p: [width, -height + r]
                 },
-                // <-- Position for RIGHT tail (index 3)
+
                 {
                     p: [width, height-r],
                     out: [width, height - pointOffs]
                 },
 
-                // BOTTOM SIDE
                 {
                     in: [width-pointOffs, height],
                     p: [width-r, height]
                 },
-                // <-- Position for BOTTOM tail (index 5)
+
                 {
                     p: [-width + r, height],
                     out: [-width + pointOffs, height]
                 },
 
-                // LEFT SIDE
                 {
                     in: [-width, height-pointOffs],
                     p: [-width, height-r]
                 },
-                // <-- Position for LEFT tail (index 7)
+
                 {
                     p: [-width, -height + r],
                     out: [-width, -height + pointOffs]
                 },
-
 
                 {closed:true}
             ];

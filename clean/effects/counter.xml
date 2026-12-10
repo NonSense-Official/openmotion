@@ -1,50 +1,40 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.counter" name="Count Up/Down" desc="Replaces existing numbers in a text layer with the same number added to or multiplied with a fixed value. Useful for creating animations that count up or down." affinity="text!" type="text" tags="text,utility,propadjust" category="text" thumb="thumb/countdown.webp">
-
+<effect id="com.motioncraft.effects.counter" name="Count Up/Down" desc="Menggeser dan menskalakan angka yang tertulis di teks." affinity="text!" type="text" tags="text,utility" category="text" thumb="thumb/countdown.webp">
     <params>
         <spinner id="offset" default="0" min="-100000" max="100000" step="1" label="Add" ticks="0" />
         <spinner id="scale" default="1" min="-2" max="2" step=".01" label="Multiply" ticks="1" />
     </params>
-
-
     <script lang="js"><![CDATA[
-
-        let isNum = /(^[-+]?[0-9,]*\.[0-9,]*$)|(^[-+]?[0-9,]+$)/iu;
-
-        // From: https://stackoverflow.com/questions/5731193/how-do-i-format-numbers-using-javascript
-        function formatThousandsWithRounding(n, dp){
-          var w = n.toFixed(dp), k = w|0, b = n < 0 ? 1 : 0,
-              u = Math.abs(w-k), d = (''+u.toFixed(dp)).substr(2, dp),
-              s = ''+k, i = s.length, r = '';
-          while ( (i-=3) > b ) { r = ',' + s.substr(i, 3) + r; }
-          return s.substr(0, i + 3) + r + (d ? '.'+d: '');
-        };
-
-        function animate(env,el,p) {
-
-            let segments = el.text.match(/([-+]?[0-9,]*\.[0-9,]*)|([-+]?[0-9,]+)|(.)/giu);
-            if( !segments ) return el
-            el.text = segments.map( x => {
-                if(isNum.test(x)) {
-                    let floatX = Number.parseFloat(x.replace(/,/g,""));
-                    let adjusted = floatX*p.scale+p.offset;
-                    let dp = 0;
-                    if( x.includes(".") ) {
-                        dp = x.split(".").pop().replace(",","").length
-                    }
-                    if( x.includes("," ) )  {
-                        return formatThousandsWithRounding(adjusted,dp);
-                    } else {
-                        return adjusted.toFixed(dp);
-                    }
+        function renderValue(raw, value) {
+            const dotAt = raw.indexOf(".");
+            const places = dotAt < 0 ? 0 : raw.slice(dotAt + 1).split(",").join("").length;
+            if (raw.indexOf(",") < 0) return value.toFixed(places);
+            return new Intl.NumberFormat("en-US", {
+                minimumFractionDigits: places,
+                maximumFractionDigits: places
+            }).format(value);
+        }
+        function animate(env, el, p) {
+            if (!el.text) return el;
+            let out = "";
+            let i = 0;
+            const src = el.text;
+            while (i < src.length) {
+                const rest = src.slice(i);
+                const hit = rest.match(/^[-+]?(?:[0-9,]*\.[0-9,]*|[0-9,]+)/);
+                const looksNumeric = hit && /[0-9]/.test(hit[0]);
+                if (looksNumeric) {
+                    const token = hit[0];
+                    const base = parseFloat(token.split(",").join(""));
+                    out += renderValue(token, base * p.scale + p.offset);
+                    i += token.length;
                 } else {
-                    return x
+                    out += src[i];
+                    i += 1;
                 }
-            }).join("");
-
+            }
+            el.text = out;
             return el;
         }
-
     ]]></script>
-
 </effect>

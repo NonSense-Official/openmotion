@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.spherize2" name="Spherize" desc="Renders a faux-3D sphere, interpreting the layer as an equirectangular projection and using it as a surface texture for the sphere." category="3d" tags="3d,lighting,raster" experimental="false" thumb="thumb/spherize.webp">
+<effect id="com.motioncraft.effects.spherize2" name="Spherize" desc="Projects and transforms the layer in 3D space using Spherize." category="3d" tags="3d,lighting,raster" experimental="false" thumb="thumb/spherize.webp">
     
     <params>
         <texture id="inputImg" srcType="content" />
@@ -8,7 +8,6 @@
         <spinner id="radius" default="2.5" min="0.01" max="5" label="Radius" step="0.001" ticks="1" />
         <xyz id="position" default="0.,-020.,550." label="Position" step="0.01" ticks="1.0" />
         <spinner id="scale" default="1.0" min="0" max="10.0" label="Scale" step="0.01" ticks="1.0" />
-
 
         <section text="Light Source" />
         <selector id="shadingType" default="1" style="dropdown" label="Shading" >
@@ -84,7 +83,6 @@
     <shader type="fragment" precision="high"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
 
         varying mat4 invOrient;
         
@@ -110,7 +108,7 @@
             float d = 100000000.0;
 
             p = p-OBJECT_CENTER;
-            //p.xy *= rot(3.14159);
+
             p = (vec4(p,1.) * invOrient).xyz;
 
             d = min(d,sdSphere(p, radius));
@@ -192,7 +190,7 @@
                 surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = radius*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -261,9 +259,6 @@
             n = (vec4(n,1.) * invOrient).xyz;
             localCoord *= invOrient;
             vec4 pp = localCoord;
-            // pp *= (vecToVec(n,vec3(0.,0.,localCoord.z))); // Octahedron
-            // pp *= (vecToVec(n,vec3(localCoord.x,0.,0.))); // Cylinder, Taurus
-            // vec3 mappedCoord = pp.xyz;
 
             vec2 texCoord = vec2(atan(pp.x,pp.z)/6.2831+0.5,atan(length(pp.xz),pp.y)/6.2831+0.5);
             texCoord.y = (1. - texCoord.y)*2.;
@@ -273,7 +268,6 @@
             vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d);
-//            gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

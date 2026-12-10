@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.chromakey-adv"
+    id="com.motioncraft.effects.chromakey-adv"
     name="Advanced Chroma Key"
-    desc="Keys out pixels based on how closely they match or don't match a group of colors, making the keyed out parts of the layer transparent. This is similar to the Chroma Key effect but offers more precise control and more color options. Useful for greenscreening or bluescreening."
+    desc="Composites layer alpha and matte regions via Advanced Chroma Key."
     tags="key,matte,mask,compositing,greenscreen,raster"
     category="matte"
     experimental="false"
@@ -11,7 +11,7 @@
     <params>
         <texture id="inputImg" srcType="content" />
         
-        <!-- COLOR 1 -->
+        
         <section text="Color 1" hintType="editFirst" />
         <switch id="c1active" default="true" label="Color 1" enableTargets="c1mode" />
         <selector id="c1mode" style="radio" default="0" enabled="false">
@@ -23,7 +23,7 @@
         <spinner id="c1feather" default="0.05" min="0.0" max="0.75" step="0.001" label="Feather" enabled="false"  />
         <spinner id="c1luma" default="0.25" min="0.01" max="2." step="0.001" label="Luma Sensitivity" enabled="false"  />
 
-        <!-- COLOR 2 -->
+        
         <section text="Color 2" />
         <switch id="c2active" default="true" label="Color 2" enableTargets="c2mode" />
         <selector id="c2mode" style="radio" default="0" enabled="false">
@@ -35,7 +35,7 @@
         <spinner id="c2feather" default="0.05" min="0.0" max="0.75" step="0.001" label="Feather" enabled="false"  />
         <spinner id="c2luma" default="0.25" min="0.01" max="2." step="0.001" label="Luma Sensitivity" enabled="false"  />
 
-        <!-- COLOR 3 -->
+        
         <section text="Color 3" />
         <switch id="c3active" default="false" label="Color 3" enableTargets="c3mode" />
         <selector id="c3mode" style="radio" default="0" enabled="false">
@@ -47,7 +47,7 @@
         <spinner id="c3feather" default="0.05" min="0.0" max="0.75" step="0.001" label="Feather" enabled="false"  />
         <spinner id="c3luma" default="0.25" min="0.01" max="2." step="0.001" label="Luma Sensitivity" enabled="false"  />
 
-        <!-- COLOR 4 -->
+        
         <section text="Color 4" />
         <switch id="c4active" default="false" label="Color 4" enableTargets="c4mode" />
         <selector id="c4mode" style="radio" default="0" enabled="false">
@@ -59,7 +59,7 @@
         <spinner id="c4feather" default="0.05" min="0.0" max="0.75" step="0.001" label="Feather" enabled="false"  />
         <spinner id="c4luma" default="0.25" min="0.01" max="2." step="0.001" label="Luma Sensitivity" enabled="false"  />
 
-        <!-- TUNING -->
+        
         <section text="Tune" />
         <switch id="showMask" default="false" label="Show Mask"  />
 
@@ -119,9 +119,8 @@
 
         void main() {
 
-
             vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            //vec4 blurColor = texture2DCv(hblur.texture,acScreenNorm);
+
             vec3 texYUV = texColor.rgb * rgb2yuv;
             
             vec4 key = vec4(0.);
@@ -137,10 +136,7 @@
                 alpha = 0.0;
             }
             
-            //fringeBias *= (1. - blurColor.a);
-            //vec3 defringedYUV = (texColor.rgb+fringeBias.rgb)*rgb2yuv;
-            //defringedYUV.x = texYUV.x;
-            //texColor.rgb = defringedYUV * yuv2rgb;
+
             
             gl_FragColor = showMask ? vec4(alpha,0.,0.,1.)*texColor.a : vec4(texColor.rgb*alpha,alpha*texColor.a);
         }

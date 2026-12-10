@@ -1,17 +1,17 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.octahedron" name="Octahedron" desc="Renders a faux-3D regular octahedron using the layer as a surface texture." category="3d" tags="3d,shape,geometric,lighting,raster,membersOnly" thumb="thumb/octahedron.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
+<effect id="com.motioncraft.effects.octahedron" name="Octahedron" desc="Projects and transforms the layer in 3D space using Octahedron." category="3d" tags="3d,shape,geometric,lighting,raster,membersOnly" thumb="thumb/octahedron.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />
-        <!--<point id="position" label="Position" />-->
+        
         <orient id="orient" label="Orientation" invert="true" />
         <xyz id="rotate" label="Rotation" type="rotate" />
-        <!--<spinner id="angle" default="0.0" min="-3600" max="3600" label="Angle" step="0.1" ticks="0" type="angle" />-->
+        
         <spinner id="size" default="3.0" min="0.01" max="10" label="Size" step="0.001" ticks="1" multiplier="100" />
         <spinner id="height" default="1.0" min=".15" max="10" label="Height" step="0.001" ticks="1" multiplier="100" />
-        <!--<spinner id="height" default="1.0" min="0.01" max="10" label="Height" step="0.001" ticks="1" />-->
-        <!--<spinner id="depth" default="1.0" min="0.01" max="10" label="Depth" step="0.001" ticks="1" />-->
-        <!--<spinner id="crop" default="1" min="0.01" max="2.0" label="Crop" step="0.001" ticks="1.0" />-->
+        
+        
+        
         <spinner id="smooth" default="0" min="0" max="5.0" label="Smoothing" step="0.001" />
         <xyz id="position" default="0.,55.,500." label="Position" step="0.01" ticks="1.0" />
         <spinner id="scale" default="1.0" min="0" max="10.0" label="Scale" step="0.01" ticks="1.0" />
@@ -46,7 +46,6 @@
         <section text="Ray Marching" />
         <tip text="Increase precision for better edge quality; decrease for faster preview performance. For best results, an precision between 30 and 60 is recommended." />
         <slider id="MAX_ITER" default="60" min="10" max="200" label="Precision" type="integer" step="1" ticks="30,60,100" snap="30,60,100" />
-
 
     </params>
 
@@ -92,7 +91,6 @@
     <shader type="fragment" precision="high"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
 
         varying mat4 invOrient;
 
@@ -196,7 +194,7 @@
             	surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = size*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -248,7 +246,6 @@
             return mat2(c, -s, s, c);
         }
 
-
         void main() {
 
             vec2 st = acLayerNorm;
@@ -267,14 +264,6 @@
         	vec3 nn = n;
         	float l = lighting(p,n);
 
-            //vec4 localCoord = vec4(p-OBJECT_CENTER, 1.);
-            //n = (vec4(n,1.) * invOrient).xyz;
-            //localCoord *= invOrient;
-            //vec4 pp = localCoord;
-            //pp *= (vecToVec(n,vec3(0.,0.,localCoord.z))); // Octahedron
-            //// pp *= (vecToVec(n,vec3(localCoord.x,0.,0.))); // Cylinder, Taurus
-            //vec3 mappedCoord = pp.xyz;
-
             vec4 localCoord = vec4(p-OBJECT_CENTER, 1.);
             n = (vec4(n,1.) * invOrient).xyz;
             localCoord *= invOrient;
@@ -291,21 +280,12 @@
             ydist /= 1.41421;
 
             vec2 texCoord = vec2(adjxdist,1.-ydist);
-            //vec2 bottomCoord = localCoord.xz * rot(3.926990817);
-            //bottomCoord = ((bottomCoord/size)+1.0)/2.;
-            //bottomCoord = (bottomCoord - 0.5) * 1.41421 + 0.5;
-            //bottomCoord.x = 1.-bottomCoord.x;
-            //texCoord = mix(texCoord,bottomCoord,clamp(-n.y,0.,1.));
 
-
-            //vec2 texCoord = mod((mappedCoord.xy + 0.838)*0.6*crop, 1.);
-            //vec2 texCoord = (mappedCoord.xy + 0.838)*0.6;
             texCoord = mapTexture(texCoord);
 
         	vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d);
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

@@ -1,15 +1,15 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.plus" name="Three-axis Cross" desc="Renders a faux-3D three-axis cross using the layer as a surface texture." category="3d" tags="3d,lighting,shape,raster,membersOnly" thumb="thumb/3dplus.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
+<effect id="com.motioncraft.effects.plus" name="Three-axis Cross" desc="Projects and transforms the layer in 3D space using Three-axis Cross." category="3d" tags="3d,lighting,shape,raster,membersOnly" thumb="thumb/3dplus.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />
-        <!--<point id="position" label="Position" />-->
+        
         <orient id="orient" label="Orientation" invert="true" />
         <xyz id="rotate" label="Rotation" type="rotate" />
-        <!--<spinner id="angle" default="0.0" min="-3600" max="3600" label="Angle" step="0.1" ticks="0" type="angle" />-->
+        
         <spinner id="size" default="1.0" min="0.01" max="10" label="Size" step="0.001" ticks="1" multiplier="100" />
         <spinner id="ratio" default=".5" min="0.01" max="1" label="Thickness" step="0.001" ticks="1" type="percent" />
-        <!--<spinner id="depth" default="1.0" min="0.01" max="10" label="Depth" step="0.001" ticks="1" />-->
+        
         <spinner id="smooth" default="0" min="0" max="5.0" label="Smoothing" step="0.001" />
         <xyz id="position" default="0.,55.,500." label="Position" step="0.01" ticks="1.0" />
         <spinner id="scale" default="1.0" min="0" max="10.0" label="Scale" step="0.01" ticks="1.0" />
@@ -89,7 +89,6 @@
     <shader type="fragment" precision="high"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
 
         varying mat4 invOrient;
 
@@ -118,8 +117,6 @@
 
             p = p-OBJECT_CENTER;
             p = (vec4(p,1.) * invOrient).xyz;
-
-            //p.yz *= rot(3.14159/2.0);
 
             vec2 e = vec2(size-smooth, size*ratio-smooth);
 
@@ -204,7 +201,7 @@
             	surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = size*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -272,12 +269,6 @@
             n = (vec4(n,1.) * invOrient).xyz;
             localCoord *= invOrient;
             vec4 pp = localCoord;
-	        //vec4 qq = pp * (vecToVec(n,pp.xyz*vec3(0.,1.,0.)));
-            //
-            //vec2 texCoordOutside = qq.zx; //vec2(atan(pp.x,pp.z),pp.y);
-            //vec2 texCoordEnds = pp.xy;
-            //vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.z));
-
 
             if( texStretch ) {
                 pp /= vec4(size,size,size,1.);
@@ -303,17 +294,11 @@
                 texCoord = vec2(0.,0.);
             }
 
-
-
-
-            //texCoord = mod(texCoord*crop, 1.);
             texCoord = mapTexture(texCoord);
 
         	vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d);
-
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

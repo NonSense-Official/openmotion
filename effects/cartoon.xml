@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.cartoon" name="Cartoon" desc="@am:string/effect_cartoon_desc" category="color" thumb="thumb/cartoon.jpg" deprecated="false" experimental="true">
+<effect id="com.motioncraft.effects.cartoon" name="Cartoon" desc="Adjusts layer color and tone using Cartoon processing." category="color" thumb="thumb/cartoon.jpg" deprecated="false" experimental="true">
 
     <params>
         <texture id="inputImg" srcType="content" />

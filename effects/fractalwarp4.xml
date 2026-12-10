@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect afxver="2" id="com.alightcreative.effects.fractalwarp4" name="Fractal Warp" desc="Distorts the layer using a procedurally generated fractal pattern. Useful for simulating distortions caused by real-world phenomena such as fire, water, and heat." category="distort" tags="distort,fractal,glitch,raster" thumb="thumb/fractwarp.webp">
+<effect afxver="2" id="com.motioncraft.effects.fractalwarp4" name="Fractal Warp" desc="Deforms layer coordinates with a Fractal Warp spatial warp." category="distort" tags="distort,fractal,glitch,raster" thumb="thumb/fractwarp.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -14,20 +14,16 @@
 
     <shader type="fragment" precision="high"><![CDATA[
 
-
         float random (vec2 st) {
             return fract(sin(dot(st.xy,
                                  vec2(12.9898,78.233)))*
                 43758.5453123);
         }
 
-        // Based on Morgan McGuire @morgan3d
-        // https://www.shadertoy.com/view/4dS3Wd
         float noise (vec2 st) {
             vec2 i = floor(st);
             vec2 f = fract(st);
 
-            // Four corners in 2D of a tile
             float a = random(i);
             float b = random(i + vec2(1.0, 0.0));
             float c = random(i + vec2(0.0, 1.0));
@@ -41,12 +37,11 @@
         }
 
         float fbm (vec2 st, vec2 parallax, int octaveCount, float intens) {
-            // Initial values
+
             float value = 0.;
             float amplitude = 0.5;
             float frequency = 0.;
-            //
-            // Loop of octaves
+
             for (int i = 0; i < octaveCount; i++) {
                 value += amplitude * noise(st);
                 st *= 2.0;
@@ -55,7 +50,6 @@
             }
             return value;
         }
-
 
         void main() {
 

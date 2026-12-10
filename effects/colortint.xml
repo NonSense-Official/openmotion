@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.colortint" name="Colorize" desc="Changes the color of the layer, keeping the original luminance." category="color" tags="color,stylish,raster" deprecated="true" thumb="thumb/colortint.png">
+<effect id="com.motioncraft.effects.colortint" name="Colorize" desc="Adjusts layer color and tone using Colorize processing." category="color" tags="color,stylish,raster" deprecated="true" thumb="thumb/colortint.png">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Colorize</string>-->
-            <!--<string name="desc">Changes the hue of the image, keeping the original luminance</string>-->
-            <!--<string name="hue">Hue</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -34,8 +34,7 @@
         }
 
         void main() {
-            //float hue = lift.x;
-            //float strength = lift.y;
+
             highp mat3 rgb2yuv = mat3(
                  0.299,     0.587,    0.114,
                 -0.14713,  -0.28886,  0.436,
@@ -54,17 +53,8 @@
 
             highp vec3 tintedYUV = (hsv2rgb(vec3(tint.x/360.,1.,0.5)) * rgb2yuv);// * tint.y;
 
-            // -- Do work here in YUV space ----
-
-            //yuv = yuv * huemat;
-            //float y = yuv.x;
-
-            //float ygamma = pow(abs((y-0.5)*2.),2.);
-
             yuv.yz = mix(yuv.yz, tintedYUV.yz, tint.y * a);
-            //yuv.x += tint.z * a;
 
-            // -- Back to RGB and return result ---
             rgb = yuv * yuv2rgb;
             gl_FragColor = vec4(rgb,a);
         }

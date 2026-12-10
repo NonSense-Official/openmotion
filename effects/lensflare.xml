@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.lensflare" name="Lens Flare" desc="Renders a lens flare in the layer." category="procedural" tags="procedural,rasster,membersOnly" thumb="thumb/lensflare.webp">
+<effect id="com.motioncraft.effects.lensflare" name="Lens Flare" desc="Synthesizes a procedural Lens Flare pattern over the layer." category="procedural" tags="procedural,rasster,membersOnly" thumb="thumb/lensflare.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -39,7 +39,6 @@
             float dist = length(st-center);
             return smoothstep(r,r*(1.-feather),length(st-center)) - smoothstep(r*(1.-feather),r*(1.-feather*2.),dist) + smoothstep(0.,r,dist)*0.880*smoothstep(r+feather/2.,r,dist);
         }
-
 
         float star(vec2 st, vec2 center, float r, float insideRadiusScale, float points) {
             vec2 dc = st-center;

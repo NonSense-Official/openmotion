@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.outlinebasic" name="@string/name" desc="@string/desc" deprecated="true">
-
+<effect id="com.motioncraft.effects.outlinebasic" name="@string/name" desc="Menambah garis merah di sekeliling bentuk lapisan berdasarkan jarak terdekat ke alpha-nya." deprecated="true">
     <strings>
         <locale lang="en">
             <string name="name">Outline</string>
@@ -8,49 +7,38 @@
             <string name="radius">Radius</string>
         </locale>
     </strings>
-
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="hdist" srcType="buffer" />
         <slider id="radius" default="5.0" min="0.0" max="100.0" label="@string/radius" />
     </params>
-
     <passes>
         <pass target="hdist" />
         <pass />
     </passes>
-
     <shader type="fragment"><![CDATA[
-
         void main() {
-            int from = -max(1,int(radius));
-            int to = max(1,int(radius));
-            vec4 outColor;
-            if( acPass==0 ) {
-                float nearest = radius * 2.0;
-                for(int i=from; i<to; i++ ) {
-                    vec4 inColor = texture2DCv(inputImg.texture,vec2(acScreenNorm.s + float(i)*(1.0/getTexSize(inputImg.size).x),acScreenNorm.t));
-                    float xdist = inColor.a > 0.0 ? abs(float(i)) : radius*2.0;
-                    nearest = min(nearest,xdist);
+            vec2 ukuran = mcTexSize(inputImg.size);
+            int batas = max(1, int(radius));
+            if (mcPassIndex == 0) {
+                float terdekat = radius * 2.0;
+                for (int i = batas - 1; i >= -batas; i--) {
+                    float a = mcSampleTex(inputImg.texture,
+                        mcScreenUv + vec2(float(i) / ukuran.x, 0.0)).a;
+                    terdekat = min(terdekat, a > 0.0 ? abs(float(i)) : radius * 2.0);
                 }
-                outColor = vec4(nearest/radius);
-            } else {
-                float t = 2.0;
-                for(int i=from; i<to; i++ ) {
-                    vec4 inColor = texture2DCv(hdist.texture,vec2(acScreenNorm.s,acScreenNorm.t + float(i)*(1.0/getTexSize(inputImg.size).y)));
-                    float xdist = inColor.r;
-                    float ydist = abs(float(i))/radius;
-                    float dist = length(vec2(xdist,ydist));
-                    t = min(t,dist);
-                }
-                outColor = t <= 0.95 ? vec4(1.0,0.0,0.0,1.0) : vec4(0.0);
-                vec4 original = texture2DCv(inputImg.texture,acScreenNorm.st);
-                outColor = original + outColor*(1.0-original.a);
-                //outColor = vec4(t,0.0,0.0,t);
+                gl_FragColor = vec4(terdekat / radius);
+                return;
             }
-            gl_FragColor = outColor;
+            float jarak = 2.0;
+            for (int i = batas - 1; i >= -batas; i--) {
+                float mendatar = mcSampleTex(hdist.texture,
+                    mcScreenUv + vec2(0.0, float(i) / ukuran.y)).r;
+                jarak = min(jarak, length(vec2(mendatar, abs(float(i)) / radius)));
+            }
+            vec4 asli = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 garis = jarak <= 0.95 ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0);
+            gl_FragColor = asli + garis * (1.0 - asli.a);
         }
-
     ]]></shader>
-
 </effect>

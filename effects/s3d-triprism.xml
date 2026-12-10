@@ -1,16 +1,16 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.triprism" name="Triangular Prism" desc="@am:string/effect_triprism_desc" category="3d" thumb="thumb/triprism.webp" overdraw="true" max-overdraw="0.2" experimental="true" deprecated="true">
+<effect id="com.motioncraft.effects.triprism" name="Triangular Prism" desc="Projects and transforms the layer in 3D space using Triangular Prism." category="3d" thumb="thumb/triprism.webp" overdraw="true" max-overdraw="0.2" experimental="true" deprecated="true">
 
     <params>
         <texture id="inputImg" srcType="content" />
-        <!--<point id="position" label="Position" />-->
+        
         <orient id="orient" label="Orientation" invert="true" />
-        <!--<spinner id="angle" default="0.0" min="-3600" max="3600" label="Angle" step="0.1" ticks="0" type="angle" />-->
+        
         <spinner id="radius" default="1.0" min="0.01" max="10" label="Radius" step="0.001" ticks="1" />
-        <!--<spinner id="thickness" default=".2" min="0.01" max="10" label="Width" step="0.001" ticks="1" />-->
+        
         <spinner id="height" default="3.0" min="0.01" max="10" label="Length" step="0.001" ticks="1" />
-        <!--<spinner id="depth" default="1.0" min="0.01" max="10" label="Depth" step="0.001" ticks="1" />-->
-        <!--<spinner id="smooth" default="0" min="0" max="5.0" label="Smoothing" step="0.001" />-->
+        
+        
         <spinner id="zdist" default="6" min="0" max="20.0" label="Distance" step="0.01" ticks="1.0" />
         <spinner id="scale" default="1.0" min="0" max="10.0" label="Scale" step="0.01" ticks="1.0" />
 
@@ -86,7 +86,6 @@
                 s, c
             );
         }
-
 
         float dist(vec3 p) {
             float d = 100000000.0;
@@ -175,7 +174,7 @@
             	surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = max(radius,height)*2.5;
                 float dd = 1. - ((d - zdist + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -254,14 +253,11 @@
             vec2 texCoordEnds = pp.xy;
             vec2 texCoord = mix(texCoordOutside,texCoordEnds,abs(n.z));
 
-            //texCoord = mod(texCoord*crop, 1.);
             texCoord = mapTexture(texCoord);
 
         	vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d);
-
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

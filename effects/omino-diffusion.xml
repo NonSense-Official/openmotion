@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.ominodiff"
+    id="com.motioncraft.effects.ominodiff"
     name="Omino Diffusion+"
-    desc="Renders a photo or video layer with a limited palette using error diffusion, but damping or exaggerating the quantization errors to create intentional distortions. Individual images become unrecognizable, but action can be seen in the moving aggregate. This effect is based on the Omino Suite, with special thanks to David Van Brink."
+    desc="Synthesizes a procedural Omino Diffusion+ pattern over the layer."
     category="procedural"
     tags="channel,glitch,noise,distortion"
     thumb="thumb/directionalblur.webp"
@@ -83,7 +83,7 @@
         void main() {
 
             vec2 v = vec2(1.,0.) * rot2((180.0-angle) * 0.0174533);
-            //v.x *= acScreenSize.y / acScreenSize.x;
+
             vec2 dv = v * strength / steps;
             vec3 accumErr = vec3(0.);
             vec4 outColor = vec4(0.);
@@ -181,7 +181,7 @@
                         color6.rgb;
                 }
                 
-                //matchColor *= texColor.a;
+
                 
                 outColor = vec4(matchColor,1.)*texColor.a;
                 vec3 err = baseColor - matchColor;

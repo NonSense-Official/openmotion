@@ -1,19 +1,19 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.swing2" name="Swing" desc="Automatically rotates the layer back and forth over time." auto-transform="true" category="transform" tags="transform,auto,shake,propAdjust,parenting,camera" thumb="thumb/swing.webp">
+<effect id="com.motioncraft.effects.swing2" name="Swing" desc="Applies geometric Swing transforms to the layer." auto-transform="true" category="transform" tags="transform,auto,shake,propAdjust,parenting,camera" thumb="thumb/swing.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Swing</string>-->
-            <!--<string name="desc">Rotates a layer back and forth, generating a rocking or swinging motion. For a realistic swinging motion, move the anchor point to the top edge of the layer before applying this effect.</string>-->
-            <!--<string name="freq">Frequency</string>-->
-            <!--<string name="a1">Angle 1</string>-->
-            <!--<string name="a2">Angle 2</string>-->
-            <!--<string name="wave">Wave</string>-->
-            <!--<string name="sine">Sine</string>-->
-            <!--<string name="triangle">Triangle</string>-->
-            <!--<string name="phase">Phase</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <spinner id="freq" default="2.0" min="0.1" max="16.0" step="0.01" ticks="1,2,4,8" label="Frequency" type="hz" />
@@ -34,7 +34,7 @@
             if( p.type == 0 ) {
                 m = Math.sin((p.freq+p.phase) * 3.14159)
             } else {
-                m = AM.triangle((p.freq+p.phase) / 2.0)
+                m = MC.triangle((p.freq+p.phase) / 2.0)
             }
             el.transform.angle += ((p.a2 - p.a1) * ((m+1.0)/2.0) ) + p.a1;
             return el;
@@ -43,4 +43,3 @@
     ]]></script>
 
 </effect>
-

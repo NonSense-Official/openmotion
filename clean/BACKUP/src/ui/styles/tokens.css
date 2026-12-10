@@ -1,0 +1,45 @@
+
+
+:root {
+  --mc-a10: #1c1c1c;         
+  --mc-a11: #171717;         
+  --mc-a9:  #242424;         
+  --mc-a5:  #2e2e2e;         
+  --mc-s8:  #2e2e2e;         
+  --mc-s9:  #393939;         
+  --mc-w1:  #ffffff;         
+  --mc-d2:  #979797;         
+  --mc-y1:  #a9a9a9;         
+  --mc-yellow: #cacaca;     
+  --mc-red: #858585;        
+  --mc-kf-yellow: #d5d5d5;   
+  --mc-nav-height: 44px;
+  --mc-playbar-height: 46px;
+  --mc-bottom-height: 270px;
+}
+
+#mc-mobile-root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--mc-a10);
+  color: var(--mc-w1);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  z-index: 100;
+}
+
+#mc-top-container,
+#mc-preview-stage,
+#mc-playbar,
+#mc-bottom-container {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}

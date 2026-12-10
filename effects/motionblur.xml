@@ -1,14 +1,14 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.motionblur" name="Motion Blur" desc="Simulates motion blur by blurring the layer based on position, rotation, and scale keyframe animation from the layer's Move &amp; Transform settings, as well as motion from certain other effects that are compatible with motion blur." category="blur" tags="blur,auto,essentials,raster" thumb="thumb/mblur.webp" deprecated="true">
+<effect id="com.motioncraft.effects.motionblur" name="Motion Blur" desc="Applies a customizable Motion Blur blur pass across the layer." category="blur" tags="blur,auto,essentials,raster" thumb="thumb/mblur.webp" deprecated="true">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Motion Blur</string>-->
-            <!--<string name="desc">Automatically blurs the layer based its velocity as set in Move &amp; Transform.</string>-->
-            <!--<string name="tune">Tune</string>-->
-            <!--<string name="tip">To use: Animate the layer using Move &amp; Transform (blur will be applied automatically).</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -32,13 +32,12 @@
             if( p.useAngle && Math.abs(env.angularVelocity) > 0.0001 ) {
                 groups.push(0);
             }
-            //AM.log(`motionblur f=${env.frame} v=${env.velocity.x},${env.velocity.y} av=${env.angularVelocity} sv=${env.scaleVelocity} groups=${groups}`);
+
             el.shaderGroups = groups;
             return el;
         }
 
     ]]></script>
-
 
     <shader type="fragment" group="0" precision="high"><![CDATA[
 

@@ -1,15 +1,15 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.lumakey3" name="Luma Key" desc="Keys out all pixels lighter than or darker than a given threshold, making those parts of the layer transparent." category="matte" tags="matte,mask,key,compositing,membersOnly,glitch,raster" thumb="thumb/luma-key.png">
+<effect id="com.motioncraft.effects.lumakey3" name="Luma Key" desc="Composites layer alpha and matte regions via Luma Key." category="matte" tags="matte,mask,key,compositing,membersOnly,glitch,raster" thumb="thumb/luma-key.png">
 
-    <!--<strings>-->
-    <!--<locale lang="en">-->
-    <!--<string name="name">Luma Key</string>-->
-    <!--<string name="desc">Makes pixels in the layer transparent based on how light or dark they are.</string>-->
-    <!--<string name="threshold">Threshold</string>-->
-    <!--<string name="feather">Feather</string>-->
-    <!--<string name="invert">Invert</string>-->
-    <!--</locale>-->
-    <!--</strings>-->
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     <params>
         <texture id="inputImg" srcType="content" />

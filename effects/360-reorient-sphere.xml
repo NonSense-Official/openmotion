@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.360-reorient-sphere"
+    id="com.motioncraft.effects.360-reorient-sphere"
     name="360º Reorient Sphere"
-    desc="Reorients a 360º photo or video in equirectangular format.This effect interprets the layer as an equirectangular photo or video, projects it onto a sphere, rotates the sphere, and then projects the sphere back into equirectangular format. The result is as if the original camera that recorded the 360º image or video had been positioned at a different angle."
+    desc="Deforms layer coordinates with a 360º Reorient Sphere spatial warp."
     category="distort"
     tags="vr, 3d, warp, 360, membersOnly, raster, distortion"
     thumb="thumb/360reorientsphere.webp"

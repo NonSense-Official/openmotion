@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.fillbehind"
+    id="com.motioncraft.effects.fillbehind"
     name="Fill Behind"
-    desc="Fills the area behind the layer with a modified copy of the layer, with optional adjustments such as blur, saturation, tint, and brightness, providing a convenient way to quickly adapt a photo or video for use in a project with a different aspect ratio or orientation."
+    desc="Processes layer pixels with the Fill Behind effect."
     category="other"
     tags="compositing,raster,blur"
     thumb="thumb/glowscan.webp"
@@ -31,7 +31,7 @@
     </params>
 
     <passes>
-        <pass target="blurBuf" effect="com.alightcreative.effects.gaussianblur"/>
+        <pass target="blurBuf" effect="com.motioncraft.effects.gaussianblur"/>
         <pass />
     </passes>
 
@@ -61,8 +61,7 @@
         void main() {
         
             float l2sScale = length(vec4(1.,0.,0.,0.) * acLayerToScreen);
-            //vec2 stretchToScreen = acScreenSize/acLayerSize * (1. + strength) / l2sScale;
-            //stretchToScreen = normalize((vec4(1., 1.,0.,0.)*acLayerToScreen).xy)/l2sScale;
+
             vec2 stretchToScreenA = (1.+strength) / (abs(vec4(1., 1.,0.,0.)*acLayerToScreen).xy);
             vec2 stretchToScreenB = (1.+strength) / (abs(vec4(-1., -1.,0.,0.)*acLayerToScreen).xy);
             vec2 stretchToScreenC = (1.+strength) / (abs(vec4(1., -1.,0.,0.)*acLayerToScreen).xy);
@@ -100,4 +99,3 @@
     ]]></shader>
 
 </effect>
-

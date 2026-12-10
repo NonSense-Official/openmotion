@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.lumastamper"
+    id="com.motioncraft.effects.lumastamper"
     name="Luma Stamper"
-    desc="Extracts a mask from the layer based on the brightness of pixels in the layer, optionally clipping out noise in the extreme light and dark areas of the layer, then uses the mask to stamp a solid color into the project."
+    desc="Composites layer alpha and matte regions via Luma Stamper."
     category="matte"
     tags="raster,compositing,mask,matte,key"
     thumb="thumb/glowscan.webp"
@@ -36,4 +36,3 @@
     ]]></shader>
 
 </effect>
-

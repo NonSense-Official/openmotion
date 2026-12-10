@@ -3,33 +3,67 @@ import { setupDom } from './mobile-dom.js';
 import { addTextLayer } from './mobile-add-popup.js';
 import { bindPlaybarEvents } from './mobile-events-playbar.js';
 import { bindLayerEvents } from './mobile-events-layer.js';
-import { openLiveShape, closeLiveShape, openEditPoints, closeEditPoints } from './live-shape.js';
-import { openTextEditor, closeTextEditor, initTextEditorEvents } from './text-editor.js';
+import {
+  openLiveShape,
+  closeLiveShape,
+  openEditPoints,
+  closeEditPoints,
+} from './live-shape.js';
+import {
+  openTextEditor,
+  closeTextEditor,
+  initTextEditorEvents,
+} from './text-editor.js';
 import { setupHomeScreen, checkInitialRoute } from './home-screen.js';
-import { openAnimationCurvePanel, closeAnimationCurvePanel } from './curve-editor.js';
+import {
+  openAnimationCurvePanel,
+  closeAnimationCurvePanel,
+} from './curve-editor.js';
 import { initLayerSelectionHook } from './inspector-effects.js';
 
+const nativeGetElementById = document.getElementById.bind(document);
 
-  const _origGetElementById = document.getElementById.bind(document);
-  document.getElementById = function(id) {
-    if (id === "buttonEditCamera") return _origGetElementById("am-btn-camera");
-    if (id === "addCameraObject") return _origGetElementById("addCameraObject") || _origGetElementById("am-add-camera-btn");
-    return _origGetElementById(id);
-  };
+const ELEMENT_ID_ALIASES = {
+  buttonEditCamera: () => nativeGetElementById('mc-btn-camera'),
+  addCameraObject: () =>
+    nativeGetElementById('addCameraObject') ||
+    nativeGetElementById('mc-add-camera-btn'),
+};
 
+document.getElementById = function getElementByIdWithAliases(elementId) {
+  const resolveAlias = ELEMENT_ID_ALIASES[elementId];
+  return resolveAlias ? resolveAlias() : nativeGetElementById(elementId);
+};
 
-function bindEvents() {
-  const shared = {
+function createPanelBridge() {
+  const bridge = {
     openSubpanelRef: { fn: () => {} },
     closeSubpanelRef: { fn: () => {} },
-    formatAmTimeRef: { fn: () => "00:00.00" }
+    formatTimecodeMsRef: { fn: () => '00:00.00' },
   };
-  const openSubpanel = (...a) => shared.openSubpanelRef.fn(...a);
-  const closeSubpanel = (...a) => shared.closeSubpanelRef.fn(...a);
-  shared.openSubpanel = openSubpanel;
-  shared.closeSubpanel = closeSubpanel;
-  bindPlaybarEvents(shared);
-  bindLayerEvents(shared);
+  bridge.openSubpanel = (...args) => bridge.openSubpanelRef.fn(...args);
+  bridge.closeSubpanel = (...args) => bridge.closeSubpanelRef.fn(...args);
+  return bridge;
+}
+
+function bindShellEvents() {
+  const panelBridge = createPanelBridge();
+  bindPlaybarEvents(panelBridge);
+  bindLayerEvents(panelBridge);
+}
+
+function publishWindowHandlers() {
+  Object.assign(window, {
+    mcOpenCurveEditor: openAnimationCurvePanel,
+    mcCloseCurveEditor: closeAnimationCurvePanel,
+    mcOpenLiveShape: openLiveShape,
+    mcCloseLiveShape: closeLiveShape,
+    mcOpenEditPoints: openEditPoints,
+    mcCloseEditPoints: closeEditPoints,
+    mcOpenTextEditor: openTextEditor,
+    mcCloseTextEditor: closeTextEditor,
+    mcAddTextLayer: addTextLayer,
+  });
 }
 
 export function initMobileUi() {
@@ -37,18 +71,10 @@ export function initMobileUi() {
   onReady(() => {
     setupDom();
     setupHomeScreen();
-    bindEvents();
+    bindShellEvents();
     initTextEditorEvents();
     checkInitialRoute();
   });
-  window.omOpenCurveEditor = openAnimationCurvePanel;
-  window.omCloseCurveEditor = closeAnimationCurvePanel;
-  window.omOpenLiveShape = openLiveShape;
-  window.omCloseLiveShape = closeLiveShape;
-  window.omOpenEditPoints = openEditPoints;
-  window.omCloseEditPoints = closeEditPoints;
-  window.omOpenTextEditor = openTextEditor;
-  window.omCloseTextEditor = closeTextEditor;
-  window.omAddTextLayer = addTextLayer;
-  window.addEventListener("popstate", checkInitialRoute);
+  publishWindowHandlers();
+  window.addEventListener('popstate', checkInitialRoute);
 }

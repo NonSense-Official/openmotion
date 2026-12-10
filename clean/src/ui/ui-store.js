@@ -1,68 +1,75 @@
 import { getInternalState, getPublicApi } from '../core/state.js';
 
-export const I = new Proxy({}, {
-  get(_, prop) {
-    const internal = getInternalState();
-    if (internal && prop in internal) {
-      return internal[prop];
-    }
-    const pub = getPublicApi();
-    if (pub && prop in pub) {
-      const val = pub[prop];
-      return typeof val === 'function' ? val.bind(pub) : val;
-    }
-    return undefined;
-  },
-  set(_, prop, val) {
-    const internal = getInternalState();
-    if (internal) internal[prop] = val;
-    return true;
-  },
-  has(_, prop) {
-    const internal = getInternalState();
-    const pub = getPublicApi();
-    return Boolean((internal && prop in internal) || (pub && prop in pub));
-  }
-});
+const actionRegistry = new Map();
 
 export const uiState = {
   currentSelectedLayer: null,
-  isAddPopupOpen: false
+  isAddPopupOpen: false,
 };
 
-const actions = new Map();
+function lookupProperty(property) {
+  const internalState = getInternalState();
+  if (internalState && property in internalState) {
+    return { found: true, owner: internalState, value: internalState[property] };
+  }
+  const publicApi = getPublicApi();
+  if (publicApi && property in publicApi) {
+    return { found: true, owner: publicApi, value: publicApi[property] };
+  }
+  return { found: false, owner: null, value: undefined };
+}
 
-export function registerUiAction(name, fn) {
-  actions.set(name, fn);
+export const mcInternal = new Proxy({}, {
+  get(_target, property) {
+    const result = lookupProperty(property);
+    if (!result.found) return undefined;
+    return typeof result.value === 'function'
+      ? result.value.bind(result.owner)
+      : result.value;
+  },
+  set(_target, property, value) {
+    const internalState = getInternalState();
+    if (internalState) internalState[property] = value;
+    return true;
+  },
+  has(_target, property) {
+    return lookupProperty(property).found;
+  },
+});
+
+export function registerUiAction(name, handler) {
+  actionRegistry.set(name, handler);
 }
 
 export function getUiAction(name) {
-  return actions.get(name);
+  return actionRegistry.get(name);
 }
 
 export function callUiAction(name, ...args) {
-  const fn = actions.get(name);
-  if (typeof fn === 'function') return fn(...args);
-  return undefined;
+  const handler = actionRegistry.get(name);
+  return typeof handler === 'function' ? handler(...args) : undefined;
 }
 
-export function onReady(fn) {
-  if (document.readyState !== 'loading') fn();
-  else document.addEventListener('DOMContentLoaded', fn);
+export function onReady(callback) {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', callback);
+  } else {
+    callback();
+  }
 }
 
 export function updateParentButtonState(layer) {
-  const btnParent = document.getElementById('am-btn-elem-parent');
-  if (!btnParent) return;
-  const hasParent = !!(layer && layer.parentId);
-  if (hasParent) {
-    btnParent.classList.add('has-parent');
-    const parentName = (layer.parentLayer && (layer.parentLayer.label || layer.parentLayer.id)) || layer.parentId;
-    btnParent.setAttribute('title', 'Parent: ' + parentName);
-  } else {
-    btnParent.classList.remove('has-parent');
-    btnParent.setAttribute('title', 'Parenting Layer');
+  const parentButton = document.getElementById('mc-btn-elem-parent');
+  if (!parentButton) return;
+
+  const parentId = layer?.parentId;
+  parentButton.classList.toggle('has-parent', Boolean(parentId));
+  if (!parentId) {
+    parentButton.title = 'Parenting Layer';
+    return;
   }
+  const parentLabel = layer.parentLayer?.label || layer.parentLayer?.id || parentId;
+  parentButton.title = `Parent: ${parentLabel}`;
 }
 
 export function isDockMode() {

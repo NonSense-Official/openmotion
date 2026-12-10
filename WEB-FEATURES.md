@@ -1,7 +1,7 @@
 WEB-FEATURES
 
 Inventory of deob2 web verified from source files.
-Files are am-mobile-ui.js preset.js am-movetransform.js chunk.js ffmpeg-export-v2.js server.cjs index.html.
+Files are mc-mobile-ui.js preset.js mc-movetransform.js chunk.js ffmpeg-export-v2.js server.cjs index.html.
 Counts from docs are catalog 282 and index 720.
 Rust tabs are 9 from tabs.rs and panels mod.rs.
 
@@ -25,7 +25,7 @@ openSubpanel closeSubpanel is the router.
 renderBlendingOpacity with opacity slider and blend list.
 renderColorFill with view solid linear radial media intrinsic sections.
 renderBorderShadow with stroke width cap join start end plus border list plus shadow list.
-renderMoveTransform is numeric panel, gizmo lives in am-movetransform.js.
+renderMoveTransform is numeric panel, gizmo lives in mc-movetransform.js.
 renderCameraOptions with perspective parallel angle zoom focus blur fog.
 renderSpeedControl with retime extend reduce slider.
 renderEffects renderEffectInspector openMobileEffectPicker syncLayerFx.
@@ -95,7 +95,7 @@ Missing are split duplicate copy paste align distribute group mask waveform eye.
 PROJECT
 openProjectById openNewProjectModal loadHomeProjects setupHomeScreen.
 Detect helpers are detectProjectAspect detectProjectBgKey detectProjectResLevel.
-Inputs are impXml impPick impReset urlAm urlAmGo urlDrive handleImportLink sAlightInput sMediaStrip sFillAll sTextStrip.
+Inputs are impXml impPick impReset urlMc urlAmGo urlDrive handleImportLink sMotionCraftInput sMediaStrip sFillAll sTextStrip.
 Settings are aspect 16-9 9-16 4-5 1-1 4-3 custom res width height link fps background precompose fixed dynamic retime blank freeze loop stretch.
 Group settings are width height bg precompose retiming.
 Presets are save apply delete rename share link QR import, 237 effectpreset plus element browser.
@@ -115,20 +115,20 @@ Rust RenderQueue has res fps custom quality codec queue flag only, encoder pendi
 
 SERVER
 Routes are api projects list, api project id meta, scene xml, unlock, save, delete, upload raw, api effect-xml, api effect-bin, api project-xml, api drive-xml.
-Proxy target is remote host for alightcreative alight link drive.
+Proxy target is remote host for motioncraft motioncraft link drive.
 Rust drops server, local file open only.
 
 ENGINE
-preset.js is scene graph XML AMFX parse WebGL renderer keyframe eval.
+preset.js is scene graph XML MCFX parse WebGL renderer keyframe eval.
 Parsers are parseNumberList parseHexColor parseEffectXml parseAmfxBinary.
 Math covers lerp smoothstep cubicBezier elastic cyclic bounce step elasticStep random simplexNoise triangleWave chacha.
 Objects are scene media bookmark audio shape text null transform kf effect property blend multiply screen overlay add soft hard darken lighten color dodge burn diff exclusion hue saturation color luminosity gradient linear radial border path strokes shadow focusBlur fog svg path.
 chunk.js builds GLSL preamble uniforms vertex fragment blit transform, precision pick, reserved rename, buffer texture rewrite, script compile.
 ffmpeg-export-v2.js is WASM loader with fallback and progress.
-Rust om-core keeps scene xml color easing, om-render is tiny-skia software raster with image cosmic-text, om-cli is headless.
+Rust mc-core keeps scene xml color easing, mc-render is tiny-skia software raster with image cosmic-text, mc-cli is headless.
 
 GAPS TOP
-Import alight link missing.
+Import motioncraft link missing.
 Add layer missing.
 Gizmo drag edit missing.
 Curve editor missing.

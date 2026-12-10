@@ -1,27 +1,23 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.blend.exclusion" name="Blend/Hard Light" internal="true">
-
-<params>
-    <texture id="inputImg" srcType="content" />
-    <texture id="comp" srcType="comp" />
-</params>
-
-<shader type="fragment" precision="high"><![CDATA[
-
-        void main() {
-            // Setup
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec4 compColor = texture2DCv(comp.texture,acScreenNorm);
-            vec3 top = texColor.rgb;
-            vec3 bot = compColor.rgb * texColor.a;
-
-            // Blend top, bot
-            vec3 result = 0.5 - 2.*(bot-0.5)*(top-0.5);
-
-            // Output result
-            gl_FragColor = vec4(result,texColor.a);
+<effect id="com.motioncraft.blend.exclusion" name="Blend/Exclusion" internal="true">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <texture id="comp" srcType="comp" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        float excludeChannel(float baseValue, float layerValue) {
+            float layerWeight = 1.0 - 2.0 * baseValue;
+            return baseValue + layerValue * layerWeight;
         }
-
-    ]]></shader>
-
+        void main() {
+            vec4 sheetPixel = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 canvasPixel = mcSampleTex(comp.texture, mcScreenUv);
+            vec3 canvasColour = canvasPixel.rgb * sheetPixel.a;
+            vec3 combined = vec3(
+                excludeChannel(canvasColour.r, sheetPixel.r),
+                excludeChannel(canvasColour.g, sheetPixel.g),
+                excludeChannel(canvasColour.b, sheetPixel.b));
+            gl_FragColor = vec4(combined, sheetPixel.a);
+        }
+]]></shader>
 </effect>

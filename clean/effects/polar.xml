@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.polar" name="Polar Coordinates" desc="Warps the layer by mapping from cartesian coordinates to polar coordinates." category="distort" tags="distort,raster,membersOnly" thumb="thumb/polarcoord.webp">
-
+<effect id="com.motioncraft.effects.polar" name="Polar Coordinates" desc="Melilitkan isi layer mengelilingi titik pusat dengan pemetaan sudut dan jarak dari tengah." category="distort" tags="distort,raster" thumb="thumb/polarcoord.webp">
     <params>
         <texture id="inputImg" srcType="content" />
         <spinner id="angle" default="0.0" min="0.0" max="3600.0" label="Angle" type="angle" step="0.5" ticks="0,45,90,135,180,225,270,315,360" snap="45,90,135" />
@@ -14,55 +13,40 @@
         <slider id="repeat" default="1.0" min="1" max="16.0" step="1" label="Repeat" />
         <point id="position" default="0.0,0.0" label="Position" />
     </params>
-
     <shader type="fragment"><![CDATA[
-
-        vec4 getSample( float a, float r ) {
-            a *= 1. - (0.5/acLayerSize.x);
-            a += 0.5/acLayerSize.x;
-            vec2 sampleCoord = vec2(a,r);
-            sampleCoord = (vec4(sampleCoord,0.0,1.0) * acLayerToScreen).xy;
-            return texture2DCv(inputImg.texture,sampleCoord);
+        const float TAU = 6.28318;
+        vec4 ambil(float sudut, float jarak) {
+            float inset = 0.5 / mcLayerPx.x;
+            vec2 uv = vec2(sudut * (1.0 - inset) + inset, jarak);
+            vec2 layar = (vec4(uv, 0.0, 1.0) * mcLayerToScreenMat).xy;
+            return mcSampleTex(inputImg.texture, layar);
         }
-
-        float smoothStep(float edge0, float edge1, float t) {
-            if(edge0 == edge1) return 1.0;
-            return smoothstep(edge0, edge1, t);
+        float tepiHalus(float awal, float akhir, float x) {
+            return awal == akhir ? 1.0 : smoothstep(awal, akhir, x);
         }
-
         void main() {
-            float rad = angle * 0.0174533;
-            vec2 pos = acLayerNorm - 0.5;
-            if(!stretch) {
-                pos.x *= acLayerSize.x / acLayerSize.y;
-            }
-            pos /= scale;
-            pos += (position*vec2(-1.0,1.0)) / 1000.0;
-            float r = (length(pos)*2.0 - radius) / max(width,0.0000001);
-            float a = mod(((atan(pos.y,pos.x)+rad)/6.28318)+0.5,1.0);
-            a = mod(a * repeat,1.0);
-            if(mirror) {
-                a = abs(a * 2.0 - 1.0);
-            }
-            float cropFactor = (1.-(1./acLayerSize.x*(crop)));
-            float featherFactor = (1.-(1./acLayerSize.x*(feather)));
-            a = (a - 0.5) * featherFactor + 0.5;
-            float featherDist = (1.0 - featherFactor);
-            float f0 = smoothStep(0.0,featherDist,a);
-            float f1 = smoothStep(1.0,1.0-featherDist,a);
-
-            a = (a - 0.5) * cropFactor + 0.5;
-
-            float cff = cropFactor * featherFactor;
-
-            if( feather >= 0.0 && f0+f1 > 0.0 ) {
-                gl_FragColor = mix( getSample(a+cff,r), mix( getSample(a-cff,r), getSample(a,r), f1 ), f0);
+            vec2 dariTengah = mcLayerUv - vec2(0.5);
+            if (!stretch) dariTengah.x *= mcLayerPx.x / mcLayerPx.y;
+            dariTengah = dariTengah / scale + position * vec2(-0.001, 0.001);
+            float jarak = (length(dariTengah) * 2.0 - radius) / max(width, 0.0000001);
+            float sudut = mod((atan(dariTengah.y, dariTengah.x) + angle * 0.0174533) / TAU + 0.5, 1.0);
+            sudut = mod(sudut * repeat, 1.0);
+            if (mirror) sudut = abs(sudut * 2.0 - 1.0);
+            float potong = 1.0 - crop / mcLayerPx.x;
+            float lembut = 1.0 - feather / mcLayerPx.x;
+            sudut = (sudut - 0.5) * lembut + 0.5;
+            float lebarLembut = 1.0 - lembut;
+            vec2 bobot = vec2(tepiHalus(0.0, lebarLembut, sudut),
+                              tepiHalus(1.0, 1.0 - lebarLembut, sudut));
+            sudut = (sudut - 0.5) * potong + 0.5;
+            float geser = potong * lembut;
+            if (feather >= 0.0 && bobot.x + bobot.y > 0.0) {
+                vec4 kanan = ambil(sudut + geser, jarak);
+                vec4 tengah = mix(ambil(sudut - geser, jarak), ambil(sudut, jarak), bobot.y);
+                gl_FragColor = mix(kanan, tengah, bobot.x);
             } else {
-                gl_FragColor = getSample(a,r);
+                gl_FragColor = ambil(sudut, jarak);
             }
-
         }
-
-    ]]></shader>
-
+]]></shader>
 </effect>

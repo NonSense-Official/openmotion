@@ -1,20 +1,20 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.wavewarp2" name="Wave Warp" desc="Distorts the layer based on a sine wave." category="distort" tags="warp,raster,membersOnly" thumb="thumb/wavewarp.webp">
+<effect id="com.motioncraft.effects.wavewarp2" name="Wave Warp" desc="Deforms layer coordinates with a Wave Warp spatial warp." category="distort" tags="warp,raster,membersOnly" thumb="thumb/wavewarp.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Wave Warp</string>-->
-            <!--<string name="desc">Distorts the layer based on a cosine wave pattern. For an effect like a waving flag, set offset to 90º. For a water ripple effect, set offset to 0º. To animate this effect, keyframe the phase. If you plan to loop an animation, even phases (with no fraction) line up with each other.</string>-->
-            <!--<string name="spacing">Spacing</string>-->
-            <!--<string name="magnitude">Magnitude</string>-->
-            <!--<string name="offset">Offset</string>-->
-            <!--<string name="direction">Direction</string>-->
-            <!--<string name="phase">Phase</string>-->
-            <!--<string name="screenspace">Screen Space</string>-->
-            <!--<string name="damping">Damping</string>-->
-            <!--<string name="origin">Origin</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -93,21 +93,8 @@
             vec2 offs = vec2(cos(a2),-sin(a2)) * (m2*damp)/100.0;
             offs *= sin(p+phase*6.28318);
 
-            //if( !screenSpace ) {
-            //    st = (vec4(st,0.0,1.0) * acLayerToScreen).xy;
-            //}
             vec4 texColor = texture2DCv(inputImg.texture, acScreenNorm+offs);
             gl_FragColor = texColor; //vec4(ddist*texColor.a,texColor.gba);
-
-
-            //mat2 rot = mat2(
-            //    cos(a), -sin(a),
-            //    sin(a), cos(a)
-            //);
-            //
-            //vec2 st = acLayerNorm;
-            //st += sin((st*rot).y*freq+phase)*mag;
-            //gl_FragColor = texture2DCv(inputImg.texture,(vec4(st,0.0,1.0)*acLayerToScreen).xy);
 
         }
 

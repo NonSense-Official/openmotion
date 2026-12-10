@@ -1,19 +1,19 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.ribbon" name="Ribbon" desc="Renders a twisted, flowing ribbon of varying width in the opaque parts of the layer." category="procedural" tags="procedural,random,raster,membersOnly" thumb="thumb/ribbon.webp">
+<effect id="com.motioncraft.effects.ribbon" name="Ribbon" desc="Synthesizes a procedural Ribbon pattern over the layer." category="procedural" tags="procedural,random,raster,membersOnly" thumb="thumb/ribbon.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Stripes</string>-->
-            <!--<string name="desc">Stripes that overlay layer content. Color, spacing, thickness, and angle can be adjusted.</string>-->
-            <!--<string name="amount">Amount</string>-->
-            <!--<string name="width">Width</string>-->
-            <!--<string name="angle">Angle</string>-->
-            <!--<string name="color">Color</string>-->
-            <!--<string name="punchout">Punch Out</string>-->
-            <!--<string name="smoothing">Smoothing</string>-->
-            <!--<string name="phase">Phase</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -71,15 +71,10 @@
 
             float y2 = y;
 
-            //float p = = st.y > min(y1,y2) && st.y < max(y1,y2) ? color : vec4(0.);
-
             float lowy = min(y1,y2);
             float highy = max(y1,y2);
 
-            //float b = smoothing*(highy-lowy)/2.;
             float b = smoothing/20.;
-
-            //float p = st.y > lowy && st.y < highy ? 1.0 : 0.0;
 
             float p = min(smoothstep(lowy-b/2.,lowy+b/2.,st.y), 1.-smoothstep(highy-b/2.,highy+b/2.,st.y));
 

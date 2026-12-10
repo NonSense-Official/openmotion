@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.colorize" afxver="2" name="Colorize" desc="Changes the color of the layer, keeping the original luminance." category="color" tags="color, stylish, raster" thumb="thumb/colortint.png">
+<effect id="com.motioncraft.effects.colorize" afxver="2" name="Colorize" desc="Adjusts layer color and tone using Colorize processing." category="color" tags="color, stylish, raster" thumb="thumb/colortint.png">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -44,10 +44,8 @@
 
             vec3 tintedYUV = (hsv2rgb(vec3(tint.x/360.,1.,0.5)) * rgb2yuv);
 
-            // -- Do work here in YUV space ----
             yuv.yz = mix(yuv.yz, tintedYUV.yz, tint.y * a);
 
-            // -- Back to RGB and return result ---
             rgb = yuv * yuv2rgb;
             gl_FragColor = vec4(rgb,a);
         }

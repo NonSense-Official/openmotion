@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.multifoil" name="Multifoil">
+<shape id="com.motioncraft.shapes.multifoil" name="Multifoil">
 
     <params>
         <slider id="pointCount" default="5" min="3" max="32" label="Points" step="1" type="integer" ticks="3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32" />
@@ -55,14 +55,13 @@
                 let y0 = y - perpY * pw;
                 let x2 = x + perpX * pw;
                 let y2 = y + perpY * pw;
-                //points.push([x0,y0]);
-                //points.push([x,y]);
+
                 points.push({
                     in:[x0,y0],
                     p:[x,y],
                     out:[x2,y2]
                 });
-                //points.push([x2,y2]);
+
                 angle += radsPerHalfPoint;
                 points.push([innerRadius*Math.cos(angle),innerRadius*-Math.sin(angle)]);
             }

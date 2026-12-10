@@ -1,22 +1,22 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.zoomblur3" name="Zoom Blur" desc="Applies a radial blur to the layer, as though zooming in or out." category="blur" tags="blur,raster,membersOnly" thumb="thumb/zoomblur.webp">
+<effect id="com.motioncraft.effects.zoomblur3" name="Zoom Blur" desc="Applies a customizable Zoom Blur blur pass across the layer." category="blur" tags="blur,raster,membersOnly" thumb="thumb/zoomblur.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Zoom Blur</string>-->
-            <!--<string name="desc">Applies a radial blur to the layer, as though zooming in or out</string>-->
-            <!--<string name="strength">Strength</string>-->
-            <!--<string name="center">Center</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
         <point id="centerPoint" label="Center" />
         <spinner id="strength" default="0.15" min="0.0" max="1.0" step="0.01" label="Strength" />
-        <!--<slider id="radius" default="0.15" min="0.0" max="1.0" label="@string/radius" />-->
-        <!--<slider id="cx" default="0.5" min="0.0" max="1.0" label="X" ticks="0.5" snap="0.5" />-->
-        <!--<slider id="cy" default="0.5" min="0.0" max="1.0" label="Y" ticks="0.5" snap="0.5" />-->
+        
+        
+        
         <switch id="adaptive" default="true" label="Adaptive" />
     </params>
 

@@ -1,14 +1,14 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.textprogress" name="Text Progress" desc="Partially displays a text layer, character by character." affinity="text!" type="text" category="text" tags="text,progress,essentials,kinetic,propAdjust" thumb="thumb/textprogress.webp">
+<effect id="com.motioncraft.effects.textprogress" name="Text Progress" desc="Modifies glyph layout or animation via Text Progress." affinity="text!" type="text" category="text" tags="text,progress,essentials,kinetic,propAdjust" thumb="thumb/textprogress.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Text Progress</string>-->
-            <!--<string name="desc">Displays part of the text as a string</string>-->
-            <!--<string name="rel">Relative</string>-->
-            <!--<string name="frames">Frames</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+        
+    
 
     <params>
         <spinner id="start" default="0.0" min="0.0" max="1.0" label="Start" type="percent" step="0.001" />
@@ -26,7 +26,6 @@
         </selector>
         <switch id="blink" default="false" label="Blink Cursor" />
     </params>
-
 
     <script lang="js"><![CDATA[
 

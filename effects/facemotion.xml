@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.facemotion" name="@string/name" desc="@string/desc" category="transform" auto-transform="true" deprecated="true">
+<effect id="com.motioncraft.effects.facemotion" name="@string/name" desc="Applies geometric @string/name transforms to the layer." category="transform" auto-transform="true" deprecated="true">
 
     <strings>
         <locale lang="en">
@@ -13,7 +13,7 @@
         function animate(env,el,p) {
             let v = env.velocity;
             let a = Math.atan2(v.y,v.x) * 180 / Math.PI;
-            //AM.log("Velocity=" + env.velocity.x + "," + env.velocity.y + " a=" + a);
+
             el.transform.angle += a;
             return el;
         }

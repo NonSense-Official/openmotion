@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.boxblur" name="@string/name" desc="@string/desc" category="blur" thumb="thumb/boxblur.webp" deprecated="true">
+<effect id="com.motioncraft.effects.boxblur" name="@string/name" desc="Applies a customizable @string/name blur pass across the layer." category="blur" thumb="thumb/boxblur.webp" deprecated="true">
 
     <strings>
         <locale lang="en">

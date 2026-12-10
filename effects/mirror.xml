@@ -1,10 +1,10 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.mirror" name="Mirror" desc="Overlays the layer with a copy of itself mirrored along either the horizontal or vertical axis, with optional alpha and blending mode control." category="distort" tags="distort,raster" thumb="thumb/mirror.webp" overdraw="true" max-overdraw="0.1" >
+<effect id="com.motioncraft.effects.mirror" name="Mirror" desc="Deforms layer coordinates with a Mirror spatial warp." category="distort" tags="distort,raster" thumb="thumb/mirror.webp" overdraw="true" max-overdraw="0.1" >
 
     <params>
         <texture id="inputImg" srcType="content" />
-        <!--<point id="centerPoint" label="Center" />-->
-        <!--<spinner id="strength" default="0.0" min="-2" max="2" label="Strength" step="0.01" ticks="-1.0,-0.5,0,0.5,1.0"/>-->
+        
+        
         <selector id="type" default="0" style="radio" >
             <choice label="Horizontal" value="0" />
             <choice label="Vertical" value="1" />
@@ -19,7 +19,7 @@
         <spinner id="alpha" default="1.0" min="0" max="1" step="0.001" label="Alpha" type="percent" />
         <spinner id="offset" default="0.0" min="-2" max="2" step="0.001" label="Offset" type="percent" />
 
-        <!--<spinner id="radius" default="0.3" min="0.0" max="2.5" label="Radius" step="0.005" />-->
+        
     </params>
 
     <shader type="fragment" precision="high"><![CDATA[

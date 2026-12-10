@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.fourcolorgradient" name="Four-color Gradient" desc="Overlays the opaque parts of the layer with a gradient made between four individually positioned colors." category="color" tags="color,stylish,raster,membersOnly" thumb="thumb/fourcolorgradient.webp" deprecated="false" experimental="false">
+<effect id="com.motioncraft.fourcolorgradient" name="Four-color Gradient" desc="Adjusts layer color and tone using Four-color Gradient processing." category="color" tags="color,stylish,raster,membersOnly" thumb="thumb/fourcolorgradient.webp" deprecated="false" experimental="false">
 
     <params>
         <texture id="inputImg" srcType="content" />

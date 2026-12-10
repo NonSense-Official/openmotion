@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.rect" name="Rectangle">
+<shape id="com.motioncraft.shapes.rect" name="Rectangle">
 
     <params>
         <point id="size" label="Size" default="100,100" type="size" />

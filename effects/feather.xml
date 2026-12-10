@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.feather" name="Feather" desc="Softens the edges of the opaque part of the layer by blurring the alpha channel." category="opacity" tags="opacity,visibility,raster" thumb="thumb/feather2.webp" >
+<effect id="com.motioncraft.effects.feather" name="Feather" desc="Controls layer transparency and masking with Feather." category="opacity" tags="opacity,visibility,raster" thumb="thumb/feather2.webp" >
 
     <params>
         <texture id="inputImg" srcType="content" />

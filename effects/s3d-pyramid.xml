@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.pyramid" name="Pyramid" desc="Renders a faux-3D regular pyramid with a square base, using the layer as a surface texture." category="3d" tags="3d,lighting,shape,raster,membersOnly" thumb="thumb/pyramid.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
+<effect id="com.motioncraft.effects.pyramid" name="Pyramid" desc="Projects and transforms the layer in 3D space using Pyramid." category="3d" tags="3d,lighting,shape,raster,membersOnly" thumb="thumb/pyramid.webp" overdraw="true" max-overdraw="0.2" experimental="false" deprecated="false">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -87,7 +87,6 @@
     <shader type="fragment" precision="high"><![CDATA[
 
         #define OBJECT_CENTER (position/100.)
-        //#define MAX_ITER 35
 
         varying mat4 invOrient;
 
@@ -124,7 +123,6 @@
 
             p.y /= height;
 
-            //d = min(d,sdOctahedron(p,size-smooth) - smooth);
 	        d = min(d,opSmoothIntersection(sdOctahedron(p,size-smooth)-smooth,sdBox(p+vec3(0.,-2.,0.)*size,vec3(3.,2.,3.)*size),smooth) );  // Pyramid
             return d*min(1.,height);
         }
@@ -203,7 +201,7 @@
             	surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = size*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z )/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -294,18 +292,12 @@
             bottomCoord = (bottomCoord - 0.5) * 1.41421 + 0.5;
             bottomCoord.x = 1.-bottomCoord.x;
             texCoord = mix(texCoord,bottomCoord,clamp(-n.y,0.,1.));
-            //pp *= (vecToVec(n,vec3(0.,0.,localCoord.z))); // Octahedron
-            // pp *= (vecToVec(n,vec3(localCoord.x,0.,0.))); // Cylinder, Taurus
-            //vec3 mappedCoord = pp.xyz;
 
-            //vec2 texCoord = mod((mappedCoord.xy + 0.838)*0.6*crop, 1.);
-            //vec2 texCoord = (mappedCoord.xy + 0.838)*0.6;
             texCoord = mapTexture(texCoord);
 
         	vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d);
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

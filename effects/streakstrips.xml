@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.streakstrips"
+    id="com.motioncraft.effects.streakstrips"
     name="Streak Strips"
-    desc="Divides the layer into strips of equal size, then stretches the middle row of pixels in each one to fill the entire strip, resulting in streaks of color."
+    desc="Applies a customizable Streak Strips blur pass across the layer."
     category="blur"
     tags="blur,raster"
     thumb="thumb/contrast.jpg"
@@ -47,7 +47,6 @@
             st *= rot2d(-a);
             st += 0.5;
             
-            //st = mod(st + 1000., 1.);
 
             vec4 baseColor = texture2DCv(inputImg.texture,acScreenNorm);
             vec4 texColor = texture2DCv(inputImg.texture,l2s(st));
@@ -65,5 +64,3 @@
     ]]></shader>
 
 </effect>
-
-

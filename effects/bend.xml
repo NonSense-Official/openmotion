@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.bendwarp" name="Bend" desc="Bends the layer along a circular arc." category="distort" tags="distort, raster, fun, membersOnly, parenting" thumb="thumb/bend.webp" >
+<effect id="com.motioncraft.effects.bendwarp" name="Bend" desc="Deforms layer coordinates with a Bend spatial warp." category="distort" tags="distort, raster, fun, membersOnly, parenting" thumb="thumb/bend.webp" >
 
     <params>
         <texture id="inputImg" srcType="content" />

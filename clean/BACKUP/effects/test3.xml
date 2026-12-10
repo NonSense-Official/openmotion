@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.test3" name="@string/name" desc="Processes layer pixels with the @string/name effect." deprecated="true">
+
+    <strings>
+        <locale lang="en">
+            <string name="name">Test3</string>
+            <string name="desc">Test shader - please ignore</string>
+            <string name="strength">Strength</string>
+            <string name="color">Color</string>
+        </locale>
+    </strings>
+
+    <params>
+        <texture id="inputImg" srcType="content" />
+    </params>
+
+    <shader type="fragment"><![CDATA[
+
+        void main() {
+            gl_FragColor = mcSampleTex(inputImg.texture,mcScreenUv)*((sin(mcTimeSec)+1.0)/2.0);
+        }
+
+]]></shader>
+
+</effect>

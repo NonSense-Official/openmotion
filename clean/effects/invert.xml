@@ -1,37 +1,22 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.invert" name="Invert" desc="Inverts the layer's red, green, or blue channels independently." category="color" tags="color,glitch,raster" thumb="thumb/invert.jpg">
-
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Invert</string>-->
-            <!--<string name="desc">Inverts the RGB components of the image. Red, Green, and Blue channel inversion can be enabled or disabled individually.</string>-->
-            <!--<string name="invertRed">Invert Red</string>-->
-            <!--<string name="invertGreen">Invert Green</string>-->
-            <!--<string name="invertBlue">Invert Blue</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
-
+<effect id="com.motioncraft.effects.invert" name="Invert" desc="Membalik kanal merah, hijau, dan biru yang dipilih sehingga gambar tampak seperti negatif film." category="color" tags="color,glitch,raster" thumb="thumb/invert.jpg">
     <params>
         <texture id="inputImg" srcType="content" />
         <switch id="invertRed" default="true" label="Invert Red" />
         <switch id="invertGreen" default="true" label="Invert Green" />
         <switch id="invertBlue" default="true" label="Invert Blue" />
     </params>
-
     <shader type="fragment"><![CDATA[
-
-        void main() {
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            lowp float r = texColor.r;
-            lowp float g = texColor.g;
-            lowp float b = texColor.b;
-            lowp float a = texColor.a;
-            if(invertRed)   r = a-r;
-            if(invertGreen) g = a-g;
-            if(invertBlue)  b = a-b;
-            gl_FragColor = vec4(r,g,b,a);
+        float pilih(bool aktif, float asli, float lawan) {
+            return aktif ? lawan : asli;
         }
-
+        void main() {
+            vec4 sumber = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec3 kebalikan = vec3(sumber.a) - sumber.rgb;
+            vec3 hasil = vec3(pilih(invertRed, sumber.r, kebalikan.r),
+                              pilih(invertGreen, sumber.g, kebalikan.g),
+                              pilih(invertBlue, sumber.b, kebalikan.b));
+            gl_FragColor = vec4(hasil, sumber.a);
+        }
     ]]></shader>
-
 </effect>

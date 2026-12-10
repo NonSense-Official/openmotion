@@ -1,4 +1,4 @@
-# PROMPT GEMINI — OPENMOTION FASE 9: PECAH MODUL (REFACTOR STRUKTURAL, NOL PERUBAHAN PERILAKU)
+# PROMPT GEMINI — MOTIONCRAFT FASE 9: PECAH MODUL (REFACTOR STRUKTURAL, NOL PERUBAHAN PERILAKU)
 
 Kamu adalah eksekutor. Jalankan prompt ini dalam SATU run sampai selesai, tanpa bertanya, tanpa menunggu konfirmasi di tengah jalan. Kalau ada satu langkah yang buntu, berhenti di langkah itu, tulis kegagalannya apa adanya di laporan, dan jangan mengarang jalan keluar. Laporan yang jujur soal kegagalan lebih berharga daripada laporan sukses yang palsu. Semua klaim di laporanmu harus bisa diverifikasi dari artefak mentah yang kamu hasilkan sendiri di run ini: file, log, diff, screenshot. Klaim tanpa artefak dianggap tidak terjadi.
 
@@ -10,11 +10,11 @@ Bukti utama fase ini adalah DIFF. Di akhir fase kamu wajib menghasilkan satu fil
 
 ## BAGIAN 1 — KONTEKS PROYEK
 
-OpenMotion adalah proyek open source jangka panjang: penulisan ulang Alight Motion versi desktop sebagai aplikasi native, dibangun dari deob2 (versi web Alight Motion yang sudah di-deobfuscate) sebagai rujukan perilaku. Proyek ini akan dibaca, dipakai, dan dikembangkan oleh komunitas. Karena itu kode dinilai seperti pull request manusia di proyek open source sungguhan: file kecil dengan satu tanggung jawab yang jelas, nama yang bisa dipahami tanpa penjelasan, tanpa komentar yang tidak perlu, tanpa data hardcoded, dan struktur yang membuat kontributor baru bisa menemukan sesuatu dalam hitungan detik.
+MotionCraft adalah proyek open source jangka panjang: penulisan ulang MotionCraft versi desktop sebagai aplikasi native, dibangun dari deob2 (versi web MotionCraft yang sudah di-deobfuscate) sebagai rujukan perilaku. Proyek ini akan dibaca, dipakai, dan dikembangkan oleh komunitas. Karena itu kode dinilai seperti pull request manusia di proyek open source sungguhan: file kecil dengan satu tanggung jawab yang jelas, nama yang bisa dipahami tanpa penjelasan, tanpa komentar yang tidak perlu, tanpa data hardcoded, dan struktur yang membuat kontributor baru bisa menemukan sesuatu dalam hitungan detik.
 
 Keadaan proyek saat prompt ini ditulis: Fase 1 sampai Fase 8 sudah LOLOS semua. Fondasi, shell desktop, katalog efek, proyek XML dengan roundtrip identik, timeline dan viewer dan playback, inspector dan effect library dan parameter efek, editing timeline dengan undo redo, lalu layer dan asset browser, semuanya sudah jadi dan terverifikasi lewat jalur headless dan screenshot. Yang belum beres adalah bentuk kodenya. Seluruh kode desktop saat ini hanya terdiri dari 7 file di desktop/src/, dan file-file terbesarnya sudah melewati 1000 baris: ui.rs menampung semua panel antarmuka sekaligus, core.rs menampung model data, parser XML, evaluasi keyframe, dan operasi editing sekaligus. Keadaan ini terjadi karena fase-fase sebelumnya membatasi file mana saja yang boleh disentuh, jadi semua pekerjaan menumpuk di file yang sama. Itu bisa diterima selama pembangunan fitur, tapi tidak bisa dibiarkan sebagai bentuk akhir proyek open source.
 
-Sebagai pembanding arah: proyek sejenis yang jadi patokan komunitas menyimpan kodenya dalam ratusan sampai ribuan file kecil, satu file satu pekerjaan. OpenMotion tidak perlu sampai seekstrem itu, tapi 7 file untuk aplikasi sebesar ini jelas salah bentuk. Fase 9 memperbaikinya sekarang, sebelum Fase 10 dan seterusnya menambah fitur lagi di atas fondasi yang bentuknya salah. Refactor dilakukan selagi perilaku program masih bisa dibuktikan identik dengan rangkaian regresi yang sudah ada; menunda refactor hanya membuat pembuktiannya makin mahal.
+Sebagai pembanding arah: proyek sejenis yang jadi patokan komunitas menyimpan kodenya dalam ratusan sampai ribuan file kecil, satu file satu pekerjaan. MotionCraft tidak perlu sampai seekstrem itu, tapi 7 file untuk aplikasi sebesar ini jelas salah bentuk. Fase 9 memperbaikinya sekarang, sebelum Fase 10 dan seterusnya menambah fitur lagi di atas fondasi yang bentuknya salah. Refactor dilakukan selagi perilaku program masih bisa dibuktikan identik dengan rangkaian regresi yang sudah ada; menunda refactor hanya membuat pembuktiannya makin mahal.
 
 Satu hal yang harus kamu pegang dari awal sampai akhir: proyek ini SATU package Rust dengan SATU Cargo.toml. Tidak ada workspace. Tidak ada folder crates. Tidak ada pemecahan menjadi crate-crate terpisah. Pemecahan modul terjadi di dalam satu crate biner yang sama, lewat file-file modul di desktop/src/ dan subfolder modul bila perlu. Usulan apa pun yang mengubah struktur package ditolak sebelum ditulis.
 
@@ -22,9 +22,9 @@ Satu hal yang harus kamu pegang dari awal sampai akhir: proyek ini SATU package 
 
 Sumber kebenaran proyek, tidak berubah oleh fase ini:
 
-1. SPEC Layout Desktop OpenMotion v3. Fase ini tidak mengimplementasikan pasal baru dari SPEC; SPEC hanya jadi konteks kenapa panel dan fungsi tertentu ada.
+1. SPEC Layout Desktop MotionCraft v3. Fase ini tidak mengimplementasikan pasal baru dari SPEC; SPEC hanya jadi konteks kenapa panel dan fungsi tertentu ada.
 2. GEMINI.md di folder desktop/. Isinya 7 aturan permanen proyek. Baca sebelum mulai, patuhi selama run, jangan diubah.
-3. LAPORAN-OPENMOTION.md di folder desktop/. Laporan fase-fase sebelumnya ada di sana. Laporan Fase 9 ditambahkan di file yang sama dengan format di Bagian 10.
+3. LAPORAN-MOTIONCRAFT.md di folder desktop/. Laporan fase-fase sebelumnya ada di sana. Laporan Fase 9 ditambahkan di file yang sama dengan format di Bagian 10.
 4. Kode desktop/src/ sebagaimana adanya di awal run ini. Itulah satu-satunya bahan refactor. Perilaku yang sudah terverifikasi di Fase 1 sampai 8 adalah perilaku yang wajib dipertahankan persis.
 5. deob2 di folder proyek. Read-only mutlak. Fase ini pada dasarnya tidak membutuhkan deob2 sama sekali, karena tidak ada pertanyaan perilaku baru. Kalau di tengah refactor kamu merasa perlu membuka deob2 untuk memutuskan sesuatu, itu tanda kamu sedang mengubah perilaku, dan itu dilarang. Berhenti dan catat di laporan sebagai RUJUKAN TIDAK KETEMU versi fase ini: keputusan perilaku yang muncul di tengah refactor struktural.
 
@@ -44,7 +44,7 @@ Yang BOLEH disentuh:
 
 - Semua file .rs di dalam desktop/src/, termasuk membuat file .rs baru dan subfolder baru di dalam desktop/src/ untuk pengelompokan modul.
 - desktop/bukti/ untuk artefak fase ini.
-- LAPORAN-OPENMOTION.md, hanya ditambah di bagian akhir, tidak mengubah isi lama.
+- LAPORAN-MOTIONCRAFT.md, hanya ditambah di bagian akhir, tidak mengubah isi lama.
 
 Yang TIDAK boleh disentuh:
 
@@ -184,7 +184,7 @@ Sepuluh gerbang ini wajib semua. Melompati satu gerbang membuat seluruh laporan 
 
 ## BAGIAN 10 — FORMAT LAPORAN DAN CHECKLIST LOLOS
 
-Tambahkan laporan Fase 9 ke akhir LAPORAN-OPENMOTION.md dengan urutan bagian persis seperti ini:
+Tambahkan laporan Fase 9 ke akhir LAPORAN-MOTIONCRAFT.md dengan urutan bagian persis seperti ini:
 
 1. Ringkasan satu paragraf: apa yang dipecah, berapa file sebelum dan sesudah, dan verdict awalmu.
 2. Inventaris sebelum: daftar file, baris per file, peta tanggung jawab per file.
@@ -217,11 +217,11 @@ Tutup laporan dengan satu baris verdict: LOLOS atau GAGAL, diikuti kata SELESAI 
 
 ## BAGIAN 11 — DOKTRIN DEOB2
 
-deob2 adalah rujukan perilaku proyek ini: versi web Alight Motion yang sudah di-deobfuscate, dan setiap jawaban perilaku dibaca dari sana, bukan ditebak. Sekitar 20 persen perilaku memang tidak ada di deob2; bagian itu tidak pernah ditebak, melainkan dilaporkan sebagai rujukan tidak ketemu. Doktrin ini tetap berlaku penuh, dan justru karena itu fase ini hampir tidak menyentuh deob2 sama sekali: refactor struktural tidak mengajukan pertanyaan perilaku baru. Setiap keputusan di fase ini adalah keputusan tentang rumah kode, bukan tentang perilaku. Bila di tengah pekerjaan muncul pertanyaan yang jawabannya perilaku (urutan evaluasi, nilai bawaan, semantik operasi), pertanyaan itu di luar fase ini: jangan putuskan, jangan buka deob2 untuk memutuskannya di run ini, catat pertanyaannya di temuan luar ruang lingkup, dan pertahankan perilaku kode apa adanya. Kode yang berjalan hari ini adalah kebenaran perilaku untuk fase ini; deob2 adalah kebenaran perilaku untuk fase fitur.
+deob2 adalah rujukan perilaku proyek ini: versi web MotionCraft yang sudah di-deobfuscate, dan setiap jawaban perilaku dibaca dari sana, bukan ditebak. Sekitar 20 persen perilaku memang tidak ada di deob2; bagian itu tidak pernah ditebak, melainkan dilaporkan sebagai rujukan tidak ketemu. Doktrin ini tetap berlaku penuh, dan justru karena itu fase ini hampir tidak menyentuh deob2 sama sekali: refactor struktural tidak mengajukan pertanyaan perilaku baru. Setiap keputusan di fase ini adalah keputusan tentang rumah kode, bukan tentang perilaku. Bila di tengah pekerjaan muncul pertanyaan yang jawabannya perilaku (urutan evaluasi, nilai bawaan, semantik operasi), pertanyaan itu di luar fase ini: jangan putuskan, jangan buka deob2 untuk memutuskannya di run ini, catat pertanyaannya di temuan luar ruang lingkup, dan pertahankan perilaku kode apa adanya. Kode yang berjalan hari ini adalah kebenaran perilaku untuk fase ini; deob2 adalah kebenaran perilaku untuk fase fitur.
 
 ## BAGIAN 12 — BATAS CLEAN-ROOM XML
 
-Definisi efek di folder effects proyek adalah karya berhak cipta milik Alight Creative. Fase clean-room untuk menulis ulang definisi-definisi itu dari fakta fungsional murni adalah fase tersendiri di masa depan dengan promptnya sendiri, dan BUKAN bagian dari fase ini maupun fase mana pun yang sedang berjalan. Untuk fase ini batasnya sederhana: jangan menyentuh, memindahkan, menulis ulang, atau menjadikan definisi efek sebagai bahan refactor dalam bentuk apa pun. Yang boleh pindah di fase ini hanyalah kode Rust milik proyek ini sendiri. Katalog tetap memuat datanya dari file sumber seperti sebelumnya; cara memuat itu tidak berubah di fase ini. Kalau refactor modul katalog membuatmu ingin mengubah cara data efek dibaca atau ditulis, berhenti: itu perubahan perilaku dan di luar ruang lingkup.
+Definisi efek di folder effects proyek adalah karya berhak cipta milik MotionCraft Creative. Fase clean-room untuk menulis ulang definisi-definisi itu dari fakta fungsional murni adalah fase tersendiri di masa depan dengan promptnya sendiri, dan BUKAN bagian dari fase ini maupun fase mana pun yang sedang berjalan. Untuk fase ini batasnya sederhana: jangan menyentuh, memindahkan, menulis ulang, atau menjadikan definisi efek sebagai bahan refactor dalam bentuk apa pun. Yang boleh pindah di fase ini hanyalah kode Rust milik proyek ini sendiri. Katalog tetap memuat datanya dari file sumber seperti sebelumnya; cara memuat itu tidak berubah di fase ini. Kalau refactor modul katalog membuatmu ingin mengubah cara data efek dibaca atau ditulis, berhenti: itu perubahan perilaku dan di luar ruang lingkup.
 
 ## PENUTUP
 

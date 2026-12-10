@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.threshold" name="Threshold" desc="Converts the layer to black and white with a hard cutoff at the specified luminance threshold." category="color" tags="color,glitch,raster" thumb="thumb/threshold.webp">
+<effect id="com.motioncraft.effects.threshold" name="Threshold" desc="Adjusts layer color and tone using Threshold processing." category="color" tags="color,glitch,raster" thumb="thumb/threshold.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />

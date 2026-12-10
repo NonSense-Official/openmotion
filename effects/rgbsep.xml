@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.rgbsep" name="RGB Split" desc="Splits the red, green and blue channels of the layer, keeping one fixed in position and shifting the other two channels in opposite directions." category="color" tags="color,pop,channel,retro,raster" thumb="thumb/chsplit2.webp">
+<effect id="com.motioncraft.effects.rgbsep" name="RGB Split" desc="Adjusts layer color and tone using RGB Split processing." category="color" tags="color,pop,channel,retro,raster" thumb="thumb/chsplit2.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -48,13 +48,10 @@
                 vec4 m = (r + g + b) / 3.;
                 vec4 c = vec4(0.0,0.0,0.0,0.0);
                 vec4 l = vec4(dot(luminanceWeighting * colorMid.rgb, vec3(1.0)));
-                //c = colorMid + (c*(1.0-colorMid.a));
+
                 c = m + (c*(1.0-m.a));
                 c = l + (c*(1.0-l.a));
-                //c = (colorMid + m)/2.;
-                //c = r + (c*(1.0-r.a));
-                //c = g + (c*(1.0-g.a));
-                //c = b + (c*(1.0-b.a));
+
                 gl_FragColor = c;
             } else if( mode==2 ) {
                 gl_FragColor = vec4(outColor.rgb,colorMid.a);

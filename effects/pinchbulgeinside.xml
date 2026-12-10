@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.pinchbulgeinside" name="Inner Pinch/Bulge" desc="Distorts the layer by pinching it towards the center or expanding it outwards, without affecting the edges or opacity of the layer." category="distort" tags="distort,raster,membersOnly" thumb="thumb/innerbulge.webp">
+<effect id="com.motioncraft.effects.pinchbulgeinside" name="Inner Pinch/Bulge" desc="Deforms layer coordinates with a Inner Pinch/Bulge spatial warp." category="distort" tags="distort,raster,membersOnly" thumb="thumb/innerbulge.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -36,8 +36,6 @@
             vec2 prevSt = st;
             if ( dist < radius ) {
                 float p = dist / radius;
-
-                //p *= damping * insideLayer;
 
                 if(strength > 0.) {
                     if( gaussian ) {

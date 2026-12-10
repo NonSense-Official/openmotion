@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.blend.diff" name="Blend/Diff" internal="true">
+<effect id="com.motioncraft.blend.diff" name="Blend/Diff" internal="true">
 
     <params>
         <texture id="inputImg" srcType="content" />

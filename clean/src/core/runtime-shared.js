@@ -1,14 +1,27 @@
-export const rt = {};
+const runtimeBag = {};
 
-export function registerRt(obj) {
-  Object.assign(rt, obj);
+function isMergeable(value) {
+  return Boolean(value) && typeof value === 'object';
 }
 
-export function defineRtProp(name, getter, setter) {
-  Object.defineProperty(rt, name, {
-    get: getter,
-    set: setter,
+function accessorDescriptor(read, write) {
+  return {
+    get: read,
+    set: write,
     enumerable: true,
-    configurable: true
-  });
+    configurable: true,
+  };
+}
+
+export const sharedRuntimeState = runtimeBag;
+
+export function registerRuntimeExports(entries) {
+  if (isMergeable(entries)) {
+    Object.assign(runtimeBag, entries);
+  }
+  return runtimeBag;
+}
+
+export function defineRuntimeProperty(name, read, write) {
+  Object.defineProperty(runtimeBag, name, accessorDescriptor(read, write));
 }

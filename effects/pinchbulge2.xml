@@ -1,15 +1,15 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.pinchbulge2" name="Pinch/Bulge" desc="Distorts the layer by pinching it towards the center or expanding it outward." category="distort" tags="distort,fun,raster" thumb="thumb/pinchbulge2.webp">
+<effect id="com.motioncraft.effects.pinchbulge2" name="Pinch/Bulge" desc="Deforms layer coordinates with a Pinch/Bulge spatial warp." category="distort" tags="distort,fun,raster" thumb="thumb/pinchbulge2.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="effect_pinchbulge_name">Pinch/Bulge</string>-->
-            <!--<string name="effect_pinchbulge_desc">Distorts the layer by pinching it towards the center or expanding it outward.</string>-->
-            <!--<string name="effect_param_center">Center</string>-->
-            <!--<string name="effect_param_strength">Strength</string>-->
-            <!--<string name="effect_param_radius">Radius</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />

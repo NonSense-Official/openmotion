@@ -1,199 +1,77 @@
-<shape id="com.alightcreative.shapes.callout.roundrect" name="Callout">
-
-    <params>
-        <point id="size" label="Size" default="100,100" min="1,1" type="size" />
-        <point id="tail" label="Tail" default="-50,150" type="offset" />
-        <spinner id="cornerRadius" min="0" max="2000" default="25" step="1" label="Radius"  />
-        <spinner id="tailWidth" min="0" max="2000" default="40" step="1" label="Tail Width" />
-    </params>
-
-    <handle id="r" param="cornerRadius" type="x" style="square" icon="grip" />
-    <handle id="e" param="size" type="x" />
-    <handle id="w" param="size" type="x" invert="x" />
-    <handle id="n" param="size" type="y" invert="y" />
-    <handle id="s" param="size" type="y" />
-    <handle id="se" param="size" type="xy" lock-ratio="true" />
-    <handle id="ne" param="size" type="xy" invert="y" lock-ratio="true" />
-    <handle id="sw" param="size" type="xy" invert="x" lock-ratio="true" />
-    <handle id="nw" param="size" type="xy" invert="xy" lock-ratio="true" />
-    <handle id="t" param="tail" type="xy" icon="dot" />
-    <handle id="tw" param="tailWidth" type="axis" style="square" icon="grip" />
-
-    <script lang="js"><![CDATA[
-
-        let handleAttraction = 3.5;
-
-        function getHandles(params) {
-            let width = params.size.x;
-            let height = params.size.y;
-            let tail = params.tail;
-            let r = Math.min(Math.max(0.0,params.cornerRadius),Math.min(width,height));
-            let pointOffs = r * (1.0-0.552228474);
-            let tailWidthHandle = null;
-
-            if( Math.abs(tail.y) <= Math.abs(tail.x) ) {
-
-                let minPos = -height + r
-                let maxPos = height - r
-                let tailHalfWidth = Math.min(params.tailWidth, maxPos - minPos) / 2;
-                let tailPos = tail.y * handleAttraction;
-                tailPos = Math.max(tailPos,minPos+tailHalfWidth);
-                tailPos = Math.min(tailPos,maxPos-tailHalfWidth);
-
-                if( tail.x < 0 ) {  // LEFT
-                    tailWidthHandle = {x:-width, y:tailPos+tailHalfWidth, axis:[0,1]};
-                } else {            // RIGHT
-                    tailWidthHandle = {x:width, y:tailPos+tailHalfWidth, axis:[0,1]};
-                }
-
-            } else {
-
-                let minPos = -width + r
-                let maxPos = width - r
-                let tailHalfWidth = Math.min(params.tailWidth, maxPos - minPos) / 2;
-                let tailPos = tail.x * handleAttraction;
-                tailPos = Math.max(tailPos,minPos+tailHalfWidth);
-                tailPos = Math.min(tailPos,maxPos-tailHalfWidth);
-
-                if( tail.y < 0 ) {  // TOP
-                    tailWidthHandle = {x:tailPos+tailHalfWidth, y:-height, axis:[1,0]};
-                } else {            // BOTTOM
-                    tailWidthHandle = {x:tailPos+tailHalfWidth, y:height, axis:[1,0]};
-                }
-
-            }
-
-            return {
-                tw: tailWidthHandle,
-                r: [-width + r, -height],
-                t: params.tail,
-                n: [0, -height],
-                s: [0, height],
-                e: [width, 0],
-                w: [-width, 0],
-                ne: [width, -height],
-                se: [width, height],
-                nw: [-width, -height],
-                sw: [-width, height]
-            }
-        }
-
-        function getPath(params) {
-            let width = params.size.x;
-            let height = params.size.y;
-            let tail = params.tail;
-            let r = Math.min(Math.max(0.0,params.cornerRadius),Math.min(width,height));
-            let pointOffs = r * (1.0-0.552228474);
-            let result = [
-
-                // TOP SIDE
-                {
-                    in: [-width + pointOffs, -height],
-                    p: [-width + r, -height]
-                },
-                // <-- Position for TOP tail (index 1)
-                {
-                    p: [width - r, -height],
-                    out: [width-pointOffs, -height]
-                },
-
-                // RIGHT SIDE
-                {
-                    in: [width, -height + pointOffs],
-                    p: [width, -height + r]
-                },
-                // <-- Position for RIGHT tail (index 3)
-                {
-                    p: [width, height-r],
-                    out: [width, height - pointOffs]
-                },
-
-                // BOTTOM SIDE
-                {
-                    in: [width-pointOffs, height],
-                    p: [width-r, height]
-                },
-                // <-- Position for BOTTOM tail (index 5)
-                {
-                    p: [-width + r, height],
-                    out: [-width + pointOffs, height]
-                },
-
-                // LEFT SIDE
-                {
-                    in: [-width, height-pointOffs],
-                    p: [-width, height-r]
-                },
-                // <-- Position for LEFT tail (index 7)
-                {
-                    p: [-width, -height + r],
-                    out: [-width, -height + pointOffs]
-                },
-
-
-                {closed:true}
-            ];
-
-            if( Math.abs(tail.y) <= Math.abs(tail.x) ) {
-
-                let minPos = -height + r
-                let maxPos = height - r
-                let tailHalfWidth = Math.min(params.tailWidth, maxPos - minPos) / 2;
-                let tailPos = tail.y * handleAttraction;
-                tailPos = Math.max(tailPos,minPos+tailHalfWidth);
-                tailPos = Math.min(tailPos,maxPos-tailHalfWidth);
-
-                if( tail.x < 0 ) {  // LEFT
-
-                    result.splice(7,0,
-                        [-width, tailPos+tailHalfWidth],
-                        [tail.x,tail.y],
-                        [-width, tailPos-tailHalfWidth]
-                    );
-
-                } else {            // RIGHT
-
-                    result.splice(3,0,
-                        [width, tailPos-tailHalfWidth],
-                        [tail.x,tail.y],
-                        [width, tailPos+tailHalfWidth]
-                    );
-
-                }
-
-            } else {
-
-                let minPos = -width + r
-                let maxPos = width - r
-                let tailHalfWidth = Math.min(params.tailWidth, maxPos - minPos) / 2;
-                let tailPos = tail.x * handleAttraction;
-                tailPos = Math.max(tailPos,minPos+tailHalfWidth);
-                tailPos = Math.min(tailPos,maxPos-tailHalfWidth);
-
-                if( tail.y < 0 ) {  // TOP
-
-                    result.splice(1,0,
-                        [tailPos-tailHalfWidth, -height],
-                        [tail.x,tail.y],
-                        [tailPos+tailHalfWidth, -height]
-                    )
-
-                } else {            // BOTTOM
-
-                    result.splice(5,0,
-                        [tailPos+tailHalfWidth, height],
-                        [tail.x,tail.y],
-                        [tailPos-tailHalfWidth, height]
-                    )
-
-                }
-
-            }
-
-            return result;
-
-        }
-
-    ]]></script>
-
+<shape id="com.motioncraft.shapes.callout.roundrect" name="Callout">
+  <params>
+    <point id="size" label="Size" default="100,100" min="1,1" type="size" />
+    <point id="tail" label="Tail" default="-50,150" type="offset" />
+    <spinner id="cornerRadius" min="0" max="2000" default="25" step="1" label="Radius" />
+    <spinner id="tailWidth" min="0" max="2000" default="40" step="1" label="Tail Width" />
+  </params>
+  <handle id="r" param="cornerRadius" type="x" style="square" icon="grip" />
+  <handle id="e" param="size" type="x" />
+  <handle id="w" param="size" type="x" invert="x" />
+  <handle id="n" param="size" type="y" invert="y" />
+  <handle id="s" param="size" type="y" />
+  <handle id="se" param="size" type="xy" lock-ratio="true" />
+  <handle id="ne" param="size" type="xy" invert="y" lock-ratio="true" />
+  <handle id="sw" param="size" type="xy" invert="x" lock-ratio="true" />
+  <handle id="nw" param="size" type="xy" invert="xy" lock-ratio="true" />
+  <handle id="t" param="tail" type="xy" icon="dot" />
+  <handle id="tw" param="tailWidth" type="axis" style="square" icon="grip" />
+  <script lang="js"><![CDATA[
+    // Rounded box with a triangular tail. The tail exits whichever
+    // side faces the tail point most, and its base slides along that
+    // side, amplified so small tail moves shift the base visibly.
+    const K = 0.5522847498307936;
+    const SLIDE = 3.5;
+    function radiusOf(p) {
+      return Math.max(0, Math.min(p.cornerRadius, p.size.x, p.size.y));
+    }
+    function tailBase(p) {
+      const w = p.size.x, h = p.size.y, r = radiusOf(p);
+      const sideways = Math.abs(p.tail.y) <= Math.abs(p.tail.x);
+      const reach = (sideways ? h : w) - r;
+      const half = Math.min(p.tailWidth, reach * 2) / 2;
+      const wanted = (sideways ? p.tail.y : p.tail.x) * SLIDE;
+      const center = Math.max(-reach + half, Math.min(reach - half, wanted));
+      const tip = [p.tail.x, p.tail.y];
+      if (sideways && p.tail.x < 0)
+        return { at: 7, grip: { x: -w, y: center + half, axis: [0, 1] },
+                 pts: [[-w, center + half], tip, [-w, center - half]] };
+      if (sideways)
+        return { at: 3, grip: { x: w, y: center + half, axis: [0, 1] },
+                 pts: [[w, center - half], tip, [w, center + half]] };
+      if (p.tail.y < 0)
+        return { at: 1, grip: { x: center + half, y: -h, axis: [1, 0] },
+                 pts: [[center - half, -h], tip, [center + half, -h]] };
+      return { at: 5, grip: { x: center + half, y: h, axis: [1, 0] },
+               pts: [[center + half, h], tip, [center - half, h]] };
+    }
+    function getHandles(p) {
+      const w = p.size.x, h = p.size.y;
+      return {
+        tw: tailBase(p).grip,
+        r: [-w + radiusOf(p), -h],
+        t: p.tail,
+        n: [0,-h], s: [0,h], e: [w,0], w: [-w,0],
+        ne: [w,-h], se: [w,h], nw: [-w,-h], sw: [-w,h]
+      };
+    }
+    function getPath(p) {
+      const w = p.size.x, h = p.size.y, r = radiusOf(p);
+      const d = r * (1 - K);
+      const pts = [
+        { p: [-w+r, -h], in: [-w+d, -h] },
+        { p: [w-r, -h], out: [w-d, -h] },
+        { p: [w, -h+r], in: [w, -h+d] },
+        { p: [w, h-r], out: [w, h-d] },
+        { p: [w-r, h], in: [w-d, h] },
+        { p: [-w+r, h], out: [-w+d, h] },
+        { p: [-w, h-r], in: [-w, h-d] },
+        { p: [-w, -h+r], out: [-w, -h+d] },
+        { closed: true }
+      ];
+      const base = tailBase(p);
+      pts.splice(base.at, 0, ...base.pts);
+      return pts;
+    }
+  ]]></script>
 </shape>

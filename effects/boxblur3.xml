@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.boxblur3" name="Box Blur" desc="Blurs the layer by averaging the colors of nearby pixels in a surrounding rectangular area (hence box blur)." category="blur" thumb="thumb/boxblur.webp" overdraw="true" max-overdraw="0.1" tags="blur, raster" >
+<effect id="com.motioncraft.effects.boxblur3" name="Box Blur" desc="Applies a customizable Box Blur blur pass across the layer." category="blur" thumb="thumb/boxblur.webp" overdraw="true" max-overdraw="0.1" tags="blur, raster" >
 
     <params>
         <texture id="inputImg" srcType="content" />

@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
     afxver="2"
-    id="com.alightcreative.effects.brightcont2"
+    id="com.motioncraft.effects.brightcont2"
     name="Brightness / Contrast"
-    desc="Adjusts the brightness or contrast of the layer."
+    desc="Adjusts layer color and tone using Brightness / Contrast processing."
     category="color"
     tags="color,colorGrading,raster"
     thumb="thumb/contrast.jpg"
@@ -36,9 +36,7 @@
 
             yuv.x = (yuv.x-0.5*a) * (contrast+1.0) + 0.5*a + brightness*a;
             rgb = yuv * yuv2rgb;
-            // ENABLE THE FOLLOWING TWO LINES FOR EFFECT TESTING
-            //float s = max(sin(acScreenNorm.x*200.),0.);
-            //return vec4(rgb,a*s);
+
             gl_FragColor = vec4(rgb,a);
         }
 

@@ -1,27 +1,19 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.blend.linearburn" name="Blend/Linear Burn" internal="true">
-
+<effect id="com.motioncraft.blend.linearburn" name="Blend/Linear Burn" internal="true">
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="comp" srcType="comp" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        void main() {
-            // Setup
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec4 compColor = texture2DCv(comp.texture,acScreenNorm);
-            vec3 top = texColor.rgb;
-            vec3 bot = compColor.rgb * texColor.a;
-
-            // Blend top, bot
-            vec3 result = top + bot - 1.;
-
-            // Output result
-            gl_FragColor = vec4(result,texColor.a);
+        vec3 deepenBySum(vec3 upper, vec3 lower) {
+            vec3 missing = (vec3(1.0) - upper) + (vec3(1.0) - lower);
+            return vec3(1.0) - missing;
         }
-
-    ]]></shader>
-
+        void main() {
+            vec4 foreground = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 backdrop = mcSampleTex(comp.texture, mcScreenUv);
+            vec3 mixed = deepenBySum(foreground.rgb, backdrop.rgb * foreground.a);
+            gl_FragColor = vec4(mixed, foreground.a);
+        }
+]]></shader>
 </effect>

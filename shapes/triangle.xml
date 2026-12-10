@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.triangle" name="Triangle">
+<shape id="com.motioncraft.shapes.triangle" name="Triangle">
 
     <params>
         <point id="p1" label="Point 1" default="-100,100" />

@@ -1,351 +1,439 @@
-import { rt, registerRt } from './runtime-shared.js';
-import { max } from './geometry.js';
+import { sharedRuntimeState, registerRuntimeExports } from './runtime-shared.js';
 
 export function initRuntimeRetime() {
-function omLayerCur() {
-  return rt.omPropsLayerId != null ? rt.omResolveLayer(rt.omPropsLayerId) : null;
-}
-function omHasAudioLayer(l) {
-  return !!l && (l.tag === "audio" || !!l.fillVideo || !!l.src);
-}
-function omBarUpdate(layer) {
-  const bar = document.getElementById("om-elembar");
-  if (!bar) return;
-  const en = {
-    "Trim kiri": !!layer,
-    "Split": !!layer,
-    "Trim kanan": !!layer,
-    "Mute": !!(layer && omHasAudioLayer(layer)),
-    "Teks": !!(layer && layer.tag === "text"),
-    "Color & Fill": !!layer,
-    "Border & Shadow": !!layer,
-    "Blending & Opacity": !!layer,
-    "Move & Transform": !!layer
-  };
-  bar.querySelectorAll("button").forEach(b => {
-    const r = b.dataset.role;
-    if (r && r in en) b.disabled = !en[r];
-  });
-}
-function omFocusSec(sec) {
-  rt.omPropsRefresh();
-  const el = document.getElementById(sec);
-  if (el) {
-    el.scrollIntoView({
-      block: "nearest",
-      behavior: "smooth"
-    });
-    const p = document.getElementById("om-props");
-    p && (p.scrollTop = Math.max(0, el.offsetTop - 60));
+  const runtime = sharedRuntimeState;
+
+  function currentLayer() {
+    if (runtime.mcPropsLayerId == null) return null;
+    return runtime.mcResolveLayer(runtime.mcPropsLayerId);
   }
-}
-function omTrimSide(side, layer) {
-  const ids = rt.omMulti.size ? rt.omMultiIds() : [];
-  const targets = ids.length ? ids.map(id => rt.omResolveLayer(id)).filter(Boolean) : [layer || omLayerCur()].filter(Boolean);
-  if (!targets.length) return rt.handle9("[EDIT] trim: pilih layer terlebih dahulu");
-  const snap = rt.sceneSnapshot();
-  let count = 0;
-  for (const l of targets) {
-    const t = rt.H,
-      s = l.startTime || 0,
-      e = l.endTime != null ? l.endTime : (rt.val ? rt.val.totalTime : 0);
-    if (t <= s + 50 || t >= e - 50) continue;
-    if (side === "l") {
-      const cut = t - s;
-      l.startTime = t;
-      if (l.inTime != null || l.outTime != null || l.src || l.fillVideo) {
-        l.inTime = (l.inTime || 0) + cut;
+
+  function layerEndMs(layer) {
+    if (layer.endTime != null) return layer.endTime;
+    return runtime.activeScene ? runtime.activeScene.totalTime : 0;
+  }
+
+  function layerHasAudio(layer) {
+    return Boolean(layer && (layer.tag === 'audio' || layer.fillVideo || layer.src));
+  }
+
+  function refreshElementBar(layer) {
+    const bar = document.getElementById('mc-elembar');
+    if (!bar) return;
+    const hasLayer = Boolean(layer);
+    const enabledByRole = {
+      'Trim kiri': hasLayer,
+      Split: hasLayer,
+      'Trim kanan': hasLayer,
+      Mute: layerHasAudio(layer),
+      Teks: Boolean(layer && layer.tag === 'text'),
+      'Color & Fill': hasLayer,
+      'Border & Shadow': hasLayer,
+      'Blending & Opacity': hasLayer,
+      'Move & Transform': hasLayer,
+    };
+    for (const button of bar.querySelectorAll('button')) {
+      const role = button.dataset.role;
+      if (role && role in enabledByRole) button.disabled = !enabledByRole[role];
+    }
+  }
+
+  function focusPanelSection(sectionId) {
+    runtime.mcPropsRefresh();
+    const section = document.getElementById(sectionId);
+    if (!section) return;
+    section.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const panel = document.getElementById('mc-props');
+    if (panel) panel.scrollTop = Math.max(0, section.offsetTop - 60);
+  }
+
+  function renderAtPlayhead() {
+    if (runtime.renderEngine) runtime.renderEngine.renderAt(runtime.playheadTimeMs);
+  }
+
+  function trimLayerSide(side, layer) {
+    const selectedIds = runtime.mcMulti.size ? runtime.mcMultiIds() : [];
+    const targets = selectedIds.length
+      ? selectedIds.map((id) => runtime.mcResolveLayer(id)).filter(Boolean)
+      : [layer || currentLayer()].filter(Boolean);
+    if (!targets.length) {
+      runtime.appendLogMessage('[EDIT] trim: pilih layer terlebih dahulu');
+      return;
+    }
+
+    const snapshot = runtime.sceneSnapshot();
+    const playhead = runtime.playheadTimeMs;
+    let trimmedCount = 0;
+
+    for (const target of targets) {
+      const start = target.startTime || 0;
+      const end = layerEndMs(target);
+      if (playhead <= start + 50 || playhead >= end - 50) continue;
+
+      const usesSourceRange = target.inTime != null || target.outTime != null || target.src || target.fillVideo;
+      if (side === 'l') {
+        if (usesSourceRange) target.inTime = (target.inTime || 0) + (playhead - start);
+        target.startTime = playhead;
+      } else {
+        if (usesSourceRange) target.outTime = (target.inTime || 0) + (playhead - start);
+        target.endTime = playhead;
       }
+      trimmedCount += 1;
+    }
+
+    if (!trimmedCount) {
+      runtime.appendLogMessage('[EDIT] trim: geser playhead dulu ke dalam layer');
+      return;
+    }
+    runtime.pushUndo(snapshot);
+    runtime.isDirty = true;
+    const label = side === 'l' ? 'Trim kiri' : 'Trim kanan';
+    runtime.appendLogMessage(`[EDIT] ${label} (${trimmedCount} layer) → ${Math.round(playhead)} ms`);
+    runtime.renderTimeline();
+    renderAtPlayhead();
+  }
+
+  function toggleLayerMute() {
+    const layer = currentLayer();
+    if (!layer) return;
+    const snapshot = runtime.sceneSnapshot();
+    const currentGain = layer.gain && layer.gain.value ? Number(layer.gain.value[0]) : 1;
+    layer.gain = { value: [currentGain > 0 ? 0 : 1], kfs: [] };
+    runtime.pushUndo(snapshot);
+    runtime.isDirty = true;
+    runtime.appendLogMessage(`[EDIT] ${currentGain > 0 ? 'Mute' : 'Unmute'} layer "${layer.label || layer.id}"`);
+    try {
+      renderAtPlayhead();
+    } catch {}
+  }
+
+  function rememberSourceDuration(layer) {
+    if (layer._origDuration && typeof layer._origDuration === 'number') return;
+    const duration = Math.max(50, layerEndMs(layer) - (layer.startTime || 0));
+    layer._origDuration = duration * (layer.speed || 1);
+  }
+
+  function setLayerSpeed(layer, speed, stretchDuration = true) {
+    const target = layer || currentLayer();
+    if (!target) return;
+    const snapshot = runtime.sceneSnapshot();
+    const clampedSpeed = Math.max(0.1, Math.min(16, Number(speed) || 1));
+    rememberSourceDuration(target);
+    target.speed = clampedSpeed;
+    target.timeScale = clampedSpeed;
+
+    if (stretchDuration) {
+      target.timeStretchMode = 'stretch';
+      const stretchedDuration = Math.max(50, Math.round(target._origDuration / clampedSpeed));
+      target.endTime = (target.startTime || 0) + stretchedDuration;
+      runtime.mcExtendTotal(target.endTime);
     } else {
-      l.endTime = t;
-      if (l.inTime != null || l.outTime != null || l.src || l.fillVideo) {
-        l.outTime = (l.inTime || 0) + (t - s);
-      }
+      target.timeStretchMode = 'keep';
     }
-    count++;
-  }
-  if (!count) return rt.handle9("[EDIT] trim: geser playhead dulu ke dalam layer");
-  rt.pushUndo(snap), rt.V = true;
-  rt.handle9("[EDIT] " + (side === "l" ? "Trim kiri" : "Trim kanan") + " (" + count + " layer) → " + Math.round(rt.H) + " ms");
-  rt.bind4(), rt.val2 && rt.val2.renderAt(rt.H);
-}
-function omMuteToggle() {
-  const l = omLayerCur();
-  if (!l) return;
-  const snap = rt.sceneSnapshot();
-  const cur = l.gain && l.gain.value ? Number(l.gain.value[0]) : 1;
-  l.gain = {
-    value: [cur > 0 ? 0 : 1],
-    kfs: []
-  }, rt.pushUndo(snap), rt.V = true;
-  rt.handle9("[EDIT] " + (cur > 0 ? "Mute" : "Unmute") + " layer \"" + (l.label || l.id) + "\"");
-  try {
-    rt.val2 && rt.val2.renderAt(rt.H);
-  } catch (e) {}
-}
-function omSetLayerSpeed(layer, speed, stretchDuration = true) {
-  const l = layer || omLayerCur();
-  if (!l) return;
-  const snap = rt.sceneSnapshot();
-  const s = Math.max(0.1, Math.min(16, Number(speed) || 1));
-  const curDur = Math.max(50, (l.endTime != null ? l.endTime : (rt.val ? rt.val.totalTime : 0)) - (l.startTime || 0));
-  if (!l._origDuration || typeof l._origDuration !== "number") {
-    l._origDuration = curDur * (l.speed || 1);
-  }
-  l.speed = s;
-  l.timeScale = s;
-  if (stretchDuration) {
-    l.timeStretchMode = "stretch";
-    const newDur = Math.max(50, Math.round(l._origDuration / s));
-    l.endTime = (l.startTime || 0) + newDur;
-    rt.omExtendTotal(l.endTime);
-  } else {
-    l.timeStretchMode = "keep";
-  }
-  rt.pushUndo(snap), rt.V = true;
-  rt.handle9("[SPEED] Kecepatan layer \"" + (l.label || l.id) + "\" diatur ke " + s + "x (" + (l.timeStretchMode === "stretch" ? "Ubah Durasi" : "Pertahankan Durasi") + ")");
-  rt.bind4(), rt.val2 && rt.val2.renderAt(rt.H);
-}
-function omRetime(action, layer) {
-  const l = layer || omLayerCur();
-  if (!l) return rt.handle9("[RETIME] Pilih layer terlebih dahulu");
-  const snap = rt.sceneSnapshot();
-  const t = Math.round(rt.H);
-  let s = l.startTime || 0;
-  let e = l.endTime != null ? l.endTime : (rt.val ? rt.val.totalTime : 0);
-  const curDur = Math.max(50, e - s);
-  if (!l._origDuration) l._origDuration = curDur * (l.speed || 1);
 
-  if (action === "extend_start") {
-    const newStart = Math.min(t, e - 50);
-    const newDur = Math.max(50, e - newStart);
-    const ratio = curDur / newDur;
-    l.startTime = newStart;
-    l.speed = Number(Math.max(0.1, Math.min(16, (l.speed || 1) * ratio)).toFixed(3));
-    l.timeScale = l.speed;
-  } else if (action === "reduce_start") {
-    const newStart = Math.min(Math.max(t, 0), e - 50);
-    const newDur = Math.max(50, e - newStart);
-    const ratio = curDur / newDur;
-    l.startTime = newStart;
-    l.speed = Number(Math.max(0.1, Math.min(16, (l.speed || 1) * ratio)).toFixed(3));
-    l.timeScale = l.speed;
-  } else if (action === "reduce_end") {
-    const newEnd = Math.max(t, s + 50);
-    const newDur = Math.max(50, newEnd - s);
-    const ratio = curDur / newDur;
-    l.endTime = newEnd;
-    l.speed = Number(Math.max(0.1, Math.min(16, (l.speed || 1) * ratio)).toFixed(3));
-    l.timeScale = l.speed;
-  } else if (action === "extend_end") {
-    const newEnd = Math.max(t, s + 50);
-    const newDur = Math.max(50, newEnd - s);
-    const ratio = curDur / newDur;
-    l.endTime = newEnd;
-    l.speed = Number(Math.max(0.1, Math.min(16, (l.speed || 1) * ratio)).toFixed(3));
-    l.timeScale = l.speed;
-    rt.omExtendTotal(l.endTime);
+    runtime.pushUndo(snapshot);
+    runtime.isDirty = true;
+    const modeLabel = target.timeStretchMode === 'stretch' ? 'Ubah Durasi' : 'Pertahankan Durasi';
+    runtime.appendLogMessage(`[SPEED] Kecepatan layer "${target.label || target.id}" diatur ke ${clampedSpeed}x (${modeLabel})`);
+    runtime.renderTimeline();
+    renderAtPlayhead();
   }
-  rt.pushUndo(snap), rt.V = true;
-  rt.handle9("[RETIME] " + action + " layer \"" + (l.label || l.id) + "\" (" + l.speed + "x, durasi " + Math.round(l.endTime - l.startTime) + " ms)");
-  rt.bind4(), rt.val2 && rt.val2.renderAt(rt.H);
-}
-function omToggleFreezeFrame(layer) {
-  const l = layer || omLayerCur();
-  if (!l) return;
-  const snap = rt.sceneSnapshot();
-  if (l.freezeTime != null) {
-    l.freezeTime = null;
-    l.freezeFrame = false;
-    rt.handle9("[SPEED] Freeze frame dinonaktifkan");
-  } else {
-    const s = l.startTime || 0;
-    const dur = Math.max(1, (l.endTime != null ? l.endTime : (rt.val ? rt.val.totalTime : 0)) - s);
-    const norm = Math.max(0, Math.min(1, (rt.H - s) / dur));
-    l.freezeTime = norm;
-    l.freezeFrame = true;
-    rt.handle9("[SPEED] Freeze frame aktif di " + (norm * 100).toFixed(1) + "%");
-  }
-  rt.pushUndo(snap), rt.V = true;
-  rt.val2 && rt.val2.renderAt(rt.H);
-}
-function omToggleReverse(layer) {
-  const l = layer || omLayerCur();
-  if (!l) return;
-  const snap = rt.sceneSnapshot();
-  l.reversed = !l.reversed;
-  rt.pushUndo(snap), rt.V = true;
-  rt.handle9("[SPEED] Putar balik (Reverse) " + (l.reversed ? "aktif" : "nonaktif"));
-  rt.val2 && rt.val2.renderAt(rt.H);
-}
-function omSetSpeedCurve(layer, curveType) {
-  const l = layer || omLayerCur();
-  if (!l) return;
-  const snap = rt.sceneSnapshot();
-  if (!curveType || curveType === "linear") {
-    l.speedCurve = null;
-  } else {
-    const curves = {
-      ease_in: (t) => t * t,
-      ease_out: (t) => t * (2 - t),
-      ease_in_out: (t) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t),
-      fast_start: (t) => 1 - Math.pow(1 - t, 3),
-      slow_motion: (t) => (t < 0.5 ? 0.5 * Math.pow(2 * t, 0.6) : 1 - 0.5 * Math.pow(2 * (1 - t), 0.6)),
-      dramatic: (t) => Math.pow(t, 3)
-    };
-    l.speedCurve = {
-      type: curveType,
-      evaluate: curves[curveType] || ((t) => t)
-    };
-  }
-  rt.pushUndo(snap), rt.V = true;
-  rt.handle9("[SPEED] Kurva kecepatan diatur ke " + (curveType || "linear"));
-  rt.val2 && rt.val2.renderAt(rt.H);
-}
-function omOpenTextDlg(layer) {
-  const l = layer || omLayerCur();
-  if (!l || l.tag !== "text") return;
-  if (typeof window.omOpenTextEditor === "function" && document.getElementById("am-navbar-textedit") && document.getElementById("am-navbar-textedit").offsetParent !== null) {
-    return window.omOpenTextEditor(l);
-  }
-  if (document.getElementById("om-txt-back")) return;
-  const back = document.createElement("div");
-  back.id = "om-txt-back";
-  back.style.cssText = "position:fixed;inset:0;z-index:100003;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
 
-  let curFont = l.font || "Roboto";
-  if (curFont.includes("name=")) {
-    const m = curFont.match(/name=([^&]+)/);
-    if (m) curFont = decodeURIComponent(m[1]).replace(/\.[^/.]+$/, "");
+  function applyRetimeSpeed(layer, previousDuration, nextDuration) {
+    const ratio = previousDuration / nextDuration;
+    const scaled = (layer.speed || 1) * ratio;
+    layer.speed = Number(Math.max(0.1, Math.min(16, scaled)).toFixed(3));
+    layer.timeScale = layer.speed;
   }
-  const fontList = rt.omGetFontList();
-  if (!fontList.includes(curFont)) fontList.unshift(curFont);
-  const fontOptions = fontList.map(f => '<option value="' + f + '"' + (f === curFont ? ' selected' : '') + '>' + f + '</option>').join("");
 
-  back.innerHTML = '<div class="om-dialog" style="max-width:400px;width:100%">' +
-    '<h2>Edit Teks</h2>' +
-    '<div class="om-field" style="margin-bottom:8px">' +
-      '<label>Teks</label>' +
-      '<textarea id="om-txt" rows="3" style="width:100%;background:var(--card);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:8px;font-size:.9rem" spellcheck="false"></textarea>' +
-    '</div>' +
-    '<div class="om-field" style="margin-bottom:8px">' +
-      '<label>Pilihan Fon</label>' +
-      '<div style="display:flex;gap:6px">' +
-        '<select id="om-txtfont" style="flex:1;background:var(--card);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:6px 8px">' + fontOptions + '</select>' +
-        '<input type="file" id="om-txtfile" accept=".ttf,.otf,.woff,.woff2" style="display:none">' +
-        '<button type="button" class="btn sm" id="om-txtimport" title="Impor file fon (.ttf, .otf, .woff)">+ Impor</button>' +
-      '</div>' +
-    '</div>' +
-    '<div class="om-row" style="margin-bottom:8px">' +
-      '<label class="field" style="flex:1">Ukuran<input type="number" id="om-txtsize" min="1" max="600" step="1"></label>' +
-      '<label class="field" style="flex:1">Align<select id="om-txtalign"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option><option value="justify">Rata Kiri-Kanan</option></select></label>' +
-    '</div>' +
-    '<div class="om-row" style="margin-bottom:12px">' +
-      '<label class="field" style="flex:1">Spasi Huruf<input type="number" id="om-txtletsp" step="0.05" value="0"></label>' +
-      '<label class="field" style="flex:1">Spasi Baris<input type="number" id="om-txtlinesp" step="0.05" value="1"></label>' +
-    '</div>' +
-    '<button class="om-btn primary" type="button" id="om-txtok">Terapkan</button>' +
-    '<button class="om-btn" type="button" id="om-txtcancel" style="margin-top:8px;background:var(--card);color:var(--text)">Batal</button>' +
-  '</div>';
-  document.body.appendChild(back);
-  const ta = back.querySelector("#om-txt");
-  ta.value = l.textContent || "";
-  back.querySelector("#om-txtsize").value = l.fontSize || 48;
-  back.querySelector("#om-txtalign").value = l.align || "center";
-  back.querySelector("#om-txtletsp").value = l.letterSpacing !== undefined ? l.letterSpacing : 0;
-  back.querySelector("#om-txtlinesp").value = l.lineSpacing !== undefined ? l.lineSpacing : 1;
-
-  const txtFontSel = back.querySelector("#om-txtfont");
-  const txtImportBtn = back.querySelector("#om-txtimport");
-  const txtFileInput = back.querySelector("#om-txtfile");
-
-  txtImportBtn.addEventListener("click", () => txtFileInput.click());
-  txtFileInput.addEventListener("change", async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    try {
-      const fontName = await rt.omImportFontFile(file);
-      if (fontName) {
-        const fonts = rt.omGetFontList();
-        if (!fonts.includes(fontName)) fonts.unshift(fontName);
-        txtFontSel.innerHTML = fonts.map(f => '<option value="' + f + '"' + (f === fontName ? ' selected' : '') + '>' + f + '</option>').join("");
-      }
-    } catch (err) {
-      alert("Gagal impor font: " + err.message);
+  function retimeLayer(action, layer) {
+    const target = layer || currentLayer();
+    if (!target) {
+      runtime.appendLogMessage('[RETIME] Pilih layer terlebih dahulu');
+      return;
     }
-  });
+    const snapshot = runtime.sceneSnapshot();
+    const playhead = Math.round(runtime.playheadTimeMs);
+    const start = target.startTime || 0;
+    const end = layerEndMs(target);
+    const previousDuration = Math.max(50, end - start);
+    if (!target._origDuration) target._origDuration = previousDuration * (target.speed || 1);
 
-  const close = () => back.remove();
-  back.querySelector("#om-txtcancel").addEventListener("click", close);
-  back.addEventListener("pointerdown", e => {
-    if (e.target === back) close();
-  });
-  back.querySelector("#om-txtok").addEventListener("click", () => {
-    const layer = omLayerCur();
-    if (!layer) return close();
-    const snap = rt.sceneSnapshot();
-    layer.textContent = ta.value;
-    layer.fontSize = Math.max(1, Number(back.querySelector("#om-txtsize").value) || layer.fontSize || 48);
-    layer.align = back.querySelector("#om-txtalign").value;
-    layer.letterSpacing = Number(back.querySelector("#om-txtletsp").value) || 0;
-    layer.lineSpacing = Math.max(0.1, Number(back.querySelector("#om-txtlinesp").value) || 1);
-    const selF = txtFontSel.value;
-    rt.omEnsureGoogleFont(selF);
-    layer.font = (rt.val2 && rt.val2.customFonts && rt.val2.customFonts.has(selF)) ? selF : "googlefonts?name=" + encodeURIComponent(selF);
-    rt.pushUndo(snap), rt.V = true, rt.handle9("[EDIT] Teks layer \"" + (layer.label || layer.id) + "\" diperbarui");
-    try {
-      rt.val2 && rt.val2.renderAt(rt.H);
-    } catch (e) {}
-    close();
-  });
-  setTimeout(() => ta.focus(), 60);
-}
-function omInitElemBar() {
-  if (document.getElementById("om-elembar")) return;
-  const st = document.createElement("style");
-  st.textContent = "#om-elembar{position:fixed;left:50%;transform:translateX(-50%);bottom:6px;z-index:9997;display:none;gap:6px;padding:6px 8px;background:var(--panel);border:1px solid var(--line2);border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.45);max-width:min(96vw,900px);overflow-x:auto}#om-elembar.on{display:flex}#om-elembar button{font-size:.72rem;padding:7px 9px;white-space:nowrap}#om-elembar button:disabled{opacity:.42;cursor:not-allowed}";
-  document.head.appendChild(st);
-  const bar = document.createElement("div");
-  bar.id = "om-elembar";
-  const mk = (label, fn, dis, title) => {
-    const b = document.createElement("button");
-    b.type = "button", b.className = "btn sm", b.textContent = label, b.dataset.role = label;
-    if (dis) b.disabled = true;
-    if (title) b.title = title;
-    b.addEventListener("click", () => {
+    if (action === 'extend_start' || action === 'reduce_start') {
+      const nextStart = action === 'extend_start'
+        ? Math.min(playhead, end - 50)
+        : Math.min(Math.max(playhead, 0), end - 50);
+      target.startTime = nextStart;
+      applyRetimeSpeed(target, previousDuration, Math.max(50, end - nextStart));
+    } else if (action === 'reduce_end' || action === 'extend_end') {
+      const nextEnd = Math.max(playhead, start + 50);
+      target.endTime = nextEnd;
+      applyRetimeSpeed(target, previousDuration, Math.max(50, nextEnd - start));
+      if (action === 'extend_end') runtime.mcExtendTotal(target.endTime);
+    }
+
+    runtime.pushUndo(snapshot);
+    runtime.isDirty = true;
+    runtime.appendLogMessage(
+      `[RETIME] ${action} layer "${target.label || target.id}" (${target.speed}x, durasi ${Math.round(target.endTime - target.startTime)} ms)`,
+    );
+    runtime.renderTimeline();
+    renderAtPlayhead();
+  }
+
+  function toggleFreezeFrame(layer) {
+    const target = layer || currentLayer();
+    if (!target) return;
+    const snapshot = runtime.sceneSnapshot();
+
+    if (target.freezeTime != null) {
+      target.freezeTime = null;
+      target.freezeFrame = false;
+      runtime.appendLogMessage('[SPEED] Freeze frame dinonaktifkan');
+    } else {
+      const start = target.startTime || 0;
+      const duration = Math.max(1, layerEndMs(target) - start);
+      const position = Math.max(0, Math.min(1, (runtime.playheadTimeMs - start) / duration));
+      target.freezeTime = position;
+      target.freezeFrame = true;
+      runtime.appendLogMessage(`[SPEED] Freeze frame aktif di ${(position * 100).toFixed(1)}%`);
+    }
+
+    runtime.pushUndo(snapshot);
+    runtime.isDirty = true;
+    renderAtPlayhead();
+  }
+
+  function toggleReverse(layer) {
+    const target = layer || currentLayer();
+    if (!target) return;
+    const snapshot = runtime.sceneSnapshot();
+    target.reversed = !target.reversed;
+    runtime.pushUndo(snapshot);
+    runtime.isDirty = true;
+    runtime.appendLogMessage(`[SPEED] Putar balik (Reverse) ${target.reversed ? 'aktif' : 'nonaktif'}`);
+    renderAtPlayhead();
+  }
+
+  const speedCurves = {
+    ease_in: (t) => t * t,
+    ease_out: (t) => t * (2 - t),
+    ease_in_out: (t) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t),
+    fast_start: (t) => 1 - Math.pow(1 - t, 3),
+    slow_motion: (t) => (t < 0.5
+      ? 0.5 * Math.pow(2 * t, 0.6)
+      : 1 - 0.5 * Math.pow(2 * (1 - t), 0.6)),
+    dramatic: (t) => Math.pow(t, 3),
+  };
+
+  function setSpeedCurve(layer, curveType) {
+    const target = layer || currentLayer();
+    if (!target) return;
+    const snapshot = runtime.sceneSnapshot();
+    target.speedCurve = !curveType || curveType === 'linear'
+      ? null
+      : { type: curveType, evaluate: speedCurves[curveType] || ((t) => t) };
+    runtime.pushUndo(snapshot);
+    runtime.isDirty = true;
+    runtime.appendLogMessage(`[SPEED] Kurva kecepatan diatur ke ${curveType || 'linear'}`);
+    renderAtPlayhead();
+  }
+
+  function plainFontName(layer) {
+    let name = layer.font || 'Roboto';
+    if (name.includes('name=')) {
+      const match = name.match(/name=([^&]+)/);
+      if (match) name = decodeURIComponent(match[1]).replace(/\.[^/.]+$/, '');
+    }
+    return name;
+  }
+
+  function fontOptionsHtml(fonts, selectedFont) {
+    return fonts
+      .map((font) => `<option value="${font}"${font === selectedFont ? ' selected' : ''}>${font}</option>`)
+      .join('');
+  }
+
+  function openTextDialog(layer) {
+    const target = layer || currentLayer();
+    if (!target || target.tag !== 'text') return;
+
+    const navbarEditor = document.getElementById('mc-navbar-textedit');
+    if (typeof window.mcOpenTextEditor === 'function' && navbarEditor && navbarEditor.offsetParent !== null) {
+      window.mcOpenTextEditor(target);
+      return;
+    }
+    if (document.getElementById('mc-txt-back')) return;
+
+    const selectedFont = plainFontName(target);
+    const fonts = runtime.mcGetFontList();
+    if (!fonts.includes(selectedFont)) fonts.unshift(selectedFont);
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'mc-txt-back';
+    backdrop.style.cssText = 'position:fixed;inset:0;z-index:100003;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    backdrop.innerHTML = `
+      <div class="mc-dialog" style="max-width:400px;width:100%">
+        <h2>Edit Teks</h2>
+        <div class="mc-field" style="margin-bottom:8px">
+          <label>Teks</label>
+          <textarea id="mc-txt" rows="3" style="width:100%;background:var(--card);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:8px;font-size:.9rem" spellcheck="false"></textarea>
+        </div>
+        <div class="mc-field" style="margin-bottom:8px">
+          <label>Pilihan Fon</label>
+          <div style="display:flex;gap:6px">
+            <select id="mc-txtfont" style="flex:1;background:var(--card);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:6px 8px">${fontOptionsHtml(fonts, selectedFont)}</select>
+            <input type="file" id="mc-txtfile" accept=".ttf,.otf,.woff,.woff2" style="display:none">
+            <button type="button" class="btn sm" id="mc-txtimport" title="Impor file fon (.ttf, .otf, .woff)">+ Impor</button>
+          </div>
+        </div>
+        <div class="mc-row" style="margin-bottom:8px">
+          <label class="field" style="flex:1">Ukuran<input type="number" id="mc-txtsize" min="1" max="600" step="1"></label>
+          <label class="field" style="flex:1">Align<select id="mc-txtalign"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option><option value="justify">Rata Kiri-Kanan</option></select></label>
+        </div>
+        <div class="mc-row" style="margin-bottom:12px">
+          <label class="field" style="flex:1">Spasi Huruf<input type="number" id="mc-txtletsp" step="0.05" value="0"></label>
+          <label class="field" style="flex:1">Spasi Baris<input type="number" id="mc-txtlinesp" step="0.05" value="1"></label>
+        </div>
+        <button class="mc-btn primary" type="button" id="mc-txtok">Terapkan</button>
+        <button class="mc-btn" type="button" id="mc-txtcancel" style="margin-top:8px;background:var(--card);color:var(--text)">Batal</button>
+      </div>`;
+    document.body.appendChild(backdrop);
+
+    const field = (selector) => backdrop.querySelector(selector);
+    const textInput = field('#mc-txt');
+    const fontSelect = field('#mc-txtfont');
+    const fontFileInput = field('#mc-txtfile');
+    textInput.value = target.textContent || '';
+    field('#mc-txtsize').value = target.fontSize || 48;
+    field('#mc-txtalign').value = target.align || 'center';
+    field('#mc-txtletsp').value = target.letterSpacing !== undefined ? target.letterSpacing : 0;
+    field('#mc-txtlinesp').value = target.lineSpacing !== undefined ? target.lineSpacing : 1;
+
+    field('#mc-txtimport').addEventListener('click', () => fontFileInput.click());
+    fontFileInput.addEventListener('change', async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
       try {
-        fn();
-      } catch (e) {
-        rt.handle9("[EDIT] " + e.message);
+        const importedName = await runtime.mcImportFontFile(file);
+        if (!importedName) return;
+        const availableFonts = runtime.mcGetFontList();
+        if (!availableFonts.includes(importedName)) availableFonts.unshift(importedName);
+        fontSelect.innerHTML = fontOptionsHtml(availableFonts, importedName);
+      } catch (error) {
+        alert(`Gagal impor font: ${error.message}`);
       }
     });
-    bar.appendChild(b);
-    return b;
-  };
-  mk("Speed", () => {}, true, "Speed control menyusul");
-  mk("Trim kiri", () => omTrimSide("l"), true);
-  mk("Split", () => {
-    const l = omLayerCur();
-    l && rt.splitLayerAt(l);
-  }, true);
-  mk("Trim kanan", () => omTrimSide("r"), true);
-  mk("Mute", () => omMuteToggle(), true, "Layer ini gak punya audio");
-  mk("Teks", () => omOpenTextDlg(), true);
-  mk("Color & Fill", () => omFocusSec("om-sec-fill"), true);
-  mk("Border & Shadow", () => omFocusSec("om-sec-bord"), true);
-  mk("Blending & Opacity", () => omFocusSec("om-sec-blend"), true);
-  mk("Move & Transform", () => {
-    if (typeof window.omOpenMoveTransform === "function") window.omOpenMoveTransform();
-    else omFocusSec("om-sec-xf");
-  }, true);
-  mk("Edit Points", () => {}, true, "Editor titik vektor menyusul");
-  mk("Efek", () => {}, true, "Browser efek menyusul");
-  mk("Preset", () => {}, true, "Preset layer menyusul");
-  document.body.appendChild(bar);
-  omBarUpdate(omLayerCur());
-}
-omInitElemBar();
-// ---------- Browser & Tambah & Setelan Efek ----------
 
-  registerRt({ omLayerCur, omBarUpdate, omTrimSide, omMuteToggle, omSetLayerSpeed, omRetime, omToggleFreezeFrame, omToggleReverse, omSetSpeedCurve, omOpenTextDlg });
+    const closeDialog = () => backdrop.remove();
+    field('#mc-txtcancel').addEventListener('click', closeDialog);
+    backdrop.addEventListener('pointerdown', (event) => {
+      if (event.target === backdrop) closeDialog();
+    });
+    field('#mc-txtok').addEventListener('click', () => {
+      const editedLayer = currentLayer();
+      if (!editedLayer) {
+        closeDialog();
+        return;
+      }
+      const snapshot = runtime.sceneSnapshot();
+      editedLayer.textContent = textInput.value;
+      editedLayer.fontSize = Math.max(1, Number(field('#mc-txtsize').value) || editedLayer.fontSize || 48);
+      editedLayer.align = field('#mc-txtalign').value;
+      editedLayer.letterSpacing = Number(field('#mc-txtletsp').value) || 0;
+      editedLayer.lineSpacing = Math.max(0.1, Number(field('#mc-txtlinesp').value) || 1);
+
+      const chosenFont = fontSelect.value;
+      runtime.mcEnsureGoogleFont(chosenFont);
+      const isCustomFont = runtime.renderEngine
+        && runtime.renderEngine.customFonts
+        && runtime.renderEngine.customFonts.has(chosenFont);
+      editedLayer.font = isCustomFont ? chosenFont : `googlefonts?name=${encodeURIComponent(chosenFont)}`;
+
+      runtime.pushUndo(snapshot);
+      runtime.isDirty = true;
+      runtime.appendLogMessage(`[EDIT] Teks layer "${editedLayer.label || editedLayer.id}" diperbarui`);
+      try {
+        renderAtPlayhead();
+      } catch {}
+      closeDialog();
+    });
+
+    setTimeout(() => textInput.focus(), 60);
+  }
+
+  function buildElementBar() {
+    if (document.getElementById('mc-elembar')) return;
+
+    const style = document.createElement('style');
+    style.textContent = '#mc-elembar{position:fixed;left:50%;transform:translateX(-50%);bottom:6px;z-index:9997;display:none;gap:6px;padding:6px 8px;background:var(--panel);border:1px solid var(--line2);border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.45);max-width:min(96vw,900px);overflow-x:auto}#mc-elembar.on{display:flex}#mc-elembar button{font-size:.72rem;padding:7px 9px;white-space:nowrap}#mc-elembar button:disabled{opacity:.42;cursor:not-allowed}';
+    document.head.appendChild(style);
+
+    const bar = document.createElement('div');
+    bar.id = 'mc-elembar';
+
+    const actions = [
+      { label: 'Speed', title: 'Speed control menyusul', run: () => {} },
+      { label: 'Trim kiri', run: () => trimLayerSide('l') },
+      {
+        label: 'Split',
+        run: () => {
+          const layer = currentLayer();
+          if (layer) runtime.splitLayerAt(layer);
+        },
+      },
+      { label: 'Trim kanan', run: () => trimLayerSide('r') },
+      { label: 'Mute', title: 'Layer ini gak punya audio', run: toggleLayerMute },
+      { label: 'Teks', run: () => openTextDialog() },
+      { label: 'Color & Fill', run: () => focusPanelSection('mc-sec-fill') },
+      { label: 'Border & Shadow', run: () => focusPanelSection('mc-sec-bord') },
+      { label: 'Blending & Opacity', run: () => focusPanelSection('mc-sec-blend') },
+      {
+        label: 'Move & Transform',
+        run: () => {
+          if (typeof window.mcOpenMoveTransform === 'function') window.mcOpenMoveTransform();
+          else focusPanelSection('mc-sec-xf');
+        },
+      },
+      { label: 'Edit Points', title: 'Editor titik vektor menyusul', run: () => {} },
+      { label: 'Efek', title: 'Browser efek menyusul', run: () => {} },
+      { label: 'Preset', title: 'Preset layer menyusul', run: () => {} },
+    ];
+
+    for (const action of actions) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn sm';
+      button.textContent = action.label;
+      button.dataset.role = action.label;
+      button.disabled = true;
+      if (action.title) button.title = action.title;
+      button.addEventListener('click', () => {
+        try {
+          action.run();
+        } catch (error) {
+          runtime.appendLogMessage(`[EDIT] ${error.message}`);
+        }
+      });
+      bar.appendChild(button);
+    }
+
+    document.body.appendChild(bar);
+    refreshElementBar(currentLayer());
+  }
+
+  buildElementBar();
+
+  registerRuntimeExports({
+    mcLayerCur: currentLayer,
+    mcBarUpdate: refreshElementBar,
+    mcTrimSide: trimLayerSide,
+    mcMuteToggle: toggleLayerMute,
+    mcSetLayerSpeed: setLayerSpeed,
+    mcRetime: retimeLayer,
+    mcToggleFreezeFrame: toggleFreezeFrame,
+    mcToggleReverse: toggleReverse,
+    mcSetSpeedCurve: setSpeedCurve,
+    mcOpenTextDlg: openTextDialog,
+  });
 }

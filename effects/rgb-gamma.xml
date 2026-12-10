@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.rgb-gamma" name="RGB Gamma" desc="Adjusts the gamma curve of the red, green, and blue channels independently." category="color" tags="raster,blur" thumb="thumb/glowscan.webp" experimental="true">
+<effect id="com.motioncraft.effects.rgb-gamma" name="RGB Gamma" desc="Adjusts layer color and tone using RGB Gamma processing." category="color" tags="raster,blur" thumb="thumb/glowscan.webp" experimental="true">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -9,7 +9,6 @@
     </params>
 
     <shader type="fragment" precision="high"><![CDATA[
-
 
         void main() {
         
@@ -22,4 +21,3 @@
     ]]></shader>
 
 </effect>
-

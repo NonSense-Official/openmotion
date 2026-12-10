@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.starpoly"
+    id="com.motioncraft.effects.starpoly"
     name="Star Polyhedron"
-    desc="Renders a faux-3D star polyhedron using the layer as a surface texture."
+    desc="Projects and transforms the layer in 3D space using Star Polyhedron."
     category="3d"
     tags="3d,shape,geometric,lighting,raster,membersOnly"
     thumb="thumb/octahedron.webp"
@@ -12,16 +12,16 @@
 
     <params>
         <texture id="inputImg" srcType="content" />
-        <!--<point id="position" label="Position" />-->
+        
         <orient id="orient" label="Orientation" invert="true" />
         <xyz id="rotate" label="Rotation" type="rotate" />
-        <!--<spinner id="angle" default="0.0" min="-3600" max="3600" label="Angle" step="0.1" ticks="0" type="angle" />-->
+        
         <spinner id="size" default=".5" min="0.01" max="10" label="Size" step="0.001" ticks="1" multiplier="100" />
         <spinner id="height" default=".5" min=".15" max="10" label="Depth" step="0.001" ticks="1" multiplier="100" />
         <spinner id="pointLength" default="1.0" min="1.0" max="10" label="Point Length" step="0.001" ticks="1" multiplier="100" />
-        <!--<spinner id="height" default="1.0" min="0.01" max="10" label="Height" step="0.001" ticks="1" />-->
-        <!--<spinner id="depth" default="1.0" min="0.01" max="10" label="Depth" step="0.001" ticks="1" />-->
-        <!--<spinner id="crop" default="1" min="0.01" max="2.0" label="Crop" step="0.001" ticks="1.0" />-->
+        
+        
+        
         <spinner id="smooth" default="0" min="0" max="5.0" label="Smoothing" step="0.001" />
         <xyz id="position" default="0.,100.,500." label="Position" step="0.01" ticks="1.0" />
         <spinner id="scale" default="3.0" min="0" max="10.0" label="Scale" step="0.01" ticks="1.0" />
@@ -57,7 +57,6 @@
         <tip text="Use more iterations for better edge quality; use less iterations for faster preview performance. For best results, an iteration count between 30 and 60 is recommended." />
         <slider id="MAX_ITER" default="60" min="10" max="200" label="Precision" type="integer" step="1" ticks="30,60,100" snap="30,60,100" />
 
-
     </params>
 
     <shader type="vertex" precision="high"><![CDATA[
@@ -92,7 +91,6 @@
         varying mat4 rotateAndOrient;
 
         #define OBJECT_CENTER ((position+vec3(0.,-5.,0.))/100.)
-        //#define MAX_ITER 35
 
         mat2 rot(float a) {
             float c = cos(a);
@@ -145,7 +143,6 @@
 
             p.z /= height;
 
-            //d = min(d,sdOctahedron(p,size-smooth) - smooth);
             d = min(d,sdStarPoly(p,vec2(size-smooth),int(pointCount))-smooth);
             return d*min(1.,height);
         }
@@ -224,7 +221,7 @@
                 surface = mix(surface*(1.-shine*0.1),vec3(1.),shine*s);
                 result = vec4(surface, texColor.a) * a;
             } else if( shadingType == 3 ) {         // Depth Map
-                //float dd = clamp(1.-d/10.,0.,1.)*2.;
+
                 float ds = size*2.5;
                 float dd = 1. - ((d - OBJECT_CENTER.z + ds/2.)/ds);
                 result = vec4( dd,dd,dd, 1. ) * a;
@@ -300,7 +297,6 @@
             vec4 texColor = texture2DCv( inputImg.texture, (vec4(texCoord,0.0,1.0)*acLayerToScreen).xy );
 
             gl_FragColor = applyShading(texColor, p, nn, d);
-            //gl_FragColor = d > 500.0 ? vec4( 0. ) : vec4(texColor.rgb * l, texColor.a);
 
         }
 

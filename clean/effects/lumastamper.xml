@@ -1,13 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect
-    id="com.alightcreative.effects.lumastamper"
-    name="Luma Stamper"
-    desc="Extracts a mask from the layer based on the brightness of pixels in the layer, optionally clipping out noise in the extreme light and dark areas of the layer, then uses the mask to stamp a solid color into the project."
-    category="matte"
-    tags="raster,compositing,mask,matte,key"
-    thumb="thumb/glowscan.webp"
-    >
-
+<effect id="com.motioncraft.effects.lumastamper" name="Luma Stamper" desc="Mengecap warna pilihan mengikuti terang gelapnya gambar, sesudah rentang terang dipotong dan lengkung gammanya diatur." category="matte" tags="raster,compositing,mask,matte,key" thumb="thumb/glowscan.webp">
     <params>
         <texture id="inputImg" srcType="content" />
         <color id="color" default="#FFFF5566" label="Color" alpha="false" />
@@ -16,24 +8,18 @@
         <spinner id="gamma" default="1.0" min="0.01" max="9.99" label="Gamma" logscale="2.351" snap="1.0" ticks="0.5,1.0,2.0" step="0.005" />
         <switch id="invert" default="false" label="Invert" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        const vec3 luminanceWeighting = vec3(0.2126, 0.7152, 0.0722);
-
-        void main() {
-        
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            float luminance = dot(texColor.rgb/max(0.000001,texColor.a), luminanceWeighting);
-            float p = saturate((luminance-clipLow)/(max(1.-clipHigh,clipLow+0.0001)-clipLow));
-            p = pow(p,1.0/gamma);
-            if(invert) p = 1.-p;
-            p *= texColor.a;
-            gl_FragColor = color * p;
-        
+        float terangDari(vec4 px) {
+            vec3 murni = px.rgb / max(px.a, 0.000001);
+            return murni.r * 0.2126 + murni.g * 0.7152 + murni.b * 0.0722;
         }
-
+        void main() {
+            vec4 sumber = mcSampleTex(inputImg.texture, mcScreenUv);
+            float atas = max(1.0 - clipHigh, clipLow + 0.0001);
+            float bobot = clamp((terangDari(sumber) - clipLow) / (atas - clipLow), 0.0, 1.0);
+            bobot = pow(bobot, 1.0 / gamma);
+            bobot = invert ? 1.0 - bobot : bobot;
+            gl_FragColor = color * (bobot * sumber.a);
+        }
     ]]></shader>
-
 </effect>
-

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.replacecolor" name="Replace Color" desc="Replaces one color in the layer with another." category="color" tags="color,rasster" thumb="thumb/replacecolor.webp">
+<effect id="com.motioncraft.replacecolor" name="Replace Color" desc="Adjusts layer color and tone using Replace Color processing." category="color" tags="color,rasster" thumb="thumb/replacecolor.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />

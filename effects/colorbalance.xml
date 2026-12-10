@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.colorbalance" compat="acScreenNorm-y" name="Color Balance" desc="Makes targeted adjustments to the Red, Green, and Blue channels based on shadows, midtones, and highlights." category="color" tags="color" thumb="thumb/colorbalance.webp" experimental="false">
+<effect id="com.motioncraft.effects.colorbalance" compat="acScreenNorm-y" name="Color Balance" desc="Adjusts layer color and tone using Color Balance processing." category="color" tags="color" thumb="thumb/colorbalance.webp" experimental="false">
 
     <params>
         <texture id="inputImg" srcType="content" />

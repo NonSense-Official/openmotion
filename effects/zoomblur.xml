@@ -1,19 +1,19 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.zoomblur" name="@string/name" desc="@string/desc" category="blur" thumb="thumb/zoomblur.webp" deprecated="true">
+<effect id="com.motioncraft.effects.zoomblur" name="@string/name" desc="Applies a customizable @string/name blur pass across the layer." category="blur" thumb="thumb/zoomblur.webp" deprecated="true">
 
     <strings>
         <locale lang="en">
             <string name="name">Zoom Blur</string>
             <string name="desc">Zoom Blur</string>
             <string name="strength">Strength</string>
-            <!--<string name="radius">Radius</string>-->
+            
         </locale>
     </strings>
 
     <params>
         <texture id="inputImg" srcType="content" />
         <slider id="strength" default="0.15" min="0.0" max="1.0" label="@string/strength" />
-        <!--<slider id="radius" default="0.15" min="0.0" max="1.0" label="@string/radius" />-->
+        
         <slider id="cx" default="0.5" min="0.0" max="1.0" label="X" ticks="0.5" snap="0.5" />
         <slider id="cy" default="0.5" min="0.0" max="1.0" label="Y" ticks="0.5" snap="0.5" />
         <switch id="adaptive" default="false" label="Adaptive" />

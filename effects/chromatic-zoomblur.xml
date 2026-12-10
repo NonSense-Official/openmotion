@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.chromaticzoomblur" compat="acScreenNorm-y" name="Chromatic Zoom Blur" desc="Applies a radial blur to the layer resulting in a zoom-in and zoom-out effect, dynamically adjusting the strength of the blur for each color channel." category="blur" tags="blur,raster,membersOnly" thumb="thumb/chromatic-zoomblur.webp" experimental="false">
+<effect id="com.motioncraft.effects.chromaticzoomblur" compat="acScreenNorm-y" name="Chromatic Zoom Blur" desc="Applies a customizable Chromatic Zoom Blur blur pass across the layer." category="blur" tags="blur,raster,membersOnly" thumb="thumb/chromatic-zoomblur.webp" experimental="false">
 
   <params>
       <texture id="inputImg" srcType="content" />

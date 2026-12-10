@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.checker2" name="Checker" desc="Renders a checkerboard pattern in the opaque parts of the layer." tags="pattern,procedural,block,raster" category="procedural" thumb="thumb/checker.png">
-
+<effect id="com.motioncraft.effects.checker2" name="Checker" desc="Lays a two-tone checkerboard tint across the layer, or cuts alternate squares away." tags="pattern,procedural,block,raster" category="procedural" thumb="thumb/checker.png">
     <params>
         <texture id="inputImg" srcType="content" />
         <point id="position" label="Offset" />
@@ -8,49 +7,34 @@
         <point id="stretch" min="0.01,0.01" max="10, 10" default="1.0, 1.0" step="0.01" label="Stretch" />
         <color id="color" default="#FF2D1EF6" label="Color" alpha="false" />
         <switch id="punchout" default="false" label="Punch Out" />
-        <!--<slider id="smoothing" default="0.01" min="0.0" max="1.0" label="Smoothing" />-->
         <spinner id="angle" default="0.0" min="0.0" max="3600.0" label="Angle" type="angle" ticks="0,45,90,135,180,225,270,315,360" step="0.5" />
         <switch id="screenSpace" default="false" label="Screen Space" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
         void main() {
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec2 st;
-            if(screenSpace) {
-                st = acScreenNorm;
-                st.y = 1.0  - st.y;
-                st -= 0.5;
-                st.x *= acScreenSize.x/acScreenSize.y;
-                st -= (position/1200.0);
+            vec4 source = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec2 frame = screenSpace ? mcScreenPx : mcLayerPx;
+            vec2 plane = screenSpace ? mcScreenUv : mcLayerUv;
+            plane = vec2(plane.x, 1.0 - plane.y) - 0.5;
+            plane.x *= frame.x / frame.y;
+            plane -= position / 1200.0;
+
+            float radians = angle * 0.0174533;
+            float sine = sin(radians);
+            float cosine = cos(radians);
+            vec2 turned = vec2(plane.x * sine + plane.y * cosine,
+                               plane.y * sine - plane.x * cosine);
+
+            vec2 cell = floor(vec2(turned.x / stretch.y, turned.y / stretch.x) * amount);
+            float parity = mod(cell.x + cell.y, 2.0);
+            float filled = 1.0 - step(0.5, parity);
+
+            if (punchout) {
+                gl_FragColor = source * (1.0 - filled);
             } else {
-                st = acLayerNorm;
-                st.y = 1.0  - st.y;
-                st -= 0.5;
-                st.x *= acLayerSize.x/acLayerSize.y;
-                st -= (position/1200.0);
-            }
-            
-            //st.y *= stretch;
-            float a = angle * 0.0174533;
-            st *= mat2(
-                sin(a), -cos(a),
-                cos(a), sin(a)
-            );
-            float px = floor(st.x*amount/stretch.y);
-            float py = floor(st.y*amount/stretch.x);
-            float p = step(mod(px+py,2.0),0.5);
-            //p = smoothstep(0.5+smoothing/2.0,0.5,p)*smoothstep(0.0,smoothing/0.2,p);
-            vec4 c = color * p;
-            if( punchout ) {
-                gl_FragColor = texColor * (1.0-p);
-            } else {
-                float alpha = c.a*texColor.a;
-                gl_FragColor = c*alpha + (texColor*(1.0-alpha));
+                vec4 tint = color * filled;
+                gl_FragColor = mix(source, tint, tint.a * source.a);
             }
         }
-
-    ]]></shader>
-
+]]></shader>
 </effect>

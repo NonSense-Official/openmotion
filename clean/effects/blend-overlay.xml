@@ -1,30 +1,16 @@
-<?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.blend.overlay" name="Blend/Overlay" internal="true">
-
-<params>
-    <texture id="inputImg" srcType="content" />
-    <texture id="comp" srcType="comp" />
-</params>
-
-<shader type="fragment" precision="high"><![CDATA[
-
+<effect id="com.motioncraft.blend.overlay" name="Blend/Overlay" desc="Multiplies the dark parts of what is underneath and screens the bright parts, keeping mid grey neutral." internal="true">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <texture id="comp" srcType="comp" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
         void main() {
-            // Setup
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec4 compColor = texture2DCv(comp.texture,acScreenNorm);
-            vec3 top = texColor.rgb;
-            vec3 bot = compColor.rgb * texColor.a;
-
-            // Blend top, bot
-            vec3 t = smoothstep(0.5,0.5,bot);
-            vec3 result =
-                    t * (1. - (1.-2.*(bot-0.5)) * (1.-top)) +
-                    (1.-t) * ((2.*bot) * top);
-
-            // Output result
-            gl_FragColor = vec4(result,texColor.a);
+            vec4 layer = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec3 underneath = mcSampleTex(comp.texture, mcScreenUv).rgb * layer.a;
+            vec3 darkSide = 2.0 * underneath * layer.rgb;
+            vec3 brightSide = 1.0 - 2.0 * (1.0 - underneath) * (1.0 - layer.rgb);
+            vec3 blended = mix(darkSide, brightSide, step(vec3(0.5), underneath));
+            gl_FragColor = vec4(blended, layer.a);
         }
-
     ]]></shader>
-
 </effect>

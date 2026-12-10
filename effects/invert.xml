@@ -1,15 +1,15 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.invert" name="Invert" desc="Inverts the layer's red, green, or blue channels independently." category="color" tags="color,glitch,raster" thumb="thumb/invert.jpg">
+<effect id="com.motioncraft.effects.invert" name="Invert" desc="Adjusts layer color and tone using Invert processing." category="color" tags="color,glitch,raster" thumb="thumb/invert.jpg">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Invert</string>-->
-            <!--<string name="desc">Inverts the RGB components of the image. Red, Green, and Blue channel inversion can be enabled or disabled individually.</string>-->
-            <!--<string name="invertRed">Invert Red</string>-->
-            <!--<string name="invertGreen">Invert Green</string>-->
-            <!--<string name="invertBlue">Invert Blue</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />

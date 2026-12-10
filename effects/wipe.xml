@@ -1,14 +1,14 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.wipe" name="Wipe" desc="Masks out rectangular segments from opposite sides of the layer. Use keyframe animation to create a wipe transition." category="matte" tags="mask,matte,raster" thumb="thumb/wipe3.webp" deprecated="true">
+<effect id="com.motioncraft.effects.wipe" name="Wipe" desc="Composites layer alpha and matte regions via Wipe." category="matte" tags="mask,matte,raster" thumb="thumb/wipe3.webp" deprecated="true">
 
-    <!--<strings>-->
-    <!--<locale lang="en">-->
-    <!--<string name="name">Directional Blur</string>-->
-    <!--<string name="desc">Blurs the layer in a specific direction</string>-->
-    <!--<string name="strength">Strength</string>-->
-    <!--<string name="angle">Angle</string>-->
-    <!--</locale>-->
-    <!--</strings>-->
+    
+    
+    
+    
+    
+    
+    
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -20,9 +20,6 @@
 
     <shader type="fragment"><![CDATA[
 
-        //vec2 projectAndClamp(vec2 a, vec2 b) {
-        //    return clamp(dot(a,b)/dot(b,b),0.0,1.0) * b;
-        //}
         vec2 project(vec2 a, vec2 b) {
             return (dot(a,b)/dot(b,b)) * b;
         }
@@ -38,8 +35,7 @@
             float adjFeather = feather/100.0;
             float rad = angle * 0.0174533;
             vec2 v = normalize(vec2(cos(rad),-sin(rad)));
-            //vec2 v = (vec4(normalize(vec2(cos(rad),-sin(rad))),0.0,1.0) * acLayerToScreen).xy;
-            //float p = length(projectAndClamp(acLayerNorm.st-vec2(0.5,0.5), v))/length(v)+0.5;
+
             float p = dot(acLayerNorm.st-vec2(0.5,0.5), v)+0.5;
             float p0 = smoothstepRev(adjStart-adjFeather,adjStart,p);
             float p1 = 1. - smoothstepRev(adjEnd,adjEnd+adjFeather,p);

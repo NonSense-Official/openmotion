@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.texttransform" name="Text Transform" desc="Transforms individual letters, words, lines, or pieces of letters within a specified range of a text layer." affinity="text!" type="text" category="text" tags="text,kinetic,membersOnly" thumb="thumb/texttransform.webp">
+<effect id="com.motioncraft.effects.texttransform" name="Text Transform" desc="Modifies glyph layout or animation via Text Transform." affinity="text!" type="text" category="text" tags="text,kinetic,membersOnly" thumb="thumb/texttransform.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Drawing Progress</string>-->
-            <!--<string name="desc">Drawing Progress</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+        
+    
 
     <params>
 

@@ -1,594 +1,1087 @@
-import { rt as _rt, registerRt, defineRtProp } from './runtime-shared.js';
-import { render } from './easing.js';
-import { max, update2 } from './geometry.js';
-import { Lt, obj15, handle6 } from '../effects/webgl-engine.js';
+import { sharedRuntimeState, registerRuntimeExports, defineRuntimeProperty } from './runtime-shared.js';
+import { lerpScalar } from './easing.js';
+import { evaluateLayerGain, parseSceneXml } from './geometry.js';
+import { WebGLRenderEngine, detectExportApis, probeExportCapabilities } from '../effects/webgl-engine.js';
 
 export function initRuntimeRender() {
-function compute18(a, b) {
-  for (let [val3, val4] of _rt.ye) if (val4 === a) return val3;
-  return b || String(a).split('/').pop();
-}
-function render18() {
-  if (_rt.D) {
-    try {
-      _rt.D.pause();
-    } catch {}
-    _rt.D.removeAttribute("src");
-    try {
-      _rt.D.load();
-    } catch {}
-    _rt.D = null;
-  }
-  _rt.qe = false;
-}
-function bind9(a, b) {
-  if (!a) {
-    render18();
-    return;
-  }
-  _rt.kt = a, _rt.sa = b || String(a).split('/').pop(), render18();
-  let val3 = ++_rt.po;
-  _rt.compute7("audio", "Memuat audio: " + _rt.sa);
-  let audio = new Audio(a);
-  audio.preload = "auto";
-  let fn8 = () => {
-    val3 === _rt.po && _rt.apply7("audio");
-  };
-  audio.addEventListener("loadeddata", fn8, {
-    once: true
-  }), audio.addEventListener("canplay", fn8, {
-    once: true
-  }), audio.addEventListener("error", fn8, {
-    once: true
-  }), setTimeout(fn8, 30000), audio.addEventListener("error", () => {
-    _rt.D === audio && (fn8(), _rt.qe = true, _rt.handle9("[AUDIO] Gagal memuat \"" + _rt.sa + '\x22' + (audio.error ? " kode " + audio.error.code : '') + "; timeline jalan tanpa suara."));
-  }), audio.addEventListener("canplaythrough", () => {
-    _rt.D === audio && _rt.handle9("[AUDIO] Audio siap diputar.");
-  }), audio.addEventListener("ended", () => {
-    _rt.D === audio && (_rt.et || handle24(false));
-  }), audio.addEventListener("loadedmetadata", () => {
-    if (_rt.D !== audio) return;
-    _rt.render9();
-    let res5 = _rt.handle10(),
-      val4 = audio.duration * 1000;
-    if (!Number.isFinite(val4) || val4 <= 0) return;
-    let val5 = val4 / res5;
-    Math.abs(val4 - res5) > 100 ? (_rt.handle9("[SYNC] PERINGATAN: file audio " + (val4 / 1000).toFixed(2) + "s != audio project " + (res5 / 1000).toFixed(2) + "s (selisih " + ((val4 - res5) / 1000).toFixed(2) + "s)."), _rt.handle9("[SYNC] Beat tidak akan pernah pas kalau begini. Pakai audio asli dari AM, atau tekan tombol \"Cocokkan kecepatan audio ke project\" (kecepatan " + val5.toFixed(3) + "x).")) : _rt.handle9("[SYNC] Durasi audio cocok dengan project.");
-  }), _rt.D = audio, _rt.D.load(), _rt.compute8(_rt.Q, true), _rt.process10(), _rt.render9(), _rt.handle9("[AUDIO] Sumber: " + new URL(a, location.href).href);
-}
-async function get19() {
-  if (location.protocol === "file:") {
-    _rt.handle9("Halaman ini harus dibuka lewat web server (bukan file://) karena fetch() diblokir. Jalankan \"npm start\" lalu buka http://localhost:3000/runtime/preset.html"), _rt.Ba.textContent = "Buka lewat http://, bukan file://";
-    return;
-  }
-  _rt.compute7("boot", "Menyiapkan player…");
-  try {
-    let params = new URLSearchParams(location.search),
-      val3 = params.get("alight") || params.get("url") || params.get("drive") || params.get("project") || params.get("xml") || params.get("preset");
-    if (!val3 && /\/proyek\//.test(location.pathname)) {
-      _rt.val2 = new Lt(_rt.re, _rt.handle9), _rt.val2.effectsEnabled = _rt.Ot.checked, _rt.val2.debugCanvas = _rt.Re, _rt.Ge = _rt.apply10(), _rt.qt = fetch("./effect-index.json").then(a => a.json()), compute19();
-      _rt.handle9("[BOOT] Membuka proyek dari URL: " + location.pathname);
-      return;
-    }
-    if (_rt.Tn && !val3) {
-      _rt.val2 = new Lt(_rt.re, _rt.handle9), _rt.val2.effectsEnabled = _rt.Ot.checked, _rt.val2.debugCanvas = _rt.Re, _rt.Ge = _rt.apply10(), _rt.qt = fetch("./effect-index.json").then(a => a.json()), compute19(), _rt.handle29(true);
-      return;
-    }
-    if (val3) {
-      _rt.handle9("[BOOT] Deteksi query parameter (" + val3 + "), membatalkan muat default preset bawaan..."), _rt.val2 = new Lt(_rt.re, _rt.handle9), _rt.val2.effectsEnabled = _rt.Ot.checked, _rt.val2.debugCanvas = _rt.Re, _rt.Ge = _rt.apply10(), _rt.qt = fetch("./effect-index.json").then(a => a.json()), _rt.process19(), compute19();
-      let val4 = /^https?:\/\//i.test(val3) || val3.length >= 25 && !val3.includes('.') ? val3 : "https://alight.link/" + val3;
-      await window.AM.loadPreset(val4);
-    } else await update22();
-  } finally {
-    _rt.apply7("boot");
-  }
-}
-async function update22() {
-  _rt.val2 = new Lt(_rt.re, _rt.handle9), _rt.val2.effectsEnabled = _rt.Ot.checked, _rt.val2.debugCanvas = _rt.Re, _rt.Ge = _rt.apply10(), _rt.qt = fetch("./effect-index.json").then(a => a.json()), _rt.pi = await (await fetch(_rt.ya)).text(), _rt.Kt = _rt.ya.split('/').pop(), _rt.val = update2(_rt.pi, _rt.Kt), await _rt.build15(), _rt.handle9("[MEDIA] " + _rt.ke.length + " gambar contoh di preset/: " + _rt.ke.join(', ')), _rt.bind8(), await _rt.handle21(), !_rt.ee.length && !_rt.bt && bind9(_rt.vt, _rt.vt.split('/').pop()), _rt.handle9("[SCENE] Siap. Tekan Putar. (" + _rt.val2.failedEffects.size + " efek dilewati)");
-  try { _rt.build13(); } catch(e) {}
-  let res5 = obj15();
-  _rt.handle9("[EXPORT] WebCodecs: " + (res5.webcodecs ? "ada" : "TIDAK ada") + (res5.webcodecs ? '' : " -> ekspor pakai MediaRecorder real-time")), _rt.handle9("[EXPORT] Audio track (AAC): " + (res5.audioEncoder ? "siap" : "render audio lewat Mediabunny AAC")), _rt.Nt.textContent = res5.webcodecs ? "siap - ekspor MP4 H.264 + AAC" : "siap - browser ini tidak punya WebCodecs, fallback hanya WebM real-time", _rt.process19(), compute19();
-}
-var Il = 0,
-  os = false;
-function build19(a) {
-  Il = a, os = false;
-}
-function handle24(a) {
-  if (a && _rt.ge) {
-    _rt.Ht = true, _rt.handle9("[LOAD] Tombol Putar masih terkunci sampai proses loading selesai.");
-    return;
-  }
-  if (a && (!_rt.val || !_rt.val2)) {
-    _rt.handle9("[LOAD] Player belum siap: scene/renderer belum selesai dibuat.");
-    return;
-  }
-  if (a && _rt.apply17().length) {
-    _rt.Ht = true, _rt.ct.has("video") || _rt.updateClock(_rt.apply17());
-    return;
-  }
-  if (_rt.flag2 = a, a && setTimeout(() => {
-    if (_rt.flag2) try {
-      _rt.process18("play");
-    } catch (val3) {
-      _rt.handle9("[AUDIO][diag] error: " + (val3 && val3.message));
-    }
-  }, 900), _rt.wi.classList.toggle("is-playing", a), _rt.V = true, _rt.di.innerHTML = a ? _rt.ut.pause + "Jeda" : _rt.ut.play + "Putar", _rt.val2 && (a ? _rt.val2.playMedia(_rt.Q) : _rt.val2.pauseMedia()), !!_rt.val) {
-    if (a) _rt.H >= _rt.val.totalTime - 5 && (_rt.H = 0), build19(_rt.H), _rt.handle12({
-      force: true
-    });else {
-      for (let val3 of _rt.ee) try {
-        val3.el.pause();
-      } catch {}
-      _rt.D && !_rt.qe && _rt.D.pause();
-    }
-  }
-  if (typeof window.omOnPlayStateChanged === "function") window.omOnPlayStateChanged(_rt.flag2);
-}
-var To = 0;
-async function process22(a) {
-  if (!_rt.val || _rt.ge || (_rt.H = Math.max(0, Math.min(_rt.val.totalTime, a)), build19(_rt.H), _rt.handle12({
-    force: true
-  }), _rt.V = true, _rt.process16(), _rt.flag2 || !_rt.val2)) return;
-  if (typeof window.omOnTimeUpdate === "function") window.omOnTimeUpdate(_rt.H, _rt.val.totalTime, _rt.val.fps || 30);
-  let val3 = ++To,
-    val4 = await _rt.val2.prepareMedia(_rt.H);
-  val3 !== To || _rt.flag2 || val4 && _rt.val2.renderAt(_rt.H);
-}
-function compute19(a) {
-  let val3 = _rt.ca ? Math.min(100, a - _rt.ca) : 0;
-  if (_rt.ca = a, _rt.flag2 && _rt.val && (os = false, _rt.Eo = 0, _rt.H += val3 * (_rt.Q || 1), _rt.H >= _rt.val.totalTime && (_rt.H = _rt.et ? _rt.H % _rt.val.totalTime : _rt.val.totalTime, build19(_rt.H), _rt.et ? _rt.handle12({
-    force: true
-  }) : handle24(false)), _rt.flag2 && _rt.handle12()), !_rt.Rn) {
-    let res5 = String(Math.round(_rt.H));
-    _rt.Ee.value !== res5 && (_rt.Ee.value = res5, _rt.update8(_rt.Ee));
-  }
-  let val4 = 1000 / _rt.Ge,
-    val5 = !!(_rt.val2 && _rt.val2.videoFramePending);
-  if (_rt.val2 && !_rt.se && !_rt.ge && (_rt.flag2 || _rt.V || val5) && a - _rt.bo >= val4 - 1) {
-    _rt.bo = a, _rt.V = false, _rt.val2 && typeof _rt.val2.consumeVideoFrame == "function" && _rt.val2.consumeVideoFrame();
-    let now = performance.now();
-    try {
-      _rt.val2.renderAt(_rt.H);
-      let val7 = _rt.val2.stats.layers + " layer - " + _rt.val2.stats.passes + " pass" + (_rt.val2.stats.videoPasses ? " - " + _rt.val2.stats.videoPasses + " video (" + _rt.val2.stats.videoUploads + " upload)" : '') + (_rt.val2.stats.videoAudioOnly ? " - " + _rt.val2.stats.videoAudioOnly + " audio-only" : '');
-      _rt.Rt.textContent !== val7 && (_rt.Rt.textContent = val7), _rt.Rt.style.color !== "rgb(143, 216, 160)" && (_rt.Rt.style.color = "#8fd8a0");
-    } catch (val7) {
-      val7.message !== _rt.go && (_rt.go = val7.message, _rt.handle9("[ERROR] Render: " + val7.message), _rt.get7("Render gagal: " + val7.message)), _rt.Rt.textContent = val7.message.slice(0, 60), _rt.Rt.style.color = "#ff8888", handle24(false);
-    }
-    let val6 = performance.now() - now;
-    for (_rt.it = _rt.it ? _rt.it * 0.8 + val6 * 0.2 : val6, _rt.It.push(a); _rt.It.length && a - _rt.It[0] > 1000;) _rt.It.shift();
-    _rt.la = "fps " + _rt.It.length + " (target " + _rt.Ge + ") | frame " + _rt.it.toFixed(0) + "ms | budget " + val4.toFixed(0) + 'ms', render19(a, val4);
-  }
-  if (a - _rt.ko >= 250) {
-    _rt.ko = a;
-    let val6 = _rt.val ? _rt.val.totalTime : 0;
-    _rt.Ac.textContent = (_rt.H / 1000).toFixed(2) + "s / " + (val6 / 1000).toFixed(2) + 's', _rt.Sc.textContent = _rt.handle23(), _rt.Bc.textContent = _rt.flag2 ? _rt.la + " | drift " + _rt.Eo.toFixed(0) + 'ms' : _rt.la, _rt.update17();
-  }
-  if ((_rt.flag2 || _rt.V) && typeof window.omOnTimeUpdate === "function") window.omOnTimeUpdate(_rt.H, _rt.val ? _rt.val.totalTime : 0, _rt.val ? _rt.val.fps || 30 : 30);
-  (_rt.flag2 || _rt.V) && _rt.process16(), requestAnimationFrame(compute19);
-}
-var ma = [960, 640, 480, 360, 270];
-function render19(a, b) {
-  if (!_rt.Ic.checked || !_rt.val2 || a - _rt.yo < 2000 || _rt.it <= b * 1.25) return;
-  let indexOf = ma.indexOf(_rt.val2.workHeight);
-  if (indexOf < 0 || indexOf >= ma.length - 1) return;
-  let val3 = ma[indexOf + 1];
-  _rt.yo = a, _rt.it = 0, _rt.val2.setResolution(val3), _rt.ka.value = String(val3), _rt.Mi.textContent = _rt.val2.workWidth + 'x' + _rt.val2.workHeight + " (canvas " + _rt.re.width + 'x' + _rt.re.height + ')', _rt.getPos(), _rt.handle9("[PERF] Ngelag (frame " + _rt.it.toFixed(0) + "ms > budget " + b.toFixed(0) + "ms), kualitas diturunkan ke " + val3 + 'p.');
-}
-_rt.di.addEventListener("click", () => handle24(!_rt.flag2));
-function apply20() {
-  if (_rt.Dt.value !== "custom") return Number(_rt.Dt.value) || 30;
-  let number = Number(_rt.Io.value);
-  return !Number.isFinite(number) || number <= 0 ? 30 : Math.min(120, Math.max(1, number));
-}
-function get20() {
-  return (_rt.uo ? _rt.uo.value : "h264") === "h265" ? "h265" : "h264";
-}
-var Pa = '';
-function _l(a) {
-  let max5 = Math.max(1, Math.round(Number(a) || 0)),
-    val3 = _rt.val && _rt.val.height ? _rt.val.width / _rt.val.height : 1,
-    arr2 = [],
-    val4 = _rt.val2.gl;
-  if (val4 && typeof val4.getParameter == "function") for (let val5 of ["MAX_TEXTURE_SIZE", "MAX_RENDERBUFFER_SIZE"]) {
-    let val6 = val4[val5] !== void 0 ? val4.getParameter(val4[val5]) : 0;
-    Number.isFinite(val6) && val6 > 0 && arr2.push(val6);
-  }
-  Pa = '';
-  let fn8 = a2 => Math.round(a2 * Math.max(1, val3)),
-    max52 = max5;
-  if (arr2.length) {
-    let min = Math.min(...arr2);
-    fn8(max52) > min && (max52 = Math.max(180, Math.floor(min / Math.max(1, val3))), Pa = "GPU hanya mendukung sisi terpanjang " + min + 'px');
-  }
-  return max52 % 2 && (max52 -= 1), Math.max(180, max52);
-}
-function update23(a) {
-  if (!Number.isFinite(a) || a < 0) return '-';
-  let round = Math.round(a / 1000),
-    floor = Math.floor(round / 60),
-    val3 = round % 60;
-  return floor ? floor + 'm ' + String(val3).padStart(2, '0') + 's' : val3 + 's';
-}
-var Dl = "▁▂▃▄▅▆▇█";
-function join2(a) {
-  if (!a.length) return '';
-  let max5 = Math.max(...a),
-    min = Math.min(...a),
-    max6 = Math.max(1, max5 - min);
-  return a.map(a2 => Dl[Math.min(7, Math.round((a2 - min) / max6 * 7))]).join('');
-}
-function handle25(a) {
-  return a ? a < 1048576 ? (a / 1024).toFixed(0) + " KB" : (a / 1048576).toFixed(1) + " MB" : "0 MB";
-}
-function process23(a) {
-  _rt.Nt.textContent = a;
-}
-async function compute20() {
-  if (_rt.se || _rt.ge || !_rt.val2 || !_rt.val) return;
-  _rt.se = true, _rt.De = false, _rt.ae = "running", _rt.pt = '', _rt.Ze.disabled = true, _rt.V = false, _rt.flag2 && handle24(false), _rt.D && !_rt.D.paused && _rt.D.pause(), _rt.mn.textContent = '', _rt.Ve && (URL.revokeObjectURL(_rt.Ve), _rt.Ve = null), _rt.compute7("export", "Mengekspor video…");
-  let val3 = _rt.val2.workHeight,
-    res5 = apply20(),
-    val4 = _rt.Po.value,
-    val5 = _rt.val && _rt.val.height ? _rt.val.width / _rt.val.height : 1,
-    val6 = val5 < 1,
-    val7 = val4 === "same" ? val3 : val6 ? Number(val4) / val5 : Number(val4),
-    res6 = _l(val7);
-  res6 !== val7 && _rt.handle9("[EXPORT] Resolusi diturunkan ke tinggi " + res6 + "px: " + Pa);
-  let val8 = Number(_rt.Si.value) || 0.08,
-    round = Math.round(res6 * val5),
-    res7 = _rt.update19();
-  _rt.handle9("[EXPORT][AUDIO] " + (res7 ? res7.length : 0) + " track suara dikumpulkan"), _rt.val2.exp && _rt.handle9("[EXPORT][EXP] EKSPERIMEN AKTIF: " + _rt.val2.exp.active.join(" | "));
-  try {
-    _rt.process18("export");
-  } catch (val20) {
-    _rt.handle9("[AUDIO][diag] error: " + (val20 && val20.message));
-  }
-  let val9 = !!res7 || !!_rt.D || !!_rt.kt;
-  process23("memeriksa dukungan encoder perangkat…");
-  let res8 = get20(),
-    val10 = await handle6({
-      width: round,
-      height: res6,
-      bitrate: 6000000,
-      fps: res5,
-      needAudio: val9,
-      codec: res8
-    });
-  _rt.handle9("[EXPORT] Probe: mode=" + val10.mode + ", video.ok=" + val10.video.ok + (val10.video.reason ? ' (' + val10.video.reason + ')' : '') + ", audio.diminta=" + val9 + ", audio.ok=" + val10.audio.ok + (val10.audio.reason ? ' (' + val10.audio.reason + ')' : ''));
-  let val11 = globalThis.AM_DISABLE_FFMPEG_FALLBACK !== true,
-    flag3 = false,
-    val12 = val9 && val10.audio.ok;
-  if (res8 === "h265" && (_rt.handle9("[EXPORT] Codec H.265 dipilih: memakai FFmpeg WASM (fallback)."), flag3 = true), val10.mode === "none") {
-    if (val11) _rt.handle9("[EXPORT] Tidak ada jalur ekspor primer (" + (val10.reason || "tidak didukung") + "); memakai FFmpeg WASM."), flag3 = true;else {
-      let val20 = val10.reason || "perangkat ini tidak punya jalur ekspor yang didukung";
-      _rt.handle9("[EXPORT] Tidak bisa mengekspor: " + val20), _rt.ae = "failed", _rt.pt = val20, process23("GAGAL: " + val20), _rt.get7("Ekspor tidak didukung di perangkat ini: " + val20), _rt.se = false, _rt.apply7("export"), _rt.Ze.disabled = false;
-      return;
-    }
-  } else val10.mode !== "webcodecs" && val9 && val11 && (_rt.handle9("[EXPORT] WebCodecs tidak tersedia untuk audio; memakai FFmpeg WASM."), flag3 = true);
-  if (val9 && !val10.audio.ok) {
-    if (val11) _rt.handle9("[EXPORT] WebCodecs audio failed: " + (val10.audio.reason || "encoder audio tidak siap")), _rt.handle9("[EXPORT] Falling back to FFmpeg WASM"), val10.mode !== "webcodecs" && (flag3 = true), val12 = val9;else {
-      let val20 = val10.audio.reason || "encoder audio tidak siap";
-      if (_rt.handle9("[EXPORT] Audio diminta tapi tidak didukung: " + val20), !((await _rt.get16({
-        intro: "Encoder audio (AAC) tidak didukung di perangkat ini. Video bisa tetap diekspor tanpa suara.",
-        lines: [val20],
-        canPartial: false
-      })) === "noaudio")) {
-        _rt.ae = "cancelled", _rt.pt = "dibatalkan user: audio tidak didukung", process23("dibatalkan: audio tidak didukung (" + val20 + ')'), _rt.handle9("[EXPORT] Dibatalkan user: audio tidak didukung."), _rt.se = false, _rt.apply7("export"), _rt.Ze.disabled = false;
-        return;
-      }
-      val12 = false, process23("audio tidak didukung - ekspor tanpa audio");
-    }
-  }
-  let ref24 = res7;
-  if (val12) {
-    process23("memeriksa file audio…");
-    let val20 = res7 ? res7.map(a => ({
-        url: a.url,
-        label: a.label || "layer audio"
-      })) : [{
-        url: _rt.kt,
-        label: "Audio project"
-      }],
-      obj23 = {
-        ok: [],
-        failed: []
-      };
-    try {
-      obj23 = await _rt.ref14(val20, {
-        sampleRate: 48000,
-        onProgress: a => {
-          a.message && process23(a.message);
-        },
-        isCancelled: () => _rt.De
-      });
-    } catch (val21) {
-      _rt.handle9("[EXPORT][AUDIO] Preflight error (dilewati): " + (val21 && val21.message));
-    }
-    if (_rt.De) {
-      _rt.ae = "cancelled", process23("dibatalkan saat memeriksa audio"), _rt.compute5(), _rt.se = false, _rt.apply7("export"), _rt.Ze.disabled = false;
-      return;
-    }
-    if (obj23.failed.length) {
-      let val21 = obj23.ok.length === 0;
-      _rt.handle9("[EXPORT][AUDIO] Preflight: " + obj23.failed.length + " sumber gagal, " + obj23.ok.length + " ok");
-      for (let val23 of obj23.failed) _rt.handle9("[EXPORT][AUDIO] Gagal: " + val23.label + ': ' + val23.reason);
-      let val22 = await _rt.get16({
-        intro: val21 ? "Semua sumber audio gagal di-decode di perangkat ini, jadi video akan tanpa suara kalau dilanjutkan. Belum ada frame yang dirender." : obj23.failed.length + " dari " + (obj23.failed.length + obj23.ok.length) + " sumber audio gagal di-decode. Belum ada frame yang dirender.",
-        lines: obj23.failed.map(a => '• ' + a.label + ': ' + a.reason),
-        canPartial: !val21
-      });
-      if (val22 === "cancel") {
-        _rt.ae = "cancelled", _rt.pt = "dibatalkan user: audio gagal di-decode", process23("dibatalkan: audio gagal di-decode"), _rt.handle9("[EXPORT] Dibatalkan user: audio gagal di-decode."), _rt.compute5(), _rt.se = false, _rt.apply7("export"), _rt.Ze.disabled = false;
-        return;
-      }
-      if (val22 === "noaudio" || val21) val12 = false, _rt.compute5(), process23("ekspor tanpa audio"), _rt.handle9("[EXPORT][AUDIO] User memilih ekspor tanpa audio.");else {
-        let set = new Set(obj23.ok.map(a => a.url));
-        ref24 = res7 && res7.filter(a => set.has(a.url)), _rt.handle9("[EXPORT][AUDIO] Lanjut dengan " + obj23.ok.length + " sumber; " + obj23.failed.length + " dilewati.");
-      }
-    }
-  }
-  _rt.handle9("[EXPORT] Mulai: " + round + 'x' + res6 + " @ " + res5 + "fps, codec " + res8.toUpperCase() + ", mode " + (flag3 ? "FFmpeg WASM (fallback)" : val10.mode === "webcodecs" ? "WebCodecs" : "MediaRecorder (real-time)")), val12 && _rt.Q !== 1 && _rt.handle9(_rt.tt.checked ? "[EXPORT] Kecepatan audio " + _rt.Q.toFixed(3) + "x: pitch di preview dipertahankan, tapi di file hasil ekspor ikut turun (belum ada time-stretch)." : "[EXPORT] Kecepatan audio " + _rt.Q.toFixed(3) + "x dipakai di track audio hasil ekspor."), _rt.val2.setResolution(res6), _rt.getPos();
-  let val13 = _rt.val2.workWidth,
-    val14 = _rt.val2.workHeight,
-    min = Math.min(80000000, Math.round(val13 * val14 * res5 * val8)),
-    val15 = (_rt.val.totalTime || 0) / 1000,
-    max5 = Math.max(0, Number(document.getElementById("expStartSec")?.["value"]) || 0),
-    number = Number(document.getElementById("expEndSec")?.["value"]),
-    val16 = number >= val15 - 0.05 ? val15 : number,
-    min2 = Math.min(_rt.val.totalTime, max5 * 1000),
-    val17 = val16 <= 0 ? _rt.val.totalTime : Math.min(_rt.val.totalTime, Math.max(min2 + 100, val16 * 1000)),
-    max6 = Math.max(100, val17 - min2),
-    max7 = Math.max(1, Math.round(max6 / (1000 / res5)) + 1),
-    arr2 = [];
-  _rt.rt.value = 0, _rt.rt.max = max7;
-  let now = performance.now(),
-    val18 = val10.mode !== "webcodecs" && !flag3;
-  _rt.val2.setMediaMode(val18 ? "preview" : "export");
-  let val19 = _rt.val2.directVideoEnabled;
-  val18 ? _rt.val2.playMedia(1) : _rt.val2.pauseMedia();
-  try {
-    let obj23 = {
-        canvas: _rt.re,
-        prepareFrame: val18 ? null : a => _rt.val2.prepareMedia(Math.min(a, _rt.val.totalTime)),
-        renderFrame: a => _rt.val2.renderAt(Math.min(a, _rt.val.totalTime)),
-        startMs: min2,
-        endMs: val17,
-        fps: res5,
-        bitrate: min,
-        codec: res8,
-        forceFFmpeg: flag3,
-        audio: val12 ? {
-          tracks: ref24,
-          url: ref24 ? '' : _rt.kt,
-          rate: _rt.Q,
-          offsetMs: _rt.lt,
-          inTimeMs: _rt.build8(),
-          sampleRate: (() => {
-            let expAudioSr = document.getElementById("expAudioSr"),
-              val23 = expAudioSr ? expAudioSr.value : "auto";
-            return val23 === "auto" ? 44100 : Number(val23) || 44100;
-          })(),
-          bitrate: 128000
-        } : null,
-        isCancelled: () => _rt.De,
-        onProgress: a => {
-          let val23 = {
-            prepare: "Menyiapkan proyek",
-            assets: "Memuat aset",
-            media: "Memuat media",
-            mulai: "Mulai encoding",
-            render: "Merender frame",
-            encode: "Encoding video",
-            audio: "Memproses audio",
-            mux: "Menggabungkan (mux)",
-            finalize: "Menyelesaikan file",
-            fallback: "Fallback FFmpeg",
-            selesai: "Selesai",
-            batal: "Dibatalkan",
-            gagal: "Gagal"
-          }[a.phase] || a.phase;
-          try {
-            let pctCalc = a.total && a.frame ? Math.min(100, Math.round((a.frame / a.total) * 100)) : (a.phase === "selesai" ? 100 : 0);
-            let etaCalc = a.avgMs && a.total && a.frame ? Math.max(0, a.avgMs * (a.total - a.frame)) : 0;
-            window.dispatchEvent(new CustomEvent("am-export-progress", {
-              detail: {
-                phase: a.phase,
-                frame: a.frame || 0,
-                total: a.total || 0,
-                pct: pctCalc,
-                etaMs: etaCalc,
-                avgMs: a.avgMs || 0,
-                status: val23,
-                message: a.message || ''
-              }
-            }));
-          } catch(e){}
-          if (a.phase !== "render" && _rt.render6("export", "Mengekspor video…", val23), a.phase === "prepare" || a.phase === "mux" || a.phase === "finalize" || a.phase === "encode") {
-            a.message && _rt.handle9("[EXPORT] " + val23 + ': ' + a.message), process23('' + val23 + (a.message ? " - " + a.message : ''));
-            return;
-          }
-          if (a.phase === "fallback") {
-            let val24 = a.message || (a.stage ? '(' + a.stage + ')' : '');
-            _rt.render6("export", "Mengekspor video…", '' + val23 + (val24 ? " - " + val24 : '')), a.stage === "ffmpeg-core" || a.stage === "ffmpeg-wasm" || a.stage === "encode-progress" || _rt.handle9("[EXPORT] " + (val24 || val23)), process23('' + val23 + (val24 ? " - " + val24 : ''));
-            return;
-          }
-          if (a.phase === "mulai") {
-            _rt.render6("export", "Mengekspor video…", "codec " + a.codec.toUpperCase() + " | " + a.total + " frame"), process23("codec " + a.codec.toUpperCase() + " | " + a.width + 'x' + a.height + " | " + (a.bitrate / 1000000).toFixed(1) + " Mbps | " + a.total + " frame");
-            return;
-          }
-          if (a.phase === "render") {
-            _rt.render6("export", "Mengekspor video…", "frame " + a.frame + '/' + a.total + ' (' + (a.frame / a.total * 100).toFixed(0) + '%)'), arr2.push(a.msPerFrame), arr2.length > 48 && arr2.shift(), _rt.rt.value = a.frame;
-            let val24 = a.avgMs * (a.total - a.frame),
-              val25 = a.frame / a.total * 100;
-            process23("frame " + a.frame + '/' + a.total + ' (' + val25.toFixed(1) + "%)  " + a.msPerFrame.toFixed(1) + " ms/frame  | total " + (a.elapsedMs / 1000).toFixed(1) + "s  (avg " + a.avgMs.toFixed(1) + ", min " + a.minMs.toFixed(1) + ", max " + a.maxMs.toFixed(1) + ")\nrender " + a.renderFps.toFixed(1) + " fps | " + handle25(a.encodedBytes) + " | ETA " + (a.realtime ? "real-time" : update23(val24)) + '\x0a' + join2(arr2));
-            return;
-          }
-          if (a.phase === "audio") {
-            _rt.render6("export", "Menyiapkan track audio (AAC)…", a.stage || ''), (a.stage === "skip" || a.stage === "fallback" || a.stage === "gagal" || a.stage === "info") && _rt.handle9("[EXPORT][AUDIO] " + a.stage + ': ' + (a.message || a.error || ''));
-            let val24 = a.total ? ' (' + ((a.frames || 0) / a.total * 100).toFixed(0) + '%)' : '',
-              val25 = {
-                prepare: "menyiapkan audio",
-                decode: "membaca file audio",
-                render: "memotong audio di grid waktu project",
-                encode: "encode AAC",
-                ok: "audio siap",
-                gagal: "audio GAGAL"
-              }[a.stage] || a.stage;
-            process23("audio: " + val25 + val24 + (a.packets ? "  | " + a.packets + " paket" : '') + (a.stage === 'ok' ? "  | " + a.channels + "ch " + a.sampleRate + "Hz, " + a.seconds.toFixed(2) + "s, " + handle25(a.bytes) : '') + (a.message ? '\x0a' + a.message : ''));
-            return;
-          }
-        }
-      },
-      val20;
-    try {
-      val20 = await _rt.res2(obj23);
-    } catch (val23) {
-      let flag4 = false;
-      if (val23.audioFailure && !_rt.De && (flag4 = (await _rt.get16({
-        intro: "Audio gagal diproses di tengah ekspor. Video bisa diulang tanpa suara.",
-        lines: [val23.message],
-        canPartial: false
-      })) === "noaudio"), flag4) _rt.handle9("[EXPORT] Audio gagal; user memilih lanjut tanpa audio."), val12 = false, process23("audio gagal - melanjutkan tanpa audio"), val20 = await _rt.res2({
-        ...obj23,
-        audio: null,
-        forceFFmpeg: false
-      });else throw val23;
-    }
-    let val21 = performance.now() - now,
-      val22 = (_rt.val.title || "preset").replace(/[^\w.-]+/g, '_') + '-' + val14 + 'p' + res5 + "fps.mp4";
-    if (_rt.De || val20.status === "cancelled" || val20.cancelled) {
-      _rt.ae = "cancelled", process23("dibatalkan di frame " + val20.frames + ' (' + update23(val21) + ')'), _rt.handle9("[EXPORT] Dibatalkan setelah " + val20.frames + " frame.");
-      try { window.dispatchEvent(new CustomEvent("am-export-cancelled")); } catch(e){}
-    } else {
-      if (val20.status !== "success" || !val20.blob) throw new Error("Ekspor tidak selesai dengan benar (status: " + (val20.status || "tidak diketahui") + ').');
-      {
-        _rt.Ve = URL.createObjectURL(val20.blob);
-        let linkEl = document.createElement('a');
-        if (linkEl.href = _rt.Ve, linkEl.download = val22, linkEl.className = "btn primary block", linkEl.innerHTML = _rt.Pt("download", 'sm') + "<span></span>", linkEl.lastChild.textContent = "Unduh " + val22 + ' (' + handle25(val20.blob.size) + ')', _rt.mn.textContent = '', val20.audio) {
-          let videoEl = document.createElement("video");
-          videoEl.controls = true, videoEl.playsInline = true, videoEl.preload = "metadata", videoEl.load(), videoEl.addEventListener("loadedmetadata", () => {
-            _rt.handle9("[PREVIEW] metadata: " + videoEl.videoWidth + 'x' + videoEl.videoHeight + ', ' + videoEl.duration.toFixed(2) + 's');
-          }), videoEl.addEventListener("canplay", () => {
-            _rt.handle9("[PREVIEW] canplay");
-          }), videoEl.addEventListener("error", () => {
-            let val24 = videoEl.error;
-            _rt.handle9("[PREVIEW] ERROR code=" + val24?.["code"] + " message=" + (val24?.["message"] || '-'));
-          }), videoEl.style.touchAction = "pan-y", videoEl.src = _rt.Ve;
-          let divEl = document.createElement("div");
-          divEl.className = "mono";
-          let val23 = val20.codec === "h265" ? "H.265" : "H.264";
-          divEl.textContent = "preview file hasil ekspor (MP4/" + val23 + " + AAC, " + val20.audio.channels + "ch " + val20.audio.sampleRate + "Hz)", _rt.mn.appendChild(videoEl), _rt.mn.appendChild(divEl);
-        }
-        _rt.mn.appendChild(linkEl), _rt.ae = "success", process23("selesai: " + val20.frames + " frame, " + handle25(val20.blob.size) + ', ' + update23(val21) + "\nfile: " + val20.width + 'x' + val20.height + " @ " + val20.fps + "fps, " + (val20.bitrate ? (val20.bitrate / 1000000).toFixed(1) + " Mbps" : '-') + " (diminta " + val13 + 'x' + val14 + ')' + (val20.profile ? "\nper frame: seek video " + val20.profile.prepare.toFixed(0) + " ms | render " + val20.profile.render.toFixed(0) + " | ambil+encode " + val20.profile.encode.toFixed(0) + " | antre " + val20.profile.queue.toFixed(0) : '') + ("\ntrack audio: " + (val20.audio ? "AAC " + val20.audio.channels + "ch " + val20.audio.sampleRate + 'Hz' : "tidak ada") + "\nrata-rata " + (val21 / val20.frames).toFixed(1) + " ms/frame (" + (val20.frames / (val21 / 1000)).toFixed(1) + " frame/detik saat ekspor)\n" + join2(arr2))), val20.profile && _rt.handle9("[EXPORT] Profil per frame (ms): " + JSON.stringify(val20.profile, (a, b) => typeof b == "number" ? Math.round(b) : b) + "; file " + val20.width + 'x' + val20.height), _rt.handle9("[EXPORT] Selesai: " + val20.frames + " frame, " + handle25(val20.blob.size) + ", codec " + val20.codec + ", mode " + val20.mode + ", audio " + (val20.audio ? "AAC" : "tidak ada") + ', ' + update23(val21) + '.');
-        try {
-          if (window.__AM_INTERNAL) {
-            window.__AM_INTERNAL._lastExport = {
-              blob: val20.blob,
-              url: _rt.Ve,
-              filename: val22,
-              frames: val20.frames,
-              width: val20.width,
-              height: val20.height,
-              fps: val20.fps,
-              bitrate: val20.bitrate,
-              codec: val20.codec,
-              duration: (_rt.val?.totalTime || 0) / 1000
-            };
-          }
-          window.dispatchEvent(new CustomEvent("am-export-complete", {
-            detail: {
-              blob: val20.blob,
-              url: _rt.Ve,
-              filename: val22,
-              frames: val20.frames,
-              width: val20.width,
-              height: val20.height,
-              fps: val20.fps,
-              bitrate: val20.bitrate,
-              codec: val20.codec,
-              duration: (_rt.val?.totalTime || 0) / 1000
-            }
-          }));
-        } catch(e){}
-      }
-    }
-  } catch (val20) {
-    _rt.ae = _rt.De ? "cancelled" : "failed", _rt.pt = val20.message, val20.audioFailure ? (process23("GAGAL (audio): " + val20.message), _rt.handle9("[EXPORT] Audio gagal -> ekspor dibatalkan: " + val20.message), _rt.get7("Audio diminta, tetapi gagal diproses. Ekspor dibatalkan supaya tidak menghasilkan video tanpa suara.\n\n" + val20.message)) : _rt.De ? (process23("dibatalkan: " + val20.message), _rt.handle9("[EXPORT] Dibatalkan: " + val20.message)) : (process23("GAGAL: " + val20.message), _rt.handle9("[EXPORT] Gagal: " + val20.message), _rt.get7("Ekspor gagal: " + val20.message));
-    try {
-      window.dispatchEvent(new CustomEvent("am-export-error", { detail: { message: val20.message || String(val20) } }));
-    } catch(e){}
-  } finally {
-    _rt.compute5(), _rt.se = false, _rt.apply7("export"), _rt.Ze.disabled = false, _rt.val2.directVideoEnabled = val19, _rt.val2.setMediaMode("preview"), _rt.val2.pauseMedia(), _rt.val2.setResolution(val3), _rt.getPos(), _rt.V = true, _rt.Mi.textContent = _rt.val2.workWidth + 'x' + _rt.val2.workHeight + " (canvas " + _rt.re.width + 'x' + _rt.re.height + ')';
-  }
-}
-_rt.Bo.addEventListener("change", a => {
-  let arr2 = [...a.target.files];
-  if (a.target.value = '', !_rt.val2) {
-    _rt.handle9("[IMPORT] Harap tunggu renderer selesai diinisialisasi.");
-    return;
-  }
-  _rt.apply18(arr2).catch(a2 => _rt.handle9("[IMPORT] " + a2.message));
-}), _rt.Nc.addEventListener("change", a => {
-  let arr2 = [...a.target.files];
-  a.target.value = '', _rt.get17(arr2).catch(a2 => _rt.handle9("[IMPORT] " + a2.message));
-}), _rt.Ut.addEventListener("change", () => {
-  _rt.render16(Number(_rt.Ut.value), []).catch(a => _rt.handle9("[IMPORT] " + a.message));
-}), _rt._c.addEventListener("click", () => {
-  _rt.process20().catch(a => _rt.handle9("[IMPORT] " + a.message));
-}), _rt.va.addEventListener("click", () => _rt.render17()), _rt.wa.addEventListener("click", () => _rt.apply19()), _rt.nt.addEventListener("change", () => _rt.apply19(_rt.nt.value)), _rt.Ma.addEventListener("click", () => _rt.get18()), _rt.Do.addEventListener("keydown", a => {
-  a.key === "Enter" && _rt.get18();
-}), document.getElementById("tl-bm").addEventListener("click", () => _rt.handle17()), document.getElementById("tl-bm-next").addEventListener("click", () => _rt.process15(1)), document.getElementById("tl-bm-prev").addEventListener("click", () => _rt.process15(-1)), _rt.Ta.addEventListener("click", () => _rt.build18()), _rt.Na.addEventListener("keydown", a => {
-  a.key === "Enter" && _rt.build18();
-});
-function render20(a, b) {
-  if (!a) return;
-  let val3 = a.getAttribute("data-default") ?? b;
-  a.value = String(val3 ?? a.min), a.dispatchEvent(new Event("input", {
-    bubbles: true
-  }));
-}
-document.querySelectorAll(".range-reset[data-reset]").forEach(a => {
-  a.addEventListener("click", () => render20(document.getElementById(a.dataset.reset), a.dataset.default));
-}), document.getElementById("seekReset").addEventListener("click", () => {
-  process22(0), handle24(false);
-});
-var Ul = document.getElementById("expBitrateLabel");
-function apply21() {
-  let val3 = Number(_rt.Si.value) || 0.08,
-    val4 = val3 <= 0.05 ? "Burik Enteng" : val3 <= 0.1 ? "Hemat" : val3 <= 0.2 ? "Rendah" : val3 <= 0.35 ? "Sedang" : val3 <= 0.5 ? "Lumayan" : val3 <= 0.75 ? "Jernih" : val3 <= 1 ? "Makan Memory" : val3 <= 1.25 ? "Boros Memory" : val3 <= 1.5 ? "Ketinggian" : val3 <= 2 ? "Ekstrem" : "File Jumbo";
-  Ul.textContent = val4 + ' (' + val3.toFixed(2) + '×)';
-}
-_rt.Si.addEventListener("input", apply21), apply21();
-var me = document.getElementById("expStartSec"),
-  he = document.getElementById("expEndSec"),
-  Ao = document.getElementById("expStartSecLabel"),
-  Co = document.getElementById("expEndSecLabel");
-function get21() {
-  if (!_rt.val) return;
-  let val3 = _rt.val.totalTime / 1000;
-  me && (me.max = val3, me.step = Math.max(0.01, val3 / 1000).toFixed(3)), he && (he.max = val3, he.step = Math.max(0.01, val3 / 1000).toFixed(3), he.value = val3), update24();
-}
-function update24() {
-  let val3 = _rt.val && _rt.val.totalTime / 1000 || 0,
-    val4 = Number(me?.["value"]) || 0,
-    val5 = Number(he?.["value"]) || val3;
-  Ao && (Ao.textContent = val4.toFixed(1) + ' s'), Co && (Co.textContent = val5 >= val3 - 0.05 ? "full" : val5.toFixed(1) + ' s'), me && _rt.update8(me), he && _rt.update8(he);
-}
-me?.["addEventListener"]("input", () => {
-  he && Number(me.value) >= Number(he.value) && (me.value = Math.max(0, Number(he.value) - 0.1)), update24();
-}), he?.["addEventListener"]("input", () => {
-  me && Number(he.value) <= Number(me.value) && (he.value = Math.min(Number(me.max) || 100, Number(me.value) + 0.1)), update24();
-}), document.getElementById("expStartReset")?.["addEventListener"]("click", () => {
-  me && (me.value = 0, update24());
-}), document.getElementById("expEndReset")?.["addEventListener"]("click", () => {
-  let val3 = _rt.val && _rt.val.totalTime / 1000 || 100;
-  he && (he.value = val3, update24());
-});
-function build20(a) {
-  _rt.val && process22(Math.max(0, Math.min(_rt.val.totalTime, _rt.H + a)));
-}
+  const runtime = sharedRuntimeState;
+  const qualitySteps = [960, 640, 480, 360, 270];
+  const sparkCharacters = '▁▂▃▄▅▆▇█';
 
-  defineRtProp('os', () => os, v => { os = v; });
-  registerRt({ compute18, render18, bind9, get19, build19, handle24, process22, apply20, compute20, get21, build20 });
+  let lastCursorMs = 0;
+  let renderLoopIdle = false;
+  let seekToken = 0;
+  let exportHeightLimitNote = '';
+
+  const bitrateLabel = document.getElementById('expBitrateLabel');
+  const exportStartInput = document.getElementById('expStartSec');
+  const exportEndInput = document.getElementById('expEndSec');
+  const exportStartLabel = document.getElementById('expStartSecLabel');
+  const exportEndLabel = document.getElementById('expEndSecLabel');
+
+  function baseName(path) {
+    return String(path).split('/').pop();
+  }
+
+  function uploadedNameForUrl(url, fallback) {
+    for (const [name, uploadedUrl] of runtime.uploadedFileUrlMap) {
+      if (uploadedUrl === url) return name;
+    }
+    return fallback || baseName(url);
+  }
+
+  function stopProjectAudio() {
+    const audio = runtime.audioElement;
+    if (audio) {
+      try { audio.pause(); } catch {}
+      audio.removeAttribute('src');
+      try { audio.load(); } catch {}
+      runtime.audioElement = null;
+    }
+    runtime.playheadTimeBadgeEl = false;
+  }
+
+  function loadProjectAudio(url, label) {
+    if (!url) {
+      stopProjectAudio();
+      return;
+    }
+    runtime.activeCursorPos = url;
+    runtime.activeWarningList = label || baseName(url);
+    stopProjectAudio();
+
+    const loadToken = ++runtime.activeChildNode;
+    runtime.pendingKeyframeRec('audio', `Memuat audio: ${runtime.activeWarningList}`);
+
+    const audio = new Audio(url);
+    audio.preload = 'auto';
+
+    const finishLoading = () => {
+      if (loadToken === runtime.activeChildNode) runtime.activeLayerCount('audio');
+    };
+    for (const eventName of ['loadeddata', 'canplay', 'error']) {
+      audio.addEventListener(eventName, finishLoading, { once: true });
+    }
+    setTimeout(finishLoading, 30000);
+
+    audio.addEventListener('error', () => {
+      if (runtime.audioElement !== audio) return;
+      finishLoading();
+      runtime.playheadTimeBadgeEl = true;
+      const code = audio.error ? ` kode ${audio.error.code}` : '';
+      runtime.appendLogMessage(`[AUDIO] Gagal memuat "${runtime.activeWarningList}"${code}; timeline jalan tanpa suara.`);
+    });
+    audio.addEventListener('canplaythrough', () => {
+      if (runtime.audioElement === audio) {
+        runtime.appendLogMessage('[AUDIO] Audio siap diputar.');
+      }
+    });
+    audio.addEventListener('ended', () => {
+      if (runtime.audioElement === audio && !runtime.isLoopEnabled) setPlaying(false);
+    });
+    audio.addEventListener('loadedmetadata', () => {
+      if (runtime.audioElement !== audio) return;
+      runtime.activeDockEl();
+      const projectMs = runtime.activeEffectSpec();
+      const fileMs = audio.duration * 1000;
+      if (!Number.isFinite(fileMs) || fileMs <= 0) return;
+      const speedRatio = fileMs / projectMs;
+      if (Math.abs(fileMs - projectMs) > 100) {
+        runtime.appendLogMessage(`[SYNC] PERINGATAN: file audio ${(fileMs / 1000).toFixed(2)}s != audio project ${(projectMs / 1000).toFixed(2)}s (selisih ${((fileMs - projectMs) / 1000).toFixed(2)}s).`);
+        runtime.appendLogMessage(`[SYNC] Beat tidak akan pernah pas kalau begini. Pakai audio asli dari MC, atau tekan tombol "Cocokkan kecepatan audio ke project" (kecepatan ${speedRatio.toFixed(3)}x).`);
+      } else {
+        runtime.appendLogMessage('[SYNC] Durasi audio cocok dengan project.');
+      }
+    });
+
+    runtime.audioElement = audio;
+    runtime.audioElement.load();
+    runtime.pendingCurveSpec(runtime.audioPlaybackRate, true);
+    runtime.activeDialogEl();
+    runtime.activeDockEl();
+    runtime.appendLogMessage(`[AUDIO] Sumber: ${new URL(url, location.href).href}`);
+  }
+
+  function createRenderEngine() {
+    runtime.renderEngine = new WebGLRenderEngine(runtime.stageCanvasEl, runtime.appendLogMessage);
+    runtime.renderEngine.effectsEnabled = runtime.effectsEnabledToggle.checked;
+    runtime.renderEngine.debugCanvas = runtime.debugCanvasEl;
+    runtime.stageFitSize = runtime.fitStageViewport();
+    runtime.effectIndexPromise = fetch('./effect-index.json').then((response) => response.json());
+  }
+
+  async function bootPlayer() {
+    if (location.protocol === 'file:') {
+      runtime.appendLogMessage('Halaman ini harus dibuka lewat web server (bukan file://) karena fetch() diblokir. Jalankan "npm start" lalu buka http://localhost:3000/runtime/preset.html');
+      runtime.audioDecodeContext.textContent = 'Buka lewat http://, bukan file://';
+      return;
+    }
+
+    runtime.pendingKeyframeRec('boot', 'Menyiapkan player…');
+    try {
+      const params = new URLSearchParams(location.search);
+      const requested = params.get('motioncraft') || params.get('url') || params.get('drive')
+        || params.get('project') || params.get('xml') || params.get('preset');
+
+      if (!requested && /\/proyek\//.test(location.pathname)) {
+        createRenderEngine();
+        tick();
+        runtime.appendLogMessage(`[BOOT] Membuka proyek dari URL: ${location.pathname}`);
+        return;
+      }
+      if (runtime.isSimpleMode && !requested) {
+        createRenderEngine();
+        tick();
+        runtime.setLandingVisible(true);
+        return;
+      }
+      if (requested) {
+        runtime.appendLogMessage(`[BOOT] Deteksi query parameter (${requested}), membatalkan muat default preset bawaan...`);
+        createRenderEngine();
+        runtime.resetSceneWorkspace();
+        tick();
+        const isDirectTarget = /^https?:\/\//i.test(requested)
+          || (requested.length >= 25 && !requested.includes('.'));
+        await window.MC.loadPreset(isDirectTarget ? requested : `/proyek/${requested}`);
+      } else {
+        await loadDefaultPreset();
+      }
+    } finally {
+      runtime.activeLayerCount('boot');
+    }
+  }
+
+  async function loadDefaultPreset() {
+    createRenderEngine();
+    runtime.loadedSceneXmlText = await (await fetch(runtime.activePresetUrl)).text();
+    runtime.loadedSceneFilename = baseName(runtime.activePresetUrl);
+    runtime.activeScene = parseSceneXml(runtime.loadedSceneXmlText, runtime.loadedSceneFilename);
+    await runtime.preloadSampleMedia();
+    runtime.appendLogMessage(`[MEDIA] ${runtime.sampleImageNames.length} gambar contoh di preset/: ${runtime.sampleImageNames.join(', ')}`);
+    runtime.populateLayerSelector();
+    await runtime.initSceneMediaElements();
+    if (!runtime.missingMediaList.length && !runtime.isInstantMode) {
+      loadProjectAudio(runtime.defaultPresetUrl, baseName(runtime.defaultPresetUrl));
+    }
+    runtime.appendLogMessage(`[SCENE] Siap. Tekan Putar. (${runtime.renderEngine.failedEffects.size} efek dilewati)`);
+    try { runtime.pendingParamEntry(); } catch {}
+
+    const capabilities = detectExportApis();
+    runtime.appendLogMessage(`[EXPORT] WebCodecs: ${capabilities.webcodecs ? 'ada' : 'TIDAK ada'}${capabilities.webcodecs ? '' : ' -> ekspor pakai MediaRecorder real-time'}`);
+    runtime.appendLogMessage(`[EXPORT] Audio track (AAC): ${capabilities.audioEncoder ? 'siap' : 'render audio lewat Mediabunny AAC'}`);
+    runtime.audioTrackListEl.textContent = capabilities.webcodecs
+      ? 'siap - ekspor MP4 H.264 + AAC'
+      : 'siap - browser ini tidak punya WebCodecs, fallback hanya WebM real-time';
+    runtime.resetSceneWorkspace();
+    tick();
+  }
+
+  function updatePlayheadCursor(timeMs) {
+    lastCursorMs = timeMs;
+    renderLoopIdle = false;
+  }
+
+  function setPlaying(shouldPlay) {
+    if (shouldPlay && runtime.activeEffectFilter) {
+      runtime.sceneResolutionEl = true;
+      runtime.appendLogMessage('[LOAD] Tombol Putar masih terkunci sampai proses loading selesai.');
+      return;
+    }
+    if (shouldPlay && (!runtime.activeScene || !runtime.renderEngine)) {
+      runtime.appendLogMessage('[LOAD] Player belum siap: scene/renderer belum selesai dibuat.');
+      return;
+    }
+    if (shouldPlay) {
+      const blockers = runtime.activeRetryCount();
+      if (blockers.length) {
+        runtime.sceneResolutionEl = true;
+        if (!runtime.sceneLayerCountEl.has('video')) runtime.updateClock(blockers);
+        return;
+      }
+    }
+
+    runtime.isPlayingState = shouldPlay;
+    if (shouldPlay) {
+      setTimeout(() => {
+        if (!runtime.isPlayingState) return;
+        try {
+          runtime.activeLabelEl('play');
+        } catch (error) {
+          runtime.appendLogMessage(`[AUDIO][diag] error: ${error && error.message}`);
+        }
+      }, 900);
+    }
+    runtime.playButtonEl.classList.toggle('is-playing', shouldPlay);
+    runtime.isDirty = true;
+    runtime.playButtonLabelEl.innerHTML = shouldPlay
+      ? `${runtime.iconMarkupMap.pause}Jeda`
+      : `${runtime.iconMarkupMap.play}Putar`;
+    if (runtime.renderEngine) {
+      if (shouldPlay) runtime.renderEngine.playMedia(runtime.audioPlaybackRate);
+      else runtime.renderEngine.pauseMedia();
+    }
+
+    if (runtime.activeScene) {
+      if (shouldPlay) {
+        if (runtime.playheadTimeMs >= runtime.activeScene.totalTime - 5) runtime.playheadTimeMs = 0;
+        updatePlayheadCursor(runtime.playheadTimeMs);
+        runtime.showRuntimeToast({ force: true });
+      } else {
+        for (const item of runtime.missingMediaList) {
+          try { item.el.pause(); } catch {}
+        }
+        if (runtime.audioElement && !runtime.playheadTimeBadgeEl) runtime.audioElement.pause();
+      }
+    }
+    if (typeof window.mcOnPlayStateChanged === 'function') {
+      window.mcOnPlayStateChanged(runtime.isPlayingState);
+    }
+  }
+
+  async function seekTo(timeMs) {
+    if (!runtime.activeScene || runtime.activeEffectFilter) return;
+    runtime.playheadTimeMs = Math.max(0, Math.min(runtime.activeScene.totalTime, timeMs));
+    updatePlayheadCursor(runtime.playheadTimeMs);
+    runtime.showRuntimeToast({ force: true });
+    runtime.isDirty = true;
+    runtime.activeButtonEl();
+    if (runtime.isPlayingState || !runtime.renderEngine) return;
+
+    if (typeof window.mcOnTimeUpdate === 'function') {
+      window.mcOnTimeUpdate(runtime.playheadTimeMs, runtime.activeScene.totalTime, runtime.activeScene.fps || 30);
+    }
+    const token = ++seekToken;
+    const prepared = await runtime.renderEngine.prepareMedia(runtime.playheadTimeMs);
+    if (token === seekToken && !runtime.isPlayingState && prepared) {
+      runtime.renderEngine.renderAt(runtime.playheadTimeMs);
+    }
+  }
+
+  function tick(timestamp) {
+    const deltaMs = runtime.lastFrameTimestamp
+      ? Math.min(100, timestamp - runtime.lastFrameTimestamp)
+      : 0;
+    runtime.lastFrameTimestamp = timestamp;
+
+    if (runtime.isPlayingState && runtime.activeScene) {
+      renderLoopIdle = false;
+      runtime.renderErrorCount = 0;
+      runtime.playheadTimeMs += deltaMs * (runtime.audioPlaybackRate || 1);
+      if (runtime.playheadTimeMs >= runtime.activeScene.totalTime) {
+        runtime.playheadTimeMs = runtime.isLoopEnabled
+          ? runtime.playheadTimeMs % runtime.activeScene.totalTime
+          : runtime.activeScene.totalTime;
+        updatePlayheadCursor(runtime.playheadTimeMs);
+        if (runtime.isLoopEnabled) runtime.showRuntimeToast({ force: true });
+        else setPlaying(false);
+      }
+      if (runtime.isPlayingState) runtime.showRuntimeToast();
+    }
+
+    if (!runtime.activeOffsetVec) {
+      const rounded = String(Math.round(runtime.playheadTimeMs));
+      if (runtime.videoExportActive.value !== rounded) {
+        runtime.videoExportActive.value = rounded;
+        runtime.syncRangeInputFill(runtime.videoExportActive);
+      }
+    }
+
+    const frameBudgetMs = 1000 / runtime.stageFitSize;
+    const videoFramePending = Boolean(runtime.renderEngine && runtime.renderEngine.videoFramePending);
+    const shouldRender = runtime.renderEngine && !runtime.timelineTracksEl && !runtime.activeEffectFilter
+      && (runtime.isPlayingState || runtime.isDirty || videoFramePending)
+      && timestamp - runtime.pendingLayerItem >= frameBudgetMs - 1;
+
+    if (shouldRender) {
+      runtime.pendingLayerItem = timestamp;
+      runtime.isDirty = false;
+      if (typeof runtime.renderEngine.consumeVideoFrame === 'function') {
+        runtime.renderEngine.consumeVideoFrame();
+      }
+      const renderStartedAt = performance.now();
+      try {
+        runtime.renderEngine.renderAt(runtime.playheadTimeMs);
+        const stats = runtime.renderEngine.stats;
+        let statsText = `${stats.layers} layer - ${stats.passes} pass`;
+        if (stats.videoPasses) statsText += ` - ${stats.videoPasses} video (${stats.videoUploads} upload)`;
+        if (stats.videoAudioOnly) statsText += ` - ${stats.videoAudioOnly} audio-only`;
+        if (runtime.activeBlendSpec.textContent !== statsText) {
+          runtime.activeBlendSpec.textContent = statsText;
+        }
+        if (runtime.activeBlendSpec.style.color !== 'rgb(143, 216, 160)') {
+          runtime.activeBlendSpec.style.color = '#8fd8a0';
+        }
+      } catch (error) {
+        if (error.message !== runtime.pendingFrameData) {
+          runtime.pendingFrameData = error.message;
+          runtime.appendLogMessage(`[ERROR] Render: ${error.message}`);
+          runtime.pendingScrollOffset(`Render gagal: ${error.message}`);
+        }
+        runtime.activeBlendSpec.textContent = error.message.slice(0, 60);
+        runtime.activeBlendSpec.style.color = '#ff8888';
+        setPlaying(false);
+      }
+
+      const renderMs = performance.now() - renderStartedAt;
+      runtime.activeCurveSpec = runtime.activeCurveSpec
+        ? runtime.activeCurveSpec * 0.8 + renderMs * 0.2
+        : renderMs;
+      runtime.pendingPathCmds.push(timestamp);
+      while (runtime.pendingPathCmds.length && timestamp - runtime.pendingPathCmds[0] > 1000) {
+        runtime.pendingPathCmds.shift();
+      }
+      runtime.activeCodecInfo = `fps ${runtime.pendingPathCmds.length} (target ${runtime.stageFitSize}) | frame ${runtime.activeCurveSpec.toFixed(0)}ms | budget ${frameBudgetMs.toFixed(0)}ms`;
+      maybeLowerQuality(timestamp, frameBudgetMs);
+    }
+
+    if (timestamp - runtime.activeBoundsBox >= 250) {
+      runtime.activeBoundsBox = timestamp;
+      const totalMs = runtime.activeScene ? runtime.activeScene.totalTime : 0;
+      runtime.activeComputeFn.textContent = `${(runtime.playheadTimeMs / 1000).toFixed(2)}s / ${(totalMs / 1000).toFixed(2)}s`;
+      runtime.activeScrollOffset.textContent = runtime.activeTrackItem();
+      runtime.activeCancelFn.textContent = runtime.isPlayingState
+        ? `${runtime.activeCodecInfo} | drift ${runtime.renderErrorCount.toFixed(0)}ms`
+        : runtime.activeCodecInfo;
+      runtime.activeUpdateFn();
+    }
+
+    if ((runtime.isPlayingState || runtime.isDirty) && typeof window.mcOnTimeUpdate === 'function') {
+      window.mcOnTimeUpdate(
+        runtime.playheadTimeMs,
+        runtime.activeScene ? runtime.activeScene.totalTime : 0,
+        runtime.activeScene ? runtime.activeScene.fps || 30 : 30,
+      );
+    }
+    if (runtime.isPlayingState || runtime.isDirty) runtime.activeButtonEl();
+    requestAnimationFrame(tick);
+  }
+
+  function maybeLowerQuality(now, frameBudgetMs) {
+    if (!runtime.pendingBoundsBox.checked || !runtime.renderEngine) return;
+    if (now - runtime.activeDeltaMs < 2000) return;
+    if (runtime.activeCurveSpec <= frameBudgetMs * 1.25) return;
+    const stepIndex = qualitySteps.indexOf(runtime.renderEngine.workHeight);
+    if (stepIndex < 0 || stepIndex >= qualitySteps.length - 1) return;
+
+    const nextHeight = qualitySteps[stepIndex + 1];
+    const smoothedFrameMs = runtime.activeCurveSpec;
+    runtime.activeDeltaMs = now;
+    runtime.activeCurveSpec = 0;
+    runtime.renderEngine.setResolution(nextHeight);
+    runtime.activeScaleVal.value = String(nextHeight);
+    runtime.pendingExportCfg.textContent = `${runtime.renderEngine.workWidth}x${runtime.renderEngine.workHeight} (canvas ${runtime.stageCanvasEl.width}x${runtime.stageCanvasEl.height})`;
+    runtime.getPos();
+    runtime.appendLogMessage(`[PERF] Ngelag (frame ${smoothedFrameMs.toFixed(0)}ms > budget ${frameBudgetMs.toFixed(0)}ms), kualitas diturunkan ke ${nextHeight}p.`);
+  }
+
+  function selectedExportFps() {
+    if (runtime.exportProgressEl.value !== 'custom') {
+      return Number(runtime.exportProgressEl.value) || 30;
+    }
+    const custom = Number(runtime.pendingColorRgba.value);
+    if (!Number.isFinite(custom) || custom <= 0) return 30;
+    return Math.min(120, Math.max(1, custom));
+  }
+
+  function selectedExportCodec() {
+    const value = runtime.activeFilterFn ? runtime.activeFilterFn.value : 'h264';
+    return value === 'h265' ? 'h265' : 'h264';
+  }
+
+  function clampExportHeight(requestedHeight) {
+    let height = Math.max(1, Math.round(Number(requestedHeight) || 0));
+    const scene = runtime.activeScene;
+    const aspect = scene && scene.height ? scene.width / scene.height : 1;
+    const widthScale = Math.max(1, aspect);
+    const limits = [];
+    const gl = runtime.renderEngine.gl;
+    if (gl && typeof gl.getParameter === 'function') {
+      for (const name of ['MAX_TEXTURE_SIZE', 'MAX_RENDERBUFFER_SIZE']) {
+        const value = gl[name] !== undefined ? gl.getParameter(gl[name]) : 0;
+        if (Number.isFinite(value) && value > 0) limits.push(value);
+      }
+    }
+
+    exportHeightLimitNote = '';
+    if (limits.length) {
+      const limit = Math.min(...limits);
+      if (Math.round(height * widthScale) > limit) {
+        height = Math.max(180, Math.floor(limit / widthScale));
+        exportHeightLimitNote = `GPU hanya mendukung sisi terpanjang ${limit}px`;
+      }
+    }
+    if (height % 2) height -= 1;
+    return Math.max(180, height);
+  }
+
+  function formatDurationMs(ms) {
+    if (!Number.isFinite(ms) || ms < 0) return '-';
+    const totalSeconds = Math.round(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return minutes ? `${minutes}m ${String(seconds).padStart(2, '0')}s` : `${seconds}s`;
+  }
+
+  function sparkline(values) {
+    if (!values.length) return '';
+    const highest = Math.max(...values);
+    const lowest = Math.min(...values);
+    const span = Math.max(1, highest - lowest);
+    return values
+      .map((value) => sparkCharacters[Math.min(7, Math.round(((value - lowest) / span) * 7))])
+      .join('');
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return '0 MB';
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / 1048576).toFixed(1)} MB`;
+  }
+
+  function setExportStatus(text) {
+    runtime.audioTrackListEl.textContent = text;
+  }
+
+  function finishExportEarly(status, message) {
+    runtime.activeAudioTracks = status;
+    if (message !== undefined) runtime.playheadLineEl = message;
+    runtime.timelineTracksEl = false;
+    runtime.activeLayerCount('export');
+    runtime.activeStateMap.disabled = false;
+  }
+
+  async function runExport() {
+    if (runtime.timelineTracksEl || runtime.activeEffectFilter || !runtime.renderEngine || !runtime.activeScene) return;
+
+    runtime.timelineTracksEl = true;
+    runtime.timelineContentWidth = false;
+    runtime.activeAudioTracks = 'running';
+    runtime.playheadLineEl = '';
+    runtime.activeStateMap.disabled = true;
+    runtime.isDirty = false;
+    if (runtime.isPlayingState) setPlaying(false);
+    if (runtime.audioElement && !runtime.audioElement.paused) runtime.audioElement.pause();
+    runtime.activeViewportBox.textContent = '';
+    if (runtime.timelinePixelsPerSec) {
+      URL.revokeObjectURL(runtime.timelinePixelsPerSec);
+      runtime.timelinePixelsPerSec = null;
+    }
+    runtime.pendingKeyframeRec('export', 'Mengekspor video…');
+
+    const previousWorkHeight = runtime.renderEngine.workHeight;
+    const fps = selectedExportFps();
+    const resolutionChoice = runtime.exportDialogEl.value;
+    const aspect = runtime.activeScene.height
+      ? runtime.activeScene.width / runtime.activeScene.height
+      : 1;
+    let requestedHeight;
+    if (resolutionChoice === 'same') requestedHeight = previousWorkHeight;
+    else if (aspect < 1) requestedHeight = Number(resolutionChoice) / aspect;
+    else requestedHeight = Number(resolutionChoice);
+    const exportHeight = clampExportHeight(requestedHeight);
+    if (exportHeight !== requestedHeight) {
+      runtime.appendLogMessage(`[EXPORT] Resolusi diturunkan ke tinggi ${exportHeight}px: ${exportHeightLimitNote}`);
+    }
+    const bitrateFactor = Number(runtime.exportCancelBtn.value) || 0.08;
+    const exportWidth = Math.round(exportHeight * aspect);
+    const collectedTracks = runtime.activeFormatFn();
+    runtime.appendLogMessage(`[EXPORT][AUDIO] ${collectedTracks ? collectedTracks.length : 0} track suara dikumpulkan`);
+    if (runtime.renderEngine.exp) {
+      runtime.appendLogMessage(`[EXPORT][EXP] EKSPERIMEN AKTIF: ${runtime.renderEngine.exp.active.join(' | ')}`);
+    }
+    try {
+      runtime.activeLabelEl('export');
+    } catch (error) {
+      runtime.appendLogMessage(`[AUDIO][diag] error: ${error && error.message}`);
+    }
+
+    const wantsAudio = Boolean(collectedTracks || runtime.audioElement || runtime.activeCursorPos);
+    setExportStatus('memeriksa dukungan encoder perangkat…');
+    const codec = selectedExportCodec();
+    const probe = await probeExportCapabilities({
+      width: exportWidth,
+      height: exportHeight,
+      bitrate: 6000000,
+      fps,
+      needAudio: wantsAudio,
+      codec,
+    });
+    runtime.appendLogMessage(`[EXPORT] Probe: mode=${probe.mode}, video.ok=${probe.video.ok}${probe.video.reason ? ` (${probe.video.reason})` : ''}, audio.diminta=${wantsAudio}, audio.ok=${probe.audio.ok}${probe.audio.reason ? ` (${probe.audio.reason})` : ''}`);
+
+    const ffmpegAllowed = globalThis.MC_DISABLE_FFMPEG_FALLBACK !== true;
+    let useFfmpeg = false;
+    let includeAudio = wantsAudio && probe.audio.ok;
+
+    if (codec === 'h265') {
+      runtime.appendLogMessage('[EXPORT] Codec H.265 dipilih: memakai FFmpeg WASM (fallback).');
+      useFfmpeg = true;
+    }
+    if (probe.mode === 'none') {
+      if (ffmpegAllowed) {
+        runtime.appendLogMessage(`[EXPORT] Tidak ada jalur ekspor primer (${probe.reason || 'tidak didukung'}); memakai FFmpeg WASM.`);
+        useFfmpeg = true;
+      } else {
+        const reason = probe.reason || 'perangkat ini tidak punya jalur ekspor yang didukung';
+        runtime.appendLogMessage(`[EXPORT] Tidak bisa mengekspor: ${reason}`);
+        setExportStatus(`GAGAL: ${reason}`);
+        runtime.pendingScrollOffset(`Ekspor tidak didukung di perangkat ini: ${reason}`);
+        finishExportEarly('failed', reason);
+        return;
+      }
+    } else if (probe.mode !== 'webcodecs' && wantsAudio && ffmpegAllowed) {
+      runtime.appendLogMessage('[EXPORT] WebCodecs tidak tersedia untuk audio; memakai FFmpeg WASM.');
+      useFfmpeg = true;
+    }
+
+    if (wantsAudio && !probe.audio.ok) {
+      if (ffmpegAllowed) {
+        runtime.appendLogMessage(`[EXPORT] WebCodecs audio failed: ${probe.audio.reason || 'encoder audio tidak siap'}`);
+        runtime.appendLogMessage('[EXPORT] Falling back to FFmpeg WASM');
+        if (probe.mode !== 'webcodecs') useFfmpeg = true;
+        includeAudio = wantsAudio;
+      } else {
+        const reason = probe.audio.reason || 'encoder audio tidak siap';
+        runtime.appendLogMessage(`[EXPORT] Audio diminta tapi tidak didukung: ${reason}`);
+        const choice = await runtime.pendingLoopState({
+          intro: 'Encoder audio (AAC) tidak didukung di perangkat ini. Video bisa tetap diekspor tanpa suara.',
+          lines: [reason],
+          canPartial: false,
+        });
+        if (choice !== 'noaudio') {
+          setExportStatus(`dibatalkan: audio tidak didukung (${reason})`);
+          runtime.appendLogMessage('[EXPORT] Dibatalkan user: audio tidak didukung.');
+          finishExportEarly('cancelled', 'dibatalkan user: audio tidak didukung');
+          return;
+        }
+        includeAudio = false;
+        setExportStatus('audio tidak didukung - ekspor tanpa audio');
+      }
+    }
+
+    let tracksForExport = collectedTracks;
+    if (includeAudio) {
+      setExportStatus('memeriksa file audio…');
+      const sources = collectedTracks
+        ? collectedTracks.map((track) => ({ url: track.url, label: track.label || 'layer audio' }))
+        : [{ url: runtime.activeCursorPos, label: 'Audio project' }];
+      let report = { ok: [], failed: [] };
+      try {
+        report = await runtime.activeOutputList(sources, {
+          sampleRate: 48000,
+          onProgress: (progress) => {
+            if (progress.message) setExportStatus(progress.message);
+          },
+          isCancelled: () => runtime.timelineContentWidth,
+        });
+      } catch (error) {
+        runtime.appendLogMessage(`[EXPORT][AUDIO] Preflight error (dilewati): ${error && error.message}`);
+      }
+      if (runtime.timelineContentWidth) {
+        setExportStatus('dibatalkan saat memeriksa audio');
+        runtime.pendingAudioBuf();
+        finishExportEarly('cancelled');
+        return;
+      }
+      if (report.failed.length) {
+        const allFailed = report.ok.length === 0;
+        runtime.appendLogMessage(`[EXPORT][AUDIO] Preflight: ${report.failed.length} sumber gagal, ${report.ok.length} ok`);
+        for (const failed of report.failed) {
+          runtime.appendLogMessage(`[EXPORT][AUDIO] Gagal: ${failed.label}: ${failed.reason}`);
+        }
+        const choice = await runtime.pendingLoopState({
+          intro: allFailed
+            ? 'Semua sumber audio gagal di-decode di perangkat ini, jadi video akan tanpa suara kalau dilanjutkan. Belum ada frame yang dirender.'
+            : `${report.failed.length} dari ${report.failed.length + report.ok.length} sumber audio gagal di-decode. Belum ada frame yang dirender.`,
+          lines: report.failed.map((failed) => `• ${failed.label}: ${failed.reason}`),
+          canPartial: !allFailed,
+        });
+        if (choice === 'cancel') {
+          setExportStatus('dibatalkan: audio gagal di-decode');
+          runtime.appendLogMessage('[EXPORT] Dibatalkan user: audio gagal di-decode.');
+          runtime.pendingAudioBuf();
+          finishExportEarly('cancelled', 'dibatalkan user: audio gagal di-decode');
+          return;
+        }
+        if (choice === 'noaudio' || allFailed) {
+          includeAudio = false;
+          runtime.pendingAudioBuf();
+          setExportStatus('ekspor tanpa audio');
+          runtime.appendLogMessage('[EXPORT][AUDIO] User memilih ekspor tanpa audio.');
+        } else {
+          const okUrls = new Set(report.ok.map((item) => item.url));
+          tracksForExport = collectedTracks && collectedTracks.filter((track) => okUrls.has(track.url));
+          runtime.appendLogMessage(`[EXPORT][AUDIO] Lanjut dengan ${report.ok.length} sumber; ${report.failed.length} dilewati.`);
+        }
+      }
+    }
+
+    const modeLabel = useFfmpeg
+      ? 'FFmpeg WASM (fallback)'
+      : probe.mode === 'webcodecs' ? 'WebCodecs' : 'MediaRecorder (real-time)';
+    runtime.appendLogMessage(`[EXPORT] Mulai: ${exportWidth}x${exportHeight} @ ${fps}fps, codec ${codec.toUpperCase()}, mode ${modeLabel}`);
+    if (includeAudio && runtime.audioPlaybackRate !== 1) {
+      runtime.appendLogMessage(runtime.preservePitchCheckbox.checked
+        ? `[EXPORT] Kecepatan audio ${runtime.audioPlaybackRate.toFixed(3)}x: pitch di preview dipertahankan, tapi di file hasil ekspor ikut turun (belum ada time-stretch).`
+        : `[EXPORT] Kecepatan audio ${runtime.audioPlaybackRate.toFixed(3)}x dipakai di track audio hasil ekspor.`);
+    }
+    runtime.renderEngine.setResolution(exportHeight);
+    runtime.getPos();
+
+    const actualWidth = runtime.renderEngine.workWidth;
+    const actualHeight = runtime.renderEngine.workHeight;
+    const bitrate = Math.min(80000000, Math.round(actualWidth * actualHeight * fps * bitrateFactor));
+    const durationSec = (runtime.activeScene.totalTime || 0) / 1000;
+    const startSec = Math.max(0, Number(document.getElementById('expStartSec')?.value) || 0);
+    const endInputSec = Number(document.getElementById('expEndSec')?.value);
+    const endSec = endInputSec >= durationSec - 0.05 ? durationSec : endInputSec;
+    const startMs = Math.min(runtime.activeScene.totalTime, startSec * 1000);
+    const endMs = endSec <= 0
+      ? runtime.activeScene.totalTime
+      : Math.min(runtime.activeScene.totalTime, Math.max(startMs + 100, endSec * 1000));
+    const rangeMs = Math.max(100, endMs - startMs);
+    const totalFrames = Math.max(1, Math.round(rangeMs / (1000 / fps)) + 1);
+    const frameTimes = [];
+    runtime.sharedRuntimeState.value = 0;
+    runtime.sharedRuntimeState.max = totalFrames;
+
+    const startedAt = performance.now();
+    const realtimeCapture = probe.mode !== 'webcodecs' && !useFfmpeg;
+    runtime.renderEngine.setMediaMode(realtimeCapture ? 'preview' : 'export');
+    const previousDirectVideo = runtime.renderEngine.directVideoEnabled;
+    if (realtimeCapture) runtime.renderEngine.playMedia(1);
+    else runtime.renderEngine.pauseMedia();
+
+    const phaseLabels = {
+      prepare: 'Menyiapkan proyek',
+      assets: 'Memuat aset',
+      media: 'Memuat media',
+      mulai: 'Mulai encoding',
+      render: 'Merender frame',
+      encode: 'Encoding video',
+      audio: 'Memproses audio',
+      mux: 'Menggabungkan (mux)',
+      finalize: 'Menyelesaikan file',
+      fallback: 'Fallback FFmpeg',
+      selesai: 'Selesai',
+      batal: 'Dibatalkan',
+      gagal: 'Gagal',
+    };
+
+    function handleExportProgress(progress) {
+      const phaseLabel = phaseLabels[progress.phase] || progress.phase;
+      try {
+        const pct = progress.total && progress.frame
+          ? Math.min(100, Math.round((progress.frame / progress.total) * 100))
+          : progress.phase === 'selesai' ? 100 : 0;
+        const etaMs = progress.avgMs && progress.total && progress.frame
+          ? Math.max(0, progress.avgMs * (progress.total - progress.frame))
+          : 0;
+        window.dispatchEvent(new CustomEvent('mc-export-progress', {
+          detail: {
+            phase: progress.phase,
+            frame: progress.frame || 0,
+            total: progress.total || 0,
+            pct,
+            etaMs,
+            avgMs: progress.avgMs || 0,
+            status: phaseLabel,
+            message: progress.message || '',
+          },
+        }));
+      } catch {}
+
+      if (progress.phase !== 'render') {
+        runtime.activeFooterEl('export', 'Mengekspor video…', phaseLabel);
+      }
+      if (['prepare', 'mux', 'finalize', 'encode'].includes(progress.phase)) {
+        if (progress.message) {
+          runtime.appendLogMessage(`[EXPORT] ${phaseLabel}: ${progress.message}`);
+        }
+        setExportStatus(`${phaseLabel}${progress.message ? ` - ${progress.message}` : ''}`);
+        return;
+      }
+      if (progress.phase === 'fallback') {
+        const detail = progress.message || (progress.stage ? `(${progress.stage})` : '');
+        runtime.activeFooterEl('export', 'Mengekspor video…', `${phaseLabel}${detail ? ` - ${detail}` : ''}`);
+        if (!['ffmpeg-core', 'ffmpeg-wasm', 'encode-progress'].includes(progress.stage)) {
+          runtime.appendLogMessage(`[EXPORT] ${detail || phaseLabel}`);
+        }
+        setExportStatus(`${phaseLabel}${detail ? ` - ${detail}` : ''}`);
+        return;
+      }
+      if (progress.phase === 'mulai') {
+        runtime.activeFooterEl('export', 'Mengekspor video…', `codec ${progress.codec.toUpperCase()} | ${progress.total} frame`);
+        setExportStatus(`codec ${progress.codec.toUpperCase()} | ${progress.width}x${progress.height} | ${(progress.bitrate / 1000000).toFixed(1)} Mbps | ${progress.total} frame`);
+        return;
+      }
+      if (progress.phase === 'render') {
+        runtime.activeFooterEl('export', 'Mengekspor video…', `frame ${progress.frame}/${progress.total} (${(progress.frame / progress.total * 100).toFixed(0)}%)`);
+        frameTimes.push(progress.msPerFrame);
+        if (frameTimes.length > 48) frameTimes.shift();
+        runtime.sharedRuntimeState.value = progress.frame;
+        const etaMs = progress.avgMs * (progress.total - progress.frame);
+        const percent = progress.frame / progress.total * 100;
+        setExportStatus(`frame ${progress.frame}/${progress.total} (${percent.toFixed(1)}%)  ${progress.msPerFrame.toFixed(1)} ms/frame  | total ${(progress.elapsedMs / 1000).toFixed(1)}s  (avg ${progress.avgMs.toFixed(1)}, min ${progress.minMs.toFixed(1)}, max ${progress.maxMs.toFixed(1)})\nrender ${progress.renderFps.toFixed(1)} fps | ${formatBytes(progress.encodedBytes)} | ETA ${progress.realtime ? 'real-time' : formatDurationMs(etaMs)}\n${sparkline(frameTimes)}`);
+        return;
+      }
+      if (progress.phase === 'audio') {
+        runtime.activeFooterEl('export', 'Menyiapkan track audio (AAC)…', progress.stage || '');
+        if (['skip', 'fallback', 'gagal', 'info'].includes(progress.stage)) {
+          runtime.appendLogMessage(`[EXPORT][AUDIO] ${progress.stage}: ${progress.message || progress.error || ''}`);
+        }
+        const percentText = progress.total
+          ? ` (${((progress.frames || 0) / progress.total * 100).toFixed(0)}%)`
+          : '';
+        const stageLabels = {
+          prepare: 'menyiapkan audio',
+          decode: 'membaca file audio',
+          render: 'memotong audio di grid waktu project',
+          encode: 'encode AAC',
+          ok: 'audio siap',
+          gagal: 'audio GAGAL',
+        };
+        const stageLabel = stageLabels[progress.stage] || progress.stage;
+        let status = `audio: ${stageLabel}${percentText}`;
+        if (progress.packets) status += `  | ${progress.packets} paket`;
+        if (progress.stage === 'ok') {
+          status += `  | ${progress.channels}ch ${progress.sampleRate}Hz, ${progress.seconds.toFixed(2)}s, ${formatBytes(progress.bytes)}`;
+        }
+        if (progress.message) status += `\n${progress.message}`;
+        setExportStatus(status);
+      }
+    }
+
+    function selectedAudioSampleRate() {
+      const select = document.getElementById('expAudioSr');
+      const value = select ? select.value : 'auto';
+      return value === 'auto' ? 44100 : Number(value) || 44100;
+    }
+
+    try {
+      const exportOptions = {
+        canvas: runtime.stageCanvasEl,
+        prepareFrame: realtimeCapture
+          ? null
+          : (timeMs) => runtime.renderEngine.prepareMedia(Math.min(timeMs, runtime.activeScene.totalTime)),
+        renderFrame: (timeMs) => runtime.renderEngine.renderAt(Math.min(timeMs, runtime.activeScene.totalTime)),
+        startMs,
+        endMs,
+        fps,
+        bitrate,
+        codec,
+        forceFFmpeg: useFfmpeg,
+        audio: includeAudio ? {
+          tracks: tracksForExport,
+          url: tracksForExport ? '' : runtime.activeCursorPos,
+          rate: runtime.audioPlaybackRate,
+          offsetMs: runtime.activeExportCfg,
+          inTimeMs: runtime.pendingFrameTime(),
+          sampleRate: selectedAudioSampleRate(),
+          bitrate: 128000,
+        } : null,
+        isCancelled: () => runtime.timelineContentWidth,
+        onProgress: handleExportProgress,
+      };
+
+      let result;
+      try {
+        result = await runtime.activeModalEl(exportOptions);
+      } catch (error) {
+        let retryWithoutAudio = false;
+        if (error.audioFailure && !runtime.timelineContentWidth) {
+          const choice = await runtime.pendingLoopState({
+            intro: 'Audio gagal diproses di tengah ekspor. Video bisa diulang tanpa suara.',
+            lines: [error.message],
+            canPartial: false,
+          });
+          retryWithoutAudio = choice === 'noaudio';
+        }
+        if (!retryWithoutAudio) throw error;
+        runtime.appendLogMessage('[EXPORT] Audio gagal; user memilih lanjut tanpa audio.');
+        includeAudio = false;
+        setExportStatus('audio gagal - melanjutkan tanpa audio');
+        result = await runtime.activeModalEl({ ...exportOptions, audio: null, forceFFmpeg: false });
+      }
+
+      const elapsedMs = performance.now() - startedAt;
+      const filename = `${(runtime.activeScene.title || 'preset').replace(/[^\w.-]+/g, '_')}-${actualHeight}p${fps}fps.mp4`;
+
+      if (runtime.timelineContentWidth || result.status === 'cancelled' || result.cancelled) {
+        runtime.activeAudioTracks = 'cancelled';
+        setExportStatus(`dibatalkan di frame ${result.frames} (${formatDurationMs(elapsedMs)})`);
+        runtime.appendLogMessage(`[EXPORT] Dibatalkan setelah ${result.frames} frame.`);
+        try { window.dispatchEvent(new CustomEvent('mc-export-cancelled')); } catch {}
+      } else {
+        if (result.status !== 'success' || !result.blob) {
+          throw new Error(`Ekspor tidak selesai dengan benar (status: ${result.status || 'tidak diketahui'}).`);
+        }
+        presentExportResult(result, filename, elapsedMs, frameTimes, actualWidth, actualHeight);
+      }
+    } catch (error) {
+      runtime.activeAudioTracks = runtime.timelineContentWidth ? 'cancelled' : 'failed';
+      runtime.playheadLineEl = error.message;
+      if (error.audioFailure) {
+        setExportStatus(`GAGAL (audio): ${error.message}`);
+        runtime.appendLogMessage(`[EXPORT] Audio gagal -> ekspor dibatalkan: ${error.message}`);
+        runtime.pendingScrollOffset(`Audio diminta, tetapi gagal diproses. Ekspor dibatalkan supaya tidak menghasilkan video tanpa suara.\n\n${error.message}`);
+      } else if (runtime.timelineContentWidth) {
+        setExportStatus(`dibatalkan: ${error.message}`);
+        runtime.appendLogMessage(`[EXPORT] Dibatalkan: ${error.message}`);
+      } else {
+        setExportStatus(`GAGAL: ${error.message}`);
+        runtime.appendLogMessage(`[EXPORT] Gagal: ${error.message}`);
+        runtime.pendingScrollOffset(`Ekspor gagal: ${error.message}`);
+      }
+      try {
+        window.dispatchEvent(new CustomEvent('mc-export-error', {
+          detail: { message: error.message || String(error) },
+        }));
+      } catch {}
+    } finally {
+      runtime.pendingAudioBuf();
+      runtime.timelineTracksEl = false;
+      runtime.activeLayerCount('export');
+      runtime.activeStateMap.disabled = false;
+      runtime.renderEngine.directVideoEnabled = previousDirectVideo;
+      runtime.renderEngine.setMediaMode('preview');
+      runtime.renderEngine.pauseMedia();
+      runtime.renderEngine.setResolution(previousWorkHeight);
+      runtime.getPos();
+      runtime.isDirty = true;
+      runtime.pendingExportCfg.textContent = `${runtime.renderEngine.workWidth}x${runtime.renderEngine.workHeight} (canvas ${runtime.stageCanvasEl.width}x${runtime.stageCanvasEl.height})`;
+    }
+  }
+
+  function presentExportResult(result, filename, elapsedMs, frameTimes, requestedWidth, requestedHeight) {
+    runtime.timelinePixelsPerSec = URL.createObjectURL(result.blob);
+
+    const downloadLink = document.createElement('a');
+    downloadLink.href = runtime.timelinePixelsPerSec;
+    downloadLink.download = filename;
+    downloadLink.className = 'btn primary block';
+    downloadLink.innerHTML = `${runtime.activeFontEntry('download', 'sm')}<span></span>`;
+    downloadLink.lastChild.textContent = `Unduh ${filename} (${formatBytes(result.blob.size)})`;
+    runtime.activeViewportBox.textContent = '';
+
+    if (result.audio) {
+      const preview = document.createElement('video');
+      preview.controls = true;
+      preview.playsInline = true;
+      preview.preload = 'metadata';
+      preview.load();
+      preview.addEventListener('loadedmetadata', () => {
+        runtime.appendLogMessage(`[PREVIEW] metadata: ${preview.videoWidth}x${preview.videoHeight}, ${preview.duration.toFixed(2)}s`);
+      });
+      preview.addEventListener('canplay', () => {
+        runtime.appendLogMessage('[PREVIEW] canplay');
+      });
+      preview.addEventListener('error', () => {
+        runtime.appendLogMessage(`[PREVIEW] ERROR code=${preview.error?.code} message=${preview.error?.message || '-'}`);
+      });
+      preview.style.touchAction = 'pan-y';
+      preview.src = runtime.timelinePixelsPerSec;
+
+      const caption = document.createElement('div');
+      caption.className = 'mono';
+      const codecLabel = result.codec === 'h265' ? 'H.265' : 'H.264';
+      caption.textContent = `preview file hasil ekspor (MP4/${codecLabel} + AAC, ${result.audio.channels}ch ${result.audio.sampleRate}Hz)`;
+      runtime.activeViewportBox.appendChild(preview);
+      runtime.activeViewportBox.appendChild(caption);
+    }
+
+    runtime.activeViewportBox.appendChild(downloadLink);
+    runtime.activeAudioTracks = 'success';
+
+    let status = `selesai: ${result.frames} frame, ${formatBytes(result.blob.size)}, ${formatDurationMs(elapsedMs)}\n`
+      + `file: ${result.width}x${result.height} @ ${result.fps}fps, ${result.bitrate ? `${(result.bitrate / 1000000).toFixed(1)} Mbps` : '-'} (diminta ${requestedWidth}x${requestedHeight})`;
+    if (result.profile) {
+      status += `\nper frame: seek video ${result.profile.prepare.toFixed(0)} ms | render ${result.profile.render.toFixed(0)} | ambil+encode ${result.profile.encode.toFixed(0)} | antre ${result.profile.queue.toFixed(0)}`;
+    }
+    status += `\ntrack audio: ${result.audio ? `AAC ${result.audio.channels}ch ${result.audio.sampleRate}Hz` : 'tidak ada'}`
+      + `\nrata-rata ${(elapsedMs / result.frames).toFixed(1)} ms/frame (${(result.frames / (elapsedMs / 1000)).toFixed(1)} frame/detik saat ekspor)\n`
+      + sparkline(frameTimes);
+    setExportStatus(status);
+
+    if (result.profile) {
+      const roundedProfile = JSON.stringify(result.profile, (key, value) => (
+        typeof value === 'number' ? Math.round(value) : value
+      ));
+      runtime.appendLogMessage(`[EXPORT] Profil per frame (ms): ${roundedProfile}; file ${result.width}x${result.height}`);
+    }
+    runtime.appendLogMessage(`[EXPORT] Selesai: ${result.frames} frame, ${formatBytes(result.blob.size)}, codec ${result.codec}, mode ${result.mode}, audio ${result.audio ? 'AAC' : 'tidak ada'}, ${formatDurationMs(elapsedMs)}.`);
+
+    try {
+      const detail = {
+        blob: result.blob,
+        url: runtime.timelinePixelsPerSec,
+        filename,
+        frames: result.frames,
+        width: result.width,
+        height: result.height,
+        fps: result.fps,
+        bitrate: result.bitrate,
+        codec: result.codec,
+        duration: (runtime.activeScene?.totalTime || 0) / 1000,
+      };
+      if (window.__MC_INTERNAL) window.__MC_INTERNAL._lastExport = detail;
+      window.dispatchEvent(new CustomEvent('mc-export-complete', { detail }));
+    } catch {}
+  }
+
+  function resetRangeInput(input, fallback) {
+    if (!input) return;
+    const value = input.getAttribute('data-default') ?? fallback ?? input.min;
+    input.value = String(value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function updateBitrateLabel() {
+    const factor = Number(runtime.exportCancelBtn.value) || 0.08;
+    let label = 'File Jumbo';
+    if (factor <= 0.05) label = 'Burik Enteng';
+    else if (factor <= 0.1) label = 'Hemat';
+    else if (factor <= 0.2) label = 'Rendah';
+    else if (factor <= 0.35) label = 'Sedang';
+    else if (factor <= 0.5) label = 'Lumayan';
+    else if (factor <= 0.75) label = 'Jernih';
+    else if (factor <= 1) label = 'Makan Memory';
+    else if (factor <= 1.25) label = 'Boros Memory';
+    else if (factor <= 1.5) label = 'Ketinggian';
+    else if (factor <= 2) label = 'Ekstrem';
+    bitrateLabel.textContent = `${label} (${factor.toFixed(2)}×)`;
+  }
+
+  function refreshExportRangeLabels() {
+    const durationSec = runtime.activeScene ? runtime.activeScene.totalTime / 1000 : 0;
+    const startSec = Number(exportStartInput?.value) || 0;
+    const endSec = Number(exportEndInput?.value) || durationSec;
+    if (exportStartLabel) exportStartLabel.textContent = `${startSec.toFixed(1)} s`;
+    if (exportEndLabel) {
+      exportEndLabel.textContent = endSec >= durationSec - 0.05 ? 'full' : `${endSec.toFixed(1)} s`;
+    }
+    if (exportStartInput) runtime.syncRangeInputFill(exportStartInput);
+    if (exportEndInput) runtime.syncRangeInputFill(exportEndInput);
+  }
+
+  function syncExportRange() {
+    if (!runtime.activeScene) return;
+    const durationSec = runtime.activeScene.totalTime / 1000;
+    const step = Math.max(0.01, durationSec / 1000).toFixed(3);
+    if (exportStartInput) {
+      exportStartInput.max = durationSec;
+      exportStartInput.step = step;
+    }
+    if (exportEndInput) {
+      exportEndInput.max = durationSec;
+      exportEndInput.step = step;
+      exportEndInput.value = durationSec;
+    }
+    refreshExportRangeLabels();
+  }
+
+  function nudgePlayhead(deltaMs) {
+    if (!runtime.activeScene) return;
+    seekTo(Math.max(0, Math.min(runtime.activeScene.totalTime, runtime.playheadTimeMs + deltaMs)));
+  }
+
+  function wireControls() {
+    runtime.playButtonLabelEl.addEventListener('click', () => setPlaying(!runtime.isPlayingState));
+
+    runtime.activeResolveFn.addEventListener('change', (event) => {
+      const files = [...event.target.files];
+      event.target.value = '';
+      if (!runtime.renderEngine) {
+        runtime.appendLogMessage('[IMPORT] Harap tunggu renderer selesai diinisialisasi.');
+        return;
+      }
+      runtime.activeDepthLevel(files).catch((error) => {
+        runtime.appendLogMessage(`[IMPORT] ${error.message}`);
+      });
+    });
+    runtime.activeKeyframeRec.addEventListener('change', (event) => {
+      const files = [...event.target.files];
+      event.target.value = '';
+      runtime.pendingPlayState(files).catch((error) => {
+        runtime.appendLogMessage(`[IMPORT] ${error.message}`);
+      });
+    });
+    runtime.activeLoopState.addEventListener('change', () => {
+      runtime.activeTrackEl(Number(runtime.activeLoopState.value), []).catch((error) => {
+        runtime.appendLogMessage(`[IMPORT] ${error.message}`);
+      });
+    });
+    runtime.activeStrideBytes.addEventListener('click', () => {
+      runtime.activeStatusEl().catch((error) => {
+        runtime.appendLogMessage(`[IMPORT] ${error.message}`);
+      });
+    });
+    runtime.activeNotifyFn.addEventListener('click', () => runtime.loadTikTokMedia());
+    runtime.activeCleanupFn.addEventListener('click', () => runtime.activePassIndex());
+    runtime.layerInspectorEl.addEventListener('change', () => {
+      runtime.activePassIndex(runtime.layerInspectorEl.value);
+    });
+    runtime.pendingTileSize.addEventListener('click', () => runtime.pendingDirtyFlag());
+    runtime.audioMasterGain.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') runtime.pendingDirtyFlag();
+    });
+    document.getElementById('tl-bm').addEventListener('click', () => runtime.activeMatrixBuf());
+    document.getElementById('tl-bm-next').addEventListener('click', () => runtime.activePanelEl(1));
+    document.getElementById('tl-bm-prev').addEventListener('click', () => runtime.activePanelEl(-1));
+    runtime.activeMuteState.addEventListener('click', () => runtime.loadDriveMedia());
+    runtime.driveLinkInputEl.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') runtime.loadDriveMedia();
+    });
+
+    document.querySelectorAll('.range-reset[data-reset]').forEach((button) => {
+      button.addEventListener('click', () => {
+        resetRangeInput(document.getElementById(button.dataset.reset), button.dataset.default);
+      });
+    });
+    document.getElementById('seekReset').addEventListener('click', () => {
+      seekTo(0);
+      setPlaying(false);
+    });
+
+    runtime.exportCancelBtn.addEventListener('input', updateBitrateLabel);
+    updateBitrateLabel();
+
+    exportStartInput?.addEventListener('input', () => {
+      if (exportEndInput && Number(exportStartInput.value) >= Number(exportEndInput.value)) {
+        exportStartInput.value = Math.max(0, Number(exportEndInput.value) - 0.1);
+      }
+      refreshExportRangeLabels();
+    });
+    exportEndInput?.addEventListener('input', () => {
+      if (exportStartInput && Number(exportEndInput.value) <= Number(exportStartInput.value)) {
+        exportEndInput.value = Math.min(Number(exportEndInput.max) || 100, Number(exportStartInput.value) + 0.1);
+      }
+      refreshExportRangeLabels();
+    });
+    document.getElementById('expStartReset')?.addEventListener('click', () => {
+      if (exportStartInput) exportStartInput.value = 0;
+      refreshExportRangeLabels();
+    });
+    document.getElementById('expEndReset')?.addEventListener('click', () => {
+      const durationSec = runtime.activeScene ? runtime.activeScene.totalTime / 1000 : 0;
+      if (exportEndInput) exportEndInput.value = durationSec || 100;
+      refreshExportRangeLabels();
+    });
+  }
+
+  wireControls();
+
+  defineRuntimeProperty('isRenderLoopIdle', () => renderLoopIdle, (value) => { renderLoopIdle = value; });
+  registerRuntimeExports({
+    pendingFontEntry: uploadedNameForUrl,
+    activeThumbEl: stopProjectAudio,
+    loadPresetFromUrl: loadProjectAudio,
+    pendingActiveItem: bootPlayer,
+    updatePlayheadCursor,
+    activeColorRgba: setPlaying,
+    seekPlayheadMs: seekTo,
+    activeRowIndex: selectedExportFps,
+    pendingShapeDef: runExport,
+    pendingChildNode: syncExportRange,
+    pendingShaderProg: nudgePlayhead,
+  });
 }

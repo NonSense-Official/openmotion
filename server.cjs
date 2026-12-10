@@ -5,10 +5,10 @@ const path = require("path");
 const url = require("url");
 const crypto = require("crypto");
 
-const PORT = Number(process.env.OM_PORT) || 3000;
+const PORT = Number(process.env.MC_PORT) || 3000;
 const PUBLIC_DIR = __dirname;
 const REMOTE_HOST = "am.zervida.my.id";
-const ROOT = process.env.OM_STORAGE || path.join(__dirname, "storage");
+const ROOT = process.env.MC_STORAGE || path.join(__dirname, "storage");
 const PROJECTS_DIR = path.join(ROOT, "projects");
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -75,7 +75,7 @@ function touchMeta(id) {
 function uidOf(req) {
   const cookies = String(req.headers.cookie || "").split(";").map(s => s.trim());
   for (const c of cookies) {
-    if (c.startsWith("om_uid=")) {
+    if (c.startsWith("mc_uid=")) {
       const v = decodeURIComponent(c.slice(7));
       if (/^[A-Za-z0-9_-]{10,64}$/.test(v)) return v;
     }
@@ -83,7 +83,7 @@ function uidOf(req) {
   return "u" + randId(20);
 }
 function newUidCookie(uid) {
-  return `om_uid=${uid}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  return `mc_uid=${uid}; Path=/; Max-Age=31536000; SameSite=Lax`;
 }
 function readBody(req, limit = 200 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
@@ -187,8 +187,8 @@ async function resolveProjectXml(targetUrl, project = null) {
   if (!targetUrl) throw new Error("URL tidak boleh kosong");
   targetUrl = targetUrl.trim();
 
-  // Alight Creative share link / shortlink -> gunakan backend extractor (bisa semua ukuran file, >5 MB bebas)
-  if (targetUrl.includes("alightcreative.com/") || targetUrl.includes("alight.link/") || targetUrl.includes("alightcreative.page.link/")) {
+  // MotionCraft Creative share link / shortlink -> gunakan backend extractor (bisa semua ukuran file, >5 MB bebas)
+  if (targetUrl.includes("motioncraft.com/") || targetUrl.includes("motioncraft.link/") || targetUrl.includes("motioncraft.page.link/")) {
     return await fetchRemoteProjectXml(targetUrl, project);
   }
 
@@ -199,7 +199,7 @@ async function resolveProjectXml(targetUrl, project = null) {
     const downloadUrl = `https://docs.google.com/uc?export=download&id=${fileId}`;
     const xml = await fetchUrlText(downloadUrl);
     if (!/<scene[\s>]|<element[\s>]/i.test(xml)) {
-      throw new Error("File Google Drive bukan merupakan file XML Alight Motion yang valid");
+      throw new Error("File Google Drive bukan merupakan file XML MotionCraft yang valid");
     }
     return {
       xml,
@@ -276,7 +276,7 @@ async function handleApi(req, res, pathname, query) {
     for (const id of entries) {
       const m = readMeta(id);
       if (!m) continue;
-      if (process.env.OM_MULTIUSER && m.owner && m.owner !== uid) continue;
+      if (process.env.MC_MULTIUSER && m.owner && m.owner !== uid) continue;
       let width = m.width;
       let height = m.height;
       let fps = m.fps;
@@ -325,7 +325,7 @@ async function handleApi(req, res, pathname, query) {
       const m = readMeta(id);
       if (!m) return json(res, 404, { error: "not_found" });
       if (m.passwordHash) {
-        const pass = String(req.headers["x-om-pass"] || "");
+        const pass = String(req.headers["x-mc-pass"] || "");
         if (sha((m.passwordSalt || "") + pass) !== m.passwordHash) {
           return json(res, 401, { error: "need_password" });
         }
@@ -368,7 +368,7 @@ async function handleApi(req, res, pathname, query) {
         }
         const m = readMeta(id) || { createdAt: Date.now(), owner: uid };
         if (m.passwordHash && m.owner !== uid) {
-          const pass = String(req.headers["x-om-pass"] || body.password || "");
+          const pass = String(req.headers["x-mc-pass"] || body.password || "");
           if (sha((m.passwordSalt || "") + pass) !== m.passwordHash) return json(res, 403, { error: "forbidden" });
         }
         m.name = String(body.name || m.name || "Proyek").slice(0, 200);
@@ -517,7 +517,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // Alight Creative & Google Drive link resolver
+    // MotionCraft Creative & Google Drive link resolver
     if (pathname === "/api/project-xml") {
       const targetUrl = query.url;
       try {
@@ -555,7 +555,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // proxy ke server asset AM
+    // proxy ke server asset MC
     const remoteOptions = {
       hostname: REMOTE_HOST,
       port: 443,
@@ -589,5 +589,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Open Motion server → http://localhost:${PORT}/  (storage: ${ROOT})`);
+  console.log(`MotionCraft server → http://localhost:${PORT}/  (storage: ${ROOT})`);
 });

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.scaleassist" name="Scale Assist" desc="Applies additional layer scale on top of the scale set in Move &amp; Transform." category="transform" tags="transform,propAdjust,parenting" thumb="thumb/pulsate.webp">
+<effect id="com.motioncraft.effects.scaleassist" name="Scale Assist" desc="Applies geometric Scale Assist transforms to the layer." category="transform" tags="transform,propAdjust,parenting" thumb="thumb/pulsate.webp">
 
     <params>
         <selector id="axis" default="3" style="radio" label="Axis" >

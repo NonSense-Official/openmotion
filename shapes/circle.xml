@@ -1,4 +1,4 @@
-<shape id="com.alightcreative.shapes.circle" name="Circle">
+<shape id="com.motioncraft.shapes.circle" name="Circle">
 
     <params>
         <point id="size" label="Size" default="100,100" type="size" />

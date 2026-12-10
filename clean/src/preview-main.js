@@ -1,302 +1,351 @@
-import { parseEffectXml, parseAmfxBinary } from './effects/xml-parser.js';
+import { parseEffectXml } from './effects/xml-parser.js';
 import { EffectPreviewRenderer } from './effects/preview-renderer.js';
 
-const renderCanvas = document.getElementById("render-canvas");
-const logsPanel = document.getElementById("logs-panel");
-const errorOverlay = document.getElementById("error-overlay");
-const effectSelect = document.getElementById("effect-select");
-const imageUpload = document.getElementById("image-upload");
-const uploadFilename = document.getElementById("upload-filename");
-const controlsContainer = document.getElementById("controls-container");
+const page = {
+  canvas: document.getElementById('render-canvas'),
+  logPanel: document.getElementById('logs-panel'),
+  errorBanner: document.getElementById('error-overlay'),
+  effectPicker: document.getElementById('effect-select'),
+  imagePicker: document.getElementById('image-upload'),
+  uploadName: document.getElementById('upload-filename'),
+  parameterPanel: document.getElementById('controls-container')
+};
 
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
-    document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
-  });
-});
+const LOG_KIND_BY_PREFIX = [
+  ['[XML]', 'log-xml'],
+  ['[PARAM]', 'log-param'],
+  ['[SHADER]', 'log-shader'],
+  ['[WEBGL]', 'log-webgl'],
+  ['[ERROR]', 'log-error']
+];
 
-function activateTab(tabName) {
-  document.getElementById("tbtn-" + tabName).click();
+function makeElement(tagName, className, text) {
+  const element = document.createElement(tagName);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
 }
 
+function wireTabs() {
+  const buttons = document.querySelectorAll('.tab-btn');
+  const panes = document.querySelectorAll('.tab-pane');
+  buttons.forEach(button => {
+    button.addEventListener('click', () => {
+      buttons.forEach(entry => entry.classList.remove('active'));
+      panes.forEach(entry => entry.classList.remove('active'));
+      button.classList.add('active');
+      document.getElementById('tab-' + button.dataset.tab).classList.add('active');
+    });
+  });
+}
+
+function showTab(tabName) {
+  document.getElementById('tbtn-' + tabName).click();
+}
+
+wireTabs();
+
 function appendLog(message) {
-  const entry = document.createElement("div");
-  entry.className = "log-entry";
-  if (message.startsWith("[XML]")) {
-    entry.classList.add("log-xml");
-  } else if (message.startsWith("[PARAM]")) {
-    entry.classList.add("log-param");
-  } else if (message.startsWith("[SHADER]")) {
-    entry.classList.add("log-shader");
-  } else if (message.startsWith("[WEBGL]")) {
-    entry.classList.add("log-webgl");
-  } else if (message.startsWith("[ERROR]")) {
-    entry.classList.add("log-error");
+  const entry = makeElement('div', 'log-entry', message);
+  const kind = LOG_KIND_BY_PREFIX.find(([prefix]) => message.startsWith(prefix));
+  if (kind) entry.classList.add(kind[1]);
+  page.logPanel.appendChild(entry);
+  page.logPanel.scrollTop = page.logPanel.scrollHeight;
+}
+
+function paintCheckerboardTexture(renderer) {
+  const surface = makeElement('canvas');
+  surface.width = 512;
+  surface.height = 512;
+  const painter = surface.getContext('2d');
+  const tileSize = 64;
+
+  for (let column = 0; column < 512; column += tileSize) {
+    for (let row = 0; row < 512; row += tileSize) {
+      const evenTile = (column / tileSize + row / tileSize) % 2 === 0;
+      painter.fillStyle = evenTile ? '#ff5722' : '#3f51b5';
+      painter.fillRect(column, row, tileSize, tileSize);
+    }
   }
-  entry.textContent = message;
-  logsPanel.appendChild(entry);
-  logsPanel.scrollTop = logsPanel.scrollHeight;
+
+  painter.fillStyle = '#fff';
+  painter.font = 'bold 32px sans-serif';
+  painter.textAlign = 'center';
+  painter.fillText('MOTIONCRAFT MOTION', 256, 250);
+  painter.fillText('PREVIEW TEST', 256, 296);
+  renderer.setInputImage(surface);
 }
 
 let renderer = null;
 try {
-  renderer = new EffectPreviewRenderer(renderCanvas, appendLog);
-  initDefaultTestTexture();
-} catch (err) {
-  appendLog("[ERROR] WebGL Init Failed: " + err.message);
-  errorOverlay.style.display = "block";
-  errorOverlay.textContent = "WebGL Init Failed: " + err.message;
+  renderer = new EffectPreviewRenderer(page.canvas, appendLog);
+  paintCheckerboardTexture(renderer);
+} catch (error) {
+  appendLog('[ERROR] WebGL Init Failed: ' + error.message);
+  page.errorBanner.style.display = 'block';
+  page.errorBanner.textContent = 'WebGL Init Failed: ' + error.message;
+}
+
+async function downloadEffectXml(effectId) {
+  let xmlText = null;
+  try {
+    const response = await fetch('/api/effect-xml?id=' + encodeURIComponent(effectId));
+    if (response.ok) xmlText = await response.text();
+  } catch {}
+  if (xmlText !== null) return xmlText;
+
+  const fileResponse = await fetch('../effects/' + effectId);
+  if (!fileResponse.ok) {
+    throw new Error('HTTP ' + fileResponse.status + ' loading ../effects/' + effectId);
+  }
+  return fileResponse.text();
+}
+
+function describeLoadFailure(error) {
+  if (/tidak punya fragment shader|native di MotionCraft|script bawaan/.test(error.message)) {
+    return error.message + '\n\nEfek ini tidak punya shader/script — berjalan native di MotionCraft.';
+  }
+  if (location.protocol === 'file:') {
+    return error.message + '\n\nBuka lewat web server: npm start lalu http://localhost:3000/runtime/preview.html';
+  }
+  return error.message;
 }
 
 async function loadEffectById(effectId) {
-  errorOverlay.style.display = "none";
-  controlsContainer.innerHTML = "";
+  page.errorBanner.style.display = 'none';
+  page.parameterPanel.innerHTML = '';
   if (!renderer) {
-    appendLog("[ERROR] Renderer not available");
+    appendLog('[ERROR] Renderer not available');
     return;
   }
+
   try {
-    let effect = null;
-    try {
-      const binRes = await fetch("/api/effect-bin?id=" + encodeURIComponent(effectId));
-      if (binRes.ok) {
-        effect = parseAmfxBinary(await binRes.arrayBuffer());
-      }
-    } catch {}
-    if (!effect) {
-      let xmlText = null;
-      try {
-        const xmlRes = await fetch("/api/effect-xml?id=" + encodeURIComponent(effectId));
-        if (xmlRes.ok) {
-          xmlText = await xmlRes.text();
-        }
-      } catch {}
-      if (xmlText === null) {
-        const fileRes = await fetch("../effects/" + effectId);
-        if (!fileRes.ok) throw new Error("HTTP " + fileRes.status + " loading ../effects/" + effectId);
-        xmlText = await fileRes.text();
-      }
-      effect = parseEffectXml(xmlText, effectId);
-    }
+    const effect = parseEffectXml(await downloadEffectXml(effectId), effectId);
     renderer.loadEffect(effect);
     renderParamControls(effect);
     renderer.startRenderLoop();
-    activateTab("params");
-  } catch (err) {
-    let hint = location.protocol === "file:" ? "\n\nBuka lewat web server: npm start lalu http://localhost:3000/runtime/preview.html" : "";
-    if (/tidak punya fragment shader|native di Alight Motion|script bawaan/.test(err.message)) {
-      hint = "\n\nEfek ini tidak punya shader/script — berjalan native di Alight Motion.";
-    }
-    appendLog("[ERROR] " + err.message);
-    errorOverlay.style.display = "block";
-    errorOverlay.textContent = err.message + hint;
+    showTab('params');
+  } catch (error) {
+    appendLog('[ERROR] ' + error.message);
+    page.errorBanner.style.display = 'block';
+    page.errorBanner.textContent = describeLoadFailure(error);
   }
 }
 
-function getSliderRange(param, axisIndex, currentValue) {
-  const step = typeof param.step == "number" && param.step > 0 ? param.step : 0.01;
+const HUE_DISC_RANGES = [
+  [0, 360, 1],
+  [0, 1, 0.01],
+  [-1, 1, 0.01]
+];
+
+function sliderRangeFor(param, axisIndex, currentValue) {
+  const step = typeof param.step == 'number' && param.step > 0 ? param.step : 0.01;
   if (param.min !== null && param.max !== null && param.min !== param.max) {
     return [param.min, param.max, step];
   }
-  if (param.type === "hue-disc") {
-    return [[0, 360, 1], [0, 1, 0.01], [-1, 1, 0.01]][axisIndex] || [-1, 1, 0.01];
+  if (param.type === 'hue-disc') {
+    return HUE_DISC_RANGES[axisIndex] || [-1, 1, 0.01];
   }
-  if (param.type === "color") {
+  if (param.type === 'color') {
     return [0, 1, 0.01];
   }
-  if (param.type === "xyz" && (param.valueType === "rotate" || /rotat/i.test(param.id))) {
+  if (param.type === 'xyz' && (param.valueType === 'rotate' || /rotat/i.test(param.id))) {
     return [-180, 180, 0.5];
   }
   const bound = Math.max(100, Math.abs(Number(currentValue) || 0) * 4);
   return [-bound, bound, step];
 }
 
-function createRangeControl(param, label, currentValue, axisIndex, onChange) {
-  const [min, max, step] = getSliderRange(param, axisIndex, currentValue);
-  const row = document.createElement("div");
-  row.className = "param-row";
-  const header = document.createElement("div");
-  header.className = "param-header";
-  const labelSpan = document.createElement("span");
-  labelSpan.className = "param-label";
-  labelSpan.textContent = label;
-  const valueSpan = document.createElement("span");
-  valueSpan.className = "param-val";
-  valueSpan.textContent = Number(currentValue).toFixed(3);
-  header.appendChild(labelSpan);
-  header.appendChild(valueSpan);
+function buildParameterRow(label, valueText, control) {
+  const heading = makeElement('div', 'param-header');
+  const readout = makeElement('span', 'param-val', valueText);
+  heading.append(makeElement('span', 'param-label', label), readout);
 
-  const input = document.createElement("input");
-  input.type = "range";
-  input.min = min;
-  input.max = max;
-  input.step = step;
-  input.value = currentValue;
-  input.addEventListener("input", event => {
+  const row = makeElement('div', 'param-row');
+  row.appendChild(heading);
+  if (control) row.appendChild(control);
+  return { row, readout };
+}
+
+function buildRangeRow(param, label, currentValue, axisIndex, onChange) {
+  const [minimum, maximum, step] = sliderRangeFor(param, axisIndex, currentValue);
+  const slider = makeElement('input');
+  slider.type = 'range';
+  slider.min = minimum;
+  slider.max = maximum;
+  slider.step = step;
+  slider.value = currentValue;
+
+  const { row, readout } = buildParameterRow(label, Number(currentValue).toFixed(3), slider);
+  slider.addEventListener('input', event => {
     const nextValue = parseFloat(event.target.value);
-    valueSpan.textContent = nextValue.toFixed(3);
+    readout.textContent = nextValue.toFixed(3);
     onChange(nextValue);
   });
-
-  row.appendChild(header);
-  row.appendChild(input);
   return row;
 }
 
-function createControlRow(label, valueText, controlElement) {
-  const row = document.createElement("div");
-  row.className = "param-row";
-  const header = document.createElement("div");
-  header.className = "param-header";
-  const labelSpan = document.createElement("span");
-  labelSpan.className = "param-label";
-  labelSpan.textContent = label;
-  const valueSpan = document.createElement("span");
-  valueSpan.className = "param-val";
-  valueSpan.textContent = valueText;
-  header.appendChild(labelSpan);
-  header.appendChild(valueSpan);
-  row.appendChild(header);
-  if (controlElement) {
-    row.appendChild(controlElement);
+function addRow(row) {
+  page.parameterPanel.appendChild(row);
+}
+
+function displayLabelFor(param) {
+  return param.label && !param.label.startsWith('@') ? param.label : param.id;
+}
+
+function addTextureControl(label) {
+  addRow(buildParameterRow(label, 'from Input Image', null).row);
+}
+
+function addNumericControl(param, label, value) {
+  addRow(buildRangeRow(param, label, Number(value) || 0, 0, nextValue => {
+    renderer.setParamValue(param.id, nextValue);
+  }));
+}
+
+function addSwitchControl(param, label, value) {
+  const toggle = makeElement('input');
+  toggle.type = 'checkbox';
+  toggle.checked = !!value;
+  const { row, readout } = buildParameterRow(label, value ? 'ON' : 'OFF', toggle);
+  toggle.addEventListener('change', () => {
+    readout.textContent = toggle.checked ? 'ON' : 'OFF';
+    renderer.setParamValue(param.id, toggle.checked);
+  });
+  addRow(row);
+}
+
+function addSelectorControl(param, label, value) {
+  const picker = makeElement('select', 'inline-select');
+  for (const choice of param.choices) {
+    const option = makeElement('option', '', choice.label);
+    option.value = choice.value;
+    picker.appendChild(option);
   }
-  return row;
+  picker.value = String(value);
+  picker.addEventListener('change', () => {
+    renderer.setParamValue(param.id, parseInt(picker.value, 10) || 0);
+  });
+  addRow(buildParameterRow(label, String(value), picker).row);
+}
+
+function addColorControl(param, label, value) {
+  const channels = Array.isArray(value) ? value.slice() : [1, 1, 1, 1];
+  const swatch = makeElement('div', 'color-swatch');
+  const refreshSwatch = () => {
+    const byte = component => Math.round(Math.max(0, Math.min(1, component)) * 255);
+    swatch.style.background = `rgb(${byte(channels[0])},${byte(channels[1])},${byte(channels[2])})`;
+    swatch.style.opacity = String(Math.max(0.15, channels[3]));
+  };
+
+  refreshSwatch();
+  addRow(buildParameterRow(label, 'RGBA', swatch).row);
+  ['R', 'G', 'B', 'A'].forEach((channelName, index) => {
+    addRow(buildRangeRow(param, label + '.' + channelName, channels[index], index, nextValue => {
+      channels[index] = nextValue;
+      refreshSwatch();
+      renderer.setParamValue(param.id, channels.slice());
+    }));
+  });
+}
+
+function addVectorControl(param, label, value) {
+  const axisNames = param.type === 'point' ? ['x', 'y'] : ['x', 'y', 'z'];
+  const coordinates = Array.isArray(value) ? value.slice() : axisNames.map(() => 0);
+  axisNames.forEach((axisName, index) => {
+    addRow(buildRangeRow(param, label + '.' + axisName, coordinates[index], index, nextValue => {
+      coordinates[index] = nextValue;
+      renderer.setParamValue(param.id, coordinates.slice());
+    }));
+  });
+}
+
+function addFallbackControl(label, value) {
+  addRow(buildParameterRow(label, String(value), null).row);
 }
 
 function renderParamControls(effect) {
-  controlsContainer.innerHTML = "";
-  const paramValues = renderer.paramValues;
+  page.parameterPanel.innerHTML = '';
   if (!effect.params.length) {
-    controlsContainer.innerHTML = "<div class=\"layers-empty\">Tidak ada parameter</div>";
+    page.parameterPanel.innerHTML = '<div class="layers-empty">Tidak ada parameter</div>';
     return;
   }
 
+  const builders = {
+    texture: (param, label) => addTextureControl(label),
+    spinner: addNumericControl,
+    slider: addNumericControl,
+    float: addNumericControl,
+    switch: addSwitchControl,
+    selector: addSelectorControl,
+    color: addColorControl,
+    point: addVectorControl,
+    xyz: addVectorControl,
+    'hue-disc': addVectorControl
+  };
+
   for (const param of effect.params) {
-    const value = paramValues[param.id];
-    const label = param.label && !param.label.startsWith("@") ? param.label : param.id;
-    if (param.type === "texture") {
-      controlsContainer.appendChild(createControlRow(label, "from Input Image", null));
-    } else if (["spinner", "slider", "float"].includes(param.type)) {
-      controlsContainer.appendChild(createRangeControl(param, label, Number(value) || 0, 0, nextValue => renderer.setParamValue(param.id, nextValue)));
-    } else if (param.type === "switch") {
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = !!value;
-      const row = createControlRow(label, value ? "ON" : "OFF", checkbox);
-      checkbox.addEventListener("change", () => {
-        row.querySelector(".param-val").textContent = checkbox.checked ? "ON" : "OFF";
-        renderer.setParamValue(param.id, checkbox.checked);
-      });
-      controlsContainer.appendChild(row);
-    } else if (param.type === "selector") {
-      const select = document.createElement("select");
-      select.className = "inline-select";
-      for (const choice of param.choices) {
-        const option = document.createElement("option");
-        option.value = choice.value;
-        option.textContent = choice.label;
-        select.appendChild(option);
-      }
-      select.value = String(value);
-      select.addEventListener("change", () => renderer.setParamValue(param.id, parseInt(select.value, 10) || 0));
-      controlsContainer.appendChild(createControlRow(label, String(value), select));
-    } else if (param.type === "color") {
-      const rgba = Array.isArray(value) ? value.slice() : [1, 1, 1, 1];
-      const swatch = document.createElement("div");
-      swatch.className = "color-swatch";
-      const updateSwatch = () => {
-        const toByte = component => Math.round(Math.max(0, Math.min(1, component)) * 255);
-        swatch.style.background = "rgb(" + toByte(rgba[0]) + "," + toByte(rgba[1]) + "," + toByte(rgba[2]) + ")";
-        swatch.style.opacity = String(Math.max(0.15, rgba[3]));
-      };
-      updateSwatch();
-      controlsContainer.appendChild(createControlRow(label, "RGBA", swatch));
-      ["R", "G", "B", "A"].forEach((channel, idx) => {
-        controlsContainer.appendChild(createRangeControl(param, label + "." + channel, rgba[idx], idx, nextValue => {
-          rgba[idx] = nextValue;
-          updateSwatch();
-          renderer.setParamValue(param.id, rgba.slice());
-        }));
-      });
-    } else if (["point", "xyz", "hue-disc"].includes(param.type)) {
-      const axes = param.type === "point" ? ["x", "y"] : ["x", "y", "z"];
-      const coords = Array.isArray(value) ? value.slice() : axes.map(() => 0);
-      axes.forEach((axis, idx) => {
-        controlsContainer.appendChild(createRangeControl(param, label + "." + axis, coords[idx], idx, nextValue => {
-          coords[idx] = nextValue;
-          renderer.setParamValue(param.id, coords.slice());
-        }));
-      });
+    const label = displayLabelFor(param);
+    const value = renderer.paramValues[param.id];
+    const builder = builders[param.type];
+    if (builder) {
+      builder(param, label, value);
     } else {
-      controlsContainer.appendChild(createControlRow(label, String(value), null));
+      addFallbackControl(label, value);
     }
   }
 }
 
-function initDefaultTestTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d");
-  const tileSize = 64;
-  for (let x = 0; x < 512; x += tileSize) {
-    for (let y = 0; y < 512; y += tileSize) {
-      ctx.fillStyle = (x / tileSize + y / tileSize) % 2 === 0 ? "#ff5722" : "#3f51b5";
-      ctx.fillRect(x, y, tileSize, tileSize);
-    }
-  }
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 32px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("ALIGHT MOTION", 256, 250);
-  ctx.fillText("PREVIEW TEST", 256, 296);
-  renderer.setInputImage(canvas);
+function wireImagePicker() {
+  page.imagePicker.addEventListener('change', event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    page.uploadName.textContent = file.name;
+    document.getElementById('upload-btn-text').textContent = file.name;
+    const image = new Image();
+    image.onload = () => renderer.setInputImage(image);
+    image.src = URL.createObjectURL(file);
+  });
 }
 
-imageUpload.addEventListener("change", event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  uploadFilename.textContent = file.name;
-  document.getElementById("upload-btn-text").textContent = file.name;
-  const image = new Image();
-  image.onload = () => renderer.setInputImage(image);
-  image.src = URL.createObjectURL(file);
-});
-
-effectSelect.addEventListener("change", event => loadEffectById(event.target.value));
-
-async function fetchAvailableEffectFiles() {
+async function listEffectFiles() {
   try {
-    const res = await fetch("/api/effects");
-    if (res.ok) {
-      const files = ((await res.json()).files || []).map(item => item.name);
+    const response = await fetch('/api/effects');
+    if (response.ok) {
+      const files = ((await response.json()).files || []).map(item => item.name);
       if (files.length) return files;
     }
   } catch {}
-  const dirRes = await fetch("../effects/");
-  return dirRes.ok ? [...(await dirRes.text()).matchAll(/href="([^"]+\.xml)"/gi)].map(match => decodeURIComponent(match[1].split("/").pop().split("?")[0])) : [];
+
+  const directoryResponse = await fetch('../effects/');
+  if (!directoryResponse.ok) return [];
+  const directoryMarkup = await directoryResponse.text();
+  return [...directoryMarkup.matchAll(/href="([^"]+\.xml)"/gi)].map(match =>
+    decodeURIComponent(match[1].split('/').pop().split('?')[0])
+  );
 }
 
 async function populateEffectSelector() {
   try {
-    const files = [...new Set(await fetchAvailableEffectFiles())].sort((a, b) => a.localeCompare(b));
+    const files = [...new Set(await listEffectFiles())].sort((first, second) =>
+      first.localeCompare(second)
+    );
     if (!files.length) return;
-    const selected = effectSelect.value || "tile.xml";
-    effectSelect.innerHTML = "";
+
+    const previouslySelected = page.effectPicker.value || 'tile.xml';
+    page.effectPicker.innerHTML = '';
     for (const filename of files) {
-      const option = document.createElement("option");
+      const option = makeElement('option', '', filename);
       option.value = filename;
-      option.textContent = filename;
-      effectSelect.appendChild(option);
+      page.effectPicker.appendChild(option);
     }
-    effectSelect.value = files.includes(selected) ? selected : files[0];
-    appendLog("[XML] " + files.length + " efek ditemukan");
-  } catch (err) {
-    appendLog("[XML] Gagal membaca daftar efek: " + err.message);
+    page.effectPicker.value = files.includes(previouslySelected) ? previouslySelected : files[0];
+    appendLog('[XML] ' + files.length + ' efek ditemukan');
+  } catch (error) {
+    appendLog('[XML] Gagal membaca daftar efek: ' + error.message);
   }
 }
 
-populateEffectSelector().then(() => loadEffectById(effectSelect.value));
+wireImagePicker();
+page.effectPicker.addEventListener('change', event => loadEffectById(event.target.value));
+populateEffectSelector().then(() => loadEffectById(page.effectPicker.value));

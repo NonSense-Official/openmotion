@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.spotcolor2" name="Spot Color" desc="Keeps one color while decreasing the saturation of other colors in the layer." category="color" tags="color,raster" thumb="thumb/spotcolor.webp" >
+<effect id="com.motioncraft.spotcolor2" name="Spot Color" desc="Adjusts layer color and tone using Spot Color processing." category="color" tags="color,raster" thumb="thumb/spotcolor.webp" >
 
     <params>
         <texture id="inputImg" srcType="content" />

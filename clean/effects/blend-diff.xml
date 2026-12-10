@@ -1,19 +1,22 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.blend.diff" name="Blend/Diff" internal="true">
-
+<effect id="com.motioncraft.blend.diff" name="Blend/Diff" internal="true">
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="comp" srcType="comp" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        void main() {
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec4 compColor = texture2DCv(comp.texture,acScreenNorm);
-            gl_FragColor = vec4(abs(compColor.rgb*texColor.a - texColor.rgb),texColor.a);
+        float channelGap(float a, float b) {
+            return max(a, b) - min(a, b);
         }
-
-    ]]></shader>
-
+        void main() {
+            vec4 layer = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 scene = mcSampleTex(comp.texture, mcScreenUv);
+            vec3 sceneScaled = scene.rgb * layer.a;
+            vec3 distance = vec3(
+                channelGap(sceneScaled.r, layer.r),
+                channelGap(sceneScaled.g, layer.g),
+                channelGap(sceneScaled.b, layer.b));
+            gl_FragColor = vec4(distance, layer.a);
+        }
+]]></shader>
 </effect>

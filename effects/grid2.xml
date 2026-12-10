@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.grid2" name="Grid" desc="Overlays the opaque parts of the layer with grid lines." category="procedural" tags="procedural,pattern,raster" thumb="thumb/grid2.png">
+<effect id="com.motioncraft.effects.grid2" name="Grid" desc="Synthesizes a procedural Grid pattern over the layer." category="procedural" tags="procedural,pattern,raster" thumb="thumb/grid2.png">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -22,7 +22,7 @@
             vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
             vec2 st;
             if(screenSpace) {
-                //st = ((vec2(acScreenNorm.x,1.0-acScreenNorm.y)*acScreenSize)-acLayerCenter)/length(acLayerSize);
+
                 st = acScreenNorm;
                 st.x *= acScreenSize.x/acScreenSize.y;
                 st.y = 1. - st.y;
@@ -45,9 +45,6 @@
 
             s = mix(s,max(s,0.5*w),smoothstep(0.012,0.01,width));
             s = mix(s,max(s,w),smoothstep(0.006,0.005,width));
-
-            //px = smoothstep(w,w-s,px)*smoothstep(0.0,s,px);
-            //py = smoothstep(w,w-s,py)*smoothstep(0.0,s,py);
 
             px = smoothstep(1.-w-s, 1.-w+s,px);
             py = smoothstep(1.-w-s, 1.-w+s,py);

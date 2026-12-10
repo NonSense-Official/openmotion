@@ -1,6 +1,6 @@
-# OpenMotion
+# MotionCraft
 
-**OpenMotion** is a web port of the original **Alight Motion** engine and user interface. This version brings the original Alight Motion runtime to the modern web environment as a foundational milestone.
+**MotionCraft** is a web port of the original **MotionCraft** engine and user interface. This version brings the original MotionCraft runtime to the modern web environment as a foundational milestone.
 
 ---
 
@@ -10,7 +10,7 @@ The primary objective of this project is to build a **native desktop port powere
 
 - **Native Desktop Engine (Rust):** Port the core rendering pipeline and timeline engine to Rust for peak multi-threaded performance, minimal memory footprint, and low-level GPU acceleration (Vulkan / Metal / DirectX via WGPU).
 - **Desktop-First UI/UX:** Overhaul the interface—currently designed around mobile touch workflows—into a fully optimized desktop layout featuring dockable panels, wide timeline tracks, multi-window support, and dedicated keyboard/mouse workflows.
-- **Ecosystem & Compatibility:** Preserve full backward and forward compatibility with Alight Motion XML / AMFX preset formats to ensure seamless interoperability across mobile, web, and desktop.
+- **Ecosystem & Compatibility:** Preserve full backward and forward compatibility with MotionCraft XML / MCFX preset formats to ensure seamless interoperability across mobile, web, and desktop.
 
 For detailed technical milestones and crate-level breakdown, see **[ROADMAP.md](ROADMAP.md)**.
 
@@ -18,7 +18,7 @@ For detailed technical milestones and crate-level breakdown, see **[ROADMAP.md](
 
 ## Current Status (Web Version)
 
-The current web build mirrors the authentic Alight Motion engine and layout with high fidelity:
+The current web build mirrors the authentic MotionCraft engine and layout with high fidelity:
 
 - **Rendering Engine:** WebGL 2D/3D compositing, blend modes, masking pipelines, and cubic bezier keyframe interpolation.
 - **Mobile-Accurate Interface:** Playbar, multi-track timeline, Move & Transform inspector, Color & Fill, Border & Shadow, and FX parameter controls.
@@ -32,10 +32,10 @@ The current web build mirrors the authentic Alight Motion engine and layout with
 ```
 .
 ├── index.html          – Application shell & viewport setup
-├── preset.js           – Core engine (scene graph, XML/AMFX parser, WebGL renderer)
-├── am-mobile-ui.js     – Mobile interface controller
-├── am-mobile-ui.css    – Mobile interface styles
-├── am-movetransform.js – Move & Transform engine
+├── preset.js           – Core engine (scene graph, XML/MCFX parser, WebGL renderer)
+├── mc-mobile-ui.js     – Mobile interface controller
+├── mc-mobile-ui.css    – Mobile interface styles
+├── mc-movetransform.js – Move & Transform engine
 ├── chunk.js            – GLSL shader compiler & math curve routines
 ├── ffmpeg-export-v2.js – MP4 video exporter
 ├── server.cjs          – Local static server & asset proxy

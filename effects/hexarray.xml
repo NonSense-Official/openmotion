@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.hexarray" name="Hexagon Array" desc="Covers opaque parts of the layer in an array of hexagons." category="procedural" tags="procedural,geometric,retro" thumb="thumb/hexarray.webp">
+<effect id="com.motioncraft.effects.hexarray" name="Hexagon Array" desc="Synthesizes a procedural Hexagon Array pattern over the layer." category="procedural" tags="procedural,geometric,retro" thumb="thumb/hexarray.webp">
 
     <params>
         <texture id="inputImg" srcType="content" />
         <point id="position" label="Offset" />
         <spinner id="size" default="10.0" min="0.5" max="200.0" label="Size" step="0.1" ticks="10" />
         <spinner id="stretch" default="1.0" min="0.01" max="10.0" label="Stretch" step="0.01" ticks="1" />
-        <!--<spinner id="test" default="0.0" min="-100.0" max="100.0" label="Test" step="0.001" ticks="1" />-->
+        
 
         <selector id="colorMode" style="dropdown" default="1" label="Coloring">
             <choice label="Layer" value="0" />
@@ -73,7 +73,6 @@
             return (vec4(v,0.,1.)*acLTS).xy;
         }
 
-
         void main() {
             vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
             vec2 st;
@@ -127,10 +126,9 @@
             } else {
                 pp = lineWidth;
             }
-            //float p = smoothstep(pp,pp+(1.0-pp)*feather,huv.y);
+
             pp = ((pp-0.5) * (1.0+feather)) + 0.5;
-            //pp *= 1.0 - feather;
-            //pp += feather / 2.;
+
             float p = smoothstep(pp-feather/2.,pp+feather/2.,huv.y);
 
             vec4 color;
@@ -182,11 +180,8 @@
                     color = color1;
                 }
                 color.rgb *= color.a;
-            //} else if ( colorMode == 7 ) {
-            //    color = mix(color1,color2,(sin(id.x/2.0)+1.)/2.);
-            }
 
-            //vec4 c = color * p;
+            }
 
             color *= p;
 

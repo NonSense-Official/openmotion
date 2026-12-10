@@ -1,2 +1,95 @@
-export { render2, res, ref3, build, obj6, Wr, obj7, ref4, obj8, obj9, ref5, ref6, build2, handle, Cs, process, ref7, max, ref8, get2, update2, build3, handle2, process2, compute2, render3, apply2, obj10, ref9, ref10 } from './geometry-scene.js';
-export { Xn, handle3, process3, compute3, ref11, apply3, get3, _s, ref12, build4, handle4, process4, compute4, ic, n2, ji, apply4, qi, get4, update3, build5, handle5, omColorToRgba, zs, process5, rc, cc, obj11, max2, obj12, get5, update4, obj13, obj14, process6, flag, fd, Wi, zn, ec, _e, Bs, rn, Ds, $t, Vi, Os, Gn, we, Xs, vd, Ws, Vs } from './geometry-math.js';
+export {
+  getChildElementsByTag,
+  serializeXmlNode,
+} from './geometry-scene.js';
+
+export {
+  parseSceneXml,
+  parseSceneElement,
+  parseLayerElement,
+  SUPPORTED_LAYER_TAGS,
+  indexSceneHierarchy,
+  findActiveCamera,
+  collectActiveAudioLayers,
+  attachMediaMetadataToLayers,
+} from './geometry-scene.js';
+
+export {
+  parseTransformElement,
+  parseShadowElement,
+  parseEffectElement,
+  parseGradientElement,
+  parseShapePropertyElement,
+  parseStrokeElement,
+  parseStrokePoints,
+  PROPERTY_COMPONENT_COUNTS,
+} from './geometry-scene.js';
+
+export {
+  evaluateChannel,
+  evaluateChannelInto,
+  evaluateScalarChannel,
+  evaluateLayerGain,
+  computeNormalizedLayerProgress,
+  computeDrawingBounds,
+} from './geometry-scene.js';
+
+export {
+  parseShapeXml,
+  getDefaultShapeParamValue,
+  assignShapeParamValue,
+  compileShapeScript,
+  evaluateShapeParams,
+  convertPointsToPathCommands,
+} from './geometry-scene.js';
+
+export {
+  EXP_CONFIG_STORAGE_KEY,
+  DEFAULT_EXP_CONFIG,
+  EXP_CONFIG_FIELDS,
+  EXP_CONFIG_PRESETS,
+  loadExpConfig,
+  saveExpConfig,
+  compileExpProfile,
+  EFFECT_CATEGORY_IDS,
+  shouldRunEffectCategory,
+} from './geometry-math.js';
+
+export {
+  IDENTITY_MAT3,
+  IDENTITY_MAT4,
+  IDENTITY_AFFINE_2D,
+  SCRATCH_AFFINE_A,
+  SCRATCH_AFFINE_B,
+  UNIT_SCALE_2D,
+  multiplyAffine2D,
+  snapBoundsToBucket,
+  computeTransformedBounds,
+  computeLayerScreenSpace,
+} from './geometry-math.js';
+
+export {
+  getMaxVertexTextureUnits,
+  estimateTextureBudgetBytes,
+  COLOR_ATTACHMENT_0,
+  formatRgbaString,
+  mcColorToRgba,
+  WEBGL_BLEND_FACTORS,
+  CANVAS_BLEND_MODES,
+  normalizeBlendMode,
+  EFFECT_PARAM_GLSL_TYPES,
+  GLSL_HSV_HELPERS,
+  GLSL_BLEND_MODES,
+} from './geometry-math.js';
+
+export {
+  resolveMediaTrimRange,
+  evaluateMediaTimeSec,
+  resolveSceneDimensions,
+  normalizeMediaOrientation,
+  resolveEffectiveRotationDeg,
+  computeMediaDrawSize,
+  computeMediaSourceCrop,
+  waitForMediaMetadata,
+  isTimeSeekable,
+} from './geometry-math.js';

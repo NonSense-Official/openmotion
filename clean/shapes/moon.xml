@@ -1,58 +1,29 @@
-<shape id="com.alightcreative.shapes.moon"  name="Moon">
-
-    <params>
-        <spinner id="radius" min="0" max="2000" default="100" step="1" label="Radius"  />
-        <spinner id="offset" min="0" max="1000" default="250" step="1" label="Offset" />
-    </params>
-
-    <handle id="r" param="radius" type="radius" icon="grip" />
-    <handle id="o" param="offset" type="x" style="square" icon="grip" />
-
-    <script lang="js"><![CDATA[
-
-        function getHandles(params) {
-            let radius = params.radius;
-            let width = radius;
-            let height = radius;
-            let offset = params.offset / 1000.0;
-            return {
-                r: [0, radius],
-                o: [-width + (2*width*offset),0]
-            }
-        }
-
-        function getPath(params) {
-            let radius = params.radius;
-            let offset = params.offset / 1000.0;
-            let width = radius;
-            let height = radius;
-            let cw = 0.551915024494 * width;
-            let ch = 0.551915024494 * height;
-            return [
-                {   // TOP
-                    in:[-cw,-height],
-                    p:[0,-height],
-                    out:[-cw + (2*cw*offset),-height],
-                },
-                {  // RIGHT
-                    in:[-width + (2*width*offset),-ch],
-                    p:[-width + (2*width*offset),0],
-                    out:[-width + (2*width*offset),ch]
-                },
-                {  // BOTTOM
-                    in:[-cw + (2*cw*offset),height],
-                    p:[0,height],
-                    out:[-cw,height]
-                },
-                {  // LEFT
-                    in:[-width,ch],
-                    p:[-width,0],
-                    out:[-width,-ch]
-                },
-                {closed:true}
-            ];
-        }
-
-    ]]></script>
-
+<shape id="com.motioncraft.shapes.moon" name="Moon">
+  <params>
+    <spinner id="radius" min="0" max="2000" default="100" step="1" label="Radius" />
+    <spinner id="offset" min="0" max="1000" default="250" step="1" label="Offset" />
+  </params>
+  <handle id="r" param="radius" type="radius" icon="grip" />
+  <handle id="o" param="offset" type="x" style="square" icon="grip" />
+  <script lang="js"><![CDATA[
+    // Crescent: outer half-circle on the left, inner curve pushed
+    // right by the offset fraction of the diameter.
+    const K = 0.5522847498307936;
+    function innerX(p) { return -p.radius + 2 * p.radius * (p.offset / 1000); }
+    function getHandles(p) {
+      return { r: [0, p.radius], o: [innerX(p), 0] };
+    }
+    function getPath(p) {
+      const r = p.radius, k = r * K;
+      const ix = innerX(p);
+      const ik = -k + 2 * k * (p.offset / 1000);
+      return [
+        { p: [0, -r], in: [-k, -r], out: [ik, -r] },
+        { p: [ix, 0], in: [ix, -k], out: [ix, k] },
+        { p: [0, r], in: [ik, r], out: [-k, r] },
+        { p: [-r, 0], in: [-r, k], out: [-r, -k] },
+        { closed: true }
+      ];
+    }
+  ]]></script>
 </shape>

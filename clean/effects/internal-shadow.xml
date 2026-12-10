@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.internal.shadow" name="@string/name" desc="@string/desc" internal="true">
+<effect id="com.motioncraft.internal.shadow" name="@string/name" desc="Pembantu dalam untuk membuat bayangan lembut yang bergeser dari bentuk layer." internal="true">
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="downImg" srcType="buffer" downsample="2" />
@@ -16,76 +16,49 @@
         <pass />
     </passes>
     <shader type="fragment" precision="high"><![CDATA[
-
-        #define MULTISAMPLE 1.0
-
-        vec4 blurInternal(sampler2D texture, vec2 texOffset, vec2 st, float rate)
-        {
-            if(sigma <= 0.0) {
-                if(st.x >= 0.0 && st.x <= 1.0 && st.y >= 0.0 && st.y <= 1.0)
-                    return texture2DCv(texture,st).rgba;
-                else
-                    return vec4(0, 0, 0, 0);
+        bool diDalam(vec2 uv) {
+            return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
+        }
+        float bobotGauss(float jarak, float sebaran) {
+            float pangkat = jarak * jarak / (2.0 * sebaran * sebaran);
+            return exp(-pangkat) / (sqrt(6.2831853) * sebaran);
+        }
+        vec4 kaburkanSearah(sampler2D tekstur, vec2 langkah, vec2 uv, float skala) {
+            if (sigma <= 0.0) {
+                return diDalam(uv) ? mcSampleTex(tekstur, uv) : vec4(0.0);
             }
-            const float PI = 3.14159265;
-            //To get gauss(x) <= gauss(0)*0.1
-            //x>=sigma*sqrt(2*ln10) = 2.14596602...
-            //If you want to get gauss(x) <= gauss(0)*0.01 to get more dedicated result,
-            //x>=2.0*sigma*sqrt(ln10) = 3.03485425....
-            //currently, in my thought, 0.1 of the center pixel will be enough.
-            float adjSigma = sigma * rate;
-            float numBlurPixelsPerSide = (2.14596602 * adjSigma);
-
-
-            highp vec3 incrementalGaussian;
-            incrementalGaussian.x = 1.0 / (sqrt(2.0 * PI) * adjSigma);
-            incrementalGaussian.y = exp(-0.5 / (adjSigma * adjSigma));
-            incrementalGaussian.z = incrementalGaussian.y * incrementalGaussian.y;
-
-            vec4 avgValue = vec4(0.0, 0.0, 0.0, 0.0);
-            highp float coefficientSum = 0.0;
-
-            if(st.x >= 0.0 && st.x <= 1.0 && st.y >= 0.0 && st.y <= 1.0)
-                avgValue += (texture2DCv(texture,st).rgba * incrementalGaussian.x);
-            coefficientSum += incrementalGaussian.x;
-
-            for (float i = 1.0; i <= numBlurPixelsPerSide; i += 2.0) {
-
-                float offset0 = i;
-                float offset1 = i + 1.0;
-
-                incrementalGaussian.xy *= incrementalGaussian.yz;
-                coefficientSum += (2.0 * incrementalGaussian.x);
-                float weight0 = incrementalGaussian.x;
-                incrementalGaussian.xy *= incrementalGaussian.yz;
-                coefficientSum += (2.0 * incrementalGaussian.x);
-                float weight1 = incrementalGaussian.x;
-                float weightL = weight0 + weight1;
-                float offsetL = (offset0*weight0 + offset1*weight1) / weightL;
-                vec2 stL = st - offsetL * texOffset;
-                vec2 stR = st + offsetL * texOffset;
-                if(stL.x >= 0.0 && stL.x <= 1.0 && stL.y >= 0.0 && stL.y <= 1.0)
-                    avgValue += (texture2DCv(texture, stL) * weightL);
-                if(stR.x >= 0.0 && stR.x <= 1.0 && stR.y >= 0.0 && stR.y <= 1.0)
-                    avgValue += (texture2DCv(texture, stR) * weightL);
+            float sebaran = sigma * skala;
+            float batas = 2.14596602 * sebaran;
+            float bobotTengah = bobotGauss(0.0, sebaran);
+            vec4 terkumpul = diDalam(uv) ? mcSampleTex(tekstur, uv) * bobotTengah : vec4(0.0);
+            float totalBobot = bobotTengah;
+            for (float i = 1.0; i <= batas; i += 2.0) {
+                float bobotA = bobotGauss(i, sebaran);
+                float bobotB = bobotGauss(i + 1.0, sebaran);
+                float bobotPasangan = bobotA + bobotB;
+                float jarakGabung = (i * bobotA + (i + 1.0) * bobotB) / bobotPasangan;
+                totalBobot += 2.0 * bobotPasangan;
+                vec2 kiri = uv - langkah * jarakGabung;
+                vec2 kanan = uv + langkah * jarakGabung;
+                if (diDalam(kiri)) terkumpul += mcSampleTex(tekstur, kiri) * bobotPasangan;
+                if (diDalam(kanan)) terkumpul += mcSampleTex(tekstur, kanan) * bobotPasangan;
             }
-
-            return avgValue / coefficientSum;
+            return terkumpul / totalBobot;
         }
         void main() {
-            if( acPass == 0 ) {
-                gl_FragColor = texture2DCv(inputImg.texture, acScreenNorm.st);
-            }
-            else if( acPass==1 ) {
-                vec2 texOffset = vec2(1.0/acProjectSize.x, 0.0);
-                gl_FragColor = blurInternal(downImg.texture, texOffset, vec2(acScreenNorm.s - sdx*(texOffset.x/MULTISAMPLE),acScreenNorm.t), 0.5);
+            if (mcPassIndex == 0) {
+                gl_FragColor = mcSampleTex(inputImg.texture, mcScreenUv.st);
+            } else if (mcPassIndex == 1) {
+                vec2 langkah = vec2(1.0 / mcProjectPx.x, 0.0);
+                vec2 uv = vec2(mcScreenUv.s - sdx * langkah.x, mcScreenUv.t);
+                gl_FragColor = kaburkanSearah(downImg.texture, langkah, uv, 0.5);
             } else {
-                vec2 texOffset = vec2(0.0, 1.0/acProjectSize.y);
-                vec4 result = blurInternal(hblur.texture, texOffset, vec2(acScreenNorm.s, acScreenNorm.t + sdy*(texOffset.y/MULTISAMPLE)), 0.5);
-                vec4 original = texture2DCv(inputImg.texture,acScreenNorm.st);
-                result = original + color*result.a*alpha*(1.0-original.a);
-                gl_FragColor = result;
+                vec2 langkah = vec2(0.0, 1.0 / mcProjectPx.y);
+                vec2 uv = vec2(mcScreenUv.s, mcScreenUv.t + sdy * langkah.y);
+                vec4 bayangan = kaburkanSearah(hblur.texture, langkah, uv, 0.5);
+                vec4 asli = mcSampleTex(inputImg.texture, mcScreenUv.st);
+                gl_FragColor = asli + color * bayangan.a * alpha * (1.0 - asli.a);
             }
         }
-]]></shader>
+    ]]></shader>
 </effect>

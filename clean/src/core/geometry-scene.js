@@ -1,692 +1,897 @@
-import { xs, parseNumberList, parseHexColor, obj, _r, ref, update, obj3, obj4 } from './easing.js';
+import {
+  VECTOR_COMPONENT_COUNTS,
+  parseNumberList,
+  parseHexColor,
+  parseEasingExpression,
+  resolveEasingFunction,
+  normalizeVectorComponents,
+  getDirectChildElements,
+  parsePathElement,
+  parsePathStrokeElement
+} from './easing.js';
 
-
-function render2(a) {
-  let val3 = update(a, "color")[0],
-    val4 = update(a, "size")[0],
-    val5 = update(a, "offset")[0],
-    res5 = parseNumberList(val5 ? val5.getAttribute("value") : ''),
-    val6 = update(a, "opacity")[0],
-    val7 = val6 ? parseFloat(val6.getAttribute("value")) : NaN,
-    val8 = val3 ? parseHexColor(val3.getAttribute("value")) : [0, 0, 0, 1];
-  return Number.isFinite(val7) ? val8[3] *= val7 : val3 || (val8[3] = 0.5), {
-    enabled: a.getAttribute("enabled") !== "false",
-    direction: a.getAttribute("direction") || "outside",
-    color: val8,
-    size: parseFloat(val4 ? val4.getAttribute("value") : '') || 0,
-    offset: [res5[0] || 0, res5[1] || 0]
-  };
-}
-function obj5(a, b = 1, c = [0]) {
-  let arr2 = [];
-  for (let val4 of update(a, 'kf')) {
-    let res6 = parseFloat(val4.getAttribute('t'));
-    if (Number.isNaN(res6)) continue;
-    let res7 = parseNumberList(val4.getAttribute('v')),
-      val5 = val4.getAttribute('e') || null;
-    arr2.push({
-      t: res6,
-      v: res7.length ? res7 : [0],
-      e: val5,
-      easing: obj(val5)
-    });
-  }
-  arr2.sort((a2, b2) => a2.t - b2.t);
-  let res5 = parseNumberList(a.getAttribute("value")),
-    val3;
-  res5.length ? val3 = res5 : arr2.length ? val3 = arr2[0].v.slice() : val3 = c.slice(), val3 = ref(val3, b, c);
-  let items3 = arr2.map(a2 => ({
-    ...a2,
-    v: ref(a2.v, b, val3)
-  }));
-  return {
-    value: val3,
-    kfs: items3
-  };
-}
-function res(a, b) {
-  return ref3(a, b, []);
-}
-function ref3(a, b, c = [0, 0, 0, 0]) {
-  if (!a) return c[0] = 0, c;
-  let val3 = a.kfs;
-  if (!val3 || !val3.length) {
-    let val6 = a.value;
-    for (let n3 = 0; n3 < val6.length; n3++) c[n3] = val6[n3];
-    return c;
-  }
-  let val4 = val3[0],
-    val5 = null,
-    n = 0;
-  if (b <= val3[0].t) val4 = val3[0];else {
-    if (b >= val3[val3.length - 1].t) val4 = val3[val3.length - 1];else for (let n3 = 0; n3 < val3.length - 1; n3++) {
-      let val6 = val3[n3],
-        val7 = val3[n3 + 1];
-      if (b < val6.t || b > val7.t) continue;
-      val4 = val6, val5 = val7;
-      let val8 = val7.t - val6.t;
-      n = val8 > 1e-9 ? (b - val6.t) / val8 : 1;
-      let res5 = _r(val7.e);
-      res5 && (n = res5(n));
-      break;
-    }
-  }
-  for (let n3 = 0; n3 < val4.v.length; n3++) {
-    let val6 = val4.v[n3];
-    c[n3] = val5 ? val6 + ((val5.v[n3] ?? val6) - val6) * n : val6;
-  }
-  return c;
-}
-function build(a, b) {
-  return res(a, b)[0];
-}
-function obj6(a) {
-  let arr2 = [];
-  for (let val3 of update(a, "property")) {
-    let attr = val3.getAttribute("type"),
-      attr2 = val3.getAttribute("value"),
-      val4;
-    attr === "color" ? val4 = {
-      value: parseHexColor(attr2),
-      kfs: []
-    } : attr === "bool" ? val4 = {
-      value: [attr2 === "true" || attr2 === '1' ? 1 : 0],
-      kfs: []
-    } : val4 = obj5(val3, xs[attr] || 1, [0]), arr2.push({
-      id: val3.getAttribute("name"),
-      dataType: attr,
-      channel: val4
-    });
-  }
-  return {
-    id: a.getAttribute('id') || '',
-    shortId: (a.getAttribute('id') || '').split('.').pop(),
-    locallyApplied: a.getAttribute("locallyApplied") !== "false",
-    hidden: a.getAttribute("hidden") === "true",
-    params: arr2
-  };
-}
-var Wr = {
-  ...xs,
+const PROPERTY_COMPONENT_COUNTS = {
+  ...VECTOR_COMPONENT_COUNTS,
   point: 2,
   size: 2,
   offset: 2
 };
-function obj7(a) {
-  let val3 = a.getAttribute("type") || "float";
-  if (val3 === "color") return {
-    dataType: val3,
-    channel: {
-      value: parseHexColor(a.getAttribute("value")),
-      kfs: []
-    }
-  };
-  if (val3 === "bool" || val3 === "switch") {
-    let attr = a.getAttribute("value");
-    return {
-      dataType: val3,
-      channel: {
-        value: [attr === "true" || attr === '1' ? 1 : 0],
-        kfs: []
-      }
-    };
+
+const SUPPORTED_LAYER_TAGS = new Set([
+  'shape',
+  'embedScene',
+  'group',
+  'text',
+  'nullobj',
+  'camera',
+  'audio',
+  'drawing'
+]);
+
+const POINT_LIKE_TYPES = new Set(['point', 'vec2', 'size', 'offset']);
+
+function attributeText(node, name, fallback = '') {
+  return node.getAttribute(name) || fallback;
+}
+
+function attributeNumber(node, name, fallback = 0) {
+  return parseFloat(node.getAttribute(name)) || fallback;
+}
+
+function firstChildNamed(node, tagName) {
+  return getDirectChildElements(node, tagName)[0];
+}
+
+function childValueNumber(node, tagName, fallback) {
+  const child = firstChildNamed(node, tagName);
+  return child ? parseFloat(child.getAttribute('value')) || fallback : fallback;
+}
+
+function fixedChannel(value) {
+  return { value, kfs: [] };
+}
+
+function booleanChannel(rawValue) {
+  return fixedChannel([rawValue === 'true' || rawValue === '1' ? 1 : 0]);
+}
+
+function parseShadowElement(shadowNode) {
+  const colorNode = firstChildNamed(shadowNode, 'color');
+  const opacityNode = firstChildNamed(shadowNode, 'opacity');
+  const offsetValues = parseNumberList(firstChildNamed(shadowNode, 'offset')?.getAttribute('value') || '');
+  const opacity = opacityNode ? parseFloat(opacityNode.getAttribute('value')) : NaN;
+  const color = colorNode ? parseHexColor(colorNode.getAttribute('value')) : [0, 0, 0, 1];
+
+  if (Number.isFinite(opacity)) {
+    color[3] *= opacity;
+  } else if (!colorNode) {
+    color[3] = 0.5;
   }
+
   return {
-    dataType: val3,
-    channel: obj5(a, Wr[val3] || 1, [0])
+    enabled: shadowNode.getAttribute('enabled') !== 'false',
+    direction: attributeText(shadowNode, 'direction', 'outside'),
+    color,
+    size: childValueNumber(shadowNode, 'size', 0),
+    offset: [offsetValues[0] || 0, offsetValues[1] || 0]
   };
 }
-function ref4(a) {
-  let arr2 = [];
-  if (!a) return arr2;
-  for (let val3 of String(a).split(';')) {
-    let trim = val3.trim();
-    if (!trim) continue;
-    let items3 = trim.split(',').map(a2 => parseFloat(a2));
-    if (items3.length < 2 || !Number.isFinite(items3[0]) || !Number.isFinite(items3[1])) continue;
-    let val4 = Number.isFinite(items3[2]) ? items3[2] : 1;
-    arr2.push([items3[0], items3[1], val4]);
+
+function readKeyframes(propertyNode) {
+  const frames = [];
+  for (const frameNode of getDirectChildElements(propertyNode, 'kf')) {
+    const time = parseFloat(frameNode.getAttribute('t'));
+    if (Number.isNaN(time)) continue;
+    const values = parseNumberList(frameNode.getAttribute('v'));
+    const easingText = frameNode.getAttribute('e') || null;
+    frames.push({
+      t: time,
+      v: values.length ? values : [0],
+      e: easingText,
+      easing: parseEasingExpression(easingText)
+    });
   }
-  return arr2;
+  return frames.sort((earlier, later) => earlier.t - later.t);
 }
-function obj8(a) {
+
+function parseAnimatedChannel(propertyNode, componentCount = 1, defaultValue = [0]) {
+  const frames = readKeyframes(propertyNode);
+  const declaredValues = parseNumberList(propertyNode.getAttribute('value'));
+  const startingValues = declaredValues.length
+    ? declaredValues
+    : frames.length
+      ? frames[0].v.slice()
+      : defaultValue.slice();
+  const baseValue = normalizeVectorComponents(startingValues, componentCount, defaultValue);
+
   return {
-    color: parseHexColor(a.getAttribute("color")),
-    width: parseFloat(a.getAttribute("width")) || 0,
-    type: a.getAttribute("type") || "pen",
-    points: ref4(a.getAttribute("points"))
-  };
-}
-function obj9(a) {
-  let val3 = 1 / 0,
-    val4 = 1 / 0,
-    val5 = -1 / 0,
-    val6 = -1 / 0;
-  for (let val9 of a.strokes || []) {
-    let val10 = Math.max(0, val9.width || 0) / 2;
-    for (let val11 of val9.points) val11[0] - val10 < val3 && (val3 = val11[0] - val10), val11[0] + val10 > val5 && (val5 = val11[0] + val10), val11[1] - val10 < val4 && (val4 = val11[1] - val10), val11[1] + val10 > val6 && (val6 = val11[1] + val10);
-  }
-  if (!(val3 <= val5)) return {
-    minX: 0,
-    minY: 0,
-    maxX: 0,
-    maxY: 0,
-    cx: 0,
-    cy: 0,
-    hx: 1,
-    hy: 1,
-    w: 2,
-    h: 2
-  };
-  let val7 = val5 - val3,
-    val8 = val6 - val4;
-  return {
-    minX: val3,
-    minY: val4,
-    maxX: val5,
-    maxY: val6,
-    cx: (val3 + val5) / 2,
-    cy: (val4 + val6) / 2,
-    hx: val7 / 2,
-    hy: val8 / 2,
-    w: val7,
-    h: val8
-  };
-}
-function ref5(a, b) {
-  let val3 = a && a.layers || [],
-    val4 = null;
-  for (let n = 0; n < val3.length; n++) {
-    let val5 = val3[n];
-    val5.tag === "camera" && (b < val5.startTime || b > val5.endTime || (val4 = {
-      camera: val5,
-      index: n
-    }));
-  }
-  return val4;
-}
-function ref6(a) {
-  let obj23 = {
-    location: {
-      value: [0, 0, 0],
-      kfs: []
-    },
-    scale: {
-      value: [1, 1],
-      kfs: []
-    },
-    rotation: {
-      value: [0],
-      kfs: []
-    },
-    opacity: {
-      value: [1],
-      kfs: []
-    },
-    pivot: {
-      value: [0, 0],
-      kfs: []
-    },
-    skew: {
-      value: [0, 0],
-      kfs: []
-    }
-  };
-  if (!a) return obj23;
-  for (let val3 of update(a)) switch (val3.tagName) {
-    case "location":
-      obj23.location = obj5(val3, 3, [0, 0, 0]);
-      break;
-    case "scale":
-      obj23.scale = obj5(val3, 2, [1, 1]);
-      break;
-    case "rotation":
-      obj23.rotation = obj5(val3, 1, [0]);
-      break;
-    case "opacity":
-      obj23.opacity = obj5(val3, 1, [1]);
-      break;
-    case "pivot":
-      obj23.pivot = obj5(val3, 2, [0, 0]);
-      break;
-    case "skew":
-      obj23.skew = obj5(val3, 2, [0, 0]);
-      break;
-    default:
-      break;
-  }
-  return obj23;
-}
-function build2(a) {
-  return a ? {
-    type: a.getAttribute("type") || "linear",
-    startColor: parseHexColor(a.getAttribute("startColor")),
-    endColor: parseHexColor(a.getAttribute("endColor")),
-    start: parseNumberList(a.getAttribute("start")),
-    end: parseNumberList(a.getAttribute("end")),
-    radius: parseNumberList(a.getAttribute("radius")),
-    stops: update(a, "stop").map(a2 => ({
-      t: parseFloat(a2.getAttribute('t')) || 0,
-      color: parseHexColor(a2.getAttribute("color") || a2.getAttribute("value"))
+    value: baseValue,
+    kfs: frames.map(frame => ({
+      ...frame,
+      v: normalizeVectorComponents(frame.v, componentCount, baseValue)
     }))
-  } : null;
-}
-function handle(a) {
-  let obj23 = {
-    title: a.getAttribute("title") || '',
-    width: parseFloat(a.getAttribute("width")) || 1080,
-    height: parseFloat(a.getAttribute("height")) || 1920,
-    totalTime: parseFloat(a.getAttribute("totalTime")) || 0,
-    fps: parseFloat(a.getAttribute("fps")) || 30,
-    bgcolor: parseHexColor(a.getAttribute("bgcolor")),
-    exportWidth: parseFloat(a.getAttribute("exportWidth")) || 0,
-    exportHeight: parseFloat(a.getAttribute("exportHeight")) || 0,
-    precompose: a.getAttribute("precompose") || '',
-    media: [],
-    audio: [],
-    bookmarks: [],
-    layers: []
   };
-  for (let val3 of update(a)) val3.tagName === "media" ? obj23.media.push({
-    uri: val3.getAttribute("uri") || '',
-    type: val3.getAttribute("type") || '',
-    filename: val3.getAttribute("filename") || '',
-    title: val3.getAttribute("title") || '',
-    duration: parseFloat(val3.getAttribute("duration")) || 0,
-    width: parseFloat(val3.getAttribute("width")) || 0,
-    height: parseFloat(val3.getAttribute("height")) || 0,
-    orientation: parseFloat(val3.getAttribute("orientation")) || 0
-  }) : val3.tagName === "audio" ? (obj23.audio.push({
-    id: val3.getAttribute('id') || '',
-    label: val3.getAttribute("label") || '',
-    src: val3.getAttribute("src") || '',
-    startTime: parseFloat(val3.getAttribute("startTime")) || 0,
-    endTime: parseFloat(val3.getAttribute("endTime")) || 0,
-    inTime: parseFloat(val3.getAttribute("inTime")) || 0,
-    outTime: parseFloat(val3.getAttribute("outTime")) || 0
-  }), obj23.layers.push(ref8(val3))) : val3.tagName === "bookmark" ? obj23.bookmarks.push(parseFloat(val3.getAttribute('t')) || 0) : Cs.has(val3.tagName) && obj23.layers.push(ref8(val3));
-  return handle2(obj23), obj23;
 }
-var Cs = new Set(["shape", "embedScene", "group", "text", "nullobj", "camera", "audio", "drawing"]);
-function process(a) {
-  if (!a) return '';
-  if (typeof a.outerHTML == "string") return a.outerHTML;
-  let join3 = Object.entries(a.attributes || {}).map(([a2, a3]) => ' ' + a2 + '=\x22' + String(a3).replace(/"/g, "&quot;") + '\x22').join(''),
-    val3 = a.tagName || "node",
-    join4 = (a.children || []).map(process).join(''),
-    val4 = a.textContent ? a.textContent.trim() : '';
-  return join4 || val4 ? '<' + val3 + join3 + '>' + join4 + val4 + '</' + val3 + '>' : '<' + val3 + join3 + " />";
+
+function copyFrameValues(values, destination) {
+  values.forEach((value, index) => {
+    destination[index] = value;
+  });
+  return destination;
 }
-function ref7(a, b) {
-  let arr2 = [];
-  if (!a || !a.layers) return arr2;
-  for (let val3 of a.layers) {
-    if (val3.tag !== "audio") continue;
-    let val4 = Number(b) || 0;
-    val4 < val3.startTime || val4 >= val3.endTime || arr2.push(val3);
+
+function evaluateChannelInto(channel, timeNorm, outBuffer = [0, 0, 0, 0]) {
+  if (!channel) {
+    outBuffer[0] = 0;
+    return outBuffer;
   }
-  return arr2;
+
+  const frames = channel.kfs;
+  if (!frames?.length) {
+    return copyFrameValues(channel.value, outBuffer);
+  }
+
+  if (timeNorm <= frames[0].t) {
+    return copyFrameValues(frames[0].v, outBuffer);
+  }
+  if (timeNorm >= frames[frames.length - 1].t) {
+    return copyFrameValues(frames[frames.length - 1].v, outBuffer);
+  }
+
+  const segmentIndex = frames
+    .slice(0, -1)
+    .findIndex((frame, index) => timeNorm >= frame.t && timeNorm <= frames[index + 1].t);
+  if (segmentIndex < 0) {
+    return copyFrameValues(frames[0].v, outBuffer);
+  }
+  const startFrame = frames[segmentIndex];
+  const endFrame = frames[segmentIndex + 1];
+  const span = endFrame.t - startFrame.t;
+  let blend = span > 1e-9 ? (timeNorm - startFrame.t) / span : 1;
+  const easing = resolveEasingFunction(endFrame.e);
+  if (easing) blend = easing(blend);
+
+  startFrame.v.forEach((startValue, index) => {
+    const endValue = endFrame.v[index] ?? startValue;
+    outBuffer[index] = startValue + (endValue - startValue) * blend;
+  });
+  return outBuffer;
 }
-function max(a, b) {
-  if (!a || (a.tag !== "audio" && a.tag !== "video" && a.fillType !== "media")) return 0;
-  let val3 = Number(b) || 0;
-  if (val3 < a.startTime || val3 >= a.endTime) return 0;
-  let val4 = a.endTime - a.startTime,
-    val5 = val4 > 0 ? Math.max(0, Math.min(1, (val3 - a.startTime) / val4)) : 0,
-    res5 = build(a.gain, val5);
-  return Math.max(0, Math.min(5, Number.isFinite(res5) ? res5 : 1));
+
+function evaluateChannel(channel, timeNorm) {
+  return evaluateChannelInto(channel, timeNorm, []);
 }
-function ref8(a) {
-  let obj23 = {
-    tag: a.tagName,
-    id: a.getAttribute('id') || '',
-    label: a.getAttribute("label") || '',
-    startTime: parseFloat(a.getAttribute("startTime")) || 0,
-    endTime: parseFloat(a.getAttribute("endTime")) || 0,
-    inTime: parseFloat(a.getAttribute("inTime")) || 0,
-    outTime: parseFloat(a.getAttribute("outTime")) || 0,
-    src: a.getAttribute("src") || '',
-    fillType: a.getAttribute("fillType") || '',
-    fillImage: a.getAttribute("fillImage") || '',
-    fillVideo: a.getAttribute("fillVideo") || '',
-    mediaFillMode: a.getAttribute("mediaFillMode") || "fill",
-    hidden: a.getAttribute("hidden") === "true",
-    shapeType: (a.getAttribute('s') || '').trim(),
+
+function evaluateScalarChannel(channel, timeNorm) {
+  return evaluateChannel(channel, timeNorm)[0];
+}
+
+function channelForDeclaredType(node, dataType, componentCounts, booleanTypes) {
+  if (dataType === 'color') {
+    return fixedChannel(parseHexColor(node.getAttribute('value')));
+  }
+  if (booleanTypes.has(dataType)) {
+    return booleanChannel(node.getAttribute('value'));
+  }
+  return parseAnimatedChannel(node, componentCounts[dataType] || 1, [0]);
+}
+
+function parseEffectElement(effectNode) {
+  const params = getDirectChildElements(effectNode, 'property').map(propertyNode => {
+    const dataType = propertyNode.getAttribute('type');
+    return {
+      id: propertyNode.getAttribute('name'),
+      dataType,
+      channel: channelForDeclaredType(
+        propertyNode,
+        dataType,
+        VECTOR_COMPONENT_COUNTS,
+        new Set(['bool'])
+      )
+    };
+  });
+  const effectId = effectNode.getAttribute('id') || '';
+
+  return {
+    id: effectId,
+    shortId: effectId.split('.').pop(),
+    locallyApplied: effectNode.getAttribute('locallyApplied') !== 'false',
+    hidden: effectNode.getAttribute('hidden') === 'true',
+    params
+  };
+}
+
+function parseShapePropertyElement(propertyNode) {
+  const dataType = propertyNode.getAttribute('type') || 'float';
+  return {
+    dataType,
+    channel: channelForDeclaredType(
+      propertyNode,
+      dataType,
+      PROPERTY_COMPONENT_COUNTS,
+      new Set(['bool', 'switch'])
+    )
+  };
+}
+
+function parseStrokePoints(pointsText) {
+  if (!pointsText) return [];
+  const points = [];
+  for (const segment of String(pointsText).split(';')) {
+    const trimmed = segment.trim();
+    if (!trimmed) continue;
+    const numbers = trimmed.split(',').map(token => parseFloat(token));
+    if (numbers.length < 2 || !Number.isFinite(numbers[0]) || !Number.isFinite(numbers[1])) continue;
+    points.push([numbers[0], numbers[1], Number.isFinite(numbers[2]) ? numbers[2] : 1]);
+  }
+  return points;
+}
+
+function parseStrokeElement(strokeNode) {
+  return {
+    color: parseHexColor(strokeNode.getAttribute('color')),
+    width: attributeNumber(strokeNode, 'width'),
+    type: attributeText(strokeNode, 'type', 'pen'),
+    points: parseStrokePoints(strokeNode.getAttribute('points'))
+  };
+}
+
+function computeDrawingBounds(layer) {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+
+  for (const stroke of layer.strokes || []) {
+    const reach = Math.max(0, stroke.width || 0) / 2;
+    for (const [x, y] of stroke.points) {
+      left = Math.min(left, x - reach);
+      right = Math.max(right, x + reach);
+      top = Math.min(top, y - reach);
+      bottom = Math.max(bottom, y + reach);
+    }
+  }
+
+  if (!(left <= right)) {
+    return { minX: 0, minY: 0, maxX: 0, maxY: 0, cx: 0, cy: 0, hx: 1, hy: 1, w: 2, h: 2 };
+  }
+
+  const width = right - left;
+  const height = bottom - top;
+  return {
+    minX: left,
+    minY: top,
+    maxX: right,
+    maxY: bottom,
+    cx: (left + right) / 2,
+    cy: (top + bottom) / 2,
+    hx: width / 2,
+    hy: height / 2,
+    w: width,
+    h: height
+  };
+}
+
+function findActiveCamera(scene, timeMs) {
+  const layers = scene?.layers || [];
+  for (let index = layers.length - 1; index >= 0; index--) {
+    const layer = layers[index];
+    if (layer.tag === 'camera' && timeMs >= layer.startTime && timeMs <= layer.endTime) {
+      return { camera: layer, index };
+    }
+  }
+  return null;
+}
+
+const TRANSFORM_CHANNELS = [
+  ['location', 3, [0, 0, 0]],
+  ['scale', 2, [1, 1]],
+  ['rotation', 1, [0]],
+  ['opacity', 1, [1]],
+  ['pivot', 2, [0, 0]],
+  ['skew', 2, [0, 0]]
+];
+
+function restingTransform(includePivotAndSkew) {
+  const channels = includePivotAndSkew ? TRANSFORM_CHANNELS : TRANSFORM_CHANNELS.slice(0, 4);
+  return Object.fromEntries(
+    channels.map(([name, , fallback]) => [name, fixedChannel(fallback.slice())])
+  );
+}
+
+function parseTransformElement(transformNode) {
+  const transform = restingTransform(true);
+  if (!transformNode) return transform;
+
+  const specs = new Map(TRANSFORM_CHANNELS.map(([name, count, fallback]) => [name, { count, fallback }]));
+  for (const child of getDirectChildElements(transformNode)) {
+    const spec = specs.get(child.tagName);
+    if (spec) {
+      transform[child.tagName] = parseAnimatedChannel(child, spec.count, spec.fallback);
+    }
+  }
+  return transform;
+}
+
+function parseGradientElement(gradientNode) {
+  if (!gradientNode) return null;
+  return {
+    type: attributeText(gradientNode, 'type', 'linear'),
+    startColor: parseHexColor(gradientNode.getAttribute('startColor')),
+    endColor: parseHexColor(gradientNode.getAttribute('endColor')),
+    start: parseNumberList(gradientNode.getAttribute('start')),
+    end: parseNumberList(gradientNode.getAttribute('end')),
+    radius: parseNumberList(gradientNode.getAttribute('radius')),
+    stops: getDirectChildElements(gradientNode, 'stop').map(stopNode => ({
+      t: attributeNumber(stopNode, 't'),
+      color: parseHexColor(stopNode.getAttribute('color') || stopNode.getAttribute('value'))
+    }))
+  };
+}
+
+function serializeXmlNode(node) {
+  if (!node) return '';
+  if (typeof node.outerHTML === 'string') return node.outerHTML;
+
+  const attributes = Object.entries(node.attributes || {})
+    .map(([name, value]) => ` ${name}="${String(value).replace(/"/g, '&quot;')}"`)
+    .join('');
+  const tagName = node.tagName || 'node';
+  const innerMarkup = (node.children || []).map(serializeXmlNode).join('');
+  const text = node.textContent ? node.textContent.trim() : '';
+  return innerMarkup || text
+    ? `<${tagName}${attributes}>${innerMarkup}${text}</${tagName}>`
+    : `<${tagName}${attributes} />`;
+}
+
+function collectActiveAudioLayers(scene, timeMs) {
+  if (!scene?.layers) return [];
+  const time = Number(timeMs) || 0;
+  return scene.layers.filter(
+    layer => layer.tag === 'audio' && time >= layer.startTime && time < layer.endTime
+  );
+}
+
+function evaluateLayerGain(layer, timeMs) {
+  const carriesAudio = layer && (layer.tag === 'audio' || layer.tag === 'video' || layer.fillType === 'media');
+  if (!carriesAudio) return 0;
+
+  const time = Number(timeMs) || 0;
+  if (time < layer.startTime || time >= layer.endTime) return 0;
+
+  const duration = layer.endTime - layer.startTime;
+  const progress = duration > 0
+    ? Math.max(0, Math.min(1, (time - layer.startTime) / duration))
+    : 0;
+  const gain = evaluateScalarChannel(layer.gain, progress);
+  return Math.max(0, Math.min(5, Number.isFinite(gain) ? gain : 1));
+}
+
+function blankLayer(layerNode) {
+  return {
+    tag: layerNode.tagName,
+    id: attributeText(layerNode, 'id'),
+    label: attributeText(layerNode, 'label'),
+    startTime: attributeNumber(layerNode, 'startTime'),
+    endTime: attributeNumber(layerNode, 'endTime'),
+    inTime: attributeNumber(layerNode, 'inTime'),
+    outTime: attributeNumber(layerNode, 'outTime'),
+    src: attributeText(layerNode, 'src'),
+    fillType: attributeText(layerNode, 'fillType'),
+    fillImage: attributeText(layerNode, 'fillImage'),
+    fillVideo: attributeText(layerNode, 'fillVideo'),
+    mediaFillMode: attributeText(layerNode, 'mediaFillMode', 'fill'),
+    hidden: layerNode.getAttribute('hidden') === 'true',
+    shapeType: (layerNode.getAttribute('s') || '').trim(),
     cornerRadius: 0,
     shapeProps: {},
     strokes: [],
-    cameraType: a.getAttribute("type") || "perspective",
-    fov: a.tagName === "camera" ? 60 : 0,
-    parentId: a.getAttribute("parent") || '',
+    cameraType: attributeText(layerNode, 'type', 'perspective'),
+    fov: layerNode.tagName === 'camera' ? 60 : 0,
+    parentId: attributeText(layerNode, 'parent'),
     parentLayer: null,
-    blendMode: a.getAttribute("blending") || a.getAttribute("blendMode") || "normal",
-    speed: parseFloat(a.getAttribute("speed")) || 1,
-    gain: {
-      value: [1],
-      kfs: []
-    },
-    sourceXml: process(a),
-    link: a.getAttribute("link") || '',
-    fontSize: parseFloat(a.getAttribute("size")) || 18,
-    font: a.getAttribute("font") || '',
-    wrapWidth: parseFloat(a.getAttribute("wrapWidth")) || 0,
-    align: a.getAttribute("align") || "center",
-    letterSpacing: parseFloat(a.getAttribute("letterSpacing")) || 0,
-    lineSpacing: parseFloat(a.getAttribute("lineSpacing")) || 1,
+    blendMode: layerNode.getAttribute('blending') || layerNode.getAttribute('blendMode') || 'normal',
+    speed: attributeNumber(layerNode, 'speed', 1),
+    gain: fixedChannel([1]),
+    sourceXml: serializeXmlNode(layerNode),
+    link: attributeText(layerNode, 'link'),
+    fontSize: attributeNumber(layerNode, 'size', 18),
+    font: attributeText(layerNode, 'font'),
+    wrapWidth: attributeNumber(layerNode, 'wrapWidth'),
+    align: attributeText(layerNode, 'align', 'center'),
+    letterSpacing: attributeNumber(layerNode, 'letterSpacing'),
+    lineSpacing: attributeNumber(layerNode, 'lineSpacing', 1),
     textContent: '',
-    transform: {
-      location: {
-        value: [0, 0, 0],
-        kfs: []
-      },
-      scale: {
-        value: [1, 1],
-        kfs: []
-      },
-      rotation: {
-        value: [0],
-        kfs: []
-      },
-      opacity: {
-        value: [1],
-        kfs: []
-      }
-    },
+    transform: restingTransform(false),
     fillColor: [1, 1, 1, 1],
     gradient: null,
     path: null,
     pathStroke: null,
     shadow: null,
-    size: {
-      value: [100, 100],
-      kfs: []
-    },
+    size: fixedChannel([100, 100]),
     effects: [],
     children: [],
     scene: null
   };
-  obj23.endTime <= obj23.startTime && (obj23.endTime = obj23.startTime + 1);
-  for (let val3 of update(a)) switch (val3.tagName) {
-    case "content":
-      obj23.textContent = val3.textContent || '';
-      break;
-    case "transform":
-      obj23.transform = ref6(val3);
-      break;
-    case "fillType":
-      {
-        let attr = val3.getAttribute("value");
-        attr && (obj23.fillType = attr);
-        let val4 = update(val3, "fillColor")[0];
-        val4 && (obj23.fillColor = parseHexColor(val4.getAttribute("value")));
-        break;
-      }
-    case "fillColor":
-      obj23.fillColor = parseHexColor(val3.getAttribute("value"));
-      break;
-    case "gradient":
-      obj23.gradient = build2(val3);
-      break;
-    case "path":
-      obj23.path = obj3(val3);
-      break;
-    case "path-stroke":
-      obj23.pathStroke = obj4(val3);
-      break;
-    case "shadow":
-      obj23.shadow = render2(val3);
-      break;
-    case "border":
-      {
-        let val4 = update(val3, "color")[0],
-          val5 = update(val3, "size")[0];
-        obj23.border = {
-          direction: val3.getAttribute("direction") || "outside",
-          color: val4 ? parseHexColor(val4.getAttribute("value")) : [1, 1, 1, 1],
-          size: parseFloat(val5 ? val5.getAttribute("value") : '') || 0
-        };
-        break;
-      }
-    case "effect":
-      obj23.effects.push(obj6(val3));
-      break;
-    case "stroke":
-      obj23.tag === "drawing" && obj23.strokes.push(obj8(val3));
-      break;
-    case "gain":
-      obj23.gain = obj5(val3, 1, [1]);
-      break;
-    case "fov":
-      {
-        let res5 = parseFloat(val3.getAttribute("value"));
-        Number.isFinite(res5) && res5 > 0 && (obj23.fov = res5);
-        break;
-      }
-    case "focus-blur":
-      {
-        let dist = update(val3, "distance")[0];
-        let dof = update(val3, "depth-of-field")[0];
-        let str = update(val3, "strength")[0];
-        obj23.focusBlur = {
-          enabled: val3.getAttribute("enabled") !== "false",
-          distance: dist ? (parseFloat(dist.getAttribute("value")) || 500) : 500,
-          depthOfField: dof ? (parseFloat(dof.getAttribute("value")) || 100) : 100,
-          strength: str ? (parseFloat(str.getAttribute("value")) || 0.5) : 0.5
-        };
-        break;
-      }
-    case "fog":
-      {
-        let col = update(val3, "color")[0];
-        let nz = update(val3, "near-z")[0];
-        let fz = update(val3, "far-z")[0];
-        obj23.fog = {
-          enabled: val3.getAttribute("enabled") !== "false",
-          color: col ? parseHexColor(col.getAttribute("value")) : [1, 1, 1, 1],
-          nearZ: nz ? (parseFloat(nz.getAttribute("value")) || 0) : 0,
-          farZ: fz ? (parseFloat(fz.getAttribute("value")) || 500) : 500
-        };
-        break;
-      }
-    case "property":
-      {
-        let attr = val3.getAttribute("name");
-        if (attr === "size") obj23.size = obj5(val3, 2, [0, 0]);else {
-          if (attr === "cornerRadius") obj23.cornerRadius = parseFloat(val3.getAttribute("value")) || 0;else {
-            if (attr === "startAngle") obj23.startAngle = obj5(val3, 1, [0]);else {
-              if (attr === "endAngle") obj23.endAngle = obj5(val3, 1, [360]);else {
-                if (attr === "blendMode" || attr === "blending" || attr === "blend") {
-                  let attr2 = val3.getAttribute("value");
-                  attr2 && (obj23.blendMode = attr2);
-                }
-              }
-            }
-          }
-        }
-        attr && (obj23.shapeProps[attr] = obj7(val3));
-        break;
-      }
-    case "scene":
-      obj23.scene = handle(val3);
-      break;
-    default:
-      obj23.tag === "group" && Cs.has(val3.tagName) && obj23.children.push(ref8(val3));
-      break;
-  }
-  return obj23;
-}
-function get2(a) {
-  let map = new Map(),
-    fn8 = a2 => {
-      for (let val3 of a2.layers || []) val3.id && map.set(val3.id, val3), fn8(val3), val3.scene && fn8(val3.scene);
-    };
-  fn8(a);
-  let fn9 = a2 => {
-    for (let val3 of a2.layers || []) {
-      if (val3.parentId) {
-        let get23 = map.get(val3.parentId);
-        val3.parentLayer = (get23 && get23 !== val3) ? get23 : null;
-      } else {
-        val3.parentLayer = null;
-      }
-      fn9(val3), val3.scene && fn9(val3.scene);
-    }
-  };
-  fn9(a);
-  let arr2 = [...map.values()];
-  for (let val3 of arr2) {
-    let n = 0,
-      val4 = val3.parentLayer;
-    for (; val4 && n++ < 64;) {
-      if (val4 === val3) {
-        val3.parentLayer = null;
-        break;
-      }
-      val4 = val4.parentLayer;
-    }
-  }
-  return a.layerById = map, map;
-}
-function update2(a, b = '') {
-  let parseFromString = new DOMParser().parseFromString(a, "text/xml");
-  if (parseFromString.getElementsByTagName("parsererror").length) throw new Error(b + ": XML tidak valid.");
-  let val3 = parseFromString.documentElement;
-  if ((!val3 || val3.tagName !== "scene") && (val3 = parseFromString.getElementsByTagName("scene")[0]), !val3) throw new Error(b + ": tidak menemukan elemen <scene>.");
-  let res5 = handle(val3);
-  return get2(res5), res5.filename = b, res5;
-}
-function build3(a, b) {
-  let val3 = a.endTime - a.startTime;
-  return val3 <= 0 ? 0 : (b - a.startTime) / val3;
-}
-function handle2(a) {
-  if (!a || !Array.isArray(a.media)) return a;
-  let map = new Map();
-  for (let val3 of a.media) for (let val4 of [val3.uri, val3.filename, val3.title]) val4 && map.set(val4, val3);
-  let fn8 = a2 => {
-    if (!(!a2 || !Array.isArray(a2.layers))) for (let val3 of a2.layers) {
-      let val4 = val3.fillVideo || val3.fillImage || '',
-        val5 = val4 ? map.get(val4) : null;
-      val5 && (val3.mediaNativeWidth = val5.width || 0, val3.mediaNativeHeight = val5.height || 0, val3.mediaOrientation = ((Number(val5.orientation) || 0) % 360 + 360) % 360), val3.scene && fn8(val3.scene);
-    }
-  };
-  return fn8(a), a;
-}
-function process2(a, b) {
-  return !a || !a.children ? [] : Array.from(a.children).filter(a2 => !b || a2.tagName === b);
-}
-function compute2(a, b = '') {
-  let parseFromString = new DOMParser().parseFromString(a, "text/xml");
-  if (parseFromString.getElementsByTagName("parsererror").length) throw new Error(b + ": XML bentuk tidak valid.");
-  let val3 = parseFromString.documentElement;
-  if ((!val3 || val3.tagName !== "shape") && (val3 = parseFromString.getElementsByTagName("shape")[0]), !val3) throw new Error(b + ": tidak menemukan elemen <shape>.");
-  let arr2 = [],
-    val4 = process2(val3, "params")[0];
-  if (val4) for (let val6 of process2(val4)) {
-    let attr = val6.getAttribute('id');
-    attr && arr2.push({
-      id: attr,
-      type: val6.tagName,
-      defaultValue: val6.getAttribute("default")
-    });
-  }
-  let val5 = process2(val3, "script")[0],
-    str = '';
-  return val5 && (str = (val5.textContent || '').replace(/^\s*<!\[CDATA\[/, '').replace(/\]\]>\s*$/, '')), {
-    id: val3.getAttribute('id') || '',
-    filename: b,
-    params: arr2,
-    code: str
-  };
-}
-function render3(a) {
-  let val3 = a.defaultValue;
-  if (a.type === "point" || a.type === "vec2" || a.type === "size" || a.type === "offset") {
-    let items3 = String(val3 || "0,0").split(',').map(a2 => parseFloat(a2));
-    return {
-      x: Number.isFinite(items3[0]) ? items3[0] : 0,
-      y: Number.isFinite(items3[1]) ? items3[1] : 0
-    };
-  }
-  if (a.type === "switch" || a.type === "bool") return val3 === "true" || val3 === '1';
-  if (a.type === "color") return {
-    r: 0,
-    g: 0,
-    b: 0,
-    a: 1
-  };
-  let res5 = parseFloat(val3);
-  return Number.isFinite(res5) ? res5 : 0;
-}
-function apply2(a, b, c) {
-  let val3 = a.type;
-  return val3 === "point" || val3 === "vec2" || val3 === "size" || val3 === "offset" ? ((!c || typeof c != "object" || c.x === void 0) && (c = {
-    x: 0,
-    y: 0
-  }), c.x = b[0] || 0, c.y = b[1] || 0, c) : val3 === "color" ? ((!c || typeof c != "object" || c.r === void 0) && (c = {
-    r: 0,
-    g: 0,
-    b: 0,
-    a: 1
-  }), c.r = b[0] || 0, c.g = b[1] || 0, c.b = b[2] || 0, c.a = b[3] === void 0 ? 1 : b[3], c) : val3 === "switch" || val3 === "bool" ? !!b[0] : Number.isFinite(b[0]) ? b[0] : 0;
-}
-function obj10(a) {
-  if (!a || !a.code) throw new Error("Bentuk " + (a && a.id) + ": tidak punya script getPath.");
-  let res5 = new Function(a.code + "\n;return typeof getPath === 'function' ? getPath : null;")();
-  if (typeof res5 != "function") throw new Error("Bentuk " + a.id + ": script tidak mendefinisikan getPath(params).");
-  return {
-    definition: a,
-    getPath: res5
-  };
-}
-function ref9(a, b, c) {
-  let val3 = a.definition,
-    val4 = b.mt || (b.mt = {}),
-    val5 = val4.obj || (val4.obj = {}),
-    val6 = val4.vec || (val4.vec = [0, 0, 0, 0]);
-  for (let val7 of val3.params) {
-    let val8 = b.shapeProps && b.shapeProps[val7.id];
-    if (!val8) {
-      val5[val7.id] === void 0 && (val5[val7.id] = render3(val7));
-      continue;
-    }
-    let val9 = val8.channel ? ref3(val8.channel, c, val6) : val6;
-    val5[val7.id] = apply2(val7, val9, val5[val7.id]);
-  }
-  return val5;
-}
-function ref10(a) {
-  let arr2 = [];
-  if (!a || !a.length) return arr2;
-  let val3 = null,
-    val4 = null,
-    val5 = null,
-    val6 = null,
-    flag3 = false;
-  for (let val7 of a) {
-    if (!val7) continue;
-    if (val7.closed) {
-      if (flag3 && val5) {
-        let val11 = val4 || val3,
-          val12 = val6 || val5;
-        (val11[0] !== val3[0] || val11[1] !== val3[1] || val12[0] !== val5[0] || val12[1] !== val5[1]) && arr2.push(['C', val11[0], val11[1], val12[0], val12[1], val5[0], val5[1]]), arr2.push(['Z']);
-      }
-      val3 = null, val4 = null, val5 = null, val6 = null, flag3 = false;
-      continue;
-    }
-    let val8 = null,
-      val9 = null,
-      val10 = null;
-    if (Array.isArray(val7) ? val8 = [val7[0], val7[1]] : (val7.p ? val8 = [val7.p[0], val7.p[1]] : val7.x !== void 0 && (val8 = [val7.x, val7.y]), val7.in && (val9 = [val7.in[0], val7.in[1]]), val7.out && (val10 = [val7.out[0], val7.out[1]])), !(!val8 || !Number.isFinite(val8[0]) || !Number.isFinite(val8[1]))) {
-      if (!flag3) arr2.push(['M', val8[0], val8[1]]), flag3 = true, val5 = val8, val6 = val9;else {
-        let val11 = val4 || val3,
-          val12 = val9 || val8;
-        val11[0] === val3[0] && val11[1] === val3[1] && val12[0] === val8[0] && val12[1] === val8[1] ? arr2.push(['L', val8[0], val8[1]]) : arr2.push(['C', val11[0], val11[1], val12[0], val12[1], val8[0], val8[1]]);
-      }
-      val3 = val8, val4 = val10;
-    }
-  }
-  return arr2;
 }
 
-export { render2, res, ref3, build, obj6, Wr, obj7, ref4, obj8, obj9, ref5, ref6, build2, handle, Cs, process, ref7, max, ref8, get2, update2, build3, handle2, process2, compute2, render3, apply2, obj10, ref9, ref10 };
+function readBorder(borderNode) {
+  const colorNode = firstChildNamed(borderNode, 'color');
+  return {
+    direction: attributeText(borderNode, 'direction', 'outside'),
+    color: colorNode ? parseHexColor(colorNode.getAttribute('value')) : [1, 1, 1, 1],
+    size: childValueNumber(borderNode, 'size', 0)
+  };
+}
+
+function readFocusBlur(node) {
+  return {
+    enabled: node.getAttribute('enabled') !== 'false',
+    distance: childValueNumber(node, 'distance', 500),
+    depthOfField: childValueNumber(node, 'depth-of-field', 100),
+    strength: childValueNumber(node, 'strength', 0.5)
+  };
+}
+
+function readFog(node) {
+  const colorNode = firstChildNamed(node, 'color');
+  return {
+    enabled: node.getAttribute('enabled') !== 'false',
+    color: colorNode ? parseHexColor(colorNode.getAttribute('value')) : [1, 1, 1, 1],
+    nearZ: childValueNumber(node, 'near-z', 0),
+    farZ: childValueNumber(node, 'far-z', 500)
+  };
+}
+
+function applyLayerProperty(layer, propertyNode) {
+  const name = propertyNode.getAttribute('name');
+  if (name === 'size') {
+    layer.size = parseAnimatedChannel(propertyNode, 2, [0, 0]);
+  } else if (name === 'cornerRadius') {
+    layer.cornerRadius = attributeNumber(propertyNode, 'value');
+  } else if (name === 'startAngle') {
+    layer.startAngle = parseAnimatedChannel(propertyNode, 1, [0]);
+  } else if (name === 'endAngle') {
+    layer.endAngle = parseAnimatedChannel(propertyNode, 1, [360]);
+  } else if (name === 'blendMode' || name === 'blending' || name === 'blend') {
+    const blendMode = propertyNode.getAttribute('value');
+    if (blendMode) layer.blendMode = blendMode;
+  }
+  if (name) {
+    layer.shapeProps[name] = parseShapePropertyElement(propertyNode);
+  }
+}
+
+function parseLayerElement(layerNode) {
+  const layer = blankLayer(layerNode);
+  if (layer.endTime <= layer.startTime) {
+    layer.endTime = layer.startTime + 1;
+  }
+
+  const readers = {
+    content: node => { layer.textContent = node.textContent || ''; },
+    transform: node => { layer.transform = parseTransformElement(node); },
+    fillType: node => {
+      const declaredFill = node.getAttribute('value');
+      if (declaredFill) layer.fillType = declaredFill;
+      const colorNode = firstChildNamed(node, 'fillColor');
+      if (colorNode) layer.fillColor = parseHexColor(colorNode.getAttribute('value'));
+    },
+    fillColor: node => { layer.fillColor = parseHexColor(node.getAttribute('value')); },
+    gradient: node => { layer.gradient = parseGradientElement(node); },
+    path: node => { layer.path = parsePathElement(node); },
+    'path-stroke': node => { layer.pathStroke = parsePathStrokeElement(node); },
+    shadow: node => { layer.shadow = parseShadowElement(node); },
+    border: node => { layer.border = readBorder(node); },
+    effect: node => { layer.effects.push(parseEffectElement(node)); },
+    stroke: node => {
+      if (layer.tag === 'drawing') layer.strokes.push(parseStrokeElement(node));
+    },
+    gain: node => { layer.gain = parseAnimatedChannel(node, 1, [1]); },
+    fov: node => {
+      const fieldOfView = parseFloat(node.getAttribute('value'));
+      if (Number.isFinite(fieldOfView) && fieldOfView > 0) layer.fov = fieldOfView;
+    },
+    'focus-blur': node => { layer.focusBlur = readFocusBlur(node); },
+    fog: node => { layer.fog = readFog(node); },
+    property: node => applyLayerProperty(layer, node),
+    scene: node => { layer.scene = parseSceneElement(node); }
+  };
+
+  for (const child of getDirectChildElements(layerNode)) {
+    const reader = readers[child.tagName];
+    if (reader) {
+      reader(child);
+    } else if (layer.tag === 'group' && SUPPORTED_LAYER_TAGS.has(child.tagName)) {
+      layer.children.push(parseLayerElement(child));
+    }
+  }
+  return layer;
+}
+
+function attachMediaMetadataToLayers(scene) {
+  if (!scene || !Array.isArray(scene.media)) return scene;
+
+  const mediaLookup = new Map();
+  for (const item of scene.media) {
+    for (const key of [item.uri, item.filename, item.title]) {
+      if (key) mediaLookup.set(key, item);
+    }
+  }
+
+  const visitScene = container => {
+    if (!container || !Array.isArray(container.layers)) return;
+    for (const layer of container.layers) {
+      const mediaKey = layer.fillVideo || layer.fillImage || '';
+      const mediaItem = mediaKey ? mediaLookup.get(mediaKey) : null;
+      if (mediaItem) {
+        layer.mediaNativeWidth = mediaItem.width || 0;
+        layer.mediaNativeHeight = mediaItem.height || 0;
+        layer.mediaOrientation = (((Number(mediaItem.orientation) || 0) % 360) + 360) % 360;
+      }
+      if (layer.scene) visitScene(layer.scene);
+    }
+  };
+
+  visitScene(scene);
+  return scene;
+}
+
+function readMediaEntry(node) {
+  return {
+    uri: attributeText(node, 'uri'),
+    type: attributeText(node, 'type'),
+    filename: attributeText(node, 'filename'),
+    title: attributeText(node, 'title'),
+    duration: attributeNumber(node, 'duration'),
+    width: attributeNumber(node, 'width'),
+    height: attributeNumber(node, 'height'),
+    orientation: attributeNumber(node, 'orientation')
+  };
+}
+
+function readAudioEntry(node) {
+  return {
+    id: attributeText(node, 'id'),
+    label: attributeText(node, 'label'),
+    src: attributeText(node, 'src'),
+    startTime: attributeNumber(node, 'startTime'),
+    endTime: attributeNumber(node, 'endTime'),
+    inTime: attributeNumber(node, 'inTime'),
+    outTime: attributeNumber(node, 'outTime')
+  };
+}
+
+function parseSceneElement(sceneNode) {
+  const scene = {
+    title: attributeText(sceneNode, 'title'),
+    width: attributeNumber(sceneNode, 'width', 1080),
+    height: attributeNumber(sceneNode, 'height', 1920),
+    totalTime: attributeNumber(sceneNode, 'totalTime'),
+    fps: attributeNumber(sceneNode, 'fps', 30),
+    bgcolor: parseHexColor(sceneNode.getAttribute('bgcolor')),
+    exportWidth: attributeNumber(sceneNode, 'exportWidth'),
+    exportHeight: attributeNumber(sceneNode, 'exportHeight'),
+    precompose: attributeText(sceneNode, 'precompose'),
+    media: [],
+    audio: [],
+    bookmarks: [],
+    layers: []
+  };
+
+  for (const child of getDirectChildElements(sceneNode)) {
+    if (child.tagName === 'media') {
+      scene.media.push(readMediaEntry(child));
+    } else if (child.tagName === 'audio') {
+      scene.audio.push(readAudioEntry(child));
+      scene.layers.push(parseLayerElement(child));
+    } else if (child.tagName === 'bookmark') {
+      scene.bookmarks.push(attributeNumber(child, 't'));
+    } else if (SUPPORTED_LAYER_TAGS.has(child.tagName)) {
+      scene.layers.push(parseLayerElement(child));
+    }
+  }
+
+  attachMediaMetadataToLayers(scene);
+  return scene;
+}
+
+function indexSceneHierarchy(scene) {
+  const layerById = new Map();
+
+  const collectIds = container => {
+    for (const layer of container.layers || []) {
+      if (layer.id) layerById.set(layer.id, layer);
+      collectIds(layer);
+      if (layer.scene) collectIds(layer.scene);
+    }
+  };
+  collectIds(scene);
+
+  const linkParents = container => {
+    for (const layer of container.layers || []) {
+      const parent = layer.parentId ? layerById.get(layer.parentId) : null;
+      layer.parentLayer = parent && parent !== layer ? parent : null;
+      linkParents(layer);
+      if (layer.scene) linkParents(layer.scene);
+    }
+  };
+  linkParents(scene);
+
+  for (const layer of layerById.values()) {
+    let depth = 0;
+    let ancestor = layer.parentLayer;
+    while (ancestor && depth++ < 64) {
+      if (ancestor === layer) {
+        layer.parentLayer = null;
+        break;
+      }
+      ancestor = ancestor.parentLayer;
+    }
+  }
+
+  scene.layerById = layerById;
+  return layerById;
+}
+
+function loadXmlRoot(xmlText, filename, rootTag, invalidMessage) {
+  const documentNode = new DOMParser().parseFromString(xmlText, 'text/xml');
+  if (documentNode.getElementsByTagName('parsererror').length) {
+    throw new Error(filename + invalidMessage);
+  }
+  let root = documentNode.documentElement;
+  if (!root || root.tagName !== rootTag) {
+    root = documentNode.getElementsByTagName(rootTag)[0];
+  }
+  if (!root) {
+    throw new Error(filename + ': tidak menemukan elemen <' + rootTag + '>.');
+  }
+  return root;
+}
+
+function parseSceneXml(xmlText, filename = '') {
+  const scene = parseSceneElement(loadXmlRoot(xmlText, filename, 'scene', ': XML tidak valid.'));
+  indexSceneHierarchy(scene);
+  scene.filename = filename;
+  return scene;
+}
+
+function computeNormalizedLayerProgress(layer, timeMs) {
+  const span = layer.endTime - layer.startTime;
+  return span <= 0 ? 0 : (timeMs - layer.startTime) / span;
+}
+
+function getChildElementsByTag(parentNode, tagName) {
+  if (!parentNode?.children) return [];
+  return Array.from(parentNode.children).filter(child => !tagName || child.tagName === tagName);
+}
+
+function parseShapeXml(xmlText, filename = '') {
+  const shapeNode = loadXmlRoot(xmlText, filename, 'shape', ': XML bentuk tidak valid.');
+  const paramsNode = getChildElementsByTag(shapeNode, 'params')[0];
+  const params = paramsNode
+    ? getChildElementsByTag(paramsNode)
+        .filter(paramNode => paramNode.getAttribute('id'))
+        .map(paramNode => ({
+          id: paramNode.getAttribute('id'),
+          type: paramNode.tagName,
+          defaultValue: paramNode.getAttribute('default')
+        }))
+    : [];
+  const scriptNode = getChildElementsByTag(shapeNode, 'script')[0];
+  const code = scriptNode
+    ? (scriptNode.textContent || '').replace(/^\s*<!\[CDATA\[/, '').replace(/\]\]>\s*$/, '')
+    : '';
+
+  return {
+    id: shapeNode.getAttribute('id') || '',
+    filename,
+    params,
+    code
+  };
+}
+
+function getDefaultShapeParamValue(paramDefinition) {
+  const rawValue = paramDefinition.defaultValue;
+  if (POINT_LIKE_TYPES.has(paramDefinition.type)) {
+    const [x, y] = String(rawValue || '0,0').split(',').map(token => parseFloat(token));
+    return {
+      x: Number.isFinite(x) ? x : 0,
+      y: Number.isFinite(y) ? y : 0
+    };
+  }
+  if (paramDefinition.type === 'switch' || paramDefinition.type === 'bool') {
+    return rawValue === 'true' || rawValue === '1';
+  }
+  if (paramDefinition.type === 'color') {
+    return { r: 0, g: 0, b: 0, a: 1 };
+  }
+  const numericValue = parseFloat(rawValue);
+  return Number.isFinite(numericValue) ? numericValue : 0;
+}
+
+function assignShapeParamValue(paramDefinition, channelValues, targetSlot) {
+  if (POINT_LIKE_TYPES.has(paramDefinition.type)) {
+    const point = targetSlot && typeof targetSlot === 'object' && targetSlot.x !== undefined
+      ? targetSlot
+      : { x: 0, y: 0 };
+    point.x = channelValues[0] || 0;
+    point.y = channelValues[1] || 0;
+    return point;
+  }
+  if (paramDefinition.type === 'color') {
+    const color = targetSlot && typeof targetSlot === 'object' && targetSlot.r !== undefined
+      ? targetSlot
+      : { r: 0, g: 0, b: 0, a: 1 };
+    color.r = channelValues[0] || 0;
+    color.g = channelValues[1] || 0;
+    color.b = channelValues[2] || 0;
+    color.a = channelValues[3] === undefined ? 1 : channelValues[3];
+    return color;
+  }
+  if (paramDefinition.type === 'switch' || paramDefinition.type === 'bool') {
+    return Boolean(channelValues[0]);
+  }
+  return Number.isFinite(channelValues[0]) ? channelValues[0] : 0;
+}
+
+function compileShapeScript(shapeDefinition) {
+  if (!shapeDefinition?.code) {
+    throw new Error('Bentuk ' + (shapeDefinition && shapeDefinition.id) + ': tidak punya script getPath.');
+  }
+  const getPath = new Function(
+    shapeDefinition.code + "\n;return typeof getPath === 'function' ? getPath : null;"
+  )();
+  if (typeof getPath !== 'function') {
+    throw new Error('Bentuk ' + shapeDefinition.id + ': script tidak mendefinisikan getPath(params).');
+  }
+  return { definition: shapeDefinition, getPath };
+}
+
+function evaluateShapeParams(compiledShape, layer, normTime) {
+  const cache = layer.mt || (layer.mt = {});
+  const valuesById = cache.obj || (cache.obj = {});
+  const scratch = cache.vec || (cache.vec = [0, 0, 0, 0]);
+
+  for (const paramDefinition of compiledShape.definition.params) {
+    const property = layer.shapeProps?.[paramDefinition.id];
+    if (!property) {
+      if (valuesById[paramDefinition.id] === undefined) {
+        valuesById[paramDefinition.id] = getDefaultShapeParamValue(paramDefinition);
+      }
+      continue;
+    }
+    const evaluated = property.channel
+      ? evaluateChannelInto(property.channel, normTime, scratch)
+      : scratch;
+    valuesById[paramDefinition.id] = assignShapeParamValue(
+      paramDefinition,
+      evaluated,
+      valuesById[paramDefinition.id]
+    );
+  }
+  return valuesById;
+}
+
+function readAnchor(item) {
+  if (Array.isArray(item)) {
+    return { point: [item[0], item[1]], incoming: null, outgoing: null };
+  }
+  let point = null;
+  if (item.p) {
+    point = [item.p[0], item.p[1]];
+  } else if (item.x !== undefined) {
+    point = [item.x, item.y];
+  }
+  return {
+    point,
+    incoming: item.in ? [item.in[0], item.in[1]] : null,
+    outgoing: item.out ? [item.out[0], item.out[1]] : null
+  };
+}
+
+function samePoint(first, second) {
+  return first[0] === second[0] && first[1] === second[1];
+}
+
+function convertPointsToPathCommands(points) {
+  const commands = [];
+  if (!points?.length) return commands;
+
+  let previousPoint = null;
+  let previousOutgoing = null;
+  let openingPoint = null;
+  let openingIncoming = null;
+  let subpathOpen = false;
+
+  const resetSubpath = () => {
+    previousPoint = null;
+    previousOutgoing = null;
+    openingPoint = null;
+    openingIncoming = null;
+    subpathOpen = false;
+  };
+
+  for (const item of points) {
+    if (!item) continue;
+
+    if (item.closed) {
+      if (subpathOpen && openingPoint) {
+        const firstControl = previousOutgoing || previousPoint;
+        const secondControl = openingIncoming || openingPoint;
+        if (!samePoint(firstControl, previousPoint) || !samePoint(secondControl, openingPoint)) {
+          commands.push([
+            'C',
+            firstControl[0], firstControl[1],
+            secondControl[0], secondControl[1],
+            openingPoint[0], openingPoint[1]
+          ]);
+        }
+        commands.push(['Z']);
+      }
+      resetSubpath();
+      continue;
+    }
+
+    const { point, incoming, outgoing } = readAnchor(item);
+    if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) continue;
+
+    if (!subpathOpen) {
+      commands.push(['M', point[0], point[1]]);
+      subpathOpen = true;
+      openingPoint = point;
+      openingIncoming = incoming;
+    } else {
+      const firstControl = previousOutgoing || previousPoint;
+      const secondControl = incoming || point;
+      if (samePoint(firstControl, previousPoint) && samePoint(secondControl, point)) {
+        commands.push(['L', point[0], point[1]]);
+      } else {
+        commands.push([
+          'C',
+          firstControl[0], firstControl[1],
+          secondControl[0], secondControl[1],
+          point[0], point[1]
+        ]);
+      }
+    }
+
+    previousPoint = point;
+    previousOutgoing = outgoing;
+  }
+
+  return commands;
+}
+
+export {
+  parseShadowElement,
+  evaluateChannel,
+  evaluateChannelInto,
+  evaluateScalarChannel,
+  parseEffectElement,
+  PROPERTY_COMPONENT_COUNTS,
+  parseShapePropertyElement,
+  parseStrokePoints,
+  parseStrokeElement,
+  computeDrawingBounds,
+  findActiveCamera,
+  parseTransformElement,
+  parseGradientElement,
+  parseSceneElement,
+  SUPPORTED_LAYER_TAGS,
+  serializeXmlNode,
+  collectActiveAudioLayers,
+  evaluateLayerGain,
+  parseLayerElement,
+  indexSceneHierarchy,
+  parseSceneXml,
+  computeNormalizedLayerProgress,
+  attachMediaMetadataToLayers,
+  getChildElementsByTag,
+  parseShapeXml,
+  getDefaultShapeParamValue,
+  assignShapeParamValue,
+  compileShapeScript,
+  evaluateShapeParams,
+  convertPointsToPathCommands
+};

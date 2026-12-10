@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effect.glass" name="@string/name" desc="@string/desc" category="distort" thumb="thumb/glass.webp" deprecated="true">
+<effect id="com.motioncraft.effect.glass" name="@string/name" desc="Deforms layer coordinates with a @string/name spatial warp." category="distort" thumb="thumb/glass.webp" deprecated="true">
 
     <strings>
         <locale lang="en">
@@ -49,19 +49,14 @@
 
         void main() {
 
-            //float radius=max(max(innerBorderSize,outerBorderSize),centerBorderSize)*MULTISAMPLE;
-
             int from = -max(1,int(radius));
             int to = max(1,int(radius));
 
-            // Size of a pixel
             vec2 imgSize = getTexSize(inputImg.size);
             float px = (1.0/imgSize.x);
             float py = (1.0/imgSize.y);
 
             if( acPass==0 ) {
-
-                // Calculate distance on X-axis and encode in a texture
 
                 float nearestLeft = MAX_RADIUS;
                 float nearestRight = MAX_RADIUS;
@@ -88,8 +83,6 @@
                 float ad = angle_d * 0.0174533;
                 vec3 light_s = vec3( cos(as), -sin(as), -elevation_s );
                 vec3 light_d = vec3( cos(ad), -sin(ad), -elevation_d );
-
-                // Final pass
 
                 float nearestTopLeft        = MAX_RADIUS;
                 float nearestTopRight       = MAX_RADIUS;
@@ -140,14 +133,6 @@
                 vec3 v = (vec3(-1.0,-1.0,-1.0)*nearestBottomLeft + vec3(1.0,-1.0,-1.0)*nearestBottomRight + vec3(-1.0,1.0,-1.0)*nearestTopLeft + vec3(1.0,1.0,-1.0)*nearestTopRight) / 4.0; // / (radius/MULTISAMPLE);
 
                 vec4 refractColor = texture2DCv(comp.texture,acScreenNorm.st + v.xy*refract);
-
-
-                //vec4 innerBorderColor = vec4(1.0,0.5,0.0,1.0);
-
-                //vec4 inColor = radius<0.003 ? vec4(0.0)  : mix(innerBorderColor,  vec4(0.0), smoothstep(1.0-1.5/radius,1.0,nearestInside/(radius/MULTISAMPLE))) * original.a;
-                //vec4 inColor = vec4(nearestTopLeft/(radius/MULTISAMPLE), nearestTopRight/(radius/MULTISAMPLE), nearestBottomLeft/(radius/MULTISAMPLE), 1.0 );
-
-                //vec4 inColor = vec4(vec2(0.5,0.5)+v, 0.5, 1.0 )*original.a;
 
                 float lum_s = pow(dot(normalize(v),normalize(light_s)),spec);
                 float lum_d = dot(normalize(v),normalize(light_d));

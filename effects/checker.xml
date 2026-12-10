@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.checker" name="Checker" desc="Renders a checkerboard pattern in the opaque parts of the layer." tags="pattern,procedural,block,raster" category="procedural" thumb="thumb/checker.png" deprecated="true">
+<effect id="com.motioncraft.effects.checker" name="Checker" desc="Synthesizes a procedural Checker pattern over the layer." tags="pattern,procedural,block,raster" category="procedural" thumb="thumb/checker.png" deprecated="true">
 
     <params>
         <texture id="inputImg" srcType="content" />
@@ -8,7 +8,7 @@
         <spinner id="stretch" default="1.0" min="0.01" max="10.0" label="Stretch" step="0.01" ticks="1" />
         <color id="color" default="#FF2D1EF6" label="Color" alpha="false" />
         <switch id="punchout" default="false" label="Punch Out" />
-        <!--<slider id="smoothing" default="0.01" min="0.0" max="1.0" label="Smoothing" />-->
+        
         <spinner id="angle" default="0.0" min="0.0" max="3600.0" label="Angle" type="angle" ticks="0,45,90,135,180,225,270,315,360" step="0.5" />
         <switch id="screenSpace" default="false" label="Screen Space" />
     </params>
@@ -28,7 +28,7 @@
                 st = ((vec2(acScreenNorm.x,1.0-acScreenNorm.y)*acScreenSize)-acLayerCenter)/length(acLayerSize)-(position/1200.0);
             }
             
-            //st.y *= stretch;
+
             float a = angle * 0.0174533;
             st *= mat2(
                 sin(a), -cos(a),
@@ -37,7 +37,7 @@
             float px = floor(st.x*amount);
             float py = floor(st.y*amount/stretch);
             float p = step(mod(px+py,2.0),0.5);
-            //p = smoothstep(0.5+smoothing/2.0,0.5,p)*smoothstep(0.0,smoothing/0.2,p);
+
             vec4 c = color * p;
             if( punchout ) {
                 gl_FragColor = texColor * (1.0-p);

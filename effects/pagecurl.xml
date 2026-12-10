@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.pagecurl"
+    id="com.motioncraft.effects.pagecurl"
     name="Page Curl"
-    desc="Curls a corner of the layer upwards as if the layer were made of paper or thin plastic."
+    desc="Projects and transforms the layer in 3D space using Page Curl."
     category="3d"
     tags="raster,3d"
     thumb="thumb/glowscan.webp">
@@ -52,7 +52,7 @@
     </params>
 
     <passes>
-        <pass target="blurBuf" effect="com.alightcreative.effects.gaussianblur"/>
+        <pass target="blurBuf" effect="com.motioncraft.effects.gaussianblur"/>
         <pass />
     </passes>
 
@@ -72,15 +72,9 @@
             return a * (1.-b.a) + b;
         }
 
-
-        // Created by Eduardo Castineyra - casty/2015
-        // Creative Commons Attribution 4.0 International License
-        // https://www.shadertoy.com/view/MtBSzR
-
         #define M_PI 3.141592
         #define CYL_DIST (cyl.z)
 
-        /// 1D function x: cylFun(t); y: normal at that point.
         vec2 curlFun(float t, float maxt, vec3 cyl) {
             vec2 ret = vec2(t, 1.0);
             if (t < CYL_DIST - radius)
@@ -88,7 +82,7 @@
             if (t > CYL_DIST + radius)
                 return vec2(-1.0);            /// After the curl
             
-            /// Inside the curl
+
             float a = asin((t - CYL_DIST) / radius);
             float ca = -a + M_PI;
             ret.x = CYL_DIST + ca * radius;
@@ -111,7 +105,6 @@
             if (t > CYL_DIST + radius)
                 return vec2(-1.0);            /// After the curl
 
-            /// Inside the curl
             float a = asin((t - CYL_DIST) / radius);
             float ca = -a + M_PI;
             ret.x = CYL_DIST + ca * radius;

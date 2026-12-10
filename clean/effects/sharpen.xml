@@ -1,31 +1,18 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.sharpen" name="Sharpen" desc="Enhances details in the layer by increasing the contrast wherever there are abrupt differences in the luminance of nearby pixels in the layer." category="blur" tags="blur,raster" thumb="thumb/sharpen2.webp">
-
-    <params>
-        <texture id="inputImg" srcType="content" />
-        <spinner id="strength" default="1." min="0." max="20." step="0.01" label="Strength" />
-        <spinner id="radius" default="1." min="1." max="10." step="0.1" label="Radius" />
-    </params>
-
-    <shader type="fragment" precision="high"><![CDATA[
-
-        void main() {
-
-            vec2 st = acScreenNorm;
-            vec2 fragSize = vec2(1.)/getTexSize(inputImg.size) * radius;
-            vec4 w  = texture2DCv(inputImg.texture, vec2(acScreenNorm.x - fragSize.x, acScreenNorm.y) );
-            vec4 e  = texture2DCv(inputImg.texture, vec2(acScreenNorm.x + fragSize.x, acScreenNorm.y) );
-            vec4 n  = texture2DCv(inputImg.texture, vec2(acScreenNorm.x, acScreenNorm.y + fragSize.y) );
-            vec4 s  = texture2DCv(inputImg.texture, vec2(acScreenNorm.x, acScreenNorm.y - fragSize.y) );
-            vec4 texColor = texture2DCv(inputImg.texture, acScreenNorm);
-
-            float centerWeight = 1. + strength*4.;
-            float sideWeight = -strength;
-
-            gl_FragColor = n*sideWeight + s*sideWeight + e*sideWeight + w*sideWeight + texColor*centerWeight;
-
-        }
-
-    ]]></shader>
-
+<effect id="com.motioncraft.effects.sharpen" name="Sharpen" desc="Menajamkan detail layer dengan membandingkan piksel tengah terhadap empat tetangganya." category="blur" tags="blur,raster" thumb="thumb/sharpen2.webp">
+<params>
+<texture id="inputImg" srcType="content" />
+<spinner id="strength" default="1." min="0." max="20." step="0.01" label="Strength" />
+<spinner id="radius" default="1." min="1." max="10." step="0.1" label="Radius" />
+</params>
+<shader type="fragment" precision="high"><![CDATA[
+vec4 sampleAt(vec2 offset){return mcSampleTex(inputImg.texture,mcScreenUv+offset);}
+void main(){
+  vec2 stepUv=radius/mcTexSize(inputImg.size);
+  vec4 neighbours=sampleAt(vec2(-stepUv.x,0.))+sampleAt(vec2(stepUv.x,0.))
+                 +sampleAt(vec2(0.,stepUv.y))+sampleAt(vec2(0.,-stepUv.y));
+  vec4 centre=sampleAt(vec2(0.));
+  gl_FragColor=centre*(1.+strength*4.)-neighbours*strength;
+}
+]]></shader>
 </effect>

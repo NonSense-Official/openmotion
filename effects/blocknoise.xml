@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.blocknoise" name="Block Noise" desc="Multiplies randomly generated rectangular blocks of noise with the existing colors of opaque parts of the layer." category="procedural" thumb="thumb/blocknoise.webp" tags="random, noise, procedural, auto, glitch, geometric, raster" deprecated="true">
+<effect id="com.motioncraft.effects.blocknoise" name="Block Noise" desc="Synthesizes a procedural Block Noise pattern over the layer." category="procedural" thumb="thumb/blocknoise.webp" tags="random, noise, procedural, auto, glitch, geometric, raster" deprecated="true">
 
     <params>
         <texture id="inputImg" srcType="content" />

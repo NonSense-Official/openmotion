@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.darkglow"
+    id="com.motioncraft.effects.darkglow"
     name="Dark Glow"
-    desc="Creates dark blooms around darker areas within a photo or video layer based on a luminance threshold."
+    desc="Adjusts layer color and tone using Dark Glow processing."
     category="color"
     tags="color,raster"
     thumb="thumb/gaussianblur.webp"
@@ -39,13 +39,8 @@
             if(strength <= 0.0)
                 return vec4(0,0,0,0);
             const float PI = 3.14159265;
-            //To get gauss(x) <= gauss(0)*0.1
-            //x>=sigma*sqrt(2*ln10) = 2.14596602...
-            //If you want to get gauss(x) <= gauss(0)*0.01 to get more dedicated result,
-            //x>=2.0*sigma*sqrt(ln10) = 3.03485425....
-            //currently, in my thought, 0.1 of the center pixel will be enough.
-            float adjSigma = numBlurPixelsPerSide / 2.14596602;
 
+            float adjSigma = numBlurPixelsPerSide / 2.14596602;
 
             highp vec3 incrementalGaussian;
             incrementalGaussian.x = 1.0 / (sqrt(2.0 * PI) * adjSigma);

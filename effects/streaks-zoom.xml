@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.streaks-zoom" name="Zoom Streaks" desc="Creates radial streaks by scaling the layer around a point and blending together overlapping pixels." category="blur" tags="blur,raster,membersOnly" thumb="thumb/zoom-streaks.webp" overdraw="true" max-overdraw="0.1" experimental="false">
+<effect id="com.motioncraft.effects.streaks-zoom" name="Zoom Streaks" desc="Applies a customizable Zoom Streaks blur pass across the layer." category="blur" tags="blur,raster,membersOnly" thumb="thumb/zoom-streaks.webp" overdraw="true" max-overdraw="0.1" experimental="false">
 
     <params>
         <texture id="inputImg" srcType="content" />

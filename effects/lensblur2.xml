@@ -1,23 +1,23 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.lensblur2" name="Lens Blur" desc="Applies an angular blur to the layer, excluding the central area." category="blur" tags="blur,classic,raster,membersOnly" thumb="thumb/lensblur.webp">
+<effect id="com.motioncraft.effects.lensblur2" name="Lens Blur" desc="Applies a customizable Lens Blur blur pass across the layer." category="blur" tags="blur,classic,raster,membersOnly" thumb="thumb/lensblur.webp">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Lens Blur</string>-->
-            <!--<string name="desc">Applies an angular blur to the layer, excluding the central area.</string>-->
-            <!--<string name="strength">Strength</string>-->
-            <!--<string name="radius">Radius</string>-->
-            <!--<string name="center">Center</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />
         <point id="centerPoint" label="Center" />
         <spinner id="strength" default="0.15" min="0.0" max="1.0" step="0.005" label="Strength" />
         <spinner id="radius" default="0.15" min="0.0" max="1.0" step="0.005" label="Radius" />
-        <!--<slider id="cx" default="0.5" min="0.0" max="1.0" label="X" ticks="0.5" snap="0.5" />-->
-        <!--<slider id="cy" default="0.5" min="0.0" max="1.0" label="Y" ticks="0.5" snap="0.5" />-->
+        
+        
     </params>
 
     <shader type="fragment"><![CDATA[

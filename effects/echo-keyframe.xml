@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.repeat.echokf"
+    id="com.motioncraft.effects.repeat.echokf"
     name="Echo Keyframes"
-    desc="Creates one or more copies or echoes of the layer as it appeared or will appear at different points in time, based only on keyframe animation applied to the layer."
+    desc="Processes layer pixels with the Echo Keyframes effect."
     category="other"
     experimental="false"
     tags="time"

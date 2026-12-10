@@ -1,27 +1,23 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.blend.colorburn" name="Blend/Color Burn" internal="true">
-
+<effect id="com.motioncraft.blend.colorburn" name="Blend/Color Burn" internal="true">
     <params>
         <texture id="inputImg" srcType="content" />
         <texture id="comp" srcType="comp" />
     </params>
-
     <shader type="fragment" precision="high"><![CDATA[
-
-        void main() {
-            // Setup
-            vec4 texColor = texture2DCv(inputImg.texture,acScreenNorm);
-            vec4 compColor = texture2DCv(comp.texture,acScreenNorm);
-            vec3 top = texColor.rgb;
-            vec3 bot = compColor.rgb * texColor.a;
-
-            // Blend top, bot
-            vec3 result = 1. - (1.-bot) / top;
-
-            // Output result
-            gl_FragColor = vec4(result,texColor.a);
+        float burnChannel(float beneath, float overlay) {
+            float headroom = 1.0 - beneath;
+            return 1.0 - headroom / overlay;
         }
-
-    ]]></shader>
-
+        void main() {
+            vec4 layerPixel = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 canvasPixel = mcSampleTex(comp.texture, mcScreenUv);
+            vec3 weightedCanvas = canvasPixel.rgb * layerPixel.a;
+            vec3 mixed;
+            mixed.r = burnChannel(weightedCanvas.r, layerPixel.r);
+            mixed.g = burnChannel(weightedCanvas.g, layerPixel.g);
+            mixed.b = burnChannel(weightedCanvas.b, layerPixel.b);
+            gl_FragColor = vec4(mixed, layerPixel.a);
+        }
+]]></shader>
 </effect>

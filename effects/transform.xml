@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
 <effect
-    id="com.alightcreative.effects.transform"
+    id="com.motioncraft.effects.transform"
     name="Raster Transform"
-    desc="Scales, rotates, or offsets the layer, much like Move &amp; Transform, but after rasterization and after applying any preceding effects on the layer, allowing the output of effects to be transformed."
+    desc="Applies geometric Raster Transform transforms to the layer."
     category="transform"
     tags="transform,raster"
     thumb="thumb/stretch.webp"

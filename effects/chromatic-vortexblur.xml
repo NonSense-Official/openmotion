@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effect id="com.alightcreative.effects.chromaticvortexblur" name="Chromatic Vortex Blur" desc="Chromatic Aberration on Vortex Blur" category="blur" tags="distort,fun,blur" thumb="thumb/chromatic-vortexblur.webp" experimental="true">
+<effect id="com.motioncraft.effects.chromaticvortexblur" name="Chromatic Vortex Blur" desc="Applies a customizable Chromatic Vortex Blur blur pass across the layer." category="blur" tags="distort,fun,blur" thumb="thumb/chromatic-vortexblur.webp" experimental="true">
 
-    <!--<strings>-->
-        <!--<locale lang="en">-->
-            <!--<string name="name">Swirl</string>-->
-            <!--<string name="desc">A vortex-like deformation. Strength, radius, and center can be adjusted.</string>-->
-            <!--<string name="center">Center</string>-->
-        <!--</locale>-->
-    <!--</strings>-->
+    
+        
+            
+            
+            
+        
+    
 
     <params>
         <texture id="inputImg" srcType="content" />

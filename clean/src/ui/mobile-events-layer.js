@@ -1,4 +1,4 @@
-import { I, uiState, registerUiAction, callUiAction, getUiAction, onReady, updateParentButtonState } from './ui-store.js';
+import { mcInternal, uiState, registerUiAction, callUiAction, getUiAction, onReady, updateParentButtonState } from './ui-store.js';
 import {
   renderBlendingOpacity,
   renderColorFill,
@@ -11,7 +11,7 @@ import {
   renderEffectInspector
 } from './inspector.js';
 import { openLiveShape, closeLiveShape, openEditPoints, closeEditPoints, liveShapeState, applyPointsToLayer, updateEditPointsUI, renderCanvasOverlay } from './live-shape.js';
-import { escapeHtml, generateOmId } from '../utils/ui-helpers.js';
+import { escapeHtml, generateLayerId } from './dom-formatting.js';
 import { openDrawingMode } from './drawing.js';
 import { openProjectSettings } from './project-settings.js';
 import { openExportSheet } from './export-sheet.js';
@@ -21,673 +21,653 @@ import { initAnimationCurveEditor, openAnimationCurvePanel, closeAnimationCurveP
 import { updateDockLayout, initDockSystem } from './mobile-dock.js';
 import { closeAddPopup } from './mobile-add-popup.js';
 
+const byId = (id) => document.getElementById(id);
+
+function on(id, type, handler) {
+  const element = byId(id);
+  if (element) element.addEventListener(type, handler);
+  return element;
+}
+
+function make(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function iconImage(file, alt) {
+  const image = document.createElement('img');
+  image.src = `./icons/${file}`;
+  image.alt = alt;
+  return image;
+}
+
 export function bindLayerEvents(shared) {
-  const I = window.__AM_INTERNAL || {};
-  const formatAmTime = (...a) => shared.formatAmTimeRef.fn(...a);
+  const engine = window.__MC_INTERNAL || {};
+  const formatTimecodeMs = (...args) => shared.formatTimecodeMsRef.fn(...args);
   const { navDefault, navElem, closeCopyPastePopup } = shared;
+  const selected = () => uiState.currentSelectedLayer;
 
-    // Layer Parenting Popup (layer_parent_menu_popup.xml)
-    let activeParentPopup = null;
+  let parentPopup = null;
+  let subpanel = null;
 
-    function closeLayerParentPopup() {
-      if (activeParentPopup) {
-        activeParentPopup.remove();
-        activeParentPopup = null;
-      }
+  function refreshParentButton(layer) {
+    const button = byId('mc-btn-elem-parent');
+    if (!button) return;
+    const parentName = layer?.parentId
+      ? (layer.parentLayer?.label || layer.parentLayer?.id || layer.parentId)
+      : '';
+    button.classList.toggle('has-parent', Boolean(parentName));
+    button.title = parentName ? `Parent: ${parentName}` : 'Parenting Layer';
+  }
+
+  function dismissParentPopup() {
+    parentPopup?.remove();
+    parentPopup = null;
+  }
+
+  function assignParent(engineNow, layer, parentId) {
+    if (engineNow.setLayerParent) {
+      engineNow.setLayerParent(layer, parentId);
+    } else {
+      layer.parentId = parentId;
+      if (!parentId) layer.parentLayer = null;
+      engineNow.resolveHierarchy?.();
+      engineNow.isDirty = true;
+      engineNow.renderEngine?.renderAt?.(engineNow.playheadTimeMs);
     }
+    refreshParentButton(layer);
+  }
 
-    function updateParentButtonState(layer) {
-      const btnParent = document.getElementById("am-btn-elem-parent");
-      if (!btnParent) return;
-      const hasParent = !!(layer && layer.parentId);
-      if (hasParent) {
-        btnParent.classList.add("has-parent");
-        const parentName = (layer.parentLayer && (layer.parentLayer.label || layer.parentLayer.id)) || layer.parentId;
-        btnParent.setAttribute("title", "Parent: " + parentName);
-      } else {
-        btnParent.classList.remove("has-parent");
-        btnParent.setAttribute("title", "Parenting Layer");
-      }
+  function createsCycle(engineNow, layer, candidate) {
+    if (!layer || !candidate) return false;
+    let cursor = candidate;
+    for (let depth = 0; cursor && depth < 32; depth += 1) {
+      if (cursor.id === layer.id) return true;
+      if (!cursor.parentId) return false;
+      const scene = engineNow.activeScene;
+      cursor = cursor.parentLayer
+        || scene?.layerById?.get(cursor.parentId)
+        || scene?.layers?.find((item) => item.id === candidate.parentId)
+        || null;
     }
+    return false;
+  }
 
-    function openLayerParentPopup(anchorEl) {
-      closeLayerParentPopup();
-      if (!uiState.currentSelectedLayer) return;
-
-      const I = window.__AM_INTERNAL || {};
-      const layers = (I.val && I.val.layers) || [];
-
-      const popup = document.createElement("div");
-      popup.id = "am-parent-popup";
-      popup.className = "am-parent-popup";
-
-      const wouldCauseCycle = (target, candidate) => {
-        if (!target || !candidate) return false;
-        if (target.id === candidate.id) return true;
-        let cur = candidate;
-        let count = 0;
-        while (cur && count++ < 32) {
-          if (cur.id === target.id) return true;
-          if (!cur.parentId) break;
-          cur = cur.parentLayer || (I.val && I.val.layerById ? I.val.layerById.get(cur.parentId) : null);
-          if (!cur && I.val && I.val.layers) {
-            cur = I.val.layers.find(l => l.id === candidate.parentId);
-          }
-        }
-        return false;
-      };
-
-      const isNoneSelected = !uiState.currentSelectedLayer.parentId;
-      let itemsHtml = '';
-      const displayLayers = [...layers].reverse();
-
-      for (const l of displayLayers) {
-        const isSelf = (l.id === uiState.currentSelectedLayer.id);
-        const isCycle = wouldCauseCycle(uiState.currentSelectedLayer, l);
-        const isDisabled = isSelf || isCycle;
-        const isCurrentParent = (uiState.currentSelectedLayer.parentId === l.id);
-
-        let iconSrc = './icons/ac_add_shape.svg';
-        let tagColor = '#3366ff';
-        let subText = '';
-
-        if (l.tag === 'nullobj') {
-          iconSrc = './icons/ic_null.svg';
-          tagColor = '#00ffa8';
-          subText = 'Objek Null';
-        } else if (l.tag === 'camera') {
-          iconSrc = './icons/ic_camera_outline.svg';
-          tagColor = '#00c3ff';
-          subText = 'Kamera';
-        } else if (l.tag === 'embedScene' || l.tag === 'group' || (I.isGroup && I.isGroup(l))) {
-          iconSrc = './icons/ac_ic_groupelements.svg';
-          tagColor = '#a370f7';
-          subText = 'Grup';
-        } else if (l.tag === 'text') {
-          iconSrc = './icons/ac_edit_text.svg';
-          tagColor = '#ff9c00';
-          subText = 'Teks';
-        } else if (l.tag === 'audio') {
-          iconSrc = './icons/ac_ic_audio.svg';
-          tagColor = '#5cdbd3';
-          subText = 'Audio';
-        } else if (l.fillType === 'media' || l.fillImage || l.fillVideo) {
-          iconSrc = './icons/ic_add_imagevideo.svg';
-          tagColor = '#ff5c7c';
-          subText = 'Media';
-        }
-
-        itemsHtml += `
-          <div class="am-parent-item ${isCurrentParent ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}" data-layer-id="${l.id}">
-            <div class="am-parent-select-view"></div>
-            <div class="am-parent-tag-color" style="background:${tagColor};"></div>
-            <div class="am-parent-icon">
-              <img src="${iconSrc}" alt="${l.tag}">
-            </div>
-            <div class="am-parent-labels">
-              <span class="am-parent-label">${l.label || l.id || 'Layer'}</span>
-              ${subText ? `<span class="am-parent-sublabel">${subText}</span>` : ''}
-            </div>
-            <div class="am-parent-end-icon" style="${isCurrentParent ? '' : 'display:none;'}">
-              <img src="./icons/ic_parent_of_layer.svg" alt="Parent">
-            </div>
-            <div class="am-parent-disable-view"></div>
-          </div>
-        `;
-      }
-
-      popup.innerHTML = `
-        <div class="am-parent-card">
-          <div class="am-parent-none ${isNoneSelected ? 'selected' : ''}" id="am-parent-item-none">
-            <div class="am-parent-select-view"></div>
-            <div class="am-parent-none-icon">
-              <img src="./icons/ic_none_circle.svg" alt="None">
-            </div>
-            <div class="am-parent-labels">
-              <span class="am-parent-none-label">Tidak ada</span>
-            </div>
-            <div class="am-parent-end-icon" style="${isNoneSelected ? '' : 'display:none;'}">
-              <img src="./icons/ic_parent_of_layer.svg" alt="Selected">
-            </div>
-          </div>
-          <div class="am-parent-divider"></div>
-          <div class="am-parent-list" id="am-parent-layer-list">
-            ${itemsHtml}
-          </div>
-        </div>
-      `;
-
-      document.body.appendChild(popup);
-      activeParentPopup = popup;
-
-      if (anchorEl) {
-        const rect = anchorEl.getBoundingClientRect();
-        const popupWidth = 260;
-        let left = rect.right - popupWidth;
-        if (left < 8) left = 8;
-        popup.style.top = (rect.bottom + 6) + 'px';
-        popup.style.left = left + 'px';
-      }
-
-      const noneBtn = popup.querySelector("#am-parent-item-none");
-      if (noneBtn) {
-        noneBtn.addEventListener("click", () => {
-          closeLayerParentPopup();
-          if (I.setLayerParent) {
-            I.setLayerParent(uiState.currentSelectedLayer, '');
-          } else {
-            uiState.currentSelectedLayer.parentId = '';
-            uiState.currentSelectedLayer.parentLayer = null;
-            if (I.resolveHierarchy) I.resolveHierarchy();
-            I.V = true;
-            if (I.val2 && I.val2.renderAt) I.val2.renderAt(I.H);
-          }
-          updateParentButtonState(uiState.currentSelectedLayer);
-        });
-      }
-
-      popup.querySelectorAll(".am-parent-item:not(.disabled)").forEach(item => {
-        item.addEventListener("click", () => {
-          const targetId = item.dataset.layerId;
-          closeLayerParentPopup();
-          if (!targetId) return;
-          if (I.setLayerParent) {
-            I.setLayerParent(uiState.currentSelectedLayer, targetId);
-          } else {
-            uiState.currentSelectedLayer.parentId = targetId;
-            if (I.resolveHierarchy) I.resolveHierarchy();
-            I.V = true;
-            if (I.val2 && I.val2.renderAt) I.val2.renderAt(I.H);
-          }
-          updateParentButtonState(uiState.currentSelectedLayer);
-        });
-      });
-
-      const closeHandler = (ev) => {
-        if (!popup.contains(ev.target) && ev.target !== anchorEl && !anchorEl.contains(ev.target)) {
-          closeLayerParentPopup();
-          document.removeEventListener("pointerdown", closeHandler);
-        }
-      };
-      setTimeout(() => document.addEventListener("pointerdown", closeHandler), 20);
+  function parentKind(engineNow, layer) {
+    if (layer.tag === 'nullobj') return ['mc_null.svg', '#00ffa8', 'Objek Null'];
+    if (layer.tag === 'camera') return ['mc_camera_outline.svg', '#00c3ff', 'Kamera'];
+    if (layer.tag === 'embedScene' || layer.tag === 'group' || engineNow.isGroup?.(layer)) {
+      return ['mc_groupelements.svg', '#a370f7', 'Grup'];
     }
+    if (layer.tag === 'text') return ['mc_edit_text.svg', '#ff9c00', 'Teks'];
+    if (layer.tag === 'audio') return ['mc_audio.svg', '#5cdbd3', 'Audio'];
+    if (layer.fillType === 'media' || layer.fillImage || layer.fillVideo) {
+      return ['mc_add_imagevideo.svg', '#ff5c7c', 'Media'];
+    }
+    return ['mc_add_shape.svg', '#3366ff', ''];
+  }
 
-    // Element action bar controls
-    const elemBack = document.getElementById("am-btn-elem-back");
-    const elemParent = document.getElementById("am-btn-elem-parent");
-    const elemDelete = document.getElementById("am-btn-elem-delete");
-    const elemOverflow = document.getElementById("am-btn-elem-overflow");
-    const elemTitleInput = document.getElementById("am-elem-title");
+  function parentRow({ engineNow, layer, candidate }) {
+    const isCurrent = layer.parentId === candidate.id;
+    const blocked = candidate.id === layer.id || createsCycle(engineNow, layer, candidate);
+    const [file, color, subtitle] = parentKind(engineNow, candidate);
 
-    if (elemTitleInput) {
-      const saveElemTitle = () => {
-        if (!uiState.currentSelectedLayer) return;
-        const t = elemTitleInput.value.trim();
-        if (t) {
-          uiState.currentSelectedLayer.label = t;
-          I.V = true;
-          if (I.bind4) I.bind4();
-          if (I.omScheduleSave) I.omScheduleSave();
-        }
-      };
-      elemTitleInput.addEventListener("change", saveElemTitle);
-      elemTitleInput.addEventListener("blur", saveElemTitle);
-      elemTitleInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") elemTitleInput.blur();
+    const row = make('div', [
+      'mc-parent-item',
+      isCurrent ? 'selected' : '',
+      blocked ? 'disabled' : '',
+    ].filter(Boolean).join(' '));
+    row.dataset.layerId = candidate.id;
+
+    const tag = make('div', 'mc-parent-tag-color');
+    tag.style.background = color;
+    const iconBox = make('div', 'mc-parent-icon');
+    iconBox.appendChild(iconImage(file, candidate.tag));
+
+    const labels = make('div', 'mc-parent-labels');
+    labels.appendChild(make('span', 'mc-parent-label', candidate.label || candidate.id || 'Layer'));
+    if (subtitle) labels.appendChild(make('span', 'mc-parent-sublabel', subtitle));
+
+    const endMark = make('div', 'mc-parent-end-icon');
+    if (!isCurrent) endMark.style.display = 'none';
+    endMark.appendChild(iconImage('mc_parent_of_layer.svg', 'Parent'));
+
+    row.append(
+      make('div', 'mc-parent-select-view'),
+      tag,
+      iconBox,
+      labels,
+      endMark,
+      make('div', 'mc-parent-disable-view'),
+    );
+
+    if (!blocked) {
+      row.addEventListener('click', () => {
+        dismissParentPopup();
+        assignParent(engineNow, layer, candidate.id);
       });
     }
+    return row;
+  }
 
-    if (elemBack) {
-      elemBack.addEventListener("click", () => {
-        if (I.deselectLayer) I.deselectLayer();
-      });
-    }
-    if (elemParent) {
-      elemParent.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (!uiState.currentSelectedLayer) return;
-        openLayerParentPopup(elemParent);
-      });
-    }
-    if (elemDelete) {
-      elemDelete.addEventListener("click", () => {
-        if (uiState.currentSelectedLayer && I.deleteLayer) {
-          I.deleteLayer(uiState.currentSelectedLayer);
-          if (I.deselectLayer) I.deselectLayer();
-        }
-      });
-    }
-    if (elemOverflow) {
-      elemOverflow.addEventListener("click", (e) => {
-        if (!uiState.currentSelectedLayer) return;
-        const existing = document.getElementById("am-layer-overflow-menu");
-        if (existing) { existing.remove(); return; }
+  function openParentPicker(anchor) {
+    dismissParentPopup();
+    const layer = selected();
+    if (!layer) return;
 
-        const menu = document.createElement("div");
-        menu.id = "am-layer-overflow-menu";
-        menu.style.cssText = "position:absolute;top:46px;right:10px;background:#1a1d26;border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.6);z-index:999;display:flex;flex-direction:column;gap:4px;min-width:160px;";
+    const engineNow = window.__MC_INTERNAL || {};
+    const layers = engineNow.activeScene?.layers || [];
+    const noneSelected = !layer.parentId;
 
-        const isGrp = I.isGroup && I.isGroup(uiState.currentSelectedLayer);
-        const items = [];
-        if (isGrp) {
-          items.push({ text: "Edit Isi Grup", icon: "./icons/ac_ic_groupelements.svg", action: () => I.omEnterGroup && I.omEnterGroup(uiState.currentSelectedLayer) });
-          items.push({ text: "Buka Grup (Ungroup)", icon: "./icons/ic_exclude_group_bl.svg", action: () => I.omUngroup && I.omUngroup(uiState.currentSelectedLayer) });
-        }
-        items.push({ text: "Duplikat Layer", icon: "./icons/ic_layer_copy_paste_menu.svg", action: () => I.duplicateLayer && I.duplicateLayer(uiState.currentSelectedLayer) });
-        items.push({ text: "Hapus Layer", icon: "./icons/ac_ic_delete.svg", danger: true, action: () => {
-          if (I.deleteLayer) I.deleteLayer(uiState.currentSelectedLayer);
-          if (I.deselectLayer) I.deselectLayer();
-          uiState.currentSelectedLayer = null;
-        }});
+    const popup = make('div', 'mc-parent-popup');
+    popup.id = 'mc-parent-popup';
+    const card = make('div', 'mc-parent-card');
 
-        items.forEach(it => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.style.cssText = `background:transparent;border:0;color:${it.danger ? "#ff5252" : "#ffffff"};padding:8px 12px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;border-radius:6px;cursor:pointer;text-align:left;width:100%;`;
-          btn.innerHTML = `<img src="${it.icon}" style="width:16px;height:16px;filter:${it.danger ? "none" : "brightness(0) invert(1)"}"><span>${it.text}</span>`;
-          btn.addEventListener("click", () => {
-            menu.remove();
-            it.action();
-          });
-          menu.appendChild(btn);
-        });
-
-        document.body.appendChild(menu);
-        const closeMenu = (ev) => {
-          if (!menu.contains(ev.target) && ev.target !== elemOverflow && !elemOverflow.contains(ev.target)) {
-            menu.remove();
-            document.removeEventListener("pointerdown", closeMenu);
-          }
-        };
-        setTimeout(() => document.addEventListener("pointerdown", closeMenu), 20);
-      });
-    }
-
-    // Keyboard shortcuts: Escape to exit layer/subpanel, Backspace/Delete to remove selected layer
-    window.addEventListener("keydown", (e) => {
-      const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
-      const isInput = tag === "input" || tag === "textarea" || (document.activeElement && document.activeElement.isContentEditable);
-
-      if (e.key === "Escape") {
-        if (isInput) {
-          document.activeElement.blur();
-          return;
-        }
-        if (shared.getActiveCopyPastePopup()) {
-          closeCopyPastePopup();
-          return;
-        }
-        if (activeParentPopup) {
-          closeLayerParentPopup();
-          return;
-        }
-        if (liveShapeState.activeLiveShapeLayer) {
-          closeLiveShape(true);
-          return;
-        }
-        if (liveShapeState.activeEditPointsLayer) {
-          closeEditPoints(true);
-          return;
-        }
-        if (getActiveTextEditorLayer()) {
-          closeTextEditor(true);
-          return;
-        }
-        const sub = document.getElementById("am-subpanel-container");
-        if (sub && sub.classList.contains("open")) {
-          closeSubpanel();
-          return;
-        }
-        if (uiState.isAddPopupOpen) {
-          closeAddPopup();
-          return;
-        }
-        const fxSheet = document.getElementById("am-effect-picker-sheet");
-        if (fxSheet) {
-          fxSheet.remove();
-          return;
-        }
-        if (typeof window.omCloseMoveTransform === "function") {
-          window.omCloseMoveTransform();
-        }
-        if (I.deselectLayer) {
-          I.deselectLayer();
-        }
-        uiState.currentSelectedLayer = null;
-        return;
-      }
-
-      if ((e.key === "Backspace" || e.key === "Delete") && !isInput) {
-        const target = uiState.currentSelectedLayer || (I.val && I.val.layers && I.val2 && I.val2.debugSelectedLayerId && I.val.layers.find(x => x.id === I.val2.debugSelectedLayerId));
-        if (target && I.deleteLayer) {
-          e.preventDefault();
-          I.deleteLayer(target);
-          if (I.deselectLayer) I.deselectLayer();
-          uiState.currentSelectedLayer = null;
-        }
-        return;
-      }
+    const noneRow = make('div', `mc-parent-none${noneSelected ? ' selected' : ''}`);
+    noneRow.id = 'mc-parent-item-none';
+    const noneIcon = make('div', 'mc-parent-none-icon');
+    noneIcon.appendChild(iconImage('mc_none_circle.svg', 'None'));
+    const noneLabels = make('div', 'mc-parent-labels');
+    noneLabels.appendChild(make('span', 'mc-parent-none-label', 'Tidak ada'));
+    const noneMark = make('div', 'mc-parent-end-icon');
+    if (!noneSelected) noneMark.style.display = 'none';
+    noneMark.appendChild(iconImage('mc_parent_of_layer.svg', 'Selected'));
+    noneRow.append(make('div', 'mc-parent-select-view'), noneIcon, noneLabels, noneMark);
+    noneRow.addEventListener('click', () => {
+      dismissParentPopup();
+      assignParent(engineNow, layer, '');
     });
 
-    // Element edit panel buttons
-    const btnTrimLeft = document.getElementById("am-btn-trim-left");
-    const btnSplit = document.getElementById("am-btn-split");
-    const btnTrimRight = document.getElementById("am-btn-trim-right");
-    const btnAudio = document.getElementById("am-btn-audio");
-    const btnMoveTrans = document.getElementById("am-btn-movetransform");
-    const btnEditContext = document.getElementById("am-btn-editcontext");
-    const btnEffects = document.getElementById("am-btn-effects");
-    const btnColorFill = document.getElementById("am-btn-colorfill");
-    const btnBorderShadow = document.getElementById("am-btn-bordershadow");
-    const btnBlendOpacity = document.getElementById("am-btn-blendopacity");
+    const list = make('div', 'mc-parent-list');
+    list.id = 'mc-parent-layer-list';
+    for (const candidate of [...layers].reverse()) {
+      list.appendChild(parentRow({ engineNow, layer, candidate }));
+    }
 
-    const btnSpeed = document.getElementById("am-btn-speed");
-    if (btnSpeed) {
-      btnSpeed.addEventListener("click", () => {
-        openSubpanel("Kecepatan & Retiming", renderSpeedControl);
-      });
-    }
-    if (btnTrimLeft) btnTrimLeft.addEventListener("click", () => I.omTrimSide && I.omTrimSide("l", uiState.currentSelectedLayer));
-    if (btnSplit) btnSplit.addEventListener("click", () => I.splitLayerAt && I.splitLayerAt(uiState.currentSelectedLayer));
-    if (btnTrimRight) btnTrimRight.addEventListener("click", () => I.omTrimSide && I.omTrimSide("r", uiState.currentSelectedLayer));
-    if (btnAudio) {
-      btnAudio.addEventListener("click", () => {
-        openSubpanel("Volume & Audio", renderAudioVolume);
-      });
-    }
-    if (btnBorderShadow) {
-      btnBorderShadow.addEventListener("click", () => {
-        openSubpanel("Batas & Bayangan", renderBorderShadow);
-      });
-    }
-    if (btnMoveTrans) {
-      btnMoveTrans.addEventListener("click", () => {
-        openSubpanel("Move & Transform", renderMoveTransform);
-      });
-    }
-    const elemPanel = document.getElementById("am-element-edit-panel");
-    const subpanel = document.getElementById("am-subpanel-container");
-    const subpanelContent = document.getElementById("am-subpanel-content");
-    const navSetting = document.getElementById("am-navbar-setting");
-    const navSettingTitle = document.getElementById("am-setting-title");
-    const navSettingBack = document.getElementById("am-btn-setting-back");
+    card.append(noneRow, make('div', 'mc-parent-divider'), list);
+    popup.appendChild(card);
+    document.body.appendChild(popup);
+    parentPopup = popup;
 
-    function openSubpanel(title, renderFn) {
-      if (!uiState.currentSelectedLayer) return;
-      if (elemPanel) elemPanel.style.display = "none";
-      if (navElem) navElem.style.display = "none";
-      if (navDefault) navDefault.style.display = "none";
-      if (navSetting) {
-        navSetting.style.display = "flex";
-        if (navSettingTitle) navSettingTitle.textContent = title;
+    if (anchor) {
+      const rect = anchor.getBoundingClientRect();
+      popup.style.top = `${rect.bottom + 6}px`;
+      popup.style.left = `${Math.max(8, rect.right - 260)}px`;
+    }
+
+    const dismissOnOutside = (event) => {
+      if (popup.contains(event.target) || event.target === anchor || anchor?.contains(event.target)) return;
+      dismissParentPopup();
+      document.removeEventListener('pointerdown', dismissOnOutside);
+    };
+    setTimeout(() => document.addEventListener('pointerdown', dismissOnOutside), 20);
+  }
+
+  function bindLayerHeader() {
+    const titleInput = byId('mc-elem-title');
+    if (titleInput) {
+      const saveTitle = () => {
+        const layer = selected();
+        const title = titleInput.value.trim();
+        if (!layer || !title) return;
+        layer.label = title;
+        engine.isDirty = true;
+        engine.renderTimeline?.();
+        engine.mcScheduleSave?.();
+      };
+      titleInput.addEventListener('change', saveTitle);
+      titleInput.addEventListener('blur', saveTitle);
+      titleInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') titleInput.blur();
+      });
+    }
+
+    on('mc-btn-elem-back', 'click', () => engine.deselectLayer?.());
+
+    const parentButton = byId('mc-btn-elem-parent');
+    parentButton?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (selected()) openParentPicker(parentButton);
+    });
+
+    on('mc-btn-elem-delete', 'click', () => {
+      if (!selected() || !engine.deleteLayer) return;
+      engine.deleteLayer(selected());
+      engine.deselectLayer?.();
+    });
+
+    bindOverflowMenu();
+  }
+
+  function overflowEntries(layer) {
+    const entries = [];
+    if (engine.isGroup?.(layer)) {
+      entries.push(
+        {
+          label: 'Edit Isi Grup',
+          file: 'mc_groupelements.svg',
+          run: () => engine.mcEnterGroup?.(layer),
+        },
+        {
+          label: 'Buka Grup (Ungroup)',
+          file: 'mc_exclude_group.svg',
+          run: () => engine.mcUngroup?.(layer),
+        },
+      );
+    }
+    entries.push(
+      {
+        label: 'Duplikat Layer',
+        file: 'mc_layer_copy_paste_menu.svg',
+        run: () => engine.duplicateLayer?.(layer),
+      },
+      {
+        label: 'Hapus Layer',
+        file: 'mc_delete.svg',
+        danger: true,
+        run: () => {
+          engine.deleteLayer?.(layer);
+          engine.deselectLayer?.();
+          uiState.currentSelectedLayer = null;
+        },
+      },
+    );
+    return entries;
+  }
+
+  function bindOverflowMenu() {
+    const overflowButton = byId('mc-btn-elem-overflow');
+    overflowButton?.addEventListener('click', () => {
+      const layer = selected();
+      if (!layer) return;
+      const existing = byId('mc-layer-overflow-menu');
+      if (existing) {
+        existing.remove();
+        return;
       }
-      if (subpanel) {
-        subpanel.classList.add("open");
-        if (subpanelContent) {
-          subpanelContent.innerHTML = "";
-          renderFn(subpanelContent, uiState.currentSelectedLayer);
+
+      const menu = make('div');
+      menu.id = 'mc-layer-overflow-menu';
+      menu.style.cssText = 'position:absolute;top:46px;right:10px;background:#1a1d26;border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.6);z-index:999;display:flex;flex-direction:column;gap:4px;min-width:160px;';
+
+      for (const entry of overflowEntries(layer)) {
+        const button = make('button');
+        button.type = 'button';
+        button.style.cssText = `background:transparent;border:0;color:${entry.danger ? '#ff5252' : '#ffffff'};padding:8px 12px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;border-radius:6px;cursor:pointer;text-align:left;width:100%;`;
+        const image = iconImage(entry.file, '');
+        image.style.cssText = `width:16px;height:16px;filter:${entry.danger ? 'none' : 'brightness(0) invert(1)'}`;
+        button.append(image, make('span', '', entry.label));
+        button.addEventListener('click', () => {
+          menu.remove();
+          entry.run();
+        });
+        menu.appendChild(button);
+      }
+
+      document.body.appendChild(menu);
+      const dismissOnOutside = (event) => {
+        if (menu.contains(event.target) || event.target === overflowButton || overflowButton.contains(event.target)) return;
+        menu.remove();
+        document.removeEventListener('pointerdown', dismissOnOutside);
+      };
+      setTimeout(() => document.addEventListener('pointerdown', dismissOnOutside), 20);
+    });
+  }
+
+  function createSubpanel() {
+    const elementPanel = byId('mc-element-edit-panel');
+    const container = byId('mc-subpanel-container');
+    const content = byId('mc-subpanel-content');
+    const settingBar = byId('mc-navbar-setting');
+    const settingTitle = byId('mc-setting-title');
+
+    function syncDockBadge(title) {
+      if (typeof updateDockLayout !== 'function') return;
+      const badge = byId('mc-dock-subpanel-badge');
+      if (badge) {
+        if (title) badge.textContent = ` › ${title}`;
+        badge.style.display = title ? 'inline-block' : 'none';
+      }
+      updateDockLayout();
+    }
+
+    function open(title, render) {
+      const layer = selected();
+      if (!layer) return;
+      if (elementPanel) elementPanel.style.display = 'none';
+      if (navElem) navElem.style.display = 'none';
+      if (navDefault) navDefault.style.display = 'none';
+      if (settingBar) {
+        settingBar.style.display = 'flex';
+        if (settingTitle) settingTitle.textContent = title;
+      }
+      if (container) {
+        container.classList.add('open');
+        if (content) {
+          content.innerHTML = '';
+          render(content, layer);
         }
       }
-      if (typeof updateDockLayout === 'function') {
-        const badge = document.getElementById("am-dock-subpanel-badge");
-        if (badge) {
-          badge.textContent = " › " + title;
-          badge.style.display = "inline-block";
-        }
-        updateDockLayout();
+      syncDockBadge(title);
+    }
+
+    function close() {
+      container?.classList.remove('open');
+      if (settingBar) settingBar.style.display = 'none';
+      if (selected()) {
+        if (navElem) navElem.style.display = 'flex';
+        if (elementPanel) elementPanel.style.display = 'flex';
+      } else if (navDefault) {
+        navDefault.style.display = 'flex';
       }
+      syncDockBadge('');
     }
 
-    function closeSubpanel() {
-      if (subpanel) subpanel.classList.remove("open");
-      if (navSetting) navSetting.style.display = "none";
-      if (uiState.currentSelectedLayer) {
-        if (navElem) navElem.style.display = "flex";
-        if (elemPanel) elemPanel.style.display = "flex";
-      } else {
-        if (navDefault) navDefault.style.display = "flex";
+    on('mc-btn-setting-back', 'click', close);
+    window.mcCloseSubpanel = close;
+    return { open, close, container };
+  }
+
+  function handleEscape() {
+    if (shared.getActiveCopyPastePopup()) {
+      closeCopyPastePopup();
+      return;
+    }
+    if (parentPopup) {
+      dismissParentPopup();
+      return;
+    }
+    if (liveShapeState.activeLiveShapeLayer) {
+      closeLiveShape(true);
+      return;
+    }
+    if (liveShapeState.activeEditPointsLayer) {
+      closeEditPoints(true);
+      return;
+    }
+    if (getActiveTextEditorLayer()) {
+      closeTextEditor(true);
+      return;
+    }
+    if (subpanel.container?.classList.contains('open')) {
+      subpanel.close();
+      return;
+    }
+    if (uiState.isAddPopupOpen) {
+      closeAddPopup();
+      return;
+    }
+    const effectSheet = byId('mc-effect-picker-sheet');
+    if (effectSheet) {
+      effectSheet.remove();
+      return;
+    }
+    if (typeof window.mcCloseMoveTransform === 'function') window.mcCloseMoveTransform();
+    engine.deselectLayer?.();
+    uiState.currentSelectedLayer = null;
+  }
+
+  function deleteSelectedFromKeyboard(event) {
+    const debugId = engine.renderEngine?.debugSelectedLayerId;
+    const target = selected()
+      || (debugId && engine.activeScene?.layers?.find((layer) => layer.id === debugId));
+    if (!target || !engine.deleteLayer) return;
+    event.preventDefault();
+    engine.deleteLayer(target);
+    engine.deselectLayer?.();
+    uiState.currentSelectedLayer = null;
+  }
+
+  function bindKeyboard() {
+    window.addEventListener('keydown', (event) => {
+      const active = document.activeElement;
+      const tag = active?.tagName.toLowerCase() || '';
+      const editingText = tag === 'input' || tag === 'textarea' || Boolean(active?.isContentEditable);
+
+      if (event.key === 'Escape') {
+        if (editingText) active.blur();
+        else handleEscape();
+        return;
       }
-      if (typeof updateDockLayout === 'function') {
-        const badge = document.getElementById("am-dock-subpanel-badge");
-        if (badge) badge.style.display = "none";
-        updateDockLayout();
+      if ((event.key === 'Backspace' || event.key === 'Delete') && !editingText) {
+        deleteSelectedFromKeyboard(event);
       }
+    });
+  }
+
+  function bindInspectorGrid() {
+    const panels = [
+      ['mc-btn-speed', 'Kecepatan & Retiming', renderSpeedControl],
+      ['mc-btn-audio', 'Volume & Audio', renderAudioVolume],
+      ['mc-btn-bordershadow', 'Batas & Bayangan', renderBorderShadow],
+      ['mc-btn-movetransform', 'Move & Transform', renderMoveTransform],
+      ['mc-btn-effects', 'Efek', renderEffects],
+      ['mc-btn-colorfill', 'Warna & Isi', renderColorFill],
+      ['mc-btn-blendopacity', 'Blending & Opasitas', renderBlendingOpacity],
+    ];
+    for (const [id, title, render] of panels) {
+      on(id, 'click', () => subpanel.open(title, render));
     }
 
-    if (navSettingBack) navSettingBack.addEventListener("click", closeSubpanel);
-    window.omCloseSubpanel = closeSubpanel;
+    on('mc-btn-trim-left', 'click', () => engine.mcTrimSide?.('l', selected()));
+    on('mc-btn-split', 'click', () => engine.splitLayerAt?.(selected()));
+    on('mc-btn-trim-right', 'click', () => engine.mcTrimSide?.('r', selected()));
 
-    const btnCamera = document.getElementById("am-btn-camera");
-    if (btnCamera) {
-      btnCamera.addEventListener("click", () => {
-        if (!uiState.currentSelectedLayer) return;
-        openSubpanel("Opsi Kamera", renderCameraOptions);
+    on('mc-btn-camera', 'click', () => {
+      if (selected()) subpanel.open('Opsi Kamera', renderCameraOptions);
+    });
+
+    on('mc-btn-editcontext', 'click', () => {
+      const layer = selected();
+      if (!layer) return;
+      if (layer.tag === 'camera') subpanel.open('Opsi Kamera', renderCameraOptions);
+      else if (engine.isGroup?.(layer)) engine.mcEnterGroup?.(layer);
+      else if (layer.tag === 'text') openTextEditor(layer);
+      else if (layer.path || layer.points || layer.tag === 'drawing' || layer.tag === 'vector') openEditPoints(layer);
+      else openLiveShape(layer);
+    });
+  }
+
+  function bindShapeBar() {
+    on('mc-btn-liveshape-back', 'click', () => closeLiveShape(true));
+
+    const toggles = [
+      {
+        buttonId: 'mc-btn-liveshape-aspect',
+        imageId: 'mc-img-liveshape-aspect',
+        stateKey: 'isShapeRatioLocked',
+        onFile: 'mc_shape_aspect_lock.svg',
+        offFile: 'mc_shape_aspect_unlock.svg',
+      },
+      {
+        buttonId: 'mc-btn-liveshape-center',
+        imageId: 'mc-img-liveshape-center',
+        stateKey: 'isShapeFromCenter',
+        onFile: 'mc_shape_size_from_center.svg',
+        offFile: 'mc_shape_size_from_corner.svg',
+      },
+    ];
+
+    for (const toggle of toggles) {
+      const button = byId(toggle.buttonId);
+      button?.addEventListener('click', () => {
+        liveShapeState[toggle.stateKey] = !liveShapeState[toggle.stateKey];
+        button.classList.toggle('active', liveShapeState[toggle.stateKey]);
+        const image = byId(toggle.imageId);
+        if (image) image.src = `./icons/${liveShapeState[toggle.stateKey] ? toggle.onFile : toggle.offFile}`;
       });
     }
+  }
 
-    if (btnEditContext) {
-      btnEditContext.addEventListener("click", () => {
-        if (!uiState.currentSelectedLayer) return;
-        if (uiState.currentSelectedLayer.tag === "camera") {
-          openSubpanel("Opsi Kamera", renderCameraOptions);
-        } else if (I.isGroup && I.isGroup(uiState.currentSelectedLayer)) {
-          if (I.omEnterGroup) I.omEnterGroup(uiState.currentSelectedLayer);
-        } else if (uiState.currentSelectedLayer.tag === "text") {
-          openTextEditor(uiState.currentSelectedLayer);
-        } else if (uiState.currentSelectedLayer.path || uiState.currentSelectedLayer.points || uiState.currentSelectedLayer.tag === "drawing" || uiState.currentSelectedLayer.tag === "vector") {
-          openEditPoints(uiState.currentSelectedLayer);
-        } else {
-          openLiveShape(uiState.currentSelectedLayer);
+  function refreshPointView() {
+    applyPointsToLayer();
+    renderCanvasOverlay();
+  }
+
+  function bindPointModes() {
+    const pointModeButton = byId('mc-btn-mode-points');
+    const keyframeModeButton = byId('mc-btn-mode-keyframes');
+    if (!pointModeButton || !keyframeModeButton) return;
+
+    const pointTools = ['mc-ep-btn-openclose', 'mc-ep-btn-curvetype', 'mc-ep-btn-adddelpoint']
+      .map(byId).filter(Boolean);
+    const keyframeTools = ['mc-ep-btn-kf-toggle', 'mc-ep-btn-kf-curve']
+      .map(byId).filter(Boolean);
+
+    const setMode = (keyframeMode) => {
+      liveShapeState.epIsKeyframeMode = keyframeMode;
+      keyframeModeButton.classList.toggle('active', keyframeMode);
+      pointModeButton.classList.toggle('active', !keyframeMode);
+      for (const tool of pointTools) tool.style.display = keyframeMode ? 'none' : 'flex';
+      for (const tool of keyframeTools) tool.style.display = keyframeMode ? 'flex' : 'none';
+    };
+
+    pointModeButton.addEventListener('click', () => setMode(false));
+    keyframeModeButton.addEventListener('click', () => setMode(true));
+  }
+
+  function togglePointCurve() {
+    const point = liveShapeState.epPoints[liveShapeState.epActiveIdx];
+    if (!point) return;
+    const image = byId('mc-ep-img-curvetype');
+
+    if (point.type === 'curved') {
+      point.type = 'corner';
+      point.in = null;
+      point.out = null;
+      if (image) image.src = './icons/mc_vertex_sharp.svg';
+    } else {
+      const points = liveShapeState.epPoints;
+      const index = liveShapeState.epActiveIdx;
+      const previous = points[(index - 1 + points.length) % points.length];
+      const next = points[(index + 1) % points.length];
+      const reachX = (next.x - previous.x) * 0.25;
+      const reachY = (next.y - previous.y) * 0.25;
+      point.type = 'curved';
+      point.in = [point.x - reachX, point.y - reachY];
+      point.out = [point.x + reachX, point.y + reachY];
+      if (image) image.src = './icons/mc_vertex_curved.svg';
+    }
+    refreshPointView();
+  }
+
+  function addOrRemovePoint() {
+    const points = liveShapeState.epPoints;
+    const index = liveShapeState.epActiveIdx;
+    if (points.length > 3) {
+      points.splice(index, 1);
+      liveShapeState.epActiveIdx = Math.max(0, index - 1);
+    } else {
+      const current = points[index];
+      const next = points[(index + 1) % points.length];
+      points.splice(index + 1, 0, {
+        x: Math.round((current.x + next.x) / 2),
+        y: Math.round((current.y + next.y) / 2),
+        type: 'corner',
+        in: null,
+        out: null,
+      });
+      liveShapeState.epActiveIdx = index + 1;
+    }
+    applyPointsToLayer();
+    updateEditPointsUI();
+    renderCanvasOverlay();
+  }
+
+  function moveActivePoint(step) {
+    const count = liveShapeState.epPoints.length;
+    if (!count) return;
+    liveShapeState.epActiveIdx = (liveShapeState.epActiveIdx + step + count) % count;
+    updateEditPointsUI();
+    renderCanvasOverlay();
+  }
+
+  function bindPointTrackpad() {
+    const pad = byId('mc-ep-trackpad');
+    pad?.addEventListener('pointerdown', (event) => {
+      pad.setPointerCapture(event.pointerId);
+      let lastX = event.clientX;
+      let lastY = event.clientY;
+
+      const drag = (moveEvent) => {
+        const deltaX = (moveEvent.clientX - lastX) * 1.5;
+        const deltaY = (moveEvent.clientY - lastY) * 1.5;
+        lastX = moveEvent.clientX;
+        lastY = moveEvent.clientY;
+        const point = liveShapeState.epPoints[liveShapeState.epActiveIdx];
+        if (!point) return;
+        point.x += deltaX;
+        point.y += deltaY;
+        if (point.in) {
+          point.in[0] += deltaX;
+          point.in[1] += deltaY;
         }
-      });
-    }
-
-    const btnLsBack = document.getElementById("am-btn-liveshape-back");
-    const btnLsAspect = document.getElementById("am-btn-liveshape-aspect");
-    const imgLsAspect = document.getElementById("am-img-liveshape-aspect");
-    const btnLsCenter = document.getElementById("am-btn-liveshape-center");
-    const imgLsCenter = document.getElementById("am-img-liveshape-center");
-
-    if (btnLsBack) btnLsBack.addEventListener("click", () => closeLiveShape(true));
-    if (btnLsAspect) {
-      btnLsAspect.addEventListener("click", () => {
-        liveShapeState.isShapeRatioLocked = !liveShapeState.isShapeRatioLocked;
-        btnLsAspect.classList.toggle("active", liveShapeState.isShapeRatioLocked);
-        if (imgLsAspect) {
-          imgLsAspect.src = liveShapeState.isShapeRatioLocked ? "./icons/ic_shape_aspect_lock.svg" : "./icons/ic_shape_aspect_unlock.svg";
+        if (point.out) {
+          point.out[0] += deltaX;
+          point.out[1] += deltaY;
         }
-      });
-    }
-    if (btnLsCenter) {
-      btnLsCenter.addEventListener("click", () => {
-        liveShapeState.isShapeFromCenter = !liveShapeState.isShapeFromCenter;
-        btnLsCenter.classList.toggle("active", liveShapeState.isShapeFromCenter);
-        if (imgLsCenter) {
-          imgLsCenter.src = liveShapeState.isShapeFromCenter ? "./icons/ic_shape_size_from_center.svg" : "./icons/ic_shape_size_from_corner.svg";
-        }
-      });
-    }
+        refreshPointView();
+      };
 
-    const btnEpBack1 = document.getElementById("am-btn-editpoints-back");
-    const btnEpBack2 = document.getElementById("am-ep-btn-back");
-    if (btnEpBack1) btnEpBack1.addEventListener("click", () => closeEditPoints(true));
-    if (btnEpBack2) btnEpBack2.addEventListener("click", () => closeEditPoints(true));
+      const finish = () => {
+        pad.removeEventListener('pointermove', drag);
+        pad.removeEventListener('pointerup', finish);
+        pad.removeEventListener('pointercancel', finish);
+      };
 
-    const btnModePoints = document.getElementById("am-btn-mode-points");
-    const btnModeKf = document.getElementById("am-btn-mode-keyframes");
-    const btnOpenClose = document.getElementById("am-ep-btn-openclose");
-    const btnCurveType = document.getElementById("am-ep-btn-curvetype");
-    const btnAddDel = document.getElementById("am-ep-btn-adddelpoint");
-    const btnKfToggle = document.getElementById("am-ep-btn-kf-toggle");
-    const btnKfCurve = document.getElementById("am-ep-btn-kf-curve");
+      pad.addEventListener('pointermove', drag);
+      pad.addEventListener('pointerup', finish);
+      pad.addEventListener('pointercancel', finish);
+    });
+  }
 
-    if (btnModePoints && btnModeKf) {
-      btnModePoints.addEventListener("click", () => {
-        liveShapeState.epIsKeyframeMode = false;
-        btnModePoints.classList.add("active");
-        btnModeKf.classList.remove("active");
-        if (btnOpenClose) btnOpenClose.style.display = "flex";
-        if (btnCurveType) btnCurveType.style.display = "flex";
-        if (btnAddDel) btnAddDel.style.display = "flex";
-        if (btnKfToggle) btnKfToggle.style.display = "none";
-        if (btnKfCurve) btnKfCurve.style.display = "none";
-      });
-      btnModeKf.addEventListener("click", () => {
-        liveShapeState.epIsKeyframeMode = true;
-        btnModeKf.classList.add("active");
-        btnModePoints.classList.remove("active");
-        if (btnOpenClose) btnOpenClose.style.display = "none";
-        if (btnCurveType) btnCurveType.style.display = "none";
-        if (btnAddDel) btnAddDel.style.display = "none";
-        if (btnKfToggle) btnKfToggle.style.display = "flex";
-        if (btnKfCurve) btnKfCurve.style.display = "flex";
-      });
-    }
+  function bindPointEditor() {
+    on('mc-btn-editpoints-back', 'click', () => closeEditPoints(true));
+    on('mc-ep-btn-back', 'click', () => closeEditPoints(true));
+    bindPointModes();
 
-    if (btnKfCurve) {
-      btnKfCurve.addEventListener("click", () => {
-        if (typeof window.omOpenCurveEditor === "function") {
-          const epPanel = document.getElementById("am-editpoints-panel");
-          if (epPanel) epPanel.classList.remove("open");
-          window.omOpenCurveEditor({
-            prop: "points",
-            layer: liveShapeState.activeEditPointsLayer,
-            title: "Edit Poin",
-            onBack: () => {
-              if (epPanel) epPanel.classList.add("open");
-            }
-          });
-        }
+    on('mc-ep-btn-kf-curve', 'click', () => {
+      if (typeof window.mcOpenCurveEditor !== 'function') return;
+      const panel = byId('mc-editpoints-panel');
+      panel?.classList.remove('open');
+      window.mcOpenCurveEditor({
+        prop: 'points',
+        layer: liveShapeState.activeEditPointsLayer,
+        title: 'Edit Poin',
+        onBack: () => panel?.classList.add('open'),
       });
-    }
+    });
 
-    if (btnOpenClose) {
-      btnOpenClose.addEventListener("click", () => {
-        liveShapeState.epIsClosed = !liveShapeState.epIsClosed;
-        const img = document.getElementById("am-ep-img-openclose");
-        if (img) img.src = liveShapeState.epIsClosed ? "./icons/ac_ic_path_close.svg" : "./icons/ac_ic_path_open.svg";
-        applyPointsToLayer();
-        renderCanvasOverlay();
-      });
-    }
+    on('mc-ep-btn-openclose', 'click', () => {
+      liveShapeState.epIsClosed = !liveShapeState.epIsClosed;
+      const image = byId('mc-ep-img-openclose');
+      if (image) {
+        image.src = liveShapeState.epIsClosed
+          ? './icons/mc_path_close.svg'
+          : './icons/mc_path_open.svg';
+      }
+      refreshPointView();
+    });
 
-    if (btnCurveType) {
-      btnCurveType.addEventListener("click", () => {
-        if (!liveShapeState.epPoints[liveShapeState.epActiveIdx]) return;
-        const pt = liveShapeState.epPoints[liveShapeState.epActiveIdx];
-        const img = document.getElementById("am-ep-img-curvetype");
-        if (pt.type === "curved") {
-          pt.type = "corner";
-          pt.in = null;
-          pt.out = null;
-          if (img) img.src = "./icons/ac_ic_vertex_sharp.svg";
-        } else {
-          pt.type = "curved";
-          const prev = liveShapeState.epPoints[(liveShapeState.epActiveIdx - 1 + liveShapeState.epPoints.length) % liveShapeState.epPoints.length];
-          const next = liveShapeState.epPoints[(liveShapeState.epActiveIdx + 1) % liveShapeState.epPoints.length];
-          const vx = (next.x - prev.x) * 0.25;
-          const vy = (next.y - prev.y) * 0.25;
-          pt.in = [pt.x - vx, pt.y - vy];
-          pt.out = [pt.x + vx, pt.y + vy];
-          if (img) img.src = "./icons/ac_ic_vertex_curved.svg";
-        }
-        applyPointsToLayer();
-        renderCanvasOverlay();
-      });
-    }
+    on('mc-ep-btn-curvetype', 'click', togglePointCurve);
+    on('mc-ep-btn-adddelpoint', 'click', addOrRemovePoint);
+    on('mc-ep-btn-prev-contour', 'click', () => moveActivePoint(-1));
+    on('mc-ep-btn-next-contour', 'click', () => moveActivePoint(1));
+    bindPointTrackpad();
+  }
 
-    if (btnAddDel) {
-      btnAddDel.addEventListener("click", () => {
-        if (liveShapeState.epPoints.length > 3) {
-          liveShapeState.epPoints.splice(liveShapeState.epActiveIdx, 1);
-          liveShapeState.epActiveIdx = Math.max(0, liveShapeState.epActiveIdx - 1);
-        } else {
-          const nextIdx = (liveShapeState.epActiveIdx + 1) % liveShapeState.epPoints.length;
-          const p1 = liveShapeState.epPoints[liveShapeState.epActiveIdx];
-          const p2 = liveShapeState.epPoints[nextIdx];
-          const newPt = {
-            x: Math.round((p1.x + p2.x) / 2),
-            y: Math.round((p1.y + p2.y) / 2),
-            type: "corner",
-            in: null,
-            out: null
-          };
-          liveShapeState.epPoints.splice(liveShapeState.epActiveIdx + 1, 0, newPt);
-          liveShapeState.epActiveIdx = liveShapeState.epActiveIdx + 1;
-        }
-        applyPointsToLayer();
-        updateEditPointsUI();
-        renderCanvasOverlay();
-      });
-    }
+  subpanel = createSubpanel();
+  bindLayerHeader();
+  bindKeyboard();
+  bindInspectorGrid();
+  bindShapeBar();
+  bindPointEditor();
 
-    const btnPrevContour = document.getElementById("am-ep-btn-prev-contour");
-    const btnNextContour = document.getElementById("am-ep-btn-next-contour");
-    if (btnPrevContour) {
-      btnPrevContour.addEventListener("click", () => {
-        if (!liveShapeState.epPoints.length) return;
-        liveShapeState.epActiveIdx = (liveShapeState.epActiveIdx - 1 + liveShapeState.epPoints.length) % liveShapeState.epPoints.length;
-        updateEditPointsUI();
-        renderCanvasOverlay();
-      });
-    }
-    if (btnNextContour) {
-      btnNextContour.addEventListener("click", () => {
-        if (!liveShapeState.epPoints.length) return;
-        liveShapeState.epActiveIdx = (liveShapeState.epActiveIdx + 1) % liveShapeState.epPoints.length;
-        updateEditPointsUI();
-        renderCanvasOverlay();
-      });
-    }
-
-    const epTrackpad = document.getElementById("am-ep-trackpad");
-    if (epTrackpad) {
-      epTrackpad.addEventListener("pointerdown", (e) => {
-        epTrackpad.setPointerCapture(e.pointerId);
-        let lx = e.clientX, ly = e.clientY;
-        function onMove(ev) {
-          const dx = ev.clientX - lx;
-          const dy = ev.clientY - ly;
-          lx = ev.clientX;
-          ly = ev.clientY;
-          if (!liveShapeState.epPoints[liveShapeState.epActiveIdx]) return;
-          const pt = liveShapeState.epPoints[liveShapeState.epActiveIdx];
-          pt.x += dx * 1.5;
-          pt.y += dy * 1.5;
-          if (pt.in) { pt.in[0] += dx * 1.5; pt.in[1] += dy * 1.5; }
-          if (pt.out) { pt.out[0] += dx * 1.5; pt.out[1] += dy * 1.5; }
-          applyPointsToLayer();
-          renderCanvasOverlay();
-        }
-        function onUp() {
-          epTrackpad.removeEventListener("pointermove", onMove);
-          epTrackpad.removeEventListener("pointerup", onUp);
-          epTrackpad.removeEventListener("pointercancel", onUp);
-        }
-        epTrackpad.addEventListener("pointermove", onMove);
-        epTrackpad.addEventListener("pointerup", onUp);
-        epTrackpad.addEventListener("pointercancel", onUp);
-      });
-    }
-    if (btnEffects) {
-      btnEffects.addEventListener("click", () => {
-        openSubpanel("Efek", renderEffects);
-      });
-    }
-    if (btnColorFill) {
-      btnColorFill.addEventListener("click", () => {
-        openSubpanel("Warna & Isi", renderColorFill);
-      });
-    }
-    if (btnBlendOpacity) {
-      btnBlendOpacity.addEventListener("click", () => {
-        openSubpanel("Blending & Opasitas", renderBlendingOpacity);
-      });
-    }
-    registerUiAction('openSubpanel', openSubpanel);
-    registerUiAction('closeSubpanel', closeSubpanel);
-    registerUiAction('formatAmTime', formatAmTime);
-
-  shared.openSubpanelRef.fn = openSubpanel;
-  shared.closeSubpanelRef.fn = closeSubpanel;
+  registerUiAction('openSubpanel', subpanel.open);
+  registerUiAction('closeSubpanel', subpanel.close);
+  registerUiAction('formatTimecodeMs', formatTimecodeMs);
+  shared.openSubpanelRef.fn = subpanel.open;
+  shared.closeSubpanelRef.fn = subpanel.close;
 }
