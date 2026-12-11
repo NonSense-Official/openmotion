@@ -1,5 +1,5 @@
 import { loadIntoEditor } from './home-navigation.js';
-import { tutorialMarkup, elementsMarkup, loadHomeProjects } from './home-projects.js';
+import { loadHomeProjects } from './home-projects.js';
 import { openNewProjectModal } from './home-new-project.js';
 
 function setImportStatus(message, kind) {
@@ -180,59 +180,20 @@ async function installAddonFile(file) {
   }
 }
 
-function switchHomeTab(home, tab) {
-  home.querySelectorAll('.mc-home-tab').forEach((other) => other.classList.remove('active'));
-  tab.classList.add('active');
-  updateTabIndicator(tab);
-  const importBar = document.getElementById('mc-home-import-bar');
-  const container = document.getElementById('mc-home-project-list');
-  const showingProjects = tab.dataset.tab === 'projects';
-  if (importBar) importBar.style.display = showingProjects ? 'flex' : 'none';
-  if (!container) return;
-  if (showingProjects) {
-    container.className = 'mc-project-grid';
-    loadHomeProjects();
-  } else if (tab.dataset.tab === 'tutorial') {
-    container.className = 'mc-tutorial-grid';
-    container.innerHTML = tutorialMarkup();
-  } else {
-    container.className = 'mc-project-grid';
-    container.innerHTML = elementsMarkup();
-  }
-}
-
 export function setupHomeScreen() {
   if (document.getElementById('mc-home-screen')) return;
   const home = document.createElement('div');
   home.id = 'mc-home-screen';
   home.innerHTML = `
     <header class="mc-home-header">
-      <div class="mc-home-topbar">
-        <button id="mc-home-btn-menu" class="mc-home-btn" title="Menu">
-          <img src="/icons/icon-081.svg" alt="Menu">
-        </button>
-        <div class="mc-home-logo-wrap">
-          <img src="/icons/icon-095.svg" alt="MotionCraft" class="mc-home-logo-svg">
-        </div>
-        <button id="mc-home-btn-profile" class="mc-home-btn" title="Profile">
-          <img src="/icons/icon-001.svg" alt="Profile">
-        </button>
+      <div class="mc-home-brand">
+        <img src="/icons/icon-095.svg" alt="MotionCraft" class="mc-home-logo-svg">
       </div>
-      <nav class="mc-home-tabs" id="mc-home-tabs">
-        <button class="mc-home-tab" data-tab="tutorial">
-          <img src="/icons/icon-161.svg" alt="Tutorial">
-          <span>Tutorial</span>
-        </button>
-        <button class="mc-home-tab active" data-tab="projects">
-          <img src="/icons/icon-122.svg" alt="Projects">
-          <span>Projects</span>
-        </button>
-        <button class="mc-home-tab" data-tab="elements">
-          <img src="/icons/icon-121.svg" alt="Elements">
-          <span>Elements</span>
-        </button>
-        <div class="mc-home-tab-indicator" id="mc-home-tab-indicator"></div>
-      </nav>
+      <div class="mc-home-heading">
+        <h1>Your projects</h1>
+        <p>Pick up where you left off, or start something new.</p>
+      </div>
+      <button id="mc-home-new-btn" class="mc-home-new-btn">+ New project</button>
     </header>
     <div class="mc-home-import-bar" id="mc-home-import-bar">
       <div class="mc-import-input-wrap">
@@ -273,9 +234,8 @@ export function setupHomeScreen() {
     event.target.value = '';
   });
   renderAddonImports();
-  home.querySelectorAll('.mc-home-tab').forEach((tab) => {
-    tab.addEventListener('click', () => switchHomeTab(home, tab));
-  });
+  home.querySelector('#mc-home-new-btn')?.addEventListener('click', openNewProjectModal);
+  loadHomeProjects();
   home.querySelector('#mc-home-fab')?.addEventListener('click', openNewProjectModal);
 }
 

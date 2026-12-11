@@ -49,6 +49,10 @@ export function initRuntimeAudioTracksDrag(ctx) {
         const dragScale = pixelsPerMs();
         const originalStart = layer.startTime || 0;
         const originalEnd = layer.endTime != null ? layer.endTime : (state.activeScene.totalTime || 0);
+        const companions = (state.selectedLayerIds && state.selectedLayerIds.size > 1 && state.selectedLayerIds.has(layer.id))
+          ? state.selectedIdList().map((id) => state.resolveLayer(id)).filter((entry) => entry && entry !== layer)
+              .map((entry) => ({ entry, start: entry.startTime || 0, end: entry.endTime != null ? entry.endTime : (state.activeScene.totalTime || 0) }))
+          : [];
         let moved = false;
         const paintLive = () => {
           block.style.left = Math.round((offsetMs + (layer.startTime || 0)) * dragScale) + "px";
@@ -59,6 +63,10 @@ export function initRuntimeAudioTracksDrag(ctx) {
           moved = Math.abs(moveEvent.clientX - startX) > 2;
           if (side === "r") layer.endTime = Math.max(originalStart + 100, originalEnd + deltaMs);
           else layer.startTime = Math.max(0, Math.min(originalEnd - 100, originalStart + deltaMs));
+          for (const companion of companions) {
+            if (side === "r") companion.entry.endTime = Math.max(companion.start + 100, companion.end + deltaMs);
+            else companion.entry.startTime = Math.max(0, Math.min(companion.end - 100, companion.start + deltaMs));
+          }
           if (moved) paintLive();
         };
         const onUp = () => {
@@ -68,6 +76,10 @@ export function initRuntimeAudioTracksDrag(ctx) {
           if (!moved) {
             layer.startTime = originalStart;
             layer.endTime = originalEnd;
+            for (const companion of companions) {
+              companion.entry.startTime = companion.start;
+              companion.entry.endTime = companion.end;
+            }
             return;
           }
           state.pushUndo(snapshot);
@@ -93,6 +105,10 @@ export function initRuntimeAudioTracksDrag(ctx) {
         const dragScale = pixelsPerMs();
         const originalStart = layer.startTime || 0;
         const originalEnd = layer.endTime != null ? layer.endTime : (state.activeScene.totalTime || 0);
+        const companions = (state.selectedLayerIds && state.selectedLayerIds.size > 1 && state.selectedLayerIds.has(layer.id))
+          ? state.selectedIdList().map((id) => state.resolveLayer(id)).filter((entry) => entry && entry !== layer)
+              .map((entry) => ({ entry, start: entry.startTime || 0, end: entry.endTime != null ? entry.endTime : (state.activeScene.totalTime || 0) }))
+          : [];
         let moved = false;
         const onMove = (moveEvent) => {
           const deltaPx = moveEvent.clientX - startX;
@@ -103,6 +119,11 @@ export function initRuntimeAudioTracksDrag(ctx) {
           const nextStart = Math.max(0, originalStart + deltaPx / dragScale);
           layer.startTime = nextStart;
           layer.endTime = nextStart + durationMs;
+          for (const companion of companions) {
+            const shift = nextStart - originalStart;
+            companion.entry.startTime = Math.max(0, companion.start + shift);
+            companion.entry.endTime = companion.entry.startTime + (companion.end - companion.start);
+          }
           block.style.left = Math.round((offsetMs + nextStart) * dragScale) + "px";
         };
         const onUp = () => {

@@ -1,7 +1,7 @@
 #mc-project-settings-backdrop,
 #mc-export-backdrop {
     position: fixed; inset: 0; z-index: 2000;
-    display: none; align-items: flex-end; justify-content: center;
+    display: none; align-items: center; justify-content: center;
     background: rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(4px);
 }
@@ -10,13 +10,13 @@
 
 #mc-project-settings-sheet {
     display: flex; flex-direction: column; gap: 16px;
-    width: 100%; max-width: 440px; max-height: 85vh;
+    width: calc(100% - 32px); max-width: 520px; max-height: 88vh;
     padding: 16px 18px calc(18px + var(--mc-safe-bottom));
     box-sizing: border-box;
     overflow-y: auto;
-    background: #393939;
+    background: #1b1b1b;
     border-top: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 20px 20px 0 0;
+    border-radius: 20px;
     box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.7);
     animation: mcSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -54,7 +54,7 @@
     justify-content: center; gap: 5px;
     flex: 1;
     min-width: 0; height: 60px;
-    background: #2a2a2a; color: #a6a6a6;
+    background: #242424; color: #a6a6a6;
     border: 1.5px solid rgba(255, 255, 255, 0.12); border-radius: 8px;
     font-size: 11px; font-weight: 600;
     cursor: pointer;
@@ -62,9 +62,9 @@
     user-select: none;
 }
 .mc-aspect-card.active {
-    background: rgba(152, 152, 152, 0.12);
-    border-color: var(--mc-accent-gray);
-    color: var(--mc-accent-gray);
+    background: rgba(0, 201, 138, 0.12);
+    border-color: #00c98a;
+    color: #00c98a;
 }
 .mc-aspect-box {
     display: block;
@@ -101,7 +101,8 @@
 }
 .mc-setting-label {
     color: #ffffff;
-    font-size: 15px; font-weight: 500;
+    font-size: 14px; font-weight: 500;
+    white-space: nowrap;
 }
 .mc-setting-sublabel {
     color: #a6a6a6;

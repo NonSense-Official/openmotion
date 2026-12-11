@@ -84,7 +84,7 @@ export function initRuntimeProjectCreate(ctx) {
         <div class="mc-sizeinfo">Komposisi: <b id="mc-size">1080 × 1920</b></div>
       </div>
       <div class="mc-field"><label>Frame Rate</label><div class="mc-chips" id="mc-fps"></div></div>
-      <div class="mc-field"><label>Latar Back</label><div class="mc-row" id="mc-bg"></div></div>
+      <div class="mc-field"><label>Background</label><div class="mc-row" id="mc-bg"></div></div>
       <button class="mc-btn primary" type="button" id="mc-create">CREATE PROJECT</button>
       <button class="mc-btn" type="button" id="mc-cancel" style="margin-top:8px;background:var(--card);color:var(--text);border:1px solid var(--line2)">Cancel</button>
     </div>`;

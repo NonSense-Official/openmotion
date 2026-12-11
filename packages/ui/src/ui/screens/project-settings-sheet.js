@@ -155,7 +155,7 @@ function buildSettingsSheet() {
           </select>
         </div>
         <div class="mc-setting-row">
-          <div class="mc-setting-label-col"><span class="mc-setting-label">Latar Back</span></div>
+          <div class="mc-setting-label-col"><span class="mc-setting-label">Background</span></div>
           <div class="mc-bg-container">
             <div class="mc-color-swatches" id="mc-set-bgs">
               <div class="mc-color-swatch" data-bg="black" style="background:#000000;box-shadow:inset 0 0 0 1px #444;" title="Black"></div>

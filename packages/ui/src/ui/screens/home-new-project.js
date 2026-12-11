@@ -120,10 +120,11 @@ function buildNewProjectModal() {
     <div id="mc-new-project-card">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <span style="font-size:16px;font-weight:700;color:#fff;">Create Project</span>
-        <button id="mc-new-proj-close" class="mc-sheet-close">
-          <img src="/icons/icon-042.svg" alt="Close">
-        </button>
+        <button id="mc-new-proj-close" class="mc-new-proj-close" aria-label="Close">&times;</button>
       </div>
+      <div class="mc-new-proj-body">
+      <div class="mc-new-proj-preview"><div id="mc-new-proj-preview-box"></div><span id="mc-new-proj-preview-label">9:16</span></div>
+      <div class="mc-new-proj-form">
       <input type="text" id="mc-new-proj-title" class="mc-new-proj-title-input" value="New Project" placeholder="Project Name">
       <div class="mc-aspect-holder">
         <div class="mc-aspect-card mc-aspect-16-9" data-aspect="16:9"><div class="mc-aspect-box"></div><span>16:9</span></div>
@@ -149,7 +150,7 @@ function buildNewProjectModal() {
           </select>
         </div>
         <div class="mc-setting-row">
-          <span class="mc-setting-label">Latar Back</span>
+          <span class="mc-setting-label">Background</span>
           <div class="mc-color-swatches" id="mc-new-proj-bg-holder">
             <div class="mc-color-swatch active" data-color="#000000" style="background:#000;" title="Black"></div>
             <div class="mc-color-swatch" data-color="#ffffff" style="background:#fff;" title="White"></div>
@@ -158,7 +159,9 @@ function buildNewProjectModal() {
           </div>
         </div>
       </div>
-      <button id="mc-new-proj-btn-submit" class="mc-new-proj-btn-create">CREATE PROJECT</button>
+      <button id="mc-new-proj-btn-submit" class="mc-new-proj-btn-create">Create project</button>
+      </div>
+      </div>
       <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
         <span style="font-size:11px;font-weight:700;color:#8c93a7;text-transform:uppercase;">Or Import a Preset / Link</span>
         <div style="display:flex;gap:6px;">
@@ -173,6 +176,17 @@ function buildNewProjectModal() {
     </div>`;
   document.body.appendChild(backdrop);
   pickOne(backdrop, '.mc-aspect-card');
+  backdrop.querySelectorAll('.mc-aspect-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      const box = backdrop.querySelector('#mc-new-proj-preview-box');
+      const label = backdrop.querySelector('#mc-new-proj-preview-label');
+      const [w, h] = card.dataset.aspect.split(':').map(Number);
+      const scale = Math.min(150 / w, 210 / h);
+      box.style.width = `${Math.round(w * scale)}px`;
+      box.style.height = `${Math.round(h * scale)}px`;
+      label.textContent = card.dataset.aspect;
+    });
+  });
   pickOne(backdrop, '.mc-color-swatch');
   backdrop.querySelector('#mc-new-proj-close').addEventListener('click', () => backdrop.classList.remove('open'));
   const importButton = backdrop.querySelector('#mc-modal-btn-import');

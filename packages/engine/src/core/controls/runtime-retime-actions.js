@@ -54,9 +54,11 @@ export function initRuntimeRetimeActions() {
 
   function trimLayerSide(side, layer) {
     const selectedIds = runtime.selectedLayerIds.size ? runtime.selectedIdList() : [];
-    const targets = selectedIds.length
-      ? selectedIds.map((id) => runtime.resolveLayer(id)).filter(Boolean)
-      : [layer || currentLayer()].filter(Boolean);
+    const targets = layer
+      ? [layer]
+      : selectedIds.length > 1
+        ? selectedIds.map((id) => runtime.resolveLayer(id)).filter(Boolean)
+        : [currentLayer()].filter(Boolean);
     if (!targets.length) {
       runtime.appendLogMessage('[EDIT] trim: choose a layer first');
       return;

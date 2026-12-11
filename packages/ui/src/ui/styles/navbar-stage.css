@@ -291,7 +291,8 @@ body.mc-in-multiselect .tl-label { cursor: pointer; }
 .mc-playbar-btn svg {
     width: 20px; height: 20px;
     object-fit: contain;
-    filter: brightness(0) invert(1);
+    filter: brightness(0) invert(1) !important;
+    opacity: 1;
 }
 .mc-playbar-btn.active img {
     filter: invert(72%) sepia(85%) saturate(300%) hue-rotate(110deg) brightness(105%) contrast(102%);

@@ -31,9 +31,13 @@ export function createLayerInspectorGrid(engine, getSubpanel) {
       on(id, 'click', () => subpanel.open(title, render));
     }
 
-    on('mc-btn-trim-left', 'click', () => engine.trimLayerSide?.('l', selected()));
-    on('mc-btn-split', 'click', () => engine.splitLayersAtPlayhead?.(selected()));
-    on('mc-btn-trim-right', 'click', () => engine.trimLayerSide?.('r', selected()));
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest?.('#mc-btn-trim-left, #mc-btn-split, #mc-btn-trim-right');
+      if (!button) return;
+      if (button.id === 'mc-btn-trim-left') engine.trimLayerSide?.('l', selected());
+      else if (button.id === 'mc-btn-split') engine.splitLayersAtPlayhead?.(selected());
+      else engine.trimLayerSide?.('r', selected());
+    });
 
     on('mc-btn-camera', 'click', () => {
       if (selected()) subpanel.open('Camera Options', renderCameraOptions);
