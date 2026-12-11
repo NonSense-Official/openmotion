@@ -46,7 +46,11 @@ export function initRuntimeScenePrepare(ctx) {
       labelFor: (id) => String(id).split('.').pop(),
     });
 
-    const shapeIds = [...runtime.collectShapeIds(scene, new Set())];
+    let shapeIds = [...runtime.collectShapeIds(scene, new Set())];
+    try {
+      const shapeIndex = await (await fetch('./shape-index.json')).json();
+      shapeIds = [...new Set([...Object.keys(shapeIndex), ...shapeIds])];
+    } catch {}
     await loadLibrary({
       kind: 'shape',
       heading: 'Preparing built-in shapes…',

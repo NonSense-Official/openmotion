@@ -6,28 +6,28 @@
   <anchor key="r" setting="radialReach" anchorKind="radial" marker="gripMarker" />
   <anchor key="o" setting="shiftAmount" anchorKind="horizontal" presentation="squareMarker" marker="gripMarker" />
   <behavior language="javascript"><![CDATA[
-    // Two semicircles share the top and bottom tips: the outer one
-    // bulges left, the inner one is shifted by the offset fraction.
-    const HANDLE_RATIO = 0.5522847498307936;
-    function innerGeometry(settings) {
-      const fraction = settings.shiftAmount / 1000;
-      const scale = 2 * fraction - 1;
-      return { midX: settings.radialReach * scale,
-               handleX: settings.radialReach * HANDLE_RATIO * scale };
-    }
+    // The inner rim is an interpolation between the outer rim and
+    // its mirror; the shift setting is the interpolation weight.
+    const CUBIC = 0.5522847498307936;
+    const blend = (a, b, t) => a + (b - a) * t;
     function buildAnchors(settings) {
-      return { r: [0, settings.radialReach], o: [innerGeometry(settings).midX, 0] };
+      const weight = settings.shiftAmount / 1000;
+      return {
+        r: [0, settings.radialReach],
+        o: [blend(-settings.radialReach, settings.radialReach, weight), 0]
+      };
     }
     function buildOutline(settings) {
-      const r = settings.radialReach, k = r * HANDLE_RATIO;
-      const inner = innerGeometry(settings);
-      const top = { p: [0, -r], in: [-k, -r], out: [inner.handleX, -r] };
-      const bottom = { p: [0, r], in: [inner.handleX, r], out: [-k, r] };
+      const r = settings.radialReach, k = r * CUBIC;
+      const weight = settings.shiftAmount / 1000;
+      const innerX = blend(-r, r, weight);
+      const innerHandle = blend(-k, k, weight);
+      const node = (p, incoming, outgoing) => ({ p, in: incoming, out: outgoing });
       return [
-        top,
-        { p: [inner.midX, 0], in: [inner.midX, -k], out: [inner.midX, k] },
-        bottom,
-        { p: [-r, 0], in: [-r, k], out: [-r, -k] },
+        node([0, -r], [-k, -r], [innerHandle, -r]),
+        node([innerX, 0], [innerX, -k], [innerX, k]),
+        node([0, r], [innerHandle, r], [-k, r]),
+        node([-r, 0], [-r, k], [-r, -k]),
         { closed: true }
       ];
     }

@@ -9,34 +9,31 @@
   <anchor key="out" setting="outerRadialReach" anchorKind="radial" marker="gripMarker" />
   <anchor key="a" setting="tiltAngle" anchorKind="angular" marker="gripMarker" />
   <behavior language="javascript"><![CDATA[
-    // Alternating radii on a rotating spoke: outer tip, then the
-    // valley reached half a step later, repeated around the centre.
-    function spinner(settings) {
-      const step = Math.PI * 2 / settings.pointCount;
-      const start = Math.PI / 2 + settings.tiltAngle * Math.PI / 180;
-      const at = (radius, angle) => [radius * Math.cos(angle), -radius * Math.sin(angle)];
-      return { step, start, at };
-    }
+    // Alternating radii evaluated independently at each spoke angle,
+    // gathered with a flat map over the point indices.
+    const spoke = (radius, degrees) => {
+      const angle = degrees * Math.PI / 180;
+      return [radius * Math.cos(angle), -radius * Math.sin(angle)];
+    };
     function buildAnchors(settings) {
-      const spin = spinner(settings);
       const n = settings.pointCount;
+      const step = 360 / n, start = 90 + settings.tiltAngle;
       return {
-        in: spin.at(settings.innerRadialReach,
-                    spin.start + spin.step * Math.floor(n * 2 / 3) - spin.step / 2),
-        out: spin.at(settings.outerRadialReach,
-                     spin.start - spin.step * Math.floor(n / 3)),
-        a: spin.at(settings.outerRadialReach, spin.start)
+        in: spoke(settings.innerRadialReach, start + step * Math.floor(n * 2 / 3) - step / 2),
+        out: spoke(settings.outerRadialReach, start - step * Math.floor(n / 3)),
+        a: spoke(settings.outerRadialReach, start)
       };
     }
     function buildOutline(settings) {
-      const spin = spinner(settings);
-      const outline = [];
-      for (let index = 0; index < settings.pointCount; index++) {
-        outline.push(spin.at(settings.outerRadialReach, spin.start + spin.step * index));
-        outline.push(spin.at(settings.innerRadialReach, spin.start + spin.step * (index + 0.5)));
-      }
-      outline.push({ closed: true });
-      return outline;
+      const n = settings.pointCount;
+      const step = 360 / n, start = 90 + settings.tiltAngle;
+      const indices = Array.from({ length: Math.ceil(n) }, (_, index) => index)
+        .filter((index) => index < n);
+      const points = indices.flatMap((index) => [
+        spoke(settings.outerRadialReach, start + step * index),
+        spoke(settings.innerRadialReach, start + step * (index + 0.5))
+      ]);
+      return [...points, { closed: true }];
     }
   ]]></behavior>
 </shapeDefinition>

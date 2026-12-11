@@ -13,32 +13,25 @@
   <anchor key="nw" setting="dimensions" anchorKind="plane" inverted="xy" keepRatio="true" />
   <anchor key="ss" setting="horizontalSize" anchorKind="horizontal" presentation="squareMarker" marker="gripMarker" />
   <behavior language="javascript"><![CDATA[
-    // The outline is walked edge by edge from the top of the stem,
-    // alternating stem width and arm reach along each side.
+    // The twelve corners are stated as coordinates outright: stem
+    // half-width on one axis, full reach on the other, per quadrant.
     function buildAnchors(settings) {
       const { x: w, y: h } = settings.dimensions;
       const a = settings.horizontalSize / 2;
-      const signs = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0],
-                      ne: [1, -1], se: [1, 1], nw: [-1, -1], sw: [-1, 1] };
-      const anchors = { ss: [a, a] };
-      for (const name of Object.keys(signs))
-        anchors[name] = [signs[name][0] * w, signs[name][1] * h];
-      return anchors;
+      return {
+        ss: [a, a],
+        n: [0, -h], s: [0, h], e: [w, 0], w: [-w, 0],
+        ne: [w, -h], se: [w, h], nw: [-w, -h], sw: [-w, h]
+      };
     }
     function buildOutline(settings) {
       const { x: w, y: h } = settings.dimensions;
       const a = settings.horizontalSize / 2;
-      const steps = [[2 * a, 0], [0, h - a], [w - a, 0], [0, 2 * a],
-                     [-(w - a), 0], [0, h - a], [-2 * a, 0], [0, -(h - a)],
-                     [-(w - a), 0], [0, -2 * a], [w - a, 0]];
-      let cursor = [-a, -h];
-      const outline = [cursor];
-      for (const [dx, dy] of steps) {
-        cursor = [cursor[0] + dx, cursor[1] + dy];
-        outline.push(cursor);
-      }
-      outline.push({ closed: true });
-      return outline;
+      return [
+        [-a, -h], [a, -h], [a, -a], [w, -a], [w, a], [a, a],
+        [a, h], [-a, h], [-a, a], [-w, a], [-w, -a], [-a, -a],
+        { closed: true }
+      ];
     }
   ]]></behavior>
 </shapeDefinition>

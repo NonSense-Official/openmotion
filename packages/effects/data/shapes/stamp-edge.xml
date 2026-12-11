@@ -15,66 +15,63 @@
   <anchor key="sw" setting="dimensions" anchorKind="plane" inverted="x" keepRatio="true" />
   <anchor key="nw" setting="dimensions" anchorKind="plane" inverted="xy" keepRatio="true" />
   <behavior language="javascript"><![CDATA[
-    // Rounded box walked side by side, with semicircular notches
-    // spaced evenly along each straight run between the corners.
-    const HANDLE_RATIO = 0.5522847498307936;
-    function cornerRadius(settings) {
-      const { x: w, y: h } = settings.dimensions;
-      return Math.max(0, Math.min(settings.radialReach, w, h));
-    }
-    function notchesAlong(settings, side) {
-      const tooth = settings.perforationDimensions;
-      const pitch = tooth + settings.gapSize;
-      const count = pitch > 0 ? Math.floor((side.span - settings.gapSize) / pitch) : 0;
-      if (count <= 0) return [];
-      const gap = (side.span - count * tooth) / (count + 1);
-      const half = tooth / 2, grip = half * HANDLE_RATIO;
-      const place = (along, inward) => [
-        side.from[0] + side.dir[0] * along + side.inward[0] * inward,
-        side.from[1] + side.dir[1] * along + side.inward[1] * inward
-      ];
-      const points = [];
-      for (let index = 0; index < count; index++) {
-        const start = gap + index * (tooth + gap);
-        const middle = place(start + half, half);
-        points.push({ p: place(start, 0) });
-        points.push({
-          p: middle,
-          in: [middle[0] - side.dir[0] * grip, middle[1] - side.dir[1] * grip],
-          out: [middle[0] + side.dir[0] * grip, middle[1] + side.dir[1] * grip]
-        });
-        points.push({ p: place(start + tooth, 0) });
-      }
-      return points;
-    }
+    // Each side is addressed from its midpoint: notches sit at
+    // centred coordinates along the side, dipping inward by half
+    // their width, with leftover space split into equal gaps.
+    const CUBIC = 0.5522847498307936;
+    const radiusOf = (settings) =>
+      Math.max(0, Math.min(settings.radialReach, settings.dimensions.x, settings.dimensions.y));
     function buildAnchors(settings) {
       const { x: w, y: h } = settings.dimensions;
-      const signs = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0],
-                      ne: [1, -1], se: [1, 1], nw: [-1, -1], sw: [-1, 1] };
-      const anchors = { r: [-w + cornerRadius(settings), -h] };
-      for (const name of Object.keys(signs))
-        anchors[name] = [signs[name][0] * w, signs[name][1] * h];
-      return anchors;
+      return {
+        r: [-w + radiusOf(settings), -h],
+        n: [0, -h], s: [0, h], e: [w, 0], w: [-w, 0],
+        ne: [w, -h], se: [w, h], nw: [-w, -h], sw: [-w, h]
+      };
     }
     function buildOutline(settings) {
       const { x: w, y: h } = settings.dimensions;
-      const r = cornerRadius(settings);
-      const inset = r * HANDLE_RATIO;
+      const r = radiusOf(settings), inset = r * CUBIC;
       const sides = [
-        { from: [-w + r, -h], to: [w - r, -h], dir: [1, 0], inward: [0, 1], span: (w - r) * 2 },
-        { from: [w, -h + r], to: [w, h - r], dir: [0, 1], inward: [-1, 0], span: (h - r) * 2 },
-        { from: [w - r, h], to: [-w + r, h], dir: [-1, 0], inward: [0, -1], span: (w - r) * 2 },
-        { from: [-w, h - r], to: [-w, -h + r], dir: [0, -1], inward: [1, 0], span: (h - r) * 2 }
+        { mid: [0, -h], dir: [1, 0], inward: [0, 1], span: 2 * (w - r) },
+        { mid: [w, 0], dir: [0, 1], inward: [-1, 0], span: 2 * (h - r) },
+        { mid: [0, h], dir: [-1, 0], inward: [0, -1], span: 2 * (w - r) },
+        { mid: [-w, 0], dir: [0, -1], inward: [1, 0], span: 2 * (h - r) }
       ];
+      const at = (side, coordinate, depth) => [
+        side.mid[0] + side.dir[0] * coordinate + side.inward[0] * depth,
+        side.mid[1] + side.dir[1] * coordinate + side.inward[1] * depth
+      ];
+      const tooth = settings.perforationDimensions;
+      const pitch = tooth + settings.gapSize;
       const outline = [];
       for (const side of sides) {
-        outline.push({ p: side.from,
-                       in: [side.from[0] - side.dir[0] * inset,
-                            side.from[1] - side.dir[1] * inset] });
-        outline.push(...notchesAlong(settings, side));
-        outline.push({ p: side.to,
-                       out: [side.to[0] + side.dir[0] * inset,
-                             side.to[1] + side.dir[1] * inset] });
+        const startPoint = at(side, -side.span / 2, 0);
+        outline.push({
+          p: startPoint,
+          in: [startPoint[0] - side.dir[0] * inset, startPoint[1] - side.dir[1] * inset]
+        });
+        const count = pitch > 0 ? Math.floor((side.span - settings.gapSize) / pitch) : 0;
+        if (count > 0) {
+          const gap = (side.span - count * tooth) / (count + 1);
+          const half = tooth / 2, grip = half * CUBIC;
+          for (let index = 0; index < count; index++) {
+            const left = -side.span / 2 + gap + index * (tooth + gap);
+            const centre = at(side, left + half, half);
+            outline.push({ p: at(side, left, 0) });
+            outline.push({
+              p: centre,
+              in: [centre[0] - side.dir[0] * grip, centre[1] - side.dir[1] * grip],
+              out: [centre[0] + side.dir[0] * grip, centre[1] + side.dir[1] * grip]
+            });
+            outline.push({ p: at(side, left + tooth, 0) });
+          }
+        }
+        const endPoint = at(side, side.span / 2, 0);
+        outline.push({
+          p: endPoint,
+          out: [endPoint[0] + side.dir[0] * inset, endPoint[1] + side.dir[1] * inset]
+        });
       }
       outline.push({ closed: true });
       return outline;

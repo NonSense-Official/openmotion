@@ -59,6 +59,8 @@ export function initLayerSelectionHook() {
 
     if (layer) {
       const camera = layer.tag === 'camera';
+      const audio = layer.tag === 'audio';
+      setDisplay(document.querySelector('.mc-panel-grid'), audio ? 'none' : 'grid');
       setDisplay(parts.cameraButton, camera ? 'flex' : 'none');
       setDisplay(parts.contextButton, camera ? 'none' : 'flex');
       setEnabledLook(parts.colorButton, !camera);
@@ -83,6 +85,7 @@ export function initLayerSelectionHook() {
         parts.contextIcon.src = icon;
       }
     } else {
+      setDisplay(document.querySelector('.mc-panel-grid'), 'grid');
       setDisplay(parts.cameraButton, 'none');
       setDisplay(parts.contextButton, 'flex');
       setEnabledLook(parts.colorButton, true);

@@ -11,34 +11,27 @@
   <anchor key="sw" setting="dimensions" anchorKind="plane" inverted="x" keepRatio="true" />
   <anchor key="nw" setting="dimensions" anchorKind="plane" inverted="xy" keepRatio="true" />
   <behavior language="javascript"><![CDATA[
-    // Parametric ellipse sampled at the four cardinal angles; the
-    // handles follow the derivative direction at each sample.
-    const HANDLE_RATIO = 0.5522847498307936;
+    // Four axis endpoints written out directly; each handle runs
+    // parallel to the neighbouring axis, shortened by the ellipse
+    // cubic factor.
+    const CUBIC = 0.5522847498307936;
     function buildAnchors(settings) {
       const { x: rx, y: ry } = settings.dimensions;
-      const signs = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0],
-                      ne: [1, -1], se: [1, 1], nw: [-1, -1], sw: [-1, 1] };
-      const anchors = {};
-      for (const name of Object.keys(signs))
-        anchors[name] = [signs[name][0] * rx, signs[name][1] * ry];
-      return anchors;
+      return {
+        n: [0, -ry], s: [0, ry], e: [rx, 0], w: [-rx, 0],
+        ne: [rx, -ry], se: [rx, ry], nw: [-rx, -ry], sw: [-rx, ry]
+      };
     }
     function buildOutline(settings) {
       const { x: rx, y: ry } = settings.dimensions;
-      const outline = [];
-      for (let quarter = 0; quarter < 4; quarter++) {
-        const angle = -Math.PI / 2 + quarter * Math.PI / 2;
-        const point = [rx * Math.cos(angle), ry * Math.sin(angle)];
-        const slope = [-rx * Math.sin(angle) * HANDLE_RATIO,
-                       ry * Math.cos(angle) * HANDLE_RATIO];
-        outline.push({
-          p: point,
-          in: [point[0] - slope[0], point[1] - slope[1]],
-          out: [point[0] + slope[0], point[1] + slope[1]]
-        });
-      }
-      outline.push({ closed: true });
-      return outline;
+      const hx = rx * CUBIC, hy = ry * CUBIC;
+      return [
+        { p: [0, -ry], in: [-hx, -ry], out: [hx, -ry] },
+        { p: [rx, 0], in: [rx, -hy], out: [rx, hy] },
+        { p: [0, ry], in: [hx, ry], out: [-hx, ry] },
+        { p: [-rx, 0], in: [-rx, hy], out: [-rx, -hy] },
+        { closed: true }
+      ];
     }
   ]]></behavior>
 </shapeDefinition>

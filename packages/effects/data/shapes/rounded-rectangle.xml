@@ -13,43 +13,37 @@
   <anchor key="sw" setting="dimensions" anchorKind="plane" inverted="x" keepRatio="true" />
   <anchor key="nw" setting="dimensions" anchorKind="plane" inverted="xy" keepRatio="true" />
   <behavior language="javascript"><![CDATA[
-    // Each straight side contributes its two end points; the cubic
-    // handles reaching into the corners are offset along the side.
-    const HANDLE_RATIO = 0.5522847498307936;
-    function cornerRadius(settings) {
-      const { x: w, y: h } = settings.dimensions;
-      return Math.max(0, Math.min(settings.radialReach, w, h));
-    }
+    // Nodes hang off the four corner centres: each node is a centre
+    // plus a radius-length axis offset, and its handle continues
+    // along the side it belongs to.
+    const CUBIC = 0.5522847498307936;
+    const radiusOf = (settings) =>
+      Math.max(0, Math.min(settings.radialReach, settings.dimensions.x, settings.dimensions.y));
     function buildAnchors(settings) {
       const { x: w, y: h } = settings.dimensions;
-      const signs = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0],
-                      ne: [1, -1], se: [1, 1], nw: [-1, -1], sw: [-1, 1] };
-      const anchors = { r: [-w + cornerRadius(settings), -h] };
-      for (const name of Object.keys(signs))
-        anchors[name] = [signs[name][0] * w, signs[name][1] * h];
-      return anchors;
+      return {
+        r: [-w + radiusOf(settings), -h],
+        n: [0, -h], s: [0, h], e: [w, 0], w: [-w, 0],
+        ne: [w, -h], se: [w, h], nw: [-w, -h], sw: [-w, h]
+      };
     }
     function buildOutline(settings) {
       const { x: w, y: h } = settings.dimensions;
-      const r = cornerRadius(settings);
-      const inset = r * HANDLE_RATIO;
-      const sides = [
-        { from: [-w + r, -h], to: [w - r, -h], dir: [1, 0] },
-        { from: [w, -h + r], to: [w, h - r], dir: [0, 1] },
-        { from: [w - r, h], to: [-w + r, h], dir: [-1, 0] },
-        { from: [-w, h - r], to: [-w, -h + r], dir: [0, -1] }
+      const r = radiusOf(settings), inset = r * CUBIC;
+      const cx = w - r, cy = h - r;
+      // [centreX, centreY, nodeOffsetX, nodeOffsetY, handleDirX, handleDirY, isIncoming]
+      const layout = [
+        [-cx, -cy, 0, -r, -1, 0, true], [cx, -cy, 0, -r, 1, 0, false],
+        [cx, -cy, r, 0, 0, -1, true], [cx, cy, r, 0, 0, 1, false],
+        [cx, cy, 0, r, 1, 0, true], [-cx, cy, 0, r, -1, 0, false],
+        [-cx, cy, -r, 0, 0, 1, true], [-cx, -cy, -r, 0, 0, -1, false]
       ];
-      const outline = [];
-      for (const side of sides) {
-        outline.push({ p: side.from,
-                       in: [side.from[0] - side.dir[0] * inset,
-                            side.from[1] - side.dir[1] * inset] });
-        outline.push({ p: side.to,
-                       out: [side.to[0] + side.dir[0] * inset,
-                             side.to[1] + side.dir[1] * inset] });
-      }
-      outline.push({ closed: true });
-      return outline;
+      const nodes = layout.map(([ox, oy, dx, dy, hx, hy, incoming]) => {
+        const point = [ox + dx, oy + dy];
+        const handle = [point[0] + hx * inset, point[1] + hy * inset];
+        return incoming ? { p: point, in: handle } : { p: point, out: handle };
+      });
+      return [...nodes, { closed: true }];
     }
   ]]></behavior>
 </shapeDefinition>

@@ -68,6 +68,7 @@ export function createGizmoController(dependencies) {
     setTransformPropertyValue,
     updateMoveTransformReadouts,
     isAspectRatioLinked,
+    isScreenLocked,
   } = dependencies;
 
   let currentDrag = null;
@@ -135,12 +136,20 @@ export function createGizmoController(dependencies) {
     context.stroke();
   }
 
+  function liveStageElement() {
+    const stage = document.getElementById('mc-preview-stage') || stageElement;
+    if (stage && gizmoCanvas && gizmoCanvas.parentElement !== stage) {
+      stage.appendChild(gizmoCanvas);
+    }
+    return stage;
+  }
+
   function drawGizmo() {
     if (!gizmoCanvas) return;
     const context = gizmoCanvas.getContext('2d');
     if (!context) return;
 
-    const stageBounds = stageElement.getBoundingClientRect();
+    const stageBounds = liveStageElement().getBoundingClientRect();
     const ratio = window.devicePixelRatio || 1;
     const pixelWidth = Math.round(stageBounds.width * ratio);
     const pixelHeight = Math.round(stageBounds.height * ratio);
@@ -151,9 +160,10 @@ export function createGizmoController(dependencies) {
 
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, pixelWidth, pixelHeight);
+    if (isScreenLocked && isScreenLocked()) return;
 
     const layer = getCurrentLayer();
-    if (!layer || layer.hidden) return;
+    if (!layer || layer.hidden || layer.tag === 'audio') return;
     const geometry = measureLayerGeometry(layer);
     if (!geometry) return;
 
@@ -232,7 +242,7 @@ export function createGizmoController(dependencies) {
         Math.round(drag.initialPivot[1] + deltaY),
       ]);
     } else if (drag.mode === 'rot') {
-      const stageBounds = stageElement.getBoundingClientRect();
+      const stageBounds = liveStageElement().getBoundingClientRect();
       const bounds = drag.layer.gizmoBounds;
       const pointer = {
         x: event.clientX - stageBounds.left - bounds.offsetX,
@@ -305,17 +315,52 @@ export function createGizmoController(dependencies) {
     window.addEventListener('pointerup', handlePointerUp);
   }
 
+  function pickLayerAtPointer(event) {
+    const sceneLayers = mcInternal.activeScene?.layers || [];
+    for (let index = sceneLayers.length - 1; index >= 0; index -= 1) {
+      const candidate = sceneLayers[index];
+      if (!candidate || candidate.hidden || candidate.tag === 'audio') continue;
+      const geometry = measureLayerGeometry(candidate);
+      if (!geometry) continue;
+      const pointer = {
+        x: event.clientX - geometry.viewRect.left,
+        y: event.clientY - geometry.viewRect.top,
+      };
+      const handles = buildHandlePositions(geometry);
+      const corners = [handles.nw, handles.ne, handles.se, handles.sw];
+      if (pointInsideQuadrilateral(pointer, corners)
+        || distanceBetween(pointer, handles.pivot) < 14) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
   gizmoCanvas?.addEventListener('pointerdown', (event) => {
+    if (isScreenLocked && isScreenLocked()) return;
     const layer = getCurrentLayer();
-    if (!layer?.gizmoBounds) return;
-    const bounds = layer.gizmoBounds;
-    const stageBounds = stageElement.getBoundingClientRect();
-    const pointer = {
-      x: event.clientX - stageBounds.left - bounds.offsetX,
-      y: event.clientY - stageBounds.top - bounds.offsetY,
-    };
-    const mode = pickDragMode(pointer, bounds);
-    if (mode) startGizmoDrag(event, mode, layer);
+    if (layer?.gizmoBounds) {
+      const bounds = layer.gizmoBounds;
+      const stageBounds = liveStageElement().getBoundingClientRect();
+      const pointer = {
+        x: event.clientX - stageBounds.left - bounds.offsetX,
+        y: event.clientY - stageBounds.top - bounds.offsetY,
+      };
+      const mode = pickDragMode(pointer, bounds);
+      if (mode) {
+        startGizmoDrag(event, mode, layer);
+        return;
+      }
+    }
+    const picked = pickLayerAtPointer(event);
+    if (picked && picked !== layer) {
+      if (mcInternal.selectLayer) mcInternal.selectLayer(picked);
+      drawGizmo();
+      if (picked.gizmoBounds) startGizmoDrag(event, 'pos', picked);
+    } else if (!picked && layer && mcInternal.selectLayer) {
+      mcInternal.selectLayer(null);
+      drawGizmo();
+    }
   });
 
   return {

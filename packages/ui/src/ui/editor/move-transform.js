@@ -12,13 +12,50 @@ export function initMoveTransform() {
 
   injectMoveTransformStyles();
 
-  const stageElement = document.getElementById('stage');
+  const stageElement = document.getElementById('mc-preview-stage')
+    || document.getElementById('stage');
   let gizmoCanvas = document.getElementById('mcGizmoCanvas');
   if (!gizmoCanvas && stageElement) {
     gizmoCanvas = document.createElement('canvas');
     gizmoCanvas.id = 'mcGizmoCanvas';
     stageElement.appendChild(gizmoCanvas);
+  } else if (gizmoCanvas && stageElement && gizmoCanvas.parentElement !== stageElement) {
+    stageElement.appendChild(gizmoCanvas);
   }
+
+  const screenLock = { locked: localStorage.getItem('mc-preview-locked') === '1' };
+  let lockButton = document.getElementById('mcPreviewLockBtn');
+  if (!lockButton && stageElement) {
+    lockButton = document.createElement('button');
+    lockButton.id = 'mcPreviewLockBtn';
+    lockButton.type = 'button';
+    lockButton.style.cssText = [
+      'position:absolute', 'top:10px', 'left:10px', 'z-index:30',
+      'width:36px', 'height:36px', 'border-radius:10px',
+      'border:1px solid rgba(255,255,255,0.12)',
+      'background:rgba(34,34,34,0.92)', 'color:#e5e5e5',
+      'display:flex', 'align-items:center', 'justify-content:center',
+      'cursor:pointer', 'padding:0'
+    ].join(';');
+    stageElement.appendChild(lockButton);
+  }
+  function refreshLockButton() {
+    if (!lockButton) return;
+    lockButton.title = screenLock.locked ? 'Unlock screen' : 'Lock screen';
+    lockButton.setAttribute('aria-pressed', String(screenLock.locked));
+    lockButton.innerHTML = screenLock.locked
+      ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
+    if (gizmoCanvas) gizmoCanvas.style.pointerEvents = screenLock.locked ? 'none' : 'auto';
+  }
+  lockButton?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    screenLock.locked = !screenLock.locked;
+    localStorage.setItem('mc-preview-locked', screenLock.locked ? '1' : '0');
+    refreshLockButton();
+    hooks.drawGizmo();
+  });
+  refreshLockButton();
 
   let panel = document.getElementById('mcMtPanel');
   if (!panel) {
@@ -51,7 +88,8 @@ export function initMoveTransform() {
     setTransformPropertyValue: writeProperty,
     commitTransformChange: commitChange,
     updateMoveTransformReadouts: () => hooks.refreshReadout(),
-    isAspectRatioLinked: () => view.linkAspect
+    isAspectRatioLinked: () => view.linkAspect,
+    isScreenLocked: () => screenLock.locked
   });
 
   const { refreshCenter, refreshReadout } = createMoveTransformControls({
@@ -242,6 +280,12 @@ export function initMoveTransform() {
   };
 
   setInterval(() => {
+    const previewStage = document.getElementById('mc-preview-stage');
+    if (previewStage && lockButton && lockButton.parentElement !== previewStage) {
+      previewStage.appendChild(lockButton);
+      refreshLockButton();
+      drawGizmo();
+    }
     if (internal.selectedLayerIds) refreshMultiBar();
   }, 300);
   window.addEventListener('resize', drawGizmo);

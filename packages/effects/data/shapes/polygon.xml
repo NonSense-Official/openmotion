@@ -7,33 +7,28 @@
   <anchor key="r" setting="radialReach" anchorKind="radial" marker="gripMarker" />
   <anchor key="a" setting="tiltAngle" anchorKind="angular" marker="gripMarker" />
   <behavior language="javascript"><![CDATA[
-    // Vertices come from rotating a single radius vector by the
-    // exterior angle, starting pointed up before the tilt is added.
-    function spinner(settings) {
-      const step = Math.PI * 2 / settings.sideCount;
-      const start = Math.PI / 2 + settings.tiltAngle * Math.PI / 180;
-      const at = (angle) => [settings.radialReach * Math.cos(angle),
-                             -settings.radialReach * Math.sin(angle)];
-      return { step, start, at };
-    }
+    // Vertices from the closed-form polar equation, one independent
+    // trigonometric evaluation per side.
+    const vertexAt = (settings, degrees) => {
+      const angle = degrees * Math.PI / 180;
+      return [settings.radialReach * Math.cos(angle),
+              -settings.radialReach * Math.sin(angle)];
+    };
     function buildAnchors(settings) {
-      const spin = spinner(settings);
+      const step = 360 / settings.sideCount;
+      const start = 90 + settings.tiltAngle;
       return {
-        r: spin.at(spin.start - spin.step * Math.floor(settings.sideCount / 3)),
-        a: spin.at(spin.start)
+        r: vertexAt(settings, start - step * Math.floor(settings.sideCount / 3)),
+        a: vertexAt(settings, start)
       };
     }
     function buildOutline(settings) {
-      const spin = spinner(settings);
-      let vertex = spin.at(spin.start);
-      const outline = [];
-      const c = Math.cos(spin.step), s = Math.sin(spin.step);
-      for (let index = 0; index < Math.trunc(settings.sideCount); index++) {
-        outline.push(vertex);
-        vertex = [vertex[0] * c + vertex[1] * s, -vertex[0] * s + vertex[1] * c];
-      }
-      outline.push({ closed: true });
-      return outline;
+      const step = 360 / settings.sideCount;
+      const start = 90 + settings.tiltAngle;
+      const count = Math.trunc(settings.sideCount);
+      const vertices = Array.from({ length: count }, (_, index) =>
+        vertexAt(settings, start + step * index));
+      return [...vertices, { closed: true }];
     }
   ]]></behavior>
 </shapeDefinition>

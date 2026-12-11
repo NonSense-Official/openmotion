@@ -8,62 +8,47 @@
   <anchor key="s" setting="startingPoint" anchorKind="angular" presentation="squareMarker" marker="gripMarker" />
   <anchor key="e" setting="endingPoint" anchorKind="angular" presentation="squareMarker" marker="gripMarker" />
   <behavior language="javascript"><![CDATA[
-    // A sector is an arc traced by a rotating radius, closed by
-    // returning through the centre point.
-    const FULL_TURN = Math.PI * 2;
-    const wrapTurn = (angle) => angle - FULL_TURN * Math.trunc(angle / FULL_TURN);
-    function resolveSweep(settings, mirrored) {
-      const sign = mirrored ? -1 : 1;
-      const first = sign * settings.startingPoint * Math.PI / 180 + 1000 * FULL_TURN;
-      const second = sign * settings.endingPoint * Math.PI / 180 + 1000 * FULL_TURN;
-      const low = Math.min(first, second), high = Math.max(first, second);
-      const longWay = ((high - low) / FULL_TURN) % 2 >= 1;
-      return {
-        first, second,
-        begin: wrapTurn(low) + (longWay ? 0 : FULL_TURN),
-        finish: wrapTurn(high) + (longWay ? FULL_TURN : 0)
-      };
-    }
-    const rotate = ([x, y], angle) => {
-      const c = Math.cos(angle), s = Math.sin(angle);
-      return [x * c - y * s, x * s + y * c];
-    };
-    function traceArc(radius, begin, finish) {
-      const span = (finish - begin) % FULL_TURN;
-      const capped = Math.min(FULL_TURN, Math.abs(span)) * Math.sign(span || 1);
-      const segments = Math.max(1, Math.ceil(Math.abs(capped) / (Math.PI / 2)));
-      const step = capped / segments;
-      const reach = 4 / 3 * Math.tan(step / 4) * radius;
-      let point = rotate([radius, 0], begin);
-      const outline = [];
-      for (let index = 0; index < segments; index++) {
-        const tangent = [-point[1] / (radius || 1), point[0] / (radius || 1)];
-        const leaving = [point[0] + tangent[0] * reach, point[1] + tangent[1] * reach];
-        if (index === 0) outline.push({ p: point, out: leaving });
-        else outline[outline.length - 1].out = leaving;
-        point = rotate(point, step);
-        const endTangent = [-point[1] / (radius || 1), point[0] / (radius || 1)];
-        outline.push({ p: point, in: [point[0] - endTangent[0] * reach, point[1] - endTangent[1] * reach] });
+    // Sector boundary generated node by node in polar coordinates:
+    // rim points first, then the centre closes the wedge. Angles
+    // carry a thousand-turn offset so wrap arithmetic lands the same.
+    const TURN = Math.PI * 2;
+    const toRadians = (degrees) => degrees * Math.PI / 180;
+    function* rimNodes(settings) {
+      const ends = [-settings.startingPoint, -settings.endingPoint]
+        .map((degrees) => toRadians(degrees) + 1000 * TURN);
+      const low = Math.min(...ends), high = Math.max(...ends);
+      const longWay = Math.floor((high - low) / TURN) % 2 === 1;
+      const wrap = (angle) => angle - TURN * Math.trunc(angle / TURN);
+      const begin = wrap(low) + (longWay ? 0 : TURN);
+      const finish = wrap(high) + (longWay ? TURN : 0);
+      const raw = (finish - begin) % TURN;
+      const travel = Math.min(TURN, Math.abs(raw)) * Math.sign(raw || 1);
+      const count = Math.max(1, Math.ceil(Math.abs(travel) / (Math.PI / 2)));
+      const increment = travel / count;
+      const bulge = 4 / 3 * Math.tan(increment / 4);
+      for (let index = 0; index <= count; index++) {
+        const angle = begin + increment * index;
+        const x = settings.radialReach * Math.cos(angle);
+        const y = settings.radialReach * Math.sin(angle);
+        const node = { p: [x, y] };
+        if (index > 0) node.in = [x + y * bulge, y - x * bulge];
+        if (index < count) node.out = [x - y * bulge, y + x * bulge];
+        yield node;
       }
-      return outline;
     }
     function buildAnchors(settings) {
-      const sweep = resolveSweep(settings, false);
-      const place = (angle) => {
-        const [x, y] = rotate([settings.radialReach, 0], angle);
-        return [x, -y];
-      };
+      const rim = (degrees) => [
+        settings.radialReach * Math.cos(toRadians(degrees)),
+        -settings.radialReach * Math.sin(toRadians(degrees))
+      ];
       return {
-        r: place((sweep.first + sweep.second) / 2 + Math.PI),
-        s: place(sweep.first),
-        e: place(sweep.second)
+        r: rim((settings.startingPoint + settings.endingPoint) / 2 + 180),
+        s: rim(settings.startingPoint),
+        e: rim(settings.endingPoint)
       };
     }
     function buildOutline(settings) {
-      const sweep = resolveSweep(settings, true);
-      const outline = traceArc(settings.radialReach, sweep.begin, sweep.finish);
-      outline.push([0, 0], { closed: true });
-      return outline;
+      return [...rimNodes(settings), [0, 0], { closed: true }];
     }
   ]]></behavior>
 </shapeDefinition>

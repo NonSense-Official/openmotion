@@ -6,12 +6,17 @@
   <anchor key="p1" setting="pointNumber1" anchorKind="plane" marker="dotMarker" />
   <anchor key="p2" setting="pointNumber2" anchorKind="plane" marker="hollowDot" />
   <behavior language="javascript"><![CDATA[
+    // Endpoints are fetched by their numbered setting names.
+    const endpoint = (settings, index) => settings["pointNumber" + index];
     function buildAnchors(settings) {
-      return { p1: settings.pointNumber1, p2: settings.pointNumber2 };
+      return Object.fromEntries([1, 2].map((index) => ["p" + index, endpoint(settings, index)]));
     }
     function buildOutline(settings) {
-      const { pointNumber1: a, pointNumber2: b } = settings;
-      return [[a.x, a.y], [b.x, b.y], { closed: false }];
+      const points = [1, 2].map((index) => {
+        const { x, y } = endpoint(settings, index);
+        return [x, y];
+      });
+      return [...points, { closed: false }];
     }
   ]]></behavior>
 </shapeDefinition>

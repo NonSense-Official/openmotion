@@ -13,17 +13,17 @@
   <anchor key="p4" setting="pointNumber4" anchorKind="plane" marker="hollowDot" />
   <anchor key="p5" setting="pointNumber5" anchorKind="plane" marker="hollowDot" />
   <behavior language="javascript"><![CDATA[
-    // Five independent corners, emitted in their numbered order.
+    // Corners are collected by walking the numbered setting names,
+    // so anchors and outline share one gathered list.
+    const COUNT = 5;
+    const gathered = (settings) =>
+      Array.from({ length: COUNT }, (_, index) => settings["pointNumber" + (index + 1)]);
     function buildAnchors(settings) {
-      const { pointNumber1: p1, pointNumber2: p2, pointNumber3: p3,
-              pointNumber4: p4, pointNumber5: p5 } = settings;
-      return { p1, p2, p3, p4, p5 };
+      return Object.fromEntries(
+        gathered(settings).map((point, index) => ["p" + (index + 1), point]));
     }
     function buildOutline(settings) {
-      const corners = [settings.pointNumber1, settings.pointNumber2,
-                       settings.pointNumber3, settings.pointNumber4,
-                       settings.pointNumber5];
-      const outline = corners.map(({ x, y }) => [x, y]);
+      const outline = gathered(settings).map((point) => [point.x, point.y]);
       outline.push({ closed: settings.closeOutline });
       return outline;
     }

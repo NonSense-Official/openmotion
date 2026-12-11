@@ -9,62 +9,53 @@
   <anchor key="s" setting="startingPoint" anchorKind="angular" presentation="squareMarker" marker="gripMarker" />
   <anchor key="e" setting="endingPoint" anchorKind="angular" presentation="squareMarker" marker="gripMarker" />
   <behavior language="javascript"><![CDATA[
-    // The outline is traced by rotating a radius vector in equal
-    // steps; each cubic handle lies along the radius perpendicular.
-    const FULL_TURN = Math.PI * 2;
-    const wrapTurn = (angle) => angle - FULL_TURN * Math.trunc(angle / FULL_TURN);
-    function resolveSweep(settings, mirrored) {
-      const sign = mirrored ? -1 : 1;
-      const first = sign * settings.startingPoint * Math.PI / 180 + 1000 * FULL_TURN;
-      const second = sign * settings.endingPoint * Math.PI / 180 + 1000 * FULL_TURN;
-      const low = Math.min(first, second), high = Math.max(first, second);
-      const longWay = ((high - low) / FULL_TURN) % 2 >= 1;
+    // Parametric circle: a node is the radius times the unit vector
+    // at its angle, and handles come from differentiating that same
+    // expression, scaled by the cubic arc factor. Angles carry a
+    // thousand-turn offset so wrap arithmetic lands identically.
+    const TURN = Math.PI * 2;
+    const DEG = Math.PI / 180;
+    const shifted = (point, offset) => [point[0] + offset[0], point[1] + offset[1]];
+    function sweepWindow(settings) {
+      const mirrored = [-settings.startingPoint, -settings.endingPoint]
+        .map((degrees) => degrees * DEG + 1000 * TURN);
+      const lo = Math.min(...mirrored), hi = Math.max(...mirrored);
+      const longWay = Math.floor((hi - lo) / TURN) % 2 === 1;
+      const wrapped = (angle) => angle - TURN * Math.trunc(angle / TURN);
       return {
-        first, second,
-        begin: wrapTurn(low) + (longWay ? 0 : FULL_TURN),
-        finish: wrapTurn(high) + (longWay ? FULL_TURN : 0)
+        from: wrapped(lo) + (longWay ? 0 : TURN),
+        to: wrapped(hi) + (longWay ? TURN : 0)
       };
-    }
-    const rotate = ([x, y], angle) => {
-      const c = Math.cos(angle), s = Math.sin(angle);
-      return [x * c - y * s, x * s + y * c];
-    };
-    function traceArc(radius, begin, finish) {
-      const span = (finish - begin) % FULL_TURN;
-      const capped = Math.min(FULL_TURN, Math.abs(span)) * Math.sign(span || 1);
-      const segments = Math.max(1, Math.ceil(Math.abs(capped) / (Math.PI / 2)));
-      const step = capped / segments;
-      const reach = 4 / 3 * Math.tan(step / 4) * radius;
-      let point = rotate([radius, 0], begin);
-      const outline = [];
-      for (let index = 0; index < segments; index++) {
-        const tangent = [-point[1] / (radius || 1), point[0] / (radius || 1)];
-        const leaving = [point[0] + tangent[0] * reach, point[1] + tangent[1] * reach];
-        if (index === 0) outline.push({ p: point, out: leaving });
-        else outline[outline.length - 1].out = leaving;
-        point = rotate(point, step);
-        const endTangent = [-point[1] / (radius || 1), point[0] / (radius || 1)];
-        outline.push({ p: point, in: [point[0] - endTangent[0] * reach, point[1] - endTangent[1] * reach] });
-      }
-      return outline;
     }
     function buildAnchors(settings) {
-      const sweep = resolveSweep(settings, false);
-      const place = (angle) => {
-        const [x, y] = rotate([settings.radialReach, 0], angle);
-        return [x, -y];
-      };
+      const onRim = (degrees) => [
+        settings.radialReach * Math.cos(degrees * DEG),
+        -settings.radialReach * Math.sin(degrees * DEG)
+      ];
       return {
-        r: place((sweep.first + sweep.second) / 2 + Math.PI),
-        s: place(sweep.first),
-        e: place(sweep.second)
+        r: onRim((settings.startingPoint + settings.endingPoint) / 2 + 180),
+        s: onRim(settings.startingPoint),
+        e: onRim(settings.endingPoint)
       };
     }
     function buildOutline(settings) {
-      const sweep = resolveSweep(settings, true);
-      const outline = traceArc(settings.radialReach, sweep.begin, sweep.finish);
-      outline.push({ closed: settings.closeOutline });
-      return outline;
+      const { from, to } = sweepWindow(settings);
+      const rawSpan = (to - from) % TURN;
+      const span = Math.min(TURN, Math.abs(rawSpan)) * Math.sign(rawSpan || 1);
+      const pieces = Math.max(1, Math.ceil(Math.abs(span) / (Math.PI / 2)));
+      const step = span / pieces;
+      const arcFactor = 4 / 3 * Math.tan(step / 4);
+      const nodes = Array.from({ length: pieces + 1 }, (_, index) => {
+        const angle = from + step * index;
+        const point = [settings.radialReach * Math.cos(angle),
+                       settings.radialReach * Math.sin(angle)];
+        const handle = [-point[1] * arcFactor, point[0] * arcFactor];
+        const node = { p: point };
+        if (index > 0) node.in = shifted(point, [-handle[0], -handle[1]]);
+        if (index < pieces) node.out = shifted(point, handle);
+        return node;
+      });
+      return [...nodes, { closed: settings.closeOutline }];
     }
   ]]></behavior>
 </shapeDefinition>

@@ -9,45 +9,42 @@
   <anchor key="out" setting="outerRadialReach" anchorKind="radial" marker="gripMarker" />
   <anchor key="a" setting="tiltAngle" anchorKind="angular" marker="gripMarker" />
   <behavior language="javascript"><![CDATA[
-    // Tips are reached by repeatedly rotating one radius vector;
-    // a valley sits halfway through each rotation step.
-    function spinner(settings) {
-      const step = Math.PI * 2 / settings.pointCount;
-      const start = Math.PI / 2 + settings.tiltAngle * Math.PI / 180;
-      const at = (radius, angle) => [radius * Math.cos(angle), -radius * Math.sin(angle)];
-      const turn = ([x, y]) => {
-        const c = Math.cos(step), s = Math.sin(step);
-        return [x * c + y * s, -x * s + y * c];
-      };
-      return { step, start, at, turn };
-    }
+    // Each petal is placed by its own polar angle, computed from
+    // scratch per index instead of carrying a rotated vector along.
+    const polar = (radius, degrees) => {
+      const angle = degrees * Math.PI / 180;
+      return [radius * Math.cos(angle), -radius * Math.sin(angle)];
+    };
     function buildAnchors(settings) {
-      const spin = spinner(settings);
       const n = settings.pointCount;
+      const stepDegrees = 360 / n;
+      const startDegrees = 90 + settings.tiltAngle;
       return {
-        in: spin.at(settings.innerRadialReach,
-                    spin.start + spin.step * Math.floor(n * 2 / 3) - spin.step / 2),
-        out: spin.at(settings.outerRadialReach,
-                     spin.start - spin.step * Math.floor(n / 3)),
-        a: spin.at(settings.outerRadialReach, spin.start)
+        in: polar(settings.innerRadialReach,
+                  startDegrees + stepDegrees * (Math.floor(n * 2 / 3) - 0.5)),
+        out: polar(settings.outerRadialReach,
+                   startDegrees - stepDegrees * Math.floor(n / 3)),
+        a: polar(settings.outerRadialReach, startDegrees)
       };
     }
     function buildOutline(settings) {
-      const spin = spinner(settings);
-      const spread = settings.innerRadialReach * Math.PI / settings.pointCount;
-      let tip = spin.at(settings.outerRadialReach, spin.start);
+      const n = settings.pointCount;
+      const stepDegrees = 360 / n;
+      const startDegrees = 90 + settings.tiltAngle;
+      const spread = settings.innerRadialReach * Math.PI / n;
       const outline = [];
-      for (let index = 0; index < settings.pointCount; index++) {
-        const length = Math.hypot(tip[0], tip[1]) || 1;
-        const tangent = [tip[1] / length, -tip[0] / length];
+      for (let index = 0; index < n; index++) {
+        const degrees = startDegrees + stepDegrees * index;
+        const angle = degrees * Math.PI / 180;
+        const tip = polar(settings.outerRadialReach, degrees);
+        const reach = Math.sign(settings.outerRadialReach) * spread;
+        const tangent = [-Math.sin(angle), -Math.cos(angle)];
         outline.push({
           p: tip,
-          in: [tip[0] - tangent[0] * spread, tip[1] - tangent[1] * spread],
-          out: [tip[0] + tangent[0] * spread, tip[1] + tangent[1] * spread]
+          in: [tip[0] - tangent[0] * reach, tip[1] - tangent[1] * reach],
+          out: [tip[0] + tangent[0] * reach, tip[1] + tangent[1] * reach]
         });
-        outline.push(spin.at(settings.innerRadialReach,
-                             spin.start + spin.step * (index + 0.5)));
-        tip = spin.turn(tip);
+        outline.push(polar(settings.innerRadialReach, degrees + stepDegrees / 2));
       }
       outline.push({ closed: true });
       return outline;

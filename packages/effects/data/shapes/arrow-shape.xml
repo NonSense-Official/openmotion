@@ -12,45 +12,54 @@
   <anchor key="hw" setting="arrowheadWidth" anchorKind="axisDirection" presentation="squareMarker" marker="gripMarker" />
   <anchor key="hl" setting="arrowheadLength" anchorKind="axisDirection" presentation="squareMarker" marker="gripMarker" />
   <behavior language="javascript"><![CDATA[
-    // The arrow is authored in shaft coordinates, then mapped onto
-    // the start-to-end axis with a two-column basis transform.
-    function basis(settings) {
-      const run = [settings.endingPoint.x - settings.startingPoint.x,
-                   settings.endingPoint.y - settings.startingPoint.y];
-      const length = Math.hypot(run[0], run[1]) || 1;
-      const along = [run[0] / length, run[1] / length];
-      const across = [-along[1], along[0]];
-      return { along, across, length,
-               neck: length - settings.arrowheadLength,
-               tail: Math.min(settings.arrowheadWidth, settings.tailThickness),
-               head: settings.arrowheadWidth };
-    }
-    function mapPoint(settings, frame, [u, v]) {
-      return [settings.startingPoint.x + frame.along[0] * u + frame.across[0] * v,
-              settings.startingPoint.y + frame.along[1] * u + frame.across[1] * v];
+    // World-space construction: interpolate along the shaft to the
+    // neck, then offset sideways from the three shaft stations.
+    const between = (a, b, t) => [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t];
+    const offsetBy = (point, direction, distance) =>
+      [point[0] + direction[0] * distance, point[1] + direction[1] * distance];
+    function shaft(settings) {
+      const dx = settings.endingPoint.x - settings.startingPoint.x;
+      const dy = settings.endingPoint.y - settings.startingPoint.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const sideways = [-dy / length, dx / length];
+      const neckAt = (length - settings.arrowheadLength) / length;
+      return {
+        sideways,
+        tailHalf: Math.min(settings.arrowheadWidth, settings.tailThickness),
+        headHalf: settings.arrowheadWidth,
+        neck: between(settings.startingPoint, settings.endingPoint, neckAt),
+        neckAt,
+        forward: [dx / length, dy / length]
+      };
     }
     function buildAnchors(settings) {
-      const frame = basis(settings);
-      const grip = (local, axis) => {
-        const [x, y] = mapPoint(settings, frame, local);
-        return { x, y, axis };
-      };
+      const frame = shaft(settings);
+      const gripStation = between(settings.startingPoint, settings.endingPoint, frame.neckAt / 3);
+      const lwPoint = offsetBy(gripStation, frame.sideways, frame.tailHalf);
+      const hwPoint = offsetBy(frame.neck, frame.sideways, frame.headHalf);
+      const hlPoint = offsetBy(frame.neck, frame.sideways, -(frame.tailHalf + frame.headHalf) / 2);
       return {
-        s: settings.startingPoint, e: settings.endingPoint,
-        lw: grip([frame.neck / 3, frame.tail], frame.across),
-        hw: grip([frame.neck, frame.head], frame.across),
-        hl: grip([frame.neck, -(frame.tail + frame.head) / 2],
-                 [-frame.along[0], -frame.along[1]])
+        s: settings.startingPoint,
+        e: settings.endingPoint,
+        lw: { x: lwPoint[0], y: lwPoint[1], axis: frame.sideways },
+        hw: { x: hwPoint[0], y: hwPoint[1], axis: frame.sideways },
+        hl: { x: hlPoint[0], y: hlPoint[1], axis: [-frame.forward[0], -frame.forward[1]] }
       };
     }
     function buildOutline(settings) {
-      const frame = basis(settings);
-      const local = [[0, frame.tail], [0, -frame.tail],
-                     [frame.neck, -frame.tail], [frame.neck, -frame.head],
-                     [frame.length, 0],
-                     [frame.neck, frame.head], [frame.neck, frame.tail]];
-      return local.map((point) => mapPoint(settings, frame, point))
-                  .concat([{ closed: true }]);
+      const frame = shaft(settings);
+      const start = [settings.startingPoint.x, settings.startingPoint.y];
+      const tip = [settings.endingPoint.x, settings.endingPoint.y];
+      return [
+        offsetBy(start, frame.sideways, frame.tailHalf),
+        offsetBy(start, frame.sideways, -frame.tailHalf),
+        offsetBy(frame.neck, frame.sideways, -frame.tailHalf),
+        offsetBy(frame.neck, frame.sideways, -frame.headHalf),
+        tip,
+        offsetBy(frame.neck, frame.sideways, frame.headHalf),
+        offsetBy(frame.neck, frame.sideways, frame.tailHalf),
+        { closed: true }
+      ];
     }
   ]]></behavior>
 </shapeDefinition>

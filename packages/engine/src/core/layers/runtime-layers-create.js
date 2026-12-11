@@ -126,7 +126,7 @@ export function initRuntimeLayersCreate(ctx) {
 
   function addShapeLayer(shapeKey) {
     const dimensions = currentSceneDimensions();
-    const side = Math.round(Math.min(dimensions.width, dimensions.height) * 0.6);
+    const side = Math.round(Math.min(dimensions.width, dimensions.height) * 0.3);
     const shapeType = String(shapeKey || '').startsWith('motioncraft.shape.')
       ? shapeKey
       : 'motioncraft.shape.rectangle';
