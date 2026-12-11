@@ -101,6 +101,8 @@ export function initRuntimeLayersCreate(ctx) {
         (runtime.groupStack.length ? ' (inside group)' : ''),
     );
     await refreshMediaKeepingGroup();
+    if (runtime.saveProjectToServer) runtime.saveProjectToServer();
+    else runtime.scheduleProjectSave();
     return layer;
   }
 

@@ -23,6 +23,7 @@ export function initRuntimeLayers() {
     captureLayerStyle: ctx.captureLayerStyle,
     applyClipboardStyle: ctx.applyClipboardStyle,
     selectEveryLayer: ctx.selectEveryLayer,
+    toggleLayerSelection: ctx.toggleLayerSelection,
     removeLayer: ctx.removeLayer,
     openLayerMenu: ctx.openLayerMenu,
     shortLayerId: ctx.shortLayerId,

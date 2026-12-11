@@ -16,6 +16,7 @@ export const canvasMediaMethods = {
       return;
     }
     if (media.tagName === 'VIDEO' && media.readyState < 2) return;
+    if (media.tagName === 'IMG' && (!media.complete || !media.naturalWidth)) return;
     const sourceWidth = media.videoWidth || media.naturalWidth || media.width || 1;
     const sourceHeight = media.videoHeight || media.naturalHeight || media.height || 1;
     const rotationDeg = resolveEffectiveRotationDeg(layer, sourceWidth, sourceHeight);

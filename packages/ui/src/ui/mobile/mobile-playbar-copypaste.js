@@ -193,6 +193,29 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
         run: () => engine.duplicateLayers?.(layer),
       }),
       copyPasteEntry({
+        id: 'mc-cp-savepreset',
+        file: 'icon-045.svg',
+        alt: 'Save Preset',
+        label: 'Save Preset',
+        enabled: hasSelection,
+        run: () => {
+          const copied = engine.copyLayersToClipboard?.() || [];
+          if (!copied.length) return;
+          const preset = {
+            format: 'motioncraft-preset',
+            version: 1,
+            title: layer?.label || 'Preset',
+            layers: copied,
+          };
+          const blob = new Blob([JSON.stringify(preset, null, 2)], { type: 'application/json' });
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = `${preset.title}.motioncraft-preset.json`;
+          link.click();
+          URL.revokeObjectURL(link.href);
+        },
+      }),
+      copyPasteEntry({
         id: 'mc-cp-copystyle',
         file: 'icon-045.svg',
         alt: 'Copy Style',

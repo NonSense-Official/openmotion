@@ -73,6 +73,17 @@ export function createGizmoController(dependencies) {
 
   let currentDrag = null;
 
+  function findCompositionParent(scene, layer) {
+    for (const candidate of scene?.layers || []) {
+      if (candidate.tag === 'embedScene' && candidate.scene?.layers?.includes(layer)) return candidate;
+      if (candidate.scene) {
+        const nested = findCompositionParent(candidate.scene, layer);
+        if (nested) return nested;
+      }
+    }
+    return null;
+  }
+
   function measureLayerGeometry(layer) {
     const engine = mcInternal.renderEngine;
     if (!engine?.scene || !engine.canvas) return null;
@@ -82,22 +93,44 @@ export function createGizmoController(dependencies) {
     const displayScale = canvasBounds.height / engine.scene.height;
 
     const playheadMs = mcInternal.playheadTimeMs || 0;
-    const layerElapsedMs = playheadMs - (layer.startTime || 0);
+    const composition = findCompositionParent(engine.scene, layer);
+    const scenePlayheadMs = composition ? playheadMs - (composition.startTime || 0) : playheadMs;
+    const layerElapsedMs = scenePlayheadMs - (layer.startTime || 0);
     const localTimeSeconds = Math.max(0, layerElapsedMs) / 1000;
-    const sampledValue = engine.layerProgressAtTime ? engine.layerProgressAtTime(layer, layerElapsedMs) : 0;
+    const sampledValue = engine.layerProgressAtTime ? engine.layerProgressAtTime(layer, scenePlayheadMs) : 0;
     const evaluatedTransform = engine.evaluateLayerTransform
       ? engine.evaluateLayerTransform(layer, sampledValue !== null ? sampledValue : 0, localTimeSeconds)
       : null;
     if (!evaluatedTransform) return null;
 
     const recorder = createMatrixRecorder();
-    engine.applyLayerChainTransform(recorder, layer, evaluatedTransform, displayScale, localTimeSeconds);
+    if (composition) {
+      const compositionElapsed = Math.max(0, playheadMs - (composition.startTime || 0)) / 1000;
+      const compositionProgress = engine.layerProgressAtTime
+        ? engine.layerProgressAtTime(composition, playheadMs)
+        : 0;
+      const compositionTransform = engine.evaluateLayerTransform(
+        composition,
+        compositionProgress !== null ? compositionProgress : 0,
+        compositionElapsed,
+      );
+      engine.applyLayerChainTransform(recorder, composition, compositionTransform, displayScale, compositionElapsed);
+      const compositionSize = engine.measureLayerSize(composition, engine.scene);
+      recorder.scale(
+        compositionSize[0] / composition.scene.width,
+        compositionSize[1] / composition.scene.height,
+      );
+      recorder.translate(-composition.scene.width / 2, -composition.scene.height / 2);
+      engine.applyLayerChainTransform(recorder, layer, evaluatedTransform, 1, localTimeSeconds);
+    } else {
+      engine.applyLayerChainTransform(recorder, layer, evaluatedTransform, displayScale, localTimeSeconds);
+    }
     const naturalSize = engine.measureLayerSize ? engine.measureLayerSize(layer, engine.scene) : [100, 100];
 
     return {
       matrix: recorder.matrix,
-      displayWidth: naturalSize[0] * displayScale,
-      displayHeight: naturalSize[1] * displayScale,
+      displayWidth: naturalSize[0] * (composition ? 1 : displayScale),
+      displayHeight: naturalSize[1] * (composition ? 1 : displayScale),
       viewRect: canvasBounds,
       scaleFactor: displayScale,
     };
@@ -175,6 +208,29 @@ export function createGizmoController(dependencies) {
     context.save();
     context.scale(ratio, ratio);
     context.translate(offsetX, offsetY);
+
+    const selectedIds = mcInternal.selectedLayerIds;
+    if (selectedIds && selectedIds.size > 1) {
+      context.strokeStyle = HANDLE_COLOR;
+      context.lineWidth = 1.8;
+      context.setLineDash([]);
+      for (const id of selectedIds) {
+        if (id === layer.id) continue;
+        const other = mcInternal.resolveLayer ? mcInternal.resolveLayer(id) : null;
+        if (!other || other.hidden || other.tag === 'audio') continue;
+        const otherGeometry = measureLayerGeometry(other);
+        if (!otherGeometry) continue;
+        const otherHandles = buildHandlePositions(otherGeometry);
+        const otherCorners = [otherHandles.nw, otherHandles.ne, otherHandles.se, otherHandles.sw];
+        context.beginPath();
+        otherCorners.forEach((corner, index) => {
+          if (index === 0) context.moveTo(corner.x, corner.y);
+          else context.lineTo(corner.x, corner.y);
+        });
+        context.closePath();
+        context.stroke();
+      }
+    }
 
     const cornerOrder = [handles.nw, handles.ne, handles.se, handles.sw];
     context.strokeStyle = HANDLE_COLOR;

@@ -271,7 +271,7 @@ export function initRuntimeMediaLibrary(ctx) {
       swapButton.className = "btn swap-btn";
       swapButton.innerHTML = "<svg class=\"i sm\"><use href=\"#i-loop\"/></svg><span>Replace media</span>";
 
-      let currentName = ctx.mediaChoiceByUri.get(slot.uri) || ctx.sampleNames[0] || "";
+      let currentName = ctx.mediaChoiceByUri.get(slot.uri) || slot.filename || slot.title || "";
       const onPick = async (name) => {
         currentName = name;
         ctx.mediaChoiceByUri.set(slot.uri, name);

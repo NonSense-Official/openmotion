@@ -63,7 +63,11 @@ export function createSelection(S) {
   function toggleSelection(id) {
     if (!id) return;
     if (selectedIds.has(id)) selectedIds.delete(id);
-    else selectedIds.add(id);
+    else {
+      selectedIds.add(id);
+      const layer = live.resolveLayer ? live.resolveLayer(id) : null;
+      if (layer && live.selectLayer) live.selectLayer(layer);
+    }
     refreshSelectionUi();
   }
 

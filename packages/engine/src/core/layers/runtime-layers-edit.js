@@ -15,6 +15,7 @@ export function initRuntimeLayersEdit() {
     captureLayerStyle: style.captureLayerStyle,
     applyClipboardStyle: style.applyClipboardStyle,
     selectEveryLayer: style.selectEveryLayer,
+    toggleLayerSelection: style.toggleLayerSelection,
     removeLayer: style.removeLayer,
   };
 }

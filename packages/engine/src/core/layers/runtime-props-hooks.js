@@ -11,6 +11,7 @@ export function initRuntimePropsHooks(ctx) {
     const result = previousSelectionHandler(layer, secondArgument);
     try {
       ctx.selectedLayerId = layer ? layer.id : null;
+      runtime.selectedLayerObject = layer || null;
       refreshPropsPanel();
       if (typeof window.mcOnLayerSelected === 'function') window.mcOnLayerSelected(layer);
     } catch {}

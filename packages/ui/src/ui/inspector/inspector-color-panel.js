@@ -161,7 +161,10 @@ export function renderColorFill(host, layer) {
           layer.fillType = chosen === 'media' ? 'media' : chosen === 'linear' || chosen === 'radial' ? 'gradient' : 'color';
         }
         mode = chosen;
-        if (mode === 'solid') pushSolid();
+        if (mode === 'solid') {
+          if (!state.solid.a) state.solid.a = 1;
+          pushSolid();
+        }
         else if (isGradient()) pushGradient();
         else {
           layer.fillType = mode;
@@ -180,7 +183,7 @@ export function renderColorFill(host, layer) {
     host.querySelectorAll('#mc-cf-swatches .mc-palette-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         const picked = readColor(chip.dataset.color);
-        Object.assign(editedColor(), { r: picked.r, g: picked.g, b: picked.b });
+        Object.assign(editedColor(), { r: picked.r, g: picked.g, b: picked.b, a: picked.a });
         pushEdited();
         draw();
       });

@@ -261,9 +261,6 @@ function bottomSection() {
     <section id="mc-bottom-container">
       <div id="mc-timeline-view">
         <div id="mc-timeline-mount" style="flex:1;min-height:0;position:relative;"></div>
-        <button id="mc-timeline-overflow-btn" title="Menu Timeline">
-          ${icon('icon-094.svg', 'Menu')}
-        </button>
         <button id="mc-fab-add" title="Add Layer">
           ${icon('icon-008.svg', 'Add Layer')}
         </button>

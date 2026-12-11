@@ -209,8 +209,15 @@ export function initRuntimeAudioTracksMain(ctx, drag) {
       if (keyframeTimes.length) {
         block.title = displayName + " - " + keyframeTimes.length + " keyframe";
       }
-      block.addEventListener("click", () => state.selectLayer(layer, index));
-      labelEl.addEventListener("click", () => {
+      block.addEventListener("click", (event) => {
+        if (event.shiftKey) state.toggleLayerSelection(layer);
+        else state.selectLayer(layer, index);
+      });
+      labelEl.addEventListener("click", (event) => {
+        if (event.shiftKey) {
+          state.toggleLayerSelection(layer);
+          return;
+        }
         state.selectLayer(layer, index);
         state.seekTo(absoluteStartMs);
       });

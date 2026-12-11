@@ -61,10 +61,12 @@ export function initLayerSelectionHook() {
       const camera = layer.tag === 'camera';
       const audio = layer.tag === 'audio';
       const nullObject = layer.tag === 'nullobj';
+      const media = layer.fillType === 'media' || layer.fillImage || layer.fillVideo;
       setDisplay(document.querySelector('.mc-panel-grid'), audio ? 'none' : 'grid');
-      for (const id of ['mc-btn-colorfill', 'mc-btn-bordershadow', 'mc-btn-blendopacity', 'mc-btn-editcontext']) {
+      for (const id of ['mc-btn-colorfill', 'mc-btn-bordershadow', 'mc-btn-blendopacity']) {
         setDisplay(byId(id), nullObject ? 'none' : 'flex');
       }
+      setDisplay(byId('mc-btn-editcontext'), nullObject || media ? 'none' : 'flex');
       setDisplay(parts.cameraButton, camera ? 'flex' : 'none');
       setDisplay(parts.contextButton, camera ? 'none' : 'flex');
       setEnabledLook(parts.colorButton, !camera);

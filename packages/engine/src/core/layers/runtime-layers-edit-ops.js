@@ -43,9 +43,10 @@ export function initRuntimeLayersEditOps() {
 
   function mediaTargetsFor(layer) {
     if (layer.tag === 'embedScene' && layer.scene && layer.scene.layers) {
-      return layer.scene.layers.filter(
+      const firstMedia = layer.scene.layers.find(
         (child) => child.fillType === 'media' || child.fillImage || child.fillVideo,
       );
+      return firstMedia ? [firstMedia] : [layer];
     }
     return [layer];
   }
@@ -222,6 +223,7 @@ export function initRuntimeLayersEditOps() {
     const targets = layers && layers.length ? layers : chosenLayers(null);
     if (!targets.length) return [];
     window.mcClipboardLayers = targets.map((layer) => copyLayer(layer));
+    if (runtime.captureLayerStyle) runtime.captureLayerStyle(targets[0]);
     const count = window.mcClipboardLayers.length;
     runtime.appendLogMessage(
       count === 1 ? '1 layer copied to clipboard' : `${count} layers copied to clipboard`,

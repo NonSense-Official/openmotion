@@ -135,9 +135,7 @@ export function initRuntimeLayersEditStyle(ops) {
       runtime.appendLogMessage('No layer style copied yet');
       return;
     }
-    const targets = runtime.selectedLayerIds.size
-      ? runtime.selectedIdList().map(runtime.resolveLayer).filter(Boolean)
-      : [runtime.currentLayer()].filter(Boolean);
+    const targets = [runtime.currentLayer()].filter(Boolean);
     if (!targets.length) {
       runtime.appendLogMessage('Choose a target layer first');
       return;
@@ -157,6 +155,22 @@ export function initRuntimeLayersEditStyle(ops) {
     layers.forEach((layer) => {
       if (layer && layer.id) runtime.selectedLayerIds.add(layer.id);
     });
+    runtime.refreshSelectionUi();
+  }
+
+  function toggleLayerSelection(layer) {
+    if (!layer || !layer.id) return;
+    if (!runtime.selectedLayerIds.size) {
+      const current = runtime.currentLayer();
+      if (current && current.id && current.id !== layer.id) {
+        runtime.selectedLayerIds.add(current.id);
+      }
+    }
+    if (runtime.selectedLayerIds.has(layer.id)) runtime.selectedLayerIds.delete(layer.id);
+    else {
+      runtime.selectedLayerIds.add(layer.id);
+      if (runtime.selectLayer) runtime.selectLayer(layer);
+    }
     runtime.refreshSelectionUi();
   }
 
@@ -180,6 +194,7 @@ export function initRuntimeLayersEditStyle(ops) {
     captureLayerStyle,
     applyClipboardStyle,
     selectEveryLayer,
+    toggleLayerSelection,
     removeLayer,
   };
 }

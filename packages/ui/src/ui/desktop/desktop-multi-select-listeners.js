@@ -63,8 +63,6 @@ export function createSelectionListeners(S) {
         S.toggleSelection(row.dataset.key);
         return;
       }
-      const insideTimeline = event.target.closest("#mc-bottom-container, #pane-layer, .tl-timeline");
-      if (!insideTimeline) S.clearSelection();
     }, true);
 
     document.addEventListener("keydown", event => {
@@ -75,12 +73,7 @@ export function createSelectionListeners(S) {
       if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
         S.deleteSelectedLayers();
-      } else if (event.key === "Escape") {
-        S.clearSelection();
       }
-    }, true);
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape") S.clearSelection();
     }, true);
   }
 

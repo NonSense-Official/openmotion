@@ -287,6 +287,7 @@ export function initMoveTransform() {
       drawGizmo();
     }
     if (internal.selectedLayerIds) refreshMultiBar();
+    drawGizmo();
   }, 300);
   window.addEventListener('resize', drawGizmo);
 }

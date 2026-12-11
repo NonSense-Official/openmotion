@@ -4,6 +4,7 @@ export function initRuntimeRetimeActions() {
   const runtime = sharedRuntimeState;
 
   function currentLayer() {
+    if (runtime.selectedLayerObject) return runtime.selectedLayerObject;
     if (runtime.selectedLayerId == null) return null;
     return runtime.resolveLayer(runtime.selectedLayerId);
   }
