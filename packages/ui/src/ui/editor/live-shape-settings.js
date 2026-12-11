@@ -31,7 +31,7 @@ function spinnerSlot() {
 }
 
 export function createLiveShapeSettings(context) {
-  const { editor, closeLiveShape, log } = context;
+  const { editor, closeLiveShape, markChanged, log } = context;
 
   function renderLiveShapeSettings(container, layer) {
     if (!container || !layer) return;
@@ -80,6 +80,7 @@ export function createLiveShapeSettings(context) {
     if (railBack) railBack.onclick = () => closeLiveShape(true);
     if (railKeyframe) {
       railKeyframe.onclick = () => {
+        markChanged();
         toggleKeyframe(layer, targetParam());
         syncSelection();
       };
@@ -161,6 +162,7 @@ export function createLiveShapeSettings(context) {
         step: 1,
         getVal: () => Math.round(readParam(layer, axisParamId(param, editor.selectedAxis), 100)),
         setVal: (value) => {
+          markChanged();
           const axis = editor.selectedAxis;
           const otherAxis = axis === 'x' ? 'y' : 'x';
           const previous = readParam(layer, axisParamId(param, axis), 100);
@@ -202,6 +204,7 @@ export function createLiveShapeSettings(context) {
         isAngle: Boolean(param.degrees),
         getVal: () => Math.round(readParam(layer, param.key, Number(param.value || 0))),
         setVal: (value) => {
+          markChanged();
           writeParam(layer, param.key, value);
           valueBox.textContent = `${value}${unit ? ` ${unit}` : ''}`;
         },
@@ -234,6 +237,7 @@ export function createLiveShapeSettings(context) {
       });
       slider.addEventListener('input', () => {
         editor.selectedParam = param.key;
+        markChanged();
         const value = Number(slider.value);
         valueBox.textContent = value;
         writeParam(layer, param.key, value);
@@ -255,7 +259,7 @@ export function createLiveShapeSettings(context) {
       const input = makeElement('input', 'mc-ls-switch');
       input.type = 'checkbox';
       input.checked = checked;
-      input.addEventListener('change', () => writeParam(layer, param.key, input.checked));
+      input.addEventListener('change', () => { markChanged(); writeParam(layer, param.key, input.checked); });
       switchWrap.appendChild(input);
 
       row.append(heading, switchWrap);

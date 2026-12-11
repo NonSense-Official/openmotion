@@ -160,7 +160,6 @@ export function createGizmoController(dependencies) {
 
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, pixelWidth, pixelHeight);
-    if (isScreenLocked && isScreenLocked()) return;
 
     const layer = getCurrentLayer();
     if (!layer || layer.hidden || layer.tag === 'audio') return;

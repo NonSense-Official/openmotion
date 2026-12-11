@@ -37,6 +37,11 @@ export function openTextEditor(layer) {
   setDisplay('mc-navbar-textedit', 'flex');
   setDisplay('mc-element-edit-panel', 'none');
   setDisplay('mc-timeline-view', 'none');
+  const editBar = byId('mc-text-edit-bar');
+  const previewStage = byId('mc-preview-stage');
+  if (editBar && previewStage && editBar.parentElement !== previewStage) {
+    previewStage.appendChild(editBar);
+  }
   setDisplay('mc-text-edit-bar', 'block');
 
   const input = byId('mc-text-input-box');

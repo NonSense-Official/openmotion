@@ -185,11 +185,11 @@
 
 /* text input */
 #mc-text-edit-bar {
-    display: none; position: absolute; z-index: 50;
-    bottom: 0; left: 0; right: 0; padding: 6px 8px;
-    background: #1c1c1c;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    box-sizing: border-box; box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.45);
+    display: none; position: absolute; z-index: 60;
+    bottom: 10px; left: 10px; right: 10px; padding: 6px 8px;
+    background: #1c1c1c; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-sizing: border-box; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 .mc-text-input-frame {
     width: 100%; padding: 4px 6px; box-sizing: border-box;

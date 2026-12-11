@@ -28,9 +28,18 @@ function log(message) {
   if (mcInternal.appendLogMessage) mcInternal.appendLogMessage(message);
 }
 
+function markChanged() {
+  if (editor.snapshotBefore && mcInternal.pushUndo) {
+    mcInternal.pushUndo(editor.snapshotBefore);
+    editor.snapshotBefore = null;
+  }
+  if (mcInternal.scheduleProjectSave) mcInternal.scheduleProjectSave();
+}
+
 const { renderLiveShapeSettings } = createLiveShapeSettings({
   editor,
   closeLiveShape: (commit) => closeLiveShape(commit),
+  markChanged,
   log
 });
 

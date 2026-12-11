@@ -60,7 +60,11 @@ export function initLayerSelectionHook() {
     if (layer) {
       const camera = layer.tag === 'camera';
       const audio = layer.tag === 'audio';
+      const nullObject = layer.tag === 'nullobj';
       setDisplay(document.querySelector('.mc-panel-grid'), audio ? 'none' : 'grid');
+      for (const id of ['mc-btn-colorfill', 'mc-btn-bordershadow', 'mc-btn-blendopacity', 'mc-btn-editcontext']) {
+        setDisplay(byId(id), nullObject ? 'none' : 'flex');
+      }
       setDisplay(parts.cameraButton, camera ? 'flex' : 'none');
       setDisplay(parts.contextButton, camera ? 'none' : 'flex');
       setEnabledLook(parts.colorButton, !camera);
@@ -86,6 +90,9 @@ export function initLayerSelectionHook() {
       }
     } else {
       setDisplay(document.querySelector('.mc-panel-grid'), 'grid');
+      for (const id of ['mc-btn-colorfill', 'mc-btn-bordershadow', 'mc-btn-blendopacity', 'mc-btn-editcontext']) {
+        setDisplay(byId(id), 'flex');
+      }
       setDisplay(parts.cameraButton, 'none');
       setDisplay(parts.contextButton, 'flex');
       setEnabledLook(parts.colorButton, true);
