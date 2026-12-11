@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.checkerboard-tiles" title="Checkerboard Tiles" summary="Lays a two-tone checkerboard tint across the layer, or cuts alternate squares away." keywords="pattern,procedural,block" family="procedural" previewImage="./effect-thumb/checkerboard-pattern.webp">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <vector2 key="shiftAmount" label="Shift Amount" />
+        <numeric key="quantity" value="10.0" minimum="0.5" maximum="200.0" label="Quantity" increment="0.1" marks="10" />
+        <vector2 key="elongation" minimum="0.01,0.01" maximum="10, 10" value="1.0, 1.0" increment="0.01" label="Elongation" />
+        <color key="chosenColour" value="#2D1EF6" label="Chosen Colour" allowsAlpha="false" />
+        <toggle key="cutOut" value="false" label="Cut Out" />
+        <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />
+        <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec4 source = sampleTexture(sourceLayer.image, screenUv);
+            vec2 frame = screenCoordinates ? screenSizePixels : layerSizePixels;
+            vec2 plane = screenCoordinates ? screenUv : layerUv;
+            plane = vec2(plane.x, 1.0 - plane.y) - 0.5;
+            plane.x *= frame.x / frame.y;
+            plane -= shiftAmount / 1200.0;
+
+            float radians = tiltAngle * 0.0174533;
+            float sine = sin(radians);
+            float cosine = cos(radians);
+            vec2 turned = vec2(plane.x * sine + plane.y * cosine,
+                               plane.y * sine - plane.x * cosine);
+
+            vec2 cell = floor(vec2(turned.x / elongation.y, turned.y / elongation.x) * quantity);
+            float parity = mod(cell.x + cell.y, 2.0);
+            float filled = 1.0 - step(0.5, parity);
+
+            if (cutOut) {
+                gl_FragColor = source * (1.0 - filled);
+            } else {
+                vec4 tint = chosenColour * filled;
+                gl_FragColor = mix(source, tint, tint.a * source.a);
+            }
+        }
+]]></program>
+</effectDefinition>

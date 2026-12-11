@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.oscillation-linked" title="Oscillation Linked" summary="Swings the layer sideways, nearer and farther, or orbiting, following the chosen frequency and waveform." automaticTransform="true" family="transform" keywords="transform,auto,shake,linked,camera" previewImage="./effect-thumb/oscillation-swing.webp">
+    <settings>
+        <choice key="heading" value="0" presentation="inlineOptions" label="Heading">
+            <option label="Tilt Angle" value="0" activates="angle" />
+            <option label="Depth Amount" value="1" />
+            <option label="Orbit Path" value="2" activates="angle" />
+        </choice>
+        <numeric key="tiltAngle" value="45" minimum="-3600.0" maximum="3600.0" increment="0.1" marks="-360,-270,-180,-90,-45,0,45,90,180,270,360" label="Tilt Angle" valueKind="degrees" initiallyEnabled="false" />
+        <numeric key="repetitionRate" value="2.0" minimum="0.0" maximum="16.0" increment="0.01" label="Repetition Rate" marks="0.5,1,2,3,4,5,6,7,8,9,10" valueKind="hertz" />
+        <numeric key="vectorMagnitude" value="25" minimum="0" maximum="4000" increment="1" label="Vector Magnitude" />
+        <choice key="waveAmount" value="0" presentation="inlineOptions" label="Wave Amount">
+            <option label="Sine Curve" value="0" />
+            <option label="Triangle Wave" value="1" />
+        </choice>
+        <numeric key="cycleOffset" value="0.0" minimum="0.0" maximum="1000.0" label="Cycle Offset" increment="0.01" marks="1,2,3,4,5" />
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            const wave = (shiftPhase) => settings.waveAmount === 0
+                ? Math.sin((settings.repetitionRate * 2.0 + shiftPhase * 2.0) * 3.14159)
+                : motioncraftScript.triangle((settings.repetitionRate * 2.0 + shiftPhase * 2.0) / 2.0 + shiftPhase);
+            const primary = wave(settings.cycleOffset);
+            if (settings.heading === 1) {
+                layer.transform.location.z += settings.vectorMagnitude * primary;
+                return layer;
+            }
+            const directionValue = (90 - settings.tiltAngle) * Math.PI / 180;
+            layer.transform.location.x += Math.sin(directionValue) * settings.vectorMagnitude * primary;
+            layer.transform.location.y += Math.cos(directionValue) * settings.vectorMagnitude * primary;
+            if (settings.heading === 2) {
+                const companion = settings.waveAmount === 0
+                    ? wave(settings.cycleOffset + 0.25)
+                    : motioncraftScript.triangle((settings.repetitionRate * 2.0 + (settings.cycleOffset + 0.125) * 2.0) / 2.0 + settings.cycleOffset + 0.125);
+                layer.transform.location.z += settings.vectorMagnitude * companion;
+            }
+            return layer;
+        }
+    ]]></behavior>
+</effectDefinition>

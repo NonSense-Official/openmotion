@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.text-motion-transform" title="Text Motion Transform" summary="Moves, rotates, and resizes letters, words, or lines within a chosen text range." appliesTo="text!" targetKind="text" family="text" keywords="text,kinetic" previewImage="./effect-thumb/text-motion-transform.webp">
+  <settings>
+    <group heading="Value Range" />
+    <numeric key="startingPoint" value="0.0" minimum="0.0" maximum="1.0" valueKind="percentage" increment="0.001" label="Starting Point" marks="0.0,0.5,1.0" />
+    <numeric key="endingPoint" value="1.0" minimum="0.0" maximum="1.0" valueKind="percentage" increment="0.001" label="Ending Point" marks="0.0,0.5,1.0" />
+    <numeric key="cycleOffset" value="0.0" minimum="-1.0" maximum="2.0" valueKind="percentage" increment="0.001" label="Cycle Offset" marks="-1.0,0.0,1.0" />
+    <group heading="Transform Setting" />
+    <choice key="singleComponent" value="1" presentation="dropDownList" label="Single Component">
+      <option label="Contour Amount" value="0" />
+      <option label="Single Letter" value="1" />
+      <option label="Whole Word" value="2" />
+      <option label="Single Line" value="3" />
+    </choice>
+    <choice key="anchorPoint" value="0" presentation="inlineOptions" label="Anchor Point">
+      <option label="Current Layer" value="0" />
+      <option label="Single Component" value="1" />
+    </choice>
+    <vector2 key="shiftAmount" value="0.0,0.0" label="Shift Amount" />
+    <numeric key="tiltAngle" value="0.0" minimum="-1800.0" maximum="1800.0" label="Tilt Angle" marks="-90,-45,0,45,90" snapPoints="-90,-45,0,45,90" valueKind="degrees" increment="0.1" />
+    <numeric key="sizeFactor" value="0.0" minimum="-1.0" maximum="10.0" label="Size Factor" marks="0.0" snapPoints="-90,-45,0,45,90" increment="0.01" />
+    <numeric key="elongation" value="0.0" minimum="-1.0" maximum="10.0" label="Elongation" marks="0.0" snapPoints="-90,-45,0,45,90" increment="0.01" />
+    <numeric key="opacity" value="0" minimum="-1" maximum="1" increment="0.001" label="Opacity" marks="0.0" />
+    <group heading="Visual Attributes Setting" />
+    <toggle key="overrideFillColour" value="false" label="Override Fill Colour" />
+    <color key="fillColour" value="#00FF00" label="Fill Colour" allowsAlpha="false" />
+    <group heading="Interpolation and Easing" />
+    <range key="easeInAmount" value="0" minimum="-1" maximum="1" label="Ease In Amount" increment="0.01" valueKind="percentage" snapPoints="0" marks="0" />
+    <range key="easeOutAmount" value="0" minimum="-1" maximum="1" label="Ease Out Amount" increment="0.01" valueKind="percentage" snapPoints="0" marks="0" />
+    <numeric key="overlapAmount" value="0" minimum="0" maximum="10" label="Overlap Amount" increment="0.01" valueKind="percentage" />
+    <choice key="outlineShape" value="0" presentation="inlineOptions" label="Outline Shape">
+      <option label="Square Shape" value="0" />
+      <option label="Smooth Curve" value="1" />
+      <option label="Triangle Wave" value="2" />
+    </choice>
+    <group heading="Shuffled Order" />
+    <toggle key="shuffledOrder" value="false" label="Shuffled Order" />
+    <numeric key="randomSeed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
+  </settings>
+</effectDefinition>

@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.drop-shadow" title="Drop Shadow" summary="Creates a soft black shadow behind the layer with radius and horizontal and vertical offset." retired="true" family="other">
+<textEntries>
+<language code="en">
+<text key="title">Drop Shadow</text>
+<text key="summary">Shadow</text>
+<text key="radius">Radial Reach</text>
+<text key="offsx">X Shift</text>
+<text key="offsy">Y Shift</text>
+</language>
+</textEntries>
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<media key="horizontalDistanceBuffer" sourceKind="passBuffer" />
+<range key="radialReach" value="5.0" minimum="0.5" maximum="200.0" label="@text/radius" logarithmicScale="2.5" />
+<range key="xShift" value="5.0" minimum="-50.0" maximum="50.0" label="@text/offsx" />
+<range key="yShift" value="5.0" minimum="-50.0" maximum="50.0" label="@text/offsy" />
+</settings>
+<renderPasses>
+<renderPass writesTo="horizontalDistanceBuffer" />
+<renderPass />
+</renderPasses>
+<program programKind="fragment"><![CDATA[
+void main(){
+  int reach=max(1,int(radialReach));
+  vec2 imgSize=textureSizeOf(sourceLayer.dimensions);
+  vec2 texel=1.0/imgSize;
+  if(passNumber==0){
+    float closest=radialReach*2.0;
+    for(int i=-reach;i<reach;i++){
+      vec2 at=vec2(screenUv.s+(float(i)+xShift)*texel.x,screenUv.t);
+      float candidate=sampleTexture(sourceLayer.image,at).a>0.0?abs(float(i)):radialReach*2.0;
+      closest=min(closest,candidate);
+    }
+    gl_FragColor=vec4(closest/radialReach,0.0,0.0,1.0);
+  }else{
+    float nearest=2.0;
+    for(int i=-reach;i<reach;i++){
+      vec2 at=vec2(screenUv.s,screenUv.t+(float(i)+yShift)*texel.y);
+      float horizontal=sampleTexture(horizontalDistanceBuffer.image,at).r;
+      nearest=min(nearest,length(vec2(horizontal,abs(float(i))/radialReach)));
+    }
+    vec4 original=sampleTexture(sourceLayer.image,screenUv.st);
+    vec4 shadow=mix(vec4(0.0,0.0,0.0,0.5),vec4(0.0),smoothstep(0.0,1.0,nearest));
+    gl_FragColor=original+shadow*(1.0-original.a);
+  }
+}
+]]></program>
+</effectDefinition>

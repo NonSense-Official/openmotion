@@ -41,7 +41,7 @@
               <select id="urlSharePick"></select>
             </label>
             <div class="status-box" id="urlShareState">no project yet</div>
-            <div class="hint">Links containing a MotionCraft project or external scene XML load directly. Other links need an installed import addon.</div>
+            <div class="hint">Links containing a MotionCraft project load directly. External preset links and files need the bundled preset support addon installed.</div>
           </div>
           <div class="card">
             <div class="card-head">

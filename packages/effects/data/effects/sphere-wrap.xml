@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.sphere-wrap" title="Sphere Wrap" summary="Legacy sphere wrap for old projects, with texture repetition and simple lighting." family="3d" keywords="3d,lighting" trial="false" previewImage="./effect-thumb/sphere-wrap.webp" retired="true">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<rotation key="facing" label="Facing" />
+<numeric key="horizontalRepeats" value="1" minimum="0.01" maximum="20.0" increment="0.01" label="Horizontal Repeats" />
+<numeric key="verticalRepeats" value="1" minimum="0.01" maximum="20.0" increment="0.01" label="Vertical Repeats" />
+<toggle key="reflection" value="false" label="Reflection" />
+<numeric key="distanceAmount" value="0" minimum="-10.0" maximum="10.0" label="Distance Amount" increment="0.01" marks="1.0" />
+<group heading="Lighting Source" />
+<toggle key="turnOnLighting" value="true" label="Turn On Lighting" activates="lightIntensity,lightColor,lightDir,lightDepth" />
+<numeric key="forceLevel" value="1.0" minimum="0" maximum="2" increment="0.001" label="Force Level" valueKind="percentage" initiallyEnabled="false" />
+<color key="chosenColour" value="#FFFFFF" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+<vector2 key="heading" value="75,-75" label="Heading" initiallyEnabled="false" />
+<numeric key="heightAngle" value="200" minimum="-300" maximum="300" label="Height Angle" increment="1" marks="0,50,100,150,200" initiallyEnabled="false" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+void main(){
+  vec2 st=(layerUv-0.5)*2.0;
+  st.x*=layerSizePixels.x/layerSizePixels.y;
+  st*=10.0/max(0.0001,distanceAmount+10.0);
+  float dist=length(st);
+  if(dist>1.) discard;
+  vec3 normal=normalize(vec3(st,sqrt(1.-dist*dist)));
+  float lit=dot(normal,normalize(vec3(heading.x,-heading.y,heightAngle+distanceAmount)));
+  vec3 turned=normalize((vec4(normal,1.)*facing).xyz);
+  vec2 uv=vec2(0.5+atan(turned.z,turned.x)/6.2831853072,0.5+asin(turned.y)/3.14159);
+  uv*=vec2(horizontalRepeats,verticalRepeats);
+  uv=reflection?abs(mod(uv,2.0)-1.0):mod(uv,1.0);
+  uv.x=1.0-uv.x;
+  float pix=1.0/min(layerSizePixels.x,layerSizePixels.y);
+  uv=(uv-0.5)*(1.0-2.0*pix)+0.5;
+  vec4 tex=sampleTexture(sourceLayer.image,(vec4(uv,0.,1.)*layerToScreenMatrix).xy);
+  if(turnOnLighting) tex.rgb*=lit*forceLevel*chosenColour.rgb;
+  gl_FragColor=tex;
+}
+]]></program>
+</effectDefinition>

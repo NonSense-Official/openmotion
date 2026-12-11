@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.brightness-key-cut" title="Brightness Key Cut" summary="Uses image brightness and darkness to decide which parts become transparent." family="opacity" keywords="masking,mask,key,compositing,glitch" previewImage="./effect-thumb/brightness-key-basic.webp" retired="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <numeric key="lowerLevel" value="0" minimum="0" maximum="1" increment="0.001" label="Lower Level" />
+        <numeric key="upperLevel" value="1" minimum="0" maximum="1" increment="0.001" label="Upper Level" />
+        <range key="edgeSoftness" value="0.05" minimum="0" maximum="1" increment="0.001" label="Edge Softness" />
+        <toggle key="reverseOutput" value="false" label="Reverse Output" />
+        <toggle key="weightedRGBMix" value="true" label="Weighted RGB Mix" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="hblur" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        vec2 edge(float threshold) {
+            float start = clamp(threshold - edgeSoftness * 0.5, 0.0, 1.0);
+            return vec2(start, clamp(start + edgeSoftness, 0.0, 1.0));
+        }
+        void main() {
+            vec4 source = sampleTexture(sourceLayer.image, screenUv);
+            vec3 weight = weightedRGBMix ? vec3(0.2126, 0.7152, 0.0722)
+                                  : vec3(0.3333, 0.3334, 0.3333);
+            float bright = length(source.rgb * weight);
+            vec2 bottom = edge(lowerLevel);
+            vec2 top = edge(upperLevel);
+            float passBottom = smoothstep(bottom.x, bottom.y, bright);
+            float passTop = 1.0 - smoothstep(top.x, top.y, bright);
+            float alpha = min(passBottom, passTop);
+            gl_FragColor = source * (reverseOutput ? 1.0 - alpha : alpha);
+        }
+    ]]></program>
+</effectDefinition>

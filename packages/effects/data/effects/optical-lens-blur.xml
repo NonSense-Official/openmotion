@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.optical-lens-blur" title="Optical Lens Blur" summary="Blurs the area outside the focus radius as if a camera lens were unsharp at its edges." family="blur" keywords="blur" previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <vector2 key="middlePoint" label="Middle Point" />
+        <numeric key="effectPower" value="0.15" minimum="0.0" maximum="1.0" increment="0.005" label="Effect Power" />
+        <numeric key="radialReach" value="0.15" minimum="0.0" maximum="1.0" increment="0.005" label="Radial Reach" />
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        void main() {
+            vec2 sizePixel = 1.0 / textureSizeOf(sourceLayer.dimensions);
+            vec2 center = vec2(0.5, 0.5) + middlePoint * vec2(0.002, -0.002);
+            vec2 centerScreen = (vec4(center, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec2 direction = screenUv.st - centerScreen;
+            float far = length(layerUv.st - center);
+            float range = length(vec2(effectPower * 0.5) / sizePixel)
+                          * smoothstep(radialReach, 1.0, far);
+            int count = int(clamp(range, 1.01, 100.01));
+            vec2 step = normalize(direction) * sizePixel * range;
+            vec4 countColor = sampleTexture(sourceLayer.image, screenUv.st);
+            for (int i = 1; i < count; i++) {
+                float position = float(2 * i - (count - 1)) / float(2 * (count - 1));
+                countColor += sampleTexture(sourceLayer.image, screenUv.st - step * position);
+            }
+            gl_FragColor = countColor / float(count);
+        }
+    ]]></program>
+</effectDefinition>

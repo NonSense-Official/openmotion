@@ -30,15 +30,15 @@ export const blendingMethods = {
       const sampleName = isWebGL2 ? 'texture' : 'texture2D';
       const fragmentSource = header
         + (extraHeader ? extraHeader + '\n' : '')
-        + 'uniform sampler2D u_image;\n'
-        + 'uniform sampler2D u_comp;\n'
+        + 'uniform sampler2D upperTexture;\n'
+        + 'uniform sampler2D lowerTexture;\n'
         + 'void main() {\n'
-        + ' vec4 texColor = ' + sampleName + '(u_image, v_texCoord);\n'
-        + ' vec4 compColor = ' + sampleName + '(u_comp, v_texCoord);\n'
-        + ' vec3 top = texColor.rgb;\n'
-        + ' vec3 bot = compColor.rgb * texColor.a;\n'
+        + ' vec4 upperPixel = ' + sampleName + '(upperTexture, v_texCoord);\n'
+        + ' vec4 lowerPixel = ' + sampleName + '(lowerTexture, v_texCoord);\n'
+        + ' vec3 upperLayer = upperPixel.rgb;\n'
+        + ' vec3 lowerLayer = lowerPixel.rgb * upperPixel.a;\n'
         + body
-        + '\n ' + outputName + ' = vec4(result, texColor.a);\n}\n';
+        + '\n ' + outputName + ' = vec4(blendedColour, upperPixel.a);\n}\n';
       try {
         const program = this.linkProgram(this.getBlitVertexShaderSource(), fragmentSource);
         compiled = {
@@ -72,8 +72,8 @@ export const blendingMethods = {
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.sceneTarget.tex);
-    if (blendPass.uniforms.u_image) gl.uniform1i(blendPass.uniforms.u_image, 0);
-    if (blendPass.uniforms.u_comp) gl.uniform1i(blendPass.uniforms.u_comp, 1);
+    if (blendPass.uniforms.upperTexture) gl.uniform1i(blendPass.uniforms.upperTexture, 0);
+    if (blendPass.uniforms.lowerTexture) gl.uniform1i(blendPass.uniforms.lowerTexture, 1);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     this.stats.passes += 1;
     gl.activeTexture(gl.TEXTURE0);

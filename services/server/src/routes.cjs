@@ -15,7 +15,7 @@ const { sendJson, sendFile, readBody, readJson } = require("./helpers.cjs");
 const { projectFromLink } = require("./link.cjs");
 const {
   MAX_ZIP_BYTES, isLocalRequest, installAddon, listAddons, uninstallAddon,
-  importViaAddon, mediaViaAddon,
+  importViaAddon, importFileViaAddon, mediaViaAddon,
 } = require("./addon.cjs");
 
 let effectIndex = null;
@@ -92,7 +92,7 @@ async function handleRoute(req, res, pathname, query) {
     if (id) {
       try {
         const index = JSON.parse(fs.readFileSync(path.join(EFFECTS_DATA_DIR, "shape-index.json"), "utf8"));
-        file = index[id] || index[String(id).replace(/^\./, "")];
+        file = index[id] || null;
       } catch { /* a broken index is treated as not found */ }
     }
     return xmlFromIndex(res, "shapes", file, "X-Shape-File", "shape_xml_not_found");
@@ -101,7 +101,7 @@ async function handleRoute(req, res, pathname, query) {
   if (pathname === "/api/presets") {
     const folder = path.join(ASSETS_DIR, "preset");
     const presets = fs.existsSync(folder)
-      ? fs.readdirSync(folder).filter((f) => /\.(xml|xml2)$/i.test(f)) : [];
+      ? fs.readdirSync(folder).filter((f) => /\.json$/i.test(f)) : [];
     return sendJson(res, 200, { presets });
   }
 
@@ -120,7 +120,7 @@ async function handleRoute(req, res, pathname, query) {
     let file = null;
     if (id) {
       const index = loadEffectIndex();
-      file = index[id] || (id.includes(".") ? index[id.split(".").pop()] : null);
+      file = index[id] || null;
     }
     return xmlFromIndex(res, "effects", file, "X-Effect-File", "effect_xml_not_found");
   }
@@ -131,9 +131,10 @@ async function handleRoute(req, res, pathname, query) {
     try {
       const result = await projectFromLink(query.get("url"));
       if (!isDrive) return sendJson(res, 200, result);
-      return sendJson(res, 200, result.project
-        ? { name: result.projectName, project: result.project }
-        : { name: result.xmlName, xml: result.xml });
+      return sendJson(res, 200, {
+        name: result.projectName, projectName: result.projectName,
+        project: result.project, media: result.media || [],
+      });
     } catch (e) {
       const message = isDrive
         ? "Failed to fetch project from Google Drive" : "Failed to load project";
@@ -173,6 +174,24 @@ async function handleRoute(req, res, pathname, query) {
       return sendJson(res, 200, result);
     } catch (e) {
       return sendJson(res, 400, { error: e.message || "Addon import failed" });
+    }
+  }
+
+  if (pathname === "/api/addon-import-file" && req.method === "POST") {
+    try {
+      const raw = await readBody(req, MAX_ZIP_BYTES);
+      let text = raw.toString("utf8");
+      let fallback = null;
+      if ((req.headers["content-type"] || "").includes("application/json")) {
+        const body = JSON.parse(text || "{}");
+        text = body.text || "";
+        fallback = body.fallback || null;
+      }
+      const result = await importFileViaAddon(
+        query.get("addon"), text, query.get("name"), fallback);
+      return sendJson(res, 200, result);
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message || "Addon file import failed" });
     }
   }
 

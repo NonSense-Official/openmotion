@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.halftone-dot-screen" title="Halftone Dot Screen" summary="Turns image brightness and darkness into an arrangement of two-colour dots." family="drawing" keywords="drawing,pop" previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <numeric key="level" value="100" minimum="0" maximum="500" label="Level" increment="0.1" />
+        <numeric key="effectPower" value="0.5" minimum="0" maximum="1" label="Effect Power" increment="0.001" marks="0.5" />
+        <numeric key="tiltAngle" value="45.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+        <numeric key="cycleOffset" value="0.5" minimum="-1000" maximum="1000.0" label="Cycle Offset" increment="0.01" marks="-3,-2,-1.5,-1,-0.5,0,0.5,1,1.5,2,3" />
+        <color key="colourSlot1" value="#113355" label="Colour Slot 1" allowsAlpha="false" />
+        <color key="colourSlot2" value="#FFEEDD" label="Colour Slot 2" allowsAlpha="false" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec2 rotate(vec2 point, float rad) {
+            return mat2(cos(rad), sin(rad), -sin(rad), cos(rad)) * point;
+        }
+        void main() {
+            float rad = tiltAngle * 0.0174533;
+            float ratio = screenSizePixels.y / screenSizePixels.x;
+            vec2 grid = rotate((screenUv - layerCenterUv) * vec2(1.0, ratio), -rad);
+            vec2 measured = grid * level;
+            float remainderY = fract(measured.y);
+            float shiftY = step(0.5, remainderY) - remainderY;
+            float interval = step(1.0, mod(measured.y + 0.5, 2.0)) * cycleOffset;
+            float remainderX = fract(measured.x + interval);
+            float shiftX = step(0.5, remainderX) - remainderX;
+            vec2 centerCell = grid + vec2(shiftX, shiftY) / level;
+            vec2 sampleUv = rotate(centerCell, rad) / vec2(1.0, ratio) + layerCenterUv;
+            vec4 sampleValue = sampleTexture(sourceLayer.image, sampleUv);
+            float bright = dot(sampleValue.rgb, vec3(0.2126, 0.7152, 0.0722));
+            float distanceValue = length(vec2(abs(shiftX), abs(shiftY)));
+            float p = smoothstep(0.4, 0.6, bright + (1.0 - sampleValue.a) + distanceValue + effectPower - 0.5);
+            float alpha = sampleTexture(sourceLayer.image, screenUv).a;
+            gl_FragColor = mix(colourSlot1, colourSlot2, p) * alpha;
+        }
+    ]]></program>
+</effectDefinition>

@@ -1,0 +1,58 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.cloud-texture-soft" title="Cloud Texture Soft" summary="Fills the layer with soft procedural cloud shapes blended between two colours." family="procedural" previewImage="./effect-thumb/cloud-texture-soft.webp" retired="true">
+    <textEntries>
+        <language code="en">
+            <text key="title">Cloud Texture Soft</text>
+            <text key="summary">Layered procedural clouds drifting between two colours.</text>
+        </language>
+    </textEntries>
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <color key="colourSlot1" value="#000000" label="Colour Slot 1" allowsAlpha="true" />
+        <color key="colourSlot2" value="#FFFFFF" label="Colour Slot 2" allowsAlpha="true" />
+        <range key="horizontalShift" value="0.0" minimum="-5.0" maximum="5.0" label="Horizontal Shift" snapPoints="0" marks="0" increment="0.01" />
+        <range key="verticalShift" value="0.0" minimum="-5.0" maximum="5.0" label="Vertical Shift" snapPoints="0" marks="0" increment="0.01" />
+        <range key="horizontalDepthShift" value="0.0" minimum="-5.0" maximum="5.0" label="Horizontal Depth Shift" snapPoints="0" marks="0" increment="0.01" />
+        <range key="verticalDepthShift" value="0.0" minimum="-5.0" maximum="5.0" label="Vertical Depth Shift" snapPoints="0" marks="0" increment="0.01" />
+        <range key="detailLayers" value="6" minimum="1" maximum="9" label="Detail Layers" increment="1" valueKind="wholeNumber" marks="1,2,3,4,5,6,7,8,9" />
+        <range key="forceLevel" value="0.5" minimum="0.25" maximum="0.75" label="Force Level" increment="0.01" snapPoints="0.5" marks="0.5" />
+        <range key="sizeFactor" value="1.0" minimum="0.1" maximum="4.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float latticeValue(vec2 corner) {
+            return fract(sin(corner.x * 12.9898 + corner.y * 78.233) * 43758.5453123);
+        }
+
+        float smoothField(vec2 point) {
+            vec2 cell = floor(point);
+            vec2 local = fract(point);
+            vec2 easing = local * local * (3.0 - 2.0 * local);
+            float lower = mix(latticeValue(cell), latticeValue(cell + vec2(1.0, 0.0)), easing.x);
+            float upper = mix(latticeValue(cell + vec2(0.0, 1.0)),
+                              latticeValue(cell + vec2(1.0, 1.0)), easing.x);
+            return mix(lower, upper, easing.y);
+        }
+
+        float layeredField(vec2 point, vec2 drift, int layers, float persistence) {
+            float total = 0.0;
+            float weight = 0.5;
+            for (int layer = 0; layer < layers; layer++) {
+                total += weight * smoothField(point);
+                point = point * 2.0 + drift;
+                weight *= persistence;
+            }
+            return total;
+        }
+
+        void main() {
+            vec4 source = sampleTexture(sourceLayer.image, screenUv);
+            vec2 plane = layerUv;
+            plane.x *= layerSizePixels.x / layerSizePixels.y;
+            plane += vec2(horizontalShift, verticalShift);
+            vec2 sampled = (plane - 0.5) * 3.0 * sizeFactor + 0.5;
+            float density = layeredField(sampled, vec2(horizontalDepthShift, verticalDepthShift), int(detailLayers), forceLevel);
+            vec4 cloud = mix(colourSlot1, colourSlot2, density) * source.a;
+            gl_FragColor = cloud + source * (1.0 - cloud.a);
+        }
+]]></program>
+</effectDefinition>

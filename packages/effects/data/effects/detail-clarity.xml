@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.detail-clarity" title="Detail Clarity" summary="Sharpens image edges by comparing the original image against its blurred version." family="blur" keywords="blur,sharpen" previewImage="./effect-thumb/edge-halo.webp" trial="false">
+  <settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <media key="horizontalBlurBuffer" sourceKind="passBuffer" />
+    <numeric key="effectPower" value="0.02" minimum="0.0" maximum="2.0" increment="0.01" label="Effect Power" />
+    <numeric key="level" value="0.5" minimum="0.0" maximum="2.0" increment="0.01" label="Level" valueKind="percentage" />
+    <numeric key="cutoffLevel" value="0.5" minimum="-.5" maximum="1.0" increment="0.001" label="Cutoff Level" valueKind="percentage" />
+    <toggle key="displayMask" value="false" label="Display Mask" />
+  </settings>
+  <renderPasses>
+    <renderPass writesTo="horizontalBlurBuffer" usesEffect="motioncraft.effect.soft-gaussian-blur" />
+    <renderPass />
+  </renderPasses>
+  <program programKind="fragment" precisionLevel="high"><![CDATA[
+    float bright(vec3 color) {
+      return dot(color, vec3(0.2126, 0.7152, 0.0722));
+    }
+    void main() {
+      vec4 blur = sampleTexture(horizontalBlurBuffer.image, screenUv.st);
+      vec4 origin = sampleTexture(sourceLayer.image, screenUv.st);
+      float difference = abs(bright(blur.rgb) - bright(origin.rgb)) * 4.0;
+      float mask = smoothstep(cutoffLevel * 0.75, (cutoffLevel + 1.01) / 2.0, difference);
+      vec4 sharp = origin * (1.0 + level) - blur * level;
+      gl_FragColor = displayMask ? vec4(mask, 0.0, 0.0, 1.0) * origin.a
+                              : mix(origin, sharp, mask);
+    }
+  ]]></program>
+</effectDefinition>

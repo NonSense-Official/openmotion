@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.vortex-twist-deep" title="Vortex Twist Deep" summary="Rotates the layer content into a vortex, strongest near the centre point and weakening toward the edge of its reach." family="distort" keywords="distort,fun" previewImage="./effect-thumb/vortex-twist.webp">
+  <settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <vector2 key="middlePoint" label="Middle Point" />
+    <numeric key="effectPower" value="0.1" minimum="-0.5" maximum="0.5" label="Effect Power" increment="0.001" />
+    <numeric key="radialReach" value="0.3" minimum="0.0" maximum="0.8" label="Radial Reach" increment="0.01" />
+  </settings>
+  <program programKind="fragment" precisionLevel="high"><![CDATA[
+    vec2 swirl(vec2 v) {
+      float distanceValue = length(v);
+      if (distanceValue >= radialReach) return v;
+      float near = 1.0 - distanceValue / radialReach;
+      float weight = effectPower <= 0.5 ? effectPower / 0.5 : 1.0 - (effectPower - 0.5) / 0.5;
+      float angle = near * near * weight * 8.0 * 3.14159;
+      float s = sin(angle); float c = cos(angle);
+      return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
+    }
+    void main() {
+      vec2 differencePixel = layerCenterPixels - middlePoint * vec2(-1.0, 1.0);
+      differencePixel.y = screenSizePixels.y - differencePixel.y;
+      vec2 center = differencePixel / screenSizePixels;
+      vec2 scale = screenSizePixels.y > screenSizePixels.x
+        ? vec2(1.0, screenSizePixels.y / screenSizePixels.x)
+        : vec2(screenSizePixels.x / screenSizePixels.y, 1.0);
+      vec2 relative = (screenUv - center) * scale;
+      vec2 source = center + swirl(relative) / scale;
+      gl_FragColor = sampleTexture(sourceLayer.image, source);
+    }
+  ]]></program>
+</effectDefinition>

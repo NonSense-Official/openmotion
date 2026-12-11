@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.pinch-bulge-centre" title="Pinch Bulge Centre" summary="Legacy radial pinch and bulge around the layer centre point." family="distort" keywords="distort,fun" previewImage="./effect-thumb/pinch-bulge-centre.webp" retired="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <vector2 key="middlePoint" label="Middle Point" />
+        <numeric key="effectPower" value="-0.9" minimum="-1" maximum="1" label="Effect Power" increment="0.01" marks="-0.5,0,0.5" />
+        <numeric key="radialReach" value="0.3" minimum="0.0" maximum="2.5" label="Radial Reach" increment="0.005" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            float ratio = screenSizePixels.x / screenSizePixels.y;
+            vec2 center = layerCenterUv + middlePoint * vec2(0.001, -0.001);
+            vec2 vector = (screenUv - center) * vec2(ratio, 1.0);
+            float distanceValue = length(vector);
+            if (distanceValue < radialReach) {
+                float p = distanceValue / radialReach;
+                float scale = effectPower > 0.0
+                    ? 1.0 + (smoothstep(0.0, radialReach / distanceValue, p) - 1.0) * effectPower * 0.75
+                    : 1.0 + (pow(p, 1.0 + effectPower * 0.75) * radialReach / distanceValue - 1.0) * (1.0 - p);
+                vector *= scale;
+            }
+            gl_FragColor = sampleTexture(sourceLayer.image,
+                center + vector / vec2(ratio, 1.0));
+        }
+    ]]></program>
+</effectDefinition>

@@ -1,10 +1,10 @@
 "use strict";
 
 // Project retrieval from links: local projects, Google Drive, and
-// direct URLs. A stored native project is returned as a document; an
-// external project is returned as XML text for the client importer to
-// translate. Links whose content is neither are rejected; such links
-// are handled by user-made import addons.
+// direct URLs. Only MotionCraft native documents are returned. An
+// external preset document found at a link is translated by the
+// installed preset support addon when one is present; otherwise the
+// link is rejected with a pointer to that addon.
 
 const fs = require("node:fs");
 const http = require("node:http");
@@ -13,6 +13,7 @@ const path = require("node:path");
 const { isValidId } = require("./helpers.cjs");
 const { projectFile, legacySceneFile } = require("./storage.cjs");
 const { isNativeProjectDocument } = require("./project.cjs");
+const { translateViaInstalledAddon } = require("./addon.cjs");
 
 function fetchText(url, redirects = 0) {
   if (redirects > 5) return Promise.reject(new Error("Too many redirects"));
@@ -50,13 +51,18 @@ function nativeDocumentFromText(text) {
   }
 }
 
-function resultFromText(text, baseName) {
+async function resultFromText(text, baseName) {
   const document = nativeDocumentFromText(text);
   if (document) {
     return { project: document, projectName: `${baseName}.json`, media: [] };
   }
   if (looksLikeScene(text)) {
-    return { xml: text, xmlName: `${baseName}.xml`, media: [] };
+    const translated = await translateViaInstalledAddon(text, `${baseName}.xml`);
+    if (translated) return translated;
+    throw new Error(
+      "This link holds an external preset file. Install the bundled "
+      + "preset support addon (addon/preset) to open it.",
+    );
   }
   return null;
 }
@@ -76,11 +82,13 @@ async function projectFromLink(url) {
       }
     }
     if (fs.existsSync(legacySceneFile(local[1]))) {
-      return {
-        xml: fs.readFileSync(legacySceneFile(local[1]), "utf8"),
-        xmlName: `${local[1]}.xml`,
-        media: [],
-      };
+      const text = fs.readFileSync(legacySceneFile(local[1]), "utf8");
+      const translated = await translateViaInstalledAddon(text, `${local[1]}.xml`);
+      if (translated) return translated;
+      throw new Error(
+        "This project was saved before the native format. Install the "
+        + "bundled preset support addon (addon/preset) to open it.",
+      );
     }
     throw new Error("Local project not found");
   }
@@ -88,7 +96,7 @@ async function projectFromLink(url) {
   const drive = link.match(/(?:\/file\/d\/|id=|\/open\?id=)([a-zA-Z0-9_-]{25,})/);
   if (drive) {
     const text = await fetchText(`https://docs.google.com/uc?export=download&id=${drive[1]}`);
-    const result = resultFromText(text, `drive-${drive[1]}`);
+    const result = await resultFromText(text, `drive-${drive[1]}`);
     if (!result) throw new Error("Google Drive file is not a valid MotionCraft project");
     return result;
   }
@@ -102,7 +110,7 @@ async function projectFromLink(url) {
   try {
     name = path.basename(new URL(link).pathname).replace(/\.[^.]+$/, "") || name;
   } catch { /* default name is used */ }
-  const result = text ? resultFromText(text, name) : null;
+  const result = text ? await resultFromText(text, name) : null;
   if (!result) {
     throw new Error("Link does not contain a project. Install an import addon if this link needs one.");
   }

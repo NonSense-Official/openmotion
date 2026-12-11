@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.spin-blur-spread" title="Spin Blur Spread" summary="Blurs the layer following a rotation arc around its centre point." family="blur" keywords="blur" previewImage="./icons/icon-066.svg">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<vector2 key="middlePoint" label="Middle Point" />
+<numeric key="tiltAngle" value="5" minimum="0.0" maximum="60.0" label="Tilt Angle" increment="0.1" valueKind="degrees" />
+</settings>
+<program programKind="fragment"><![CDATA[
+void main(){
+  vec2 imageSize=textureSizeOf(sourceLayer.dimensions);
+  vec2 relCenter=vec2(0.5+middlePoint.x/500.,0.5-middlePoint.y/500.);
+  vec2 center=(vec4(relCenter,0.0,1.0)*layerToScreenMatrix).xy;
+  vec2 offset=screenUv.st-center;
+  offset.y*=imageSize.y/imageSize.x;
+  float arcLength=6.283185*length(offset)*tiltAngle/360.0;
+  int samples=int(clamp(arcLength*imageSize.x,1.01,100.01));
+  float totalAngle=tiltAngle*0.0174533;
+  vec4 sum=sampleTexture(sourceLayer.image,screenUv.st);
+  for(int i=1;i<samples;i++){
+    float turn=-totalAngle/2.0+totalAngle*float(i)/float(samples);
+    float s=sin(turn),c=cos(turn);
+    vec2 rotated=offset*mat2(c,-s,s,c);
+    rotated.y*=imageSize.x/imageSize.y;
+    sum+=sampleTexture(sourceLayer.image,center+rotated);
+  }
+  gl_FragColor=sum/float(samples);
+}
+]]></program>
+</effectDefinition>

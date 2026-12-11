@@ -61,16 +61,12 @@ export function initRuntimeSceneImportUrl(ctx) {
         url,
         Object.keys(params).length ? params : null,
       );
-      if (!payload || (!payload.xml && !payload.project)) {
+      if (!payload || !payload.project) {
         throw new Error((payload && payload.error) || 'Invalid project response format');
       }
-      // A native project arrives as a document; an external project
-      // arrives as XML text and is translated by the importer.
-      const projectText = payload.project
-        ? JSON.stringify(payload.project)
-        : payload.xml;
-      const importedFileName = payload.projectName || payload.xmlName
-        || (payload.project ? 'motioncraft-project.json' : 'motioncraft-url.xml');
+      // Links and addons both hand over a native project document.
+      const projectText = JSON.stringify(payload.project);
+      const importedFileName = payload.projectName || 'motioncraft-project.json';
       runtime.updateBusyTask('xml', 'Register media package…', `${(payload.media || []).length} file`);
       const mediaCount = runtime.registerPackageMedia(payload.media);
 
@@ -80,7 +76,7 @@ export function initRuntimeSceneImportUrl(ctx) {
           const option = document.createElement('option');
           option.value = project.name;
           option.textContent = project.title || project.name;
-          if (project.name === payload.xmlName) option.selected = true;
+          if (project.name === payload.sourceName) option.selected = true;
           runtime.sharePickEl.appendChild(option);
         }
         if (runtime.sharePickRowEl) runtime.sharePickRowEl.style.display = '';
@@ -93,7 +89,7 @@ export function initRuntimeSceneImportUrl(ctx) {
       }
       runtime.appendLogMessage(`[URL] Project "${importedFileName}" from link MotionCraft received (${projectText.length} characters, ${mediaCount} media).`);
       await importProjectFiles([new File([projectText], importedFileName, {
-        type: payload.project ? 'application/json' : 'application/xml',
+        type: 'application/json',
       })]);
     } catch (error) {
       if (runtime.shareStateEl) runtime.shareStateEl.textContent = `failed: ${error.message}`;
@@ -120,17 +116,17 @@ export function initRuntimeSceneImportUrl(ctx) {
     runtime.startBusyTask('xml', 'Fetching project from Google Drive…');
     try {
       const payload = await fetchJsonForUrl('/api/drive-project', url);
-      if (!payload || (!payload.xml && !payload.project)) {
+      if (!payload || !payload.project) {
         throw new Error((payload && payload.error) || 'Failed to fetch project from Google Drive');
       }
-      const projectText = payload.project ? JSON.stringify(payload.project) : payload.xml;
-      const projectName = payload.name || (payload.project ? 'drive.json' : 'drive.xml');
+      const projectText = JSON.stringify(payload.project);
+      const projectName = payload.projectName || payload.name || 'drive.json';
       if (runtime.driveStateEl) {
         runtime.driveStateEl.textContent = `Project ${projectName} (${projectText.length.toLocaleString('en-US')} characters)`;
       }
       runtime.appendLogMessage(`[DRIVE] Project "${projectName}" from Google Drive received (${projectText.length} characters).`);
       await importProjectFiles([new File([projectText], projectName, {
-        type: payload.project ? 'application/json' : 'application/xml',
+        type: 'application/json',
       })]);
     } catch (error) {
       if (runtime.driveStateEl) runtime.driveStateEl.textContent = `failed: ${error.message}`;

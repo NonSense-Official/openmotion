@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.circular-ripple-waves" title="Circular Ripple Waves" summary="Bends the image with concentric waves inside a soft-edged circle." keywords="warp" family="distort" previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <vector2 key="middlePoint" label="Middle Point" />
+        <numeric key="repetitionRate" value="20" minimum="0" maximum="100" label="Repetition Rate" increment="0.01" />
+        <numeric key="effectPower" value="0.025" minimum="-1" maximum="1" label="Effect Power" increment="0.001" marks="0" />
+        <numeric key="cycleOffset" value="0" minimum="-1000" maximum="1000.0" label="Cycle Offset" increment="0.01" marks="-3,-2,-1,0,1,2,3" />
+        <numeric key="radialReach" value="0.3" minimum="0.0" maximum="0.8" label="Radial Reach" increment="0.01" />
+        <numeric key="edgeSoftness" value="0.1" minimum="0.001" maximum="1.0" increment="0.001" label="Edge Softness" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec2 displacedUv() {
+            vec2 hub = layerCenterUv + vec2(middlePoint.x / 1000.0, -middlePoint.y / 1000.0);
+            vec2 offset = screenUv - hub;
+            offset.y *= screenSizePixels.y / screenSizePixels.x;
+            float range = length(offset);
+            float halfBand = 0.5 * radialReach * edgeSoftness;
+            float nearEdge = max(radialReach - halfBand, 0.0);
+            float farEdge = max(radialReach + halfBand, nearEdge + 0.00001);
+            float falloff = smoothstep(farEdge, nearEdge, range);
+            float oscillation = sin(6.28318 * (range * repetitionRate + cycleOffset));
+            offset += normalize(offset) * (oscillation * falloff * effectPower * 0.5);
+            offset.y *= screenSizePixels.x / screenSizePixels.y;
+            return hub + offset;
+        }
+
+        void main() {
+            gl_FragColor = sampleTexture(sourceLayer.image, displacedUv());
+        }
+]]></program>
+</effectDefinition>

@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.star-scatter-simple" title="Star Scatter Simple" summary="Legacy procedural starfield for old projects, with star depth and colour set separately." family="procedural" keywords="procedural,random" previewImage="./icons/icon-066.svg" retired="true">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<vector2 key="placement" label="Placement" />
+<numeric key="depthAmount" value="0.0" minimum="-999.0" maximum="999" label="Depth Amount" increment="0.1" />
+<numeric key="dimensions" value="0.1" minimum="0.0" maximum="5.0" label="Dimensions" increment="0.001" />
+<numeric key="edgeSoftness" value="1.0" minimum="0.0" maximum="20.0" label="Edge Softness" increment="0.1" />
+<color key="chosenColour" value="#FFFFFF" label="Chosen Colour" allowsAlpha="false" />
+<numeric key="opacity" value="1.0" minimum="0.0" maximum="1.0" increment="0.01" label="Opacity" valueKind="percentage" />
+<range key="level" value="25" minimum="1" maximum="50" label="Level" increment="1" marks="5,10,15,20,25,30,35,40,45" />
+<numeric key="lightness" value="1.0" minimum="0.0" maximum="5" label="Lightness" increment="0.005" marks="1.0" />
+<choice key="mixingMethod" presentation="dropDownList" value="2" label="Mixing Method">
+<option label="Standard" value="0" /><option label="Multiply Amount" value="1" />
+<option label="Screen Blend" value="2" /><option label="Cut Out" value="3" />
+</choice>
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float hash(vec2 co){return fract(sin(dot(co,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+  vec4 tex=sampleTexture(sourceLayer.image,screenUv);
+  vec2 st=layerUv; st.y=1.-st.y; st-=0.5;
+  st.x*=layerSizePixels.x/layerSizePixels.y;
+  float size=dimensions*0.001;
+  float fracPart=fract(depthAmount), baseLayer=floor(depthAmount), glow=0.;
+  for(float i=1.;i<level;i+=1.){
+    vec2 seed=vec2(i+baseLayer,2.904);
+    vec2 jitter=vec2(hash(seed),hash(seed+vec2(3.7321,9.2517)*vec2(7.1231,6.9377)));
+    vec2 uv=st*((i-fracPart)/9.)-placement/1000.+jitter;
+    float wave=sin(uv.x*20.)*sin(uv.y*20.);
+    glow+=smoothstep(1.0-size-size*edgeSoftness,1.0-size,wave)*smoothstep(level,1.,i-fracPart);
+  }
+  vec4 starColor=clamp(vec4(mix(chosenColour.rgb+vec3(0.15),vec3(1.),0.05)*glow*lightness,1.),0.,1.)*glow;
+  vec4 result;
+  if(mixingMethod==1) result=vec4((tex.rgb/tex.a)*starColor.rgb,1.0)*tex.a;
+  else if(mixingMethod==2) result=vec4(1.-((1.-(tex.rgb/tex.a))*(1.-starColor.rgb)),1.0)*tex.a;
+  else if(mixingMethod==3) result=tex*(1.0-min(glow,1.0));
+  else{ vec4 over=starColor*tex.a; result=tex*(1.-over.a)+over; }
+  gl_FragColor=mix(tex,result,opacity);
+}
+]]></program>
+</effectDefinition>

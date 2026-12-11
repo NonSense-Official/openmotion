@@ -3,11 +3,11 @@
 // Preset link addon, not part of the main MotionCraft codebase.
 // Community addon with support for XML from shared preset links,
 // including alight.link.
-// Routes: GET /health, GET /xml?url=<link>&project=<name>,
+// Routes: GET /health, GET /project?url=<link>&project=<name>,
 // GET /media?pid=<uid:pid>&name=<file>.
 
 const http = require("node:http");
-const { xmlFromPresetLink } = require("./src/preset.cjs");
+const { projectFromPresetLink } = require("./src/preset.cjs");
 const { presetPackageMedia } = require("./src/media.cjs");
 
 const PORT = Number(process.env.PRESET_LINK_PORT) || 3210;
@@ -21,8 +21,8 @@ const server = http.createServer(async (req, res) => {
   const requestUrl = new URL(req.url, "http://localhost");
   try {
     if (requestUrl.pathname === "/health") return sendJson(res, 200, { ok: true });
-    if (requestUrl.pathname === "/xml") {
-      const result = await xmlFromPresetLink(
+    if (requestUrl.pathname === "/project") {
+      const result = await projectFromPresetLink(
         requestUrl.searchParams.get("url"), requestUrl.searchParams.get("project"));
       return sendJson(res, 200, result);
     }

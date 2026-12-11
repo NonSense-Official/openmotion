@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.mosaic-blocks" title="Mosaic Blocks" summary="Averages the image into large blocks, swept horizontally then downward, like a censored face on the news." family="blur" keywords="blur,block" previewImage="./effect-thumb/mosaic-blocks.webp">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="horizontalBlurBuffer" sourceKind="passBuffer" />
+        <numeric key="dimensions" value="10." minimum="1.0" maximum="500.0" label="Dimensions" increment="0.5" />
+        <vector2 key="shiftAmount" label="Shift Amount" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="horizontalBlurBuffer" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        vec4 sampleAt(vec2 pointLayer, bool fromBuffer) {
+            vec2 screen = (vec4(pointLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
+            return fromBuffer ? sampleTexture(horizontalBlurBuffer.image, screen)
+                              : sampleTexture(sourceLayer.image, screen);
+        }
+        void main() {
+            vec2 box = vec2(dimensions) / layerSizePixels;
+            bool decreasing = passNumber != 0;
+            float shift = decreasing ? shiftAmount.y / layerSizePixels.y : -shiftAmount.x / layerSizePixels.x;
+            float axis = (decreasing ? layerUv.y : layerUv.x) - 0.5 + shift;
+            float tile = decreasing ? box.y : box.x;
+            float anchor = axis - mod(axis, tile) + 0.5;
+            int sampleValue = int(clamp(decreasing ? dimensions : dimensions * 0.5, 1.01, 100.01));
+            vec4 total = vec4(0.0);
+            for (int i = 0; i < sampleValue; i++) {
+                float position = i == 0 ? 0.0
+                    : float(i) / float(sampleValue - 1) - 0.5;
+                vec2 point = decreasing ? vec2(layerUv.x, anchor - tile * position)
+                                     : vec2(anchor - tile * position, layerUv.y);
+                total += sampleAt(point, decreasing && i > 0);
+            }
+            gl_FragColor = total / float(sampleValue);
+        }
+    ]]></program>
+</effectDefinition>

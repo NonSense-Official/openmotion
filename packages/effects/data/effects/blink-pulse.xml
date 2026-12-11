@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.blink-pulse" title="Blink Pulse" summary="Hides the layer for part of every cycle so it appears to blink." family="opacity" previewImage="./effect-thumb/blink-rhythm.webp" keywords="opacity,visibility,auto">
+    <settings>
+        <numeric key="repetitionRate" value="2.0" minimum="0.1" maximum="16.0" label="Repetition Rate" valueKind="hertz" />
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            var cyclePosition = settings.repetitionRate - Math.floor(settings.repetitionRate);
+            if (cyclePosition > 0.5) {
+                layer.alpha = 0.0;
+            }
+            return layer;
+        }
+]]></behavior>
+</effectDefinition>

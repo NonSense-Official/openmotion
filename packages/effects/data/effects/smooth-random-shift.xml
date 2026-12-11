@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.smooth-random-shift" title="Smooth Random Shift" summary="Shifts the layer following smooth noise that changes with time or with its own position." automaticTransform="true" family="transform" previewImage="./icons/icon-066.svg" retired="true">
+    <settings>
+        <numeric key="repetitionRate" value="2.0" minimum="0.05" maximum="16.0" label="Repetition Rate" />
+        <range key="vectorMagnitude" value="25" minimum="1" maximum="500" label="Vector Magnitude" />
+        <range key="randomSeed" value="0" minimum="0" maximum="10" label="Random Seed" />
+        <choice key="basisPattern" value="0" presentation="inlineOptions" label="Basis Pattern">
+            <option label="Time Based" value="0" />
+            <option label="Placement" value="1" />
+        </choice>
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            let shift;
+            if (settings.basisPattern === 0) {
+                const t = frame.time * settings.repetitionRate * 4.0;
+                shift = [motioncraftScript.simplexNoise(t, 0, settings.randomSeed), motioncraftScript.simplexNoise(0, t, settings.randomSeed)];
+            } else {
+                const x = layer.transform.location.x * settings.repetitionRate / 500.0;
+                const y = layer.transform.location.y * settings.repetitionRate / 500.0;
+                shift = [motioncraftScript.simplexNoise(x, y, settings.randomSeed),
+                         motioncraftScript.simplexNoise(x, y, settings.randomSeed + 7468.329)];
+            }
+            layer.transform.location.x += shift[0] * settings.vectorMagnitude;
+            layer.transform.location.y += shift[1] * settings.vectorMagnitude;
+            return layer;
+        }
+    ]]></behavior>
+</effectDefinition>

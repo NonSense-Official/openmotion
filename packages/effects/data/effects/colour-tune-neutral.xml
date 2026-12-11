@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.colour-tune-neutral" title="Colour Tune Neutral" summary="Four colour wheels push shadows, midtones, highlights and overall balance in chosen directions." appliesTo="media" family="color" keywords="colour,colourGrade" previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <color-wheel key="lift" label="Lift Amount" biased="true" />
+        <color-wheel key="gamma" label="Gamma Correction" biased="true" />
+        <color-wheel key="gain" label="Signal Gain" biased="true" />
+        <color-wheel key="offset" label="Shift Amount" biased="true" />
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        vec2 wheelShift(vec3 disc) {
+            float pos = mod(disc.x, 360.0) / 60.0;
+            float ramp = 1.0 - abs(mod(pos, 2.0) - 1.0);
+            vec3 hue;
+            if (pos < 1.0) hue = vec3(1.0, ramp, 0.0);
+            else if (pos < 2.0) hue = vec3(ramp, 1.0, 0.0);
+            else if (pos < 3.0) hue = vec3(0.0, 1.0, ramp);
+            else if (pos < 4.0) hue = vec3(0.0, ramp, 1.0);
+            else if (pos < 5.0) hue = vec3(ramp, 0.0, 1.0);
+            else hue = vec3(1.0, 0.0, ramp);
+            hue *= 0.5 * disc.y;
+            return vec2(-0.14713 * hue.r - 0.28886 * hue.g + 0.436 * hue.b,
+                         0.615 * hue.r - 0.51499 * hue.g - 0.10001 * hue.b);
+        }
+        void main() {
+            vec4 px = sampleTexture(sourceLayer.image, screenUv);
+            float baseY = 0.299 * px.r + 0.587 * px.g + 0.114 * px.b;
+            vec2 chroma = vec2(-0.14713 * px.r - 0.28886 * px.g + 0.436 * px.b,
+                                0.615 * px.r - 0.51499 * px.g - 0.10001 * px.b);
+            vec4 weights = vec4((1.0 - baseY) * (1.0 - baseY),
+                                1.0 - pow(abs((baseY - 0.5) * 2.0), 2.0),
+                                baseY * baseY, 1.0);
+            chroma += (wheelShift(lift) * weights.x + wheelShift(gamma) * weights.y
+                     + wheelShift(gain) * weights.z + wheelShift(offset) * weights.w) * px.a;
+            float y = baseY + dot(vec4(lift.z, gamma.z, gain.z, offset.z), weights) * px.a;
+            vec3 outRgb = vec3(y + 1.13983 * chroma.y,
+                               y - 0.39465 * chroma.x - 0.58060 * chroma.y,
+                               y + 2.03211 * chroma.x);
+            gl_FragColor = vec4(outRgb, px.a);
+        }
+    ]]></program>
+</effectDefinition>

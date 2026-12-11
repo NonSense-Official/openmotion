@@ -1,0 +1,387 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.hollow-box-volume" title="Hollow Box Volume" summary="A hollow three-dimensional box from the layer; each side can be hidden, holed, or cut in circles and squares." family="3d" keywords="3d,shape,lighting" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<rotation key="facing" label="Facing" inverted="true" />
+<vector3 key="turnAngle" label="Turn Angle" valueKind="rotationAngles" />
+<numeric key="horizontalSize" value="1.0" minimum="0.01" maximum="10" label="Horizontal Size" increment="0.001" marks="1" displayMultiplier="100" />
+<numeric key="verticalSize" value="1.0" minimum="0.01" maximum="10" label="Vertical Size" increment="0.001" marks="1" displayMultiplier="100" />
+<numeric key="depthAmount" value="1.0" minimum="0.01" maximum="10" label="Depth Amount" increment="0.001" marks="1" displayMultiplier="100" />
+<numeric key="strokeThickness" value=".05" minimum="0.0" maximum="10" label="Stroke Thickness" increment="0.001" marks="1" displayMultiplier="100" />
+<numeric key="outsetAmount" value="0" minimum="0.0" maximum="10" label="Outset Amount" increment="0.001" marks="1" displayMultiplier="100" />
+<numeric key="softening" value="0" minimum="0" maximum="5.0" label="Softening" increment="0.001" displayMultiplier="100" />
+<vector3 key="placement" value="0.,100.,600." label="Placement" increment="0.01" marks="1.0" />
+<numeric key="sizeFactor" value="1.0" minimum="0" maximum="10.0" label="Size Factor" increment="0.01" marks="1.0" />
+<group heading="Front Face" />
+<choice key="renderingStyle" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="frontOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="frontAmount,frontOutset" /><option label="Circular Trim" value="5" activates="frontAmount,frontOutset" /><option label="Square Cut-Out" value="2" activates="frontAmount,frontOutset" /><option label="Square Trim" value="4" activates="frontAmount,frontOutset" /></choice>
+<range key="completion" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<range key="outsetAmount2" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<group heading="Top Face" />
+<choice key="renderingStyle2" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="topOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="topAmount,topOutset" /><option label="Circular Trim" value="5" activates="topAmount,topOutset" /><option label="Square Cut-Out" value="2" activates="topAmount,topOutset" /><option label="Square Trim" value="4" activates="topAmount,topOutset" /></choice>
+<range key="completion2" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<range key="outsetAmount3" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<group heading="Left Face" />
+<choice key="renderingStyle3" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="leftOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="leftAmount,leftOutset" /><option label="Circular Trim" value="5" activates="leftAmount,leftOutset" /><option label="Square Cut-Out" value="2" activates="leftAmount,leftOutset" /><option label="Square Trim" value="4" activates="leftAmount,leftOutset" /></choice>
+<range key="completion3" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<range key="outsetAmount4" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<group heading="Right Face" />
+<choice key="renderingStyle4" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="rightOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="rightAmount,rightOutset" /><option label="Circular Trim" value="5" activates="rightAmount,rightOutset" /><option label="Square Cut-Out" value="2" activates="rightAmount,rightOutset" /><option label="Square Trim" value="4" activates="rightAmount,rightOutset" /></choice>
+<range key="completion4" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<range key="outsetAmount5" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<group heading="Rear Side" />
+<choice key="renderingStyle5" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="backOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="backAmount,backOutset" /><option label="Circular Trim" value="5" activates="backAmount,backOutset" /><option label="Square Cut-Out" value="2" activates="backAmount,backOutset" /><option label="Square Trim" value="4" activates="backAmount,backOutset" /></choice>
+<range key="completion5" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<range key="outsetAmount6" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<group heading="Bottom Face" />
+<choice key="renderingStyle6" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="bottomOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="bottomAmount,bottomOutset" /><option label="Circular Trim" value="5" activates="bottomAmount,bottomOutset" /><option label="Square Cut-Out" value="2" activates="bottomAmount,bottomOutset" /><option label="Square Trim" value="4" activates="bottomAmount,bottomOutset" /></choice>
+<range key="completion6" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<range key="outsetAmount7" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
+<group heading="Lighting Source" />
+<choice key="surfaceShading" value="1" presentation="dropDownList" label="Surface Shading"><option label="Flat Shading" value="0" /><option label="Point Lighting" value="1" /><option label="Directional Lighting" value="2" /><option label="Depth Image" value="3" /><option label="Normal Image" value="4" /><option label="Normal and Depth Images" value="5" /></choice>
+<numeric key="forceLevel" value="1.0" minimum="0" maximum="2" increment="0.001" label="Force Level" valueKind="percentage" />
+<numeric key="glossLevel" value="0.8" minimum="0.0" maximum="1.0" label="Gloss Level" increment="0.01" marks="0.5" />
+<numeric key="highlightStrength" value="30.0" minimum="1.0" maximum="150.0" label="Highlight Strength" increment="0.5" marks="30.0" />
+<numeric key="ambientLight" value="0.1" minimum="0.0" maximum="1.0" label="Ambient Light" increment="0.01" />
+<color key="chosenColour" value="#FFFFFF" label="Chosen Colour" allowsAlpha="false" />
+<vector2 key="heading" value="75,-75" label="Heading" />
+<numeric key="heightAngle" value="100" minimum="-100" maximum="800" label="Height Angle" increment="0.5" marks="1,100" />
+<group heading="Texture Placement" />
+<toggle key="reflection" value="false" label="Reflection" />
+<toggle key="elongation" value="false" label="Elongation" />
+<numeric key="horizontalRepeats" value="1" minimum="0.01" maximum="20.0" increment="0.01" label="Horizontal Repeats" />
+<numeric key="verticalRepeats" value="1" minimum="0.01" maximum="20.0" increment="0.01" label="Vertical Repeats" />
+<numeric key="tiltAngle" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" />
+<numeric key="trimAmount" value="1" minimum="0.01" maximum="2.0" label="Trim Amount" increment="0.001" marks="1.0" />
+<numeric key="twirlAmount" value="0.0" minimum="-3600" maximum="3600" label="Twirl Amount" increment="0.1" marks="0" valueKind="degrees" />
+<vector2 key="shiftAmount" label="Shift Amount" />
+<group heading="Ray Marching Steps" />
+<note message="Use more passes for cleaner edges and fewer passes for a faster preview. A pass count between 30 and 60 works well." />
+<range key="calculationPrecision" value="30" minimum="10" maximum="200" label="Calculation Precision" valueKind="wholeNumber" increment="1" marks="30,60,100" snapPoints="30,60,100" />
+</settings>
+<behavior language="javascript"><![CDATA[
+function evaluateFrame(frame, layer, settings){
+  const modes=[settings.renderingStyle3,settings.renderingStyle6,settings.renderingStyle,settings.renderingStyle4,settings.renderingStyle2,settings.renderingStyle5];
+  const plain=modes.every(m=>m===0||m===1);
+  layer.programVariants=[settings.strokeThickness<0.0001?3:plain?(settings.surfaceShading===1?2:1):0];
+  return layer;
+}
+]]></behavior>
+<program programKind="vertex" precisionLevel="high" variant="0"><![CDATA[
+varying mat4 orientAndRotate;
+mat4 axisTurn(int axis,float a){
+  float c=cos(a),s=sin(a);
+  if(axis==0) return mat4(1.,0.,0.,0., 0.,c,s,0., 0.,-s,c,0., 0.,0.,0.,1.);
+  if(axis==1) return mat4(c,0.,-s,0., 0.,1.,0.,0., s,0.,c,0., 0.,0.,0.,1.);
+  return mat4(c,s,0.,0., -s,c,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.);
+}
+void main(){
+  initializeVertexOutput();
+  vec3 r=turnAngle*0.0174533;
+  orientAndRotate=facing*axisTurn(2,r.z)*axisTurn(0,r.x)*axisTurn(1,r.y);
+}
+]]></program>
+<program programKind="vertex" precisionLevel="high" variant="1"><![CDATA[
+varying mat4 orientAndRotate;
+mat4 axisTurn(int axis,float a){
+  float c=cos(a),s=sin(a);
+  if(axis==0) return mat4(1.,0.,0.,0., 0.,c,s,0., 0.,-s,c,0., 0.,0.,0.,1.);
+  if(axis==1) return mat4(c,0.,-s,0., 0.,1.,0.,0., s,0.,c,0., 0.,0.,0.,1.);
+  return mat4(c,s,0.,0., -s,c,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.);
+}
+void main(){
+  initializeVertexOutput();
+  vec3 r=turnAngle*0.0174533;
+  orientAndRotate=facing*axisTurn(2,r.z)*axisTurn(0,r.x)*axisTurn(1,r.y);
+}
+]]></program>
+<program programKind="vertex" precisionLevel="high" variant="2"><![CDATA[
+varying mat4 orientAndRotate;
+mat4 axisTurn(int axis,float a){
+  float c=cos(a),s=sin(a);
+  if(axis==0) return mat4(1.,0.,0.,0., 0.,c,s,0., 0.,-s,c,0., 0.,0.,0.,1.);
+  if(axis==1) return mat4(c,0.,-s,0., 0.,1.,0.,0., s,0.,c,0., 0.,0.,0.,1.);
+  return mat4(c,s,0.,0., -s,c,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.);
+}
+void main(){
+  initializeVertexOutput();
+  vec3 r=turnAngle*0.0174533;
+  orientAndRotate=facing*axisTurn(2,r.z)*axisTurn(0,r.x)*axisTurn(1,r.y);
+}
+]]></program>
+<program programKind="fragment" precisionLevel="high" variant="0"><![CDATA[
+varying mat4 orientAndRotate;
+float boxDist(vec3 p,vec3 b){
+  vec3 d=abs(p)-b;
+  return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.);
+}
+float smoothCut(float d1,float d2,float k){
+  float h=clamp(0.5-0.5*(d2+d1)/k,0.,1.);
+  return mix(d2,-d1,h)+k*h*(1.-h);
+}
+float smoothKeep(float d1,float d2,float k){
+  float h=clamp(0.5-0.5*(d2-d1)/k,0.,1.);
+  return mix(d2,d1,h)+k*h*(1.-h);
+}
+float sideDist(vec3 p,vec3 b,vec3 s,float t,float o,float sm,int mode,float progress,float sideOutset){
+  if(mode==1) return 1000000.0;
+  p+=s*(b+o-t*0.5);
+  vec3 flat=1.-abs(s);
+  b=b*flat+t*abs(s)*0.5;
+  sm=min(sm,t/2.);
+  p+=s*(sideOutset-0.5)*5.;
+  float wall=boxDist(p,b-sm)-sm;
+  if(mode==2){
+    vec3 hole=b*flat*progress+t*abs(s);
+    return smoothCut(boxDist(p,hole),wall,sm);
+  }
+  if(mode==3||mode==5){
+    float circle=length(p*flat)/length(b*flat)-(progress-0.01);
+    return mode==3?smoothCut(circle,wall,sm):smoothKeep(circle,wall,sm);
+  }
+  if(mode==4) return boxDist(p,b*flat*progress+b*abs(s)-sm)-sm;
+  return wall;
+}
+float sceneDist(vec3 p){
+  p=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
+  vec3 b=vec3(horizontalSize,verticalSize,depthAmount);
+  float t=strokeThickness+0.02;
+  float d=sideDist(p,b,vec3(1.,0.,0.),t,outsetAmount,softening,renderingStyle3,completion3,outsetAmount4);
+  d=min(d,sideDist(p,b,vec3(0.,1.,0.),t,outsetAmount,softening,renderingStyle6,completion6,outsetAmount7));
+  d=min(d,sideDist(p,b,vec3(0.,0.,1.),t,outsetAmount,softening,renderingStyle,completion,outsetAmount2));
+  d=min(d,sideDist(p,b,vec3(-1.,0.,0.),t,outsetAmount,softening,renderingStyle4,completion4,outsetAmount5));
+  d=min(d,sideDist(p,b,vec3(0.,-1.,0.),t,outsetAmount,softening,renderingStyle2,completion2,outsetAmount3));
+  return min(d,sideDist(p,b,vec3(0.,0.,-1.),t,outsetAmount,softening,renderingStyle5,completion5,outsetAmount6));
+}
+float trace(vec3 ro,vec3 rd){
+  float d=0.;
+  for(int i=0;i<int(calculationPrecision);i++){
+    float step=sceneDist(ro+rd*d);
+    d+=step;
+    if(step<0.00001||d>1000.0) break;
+  }
+  return d;
+}
+vec3 normalAt(vec3 p){
+  float d=sceneDist(p);
+  return normalize(d-vec3(sceneDist(p-vec3(.01,0.,0.)),sceneDist(p-vec3(0.,.01,0.)),sceneDist(p-vec3(0.,0.,.01))));
+}
+vec4 shade(vec4 tex,vec3 p,vec3 n,float d){
+  float fade=smoothstep(30.0,9.,d)*smoothstep(0.3,0.2,n.z);
+  if(surfaceShading==0) return tex*fade;
+  if(surfaceShading==1||surfaceShading==2){
+    vec3 lightPos=vec3(heading.x/2.0,-heading.y/2.0,-heightAngle*2.0);
+    float l=dot(n,surfaceShading==1?normalize(lightPos-p):normalize(lightPos));
+    vec3 surface=(tex.rgb*ambientLight+tex.rgb*chosenColour.rgb*l*(1.-ambientLight))*forceLevel;
+    surface=mix(surface*(1.-glossLevel*0.1),vec3(1.),glossLevel*pow(l,highlightStrength));
+    return vec4(surface,tex.a)*fade;
+  }
+  float span=max(max(horizontalSize,verticalSize),depthAmount)*2.5;
+  float depthShade=1.-((d-placement.z/100.+span/2.)/span);
+  if(surfaceShading==3) return vec4(vec3(depthShade),1.)*fade;
+  if(surfaceShading==4) return vec4(n/2.+0.5,1.)*fade;
+  if(surfaceShading==5) return vec4((n/2.+0.5)*depthShade,1.)*fade;
+  return vec4(0.);
+}
+vec2 adjustUv(vec2 uv){
+  float a=tiltAngle*0.0174533;
+  uv*=mat2(cos(a),-sin(a),sin(a),cos(a));
+  uv=(uv+shiftAmount/1000.0)*vec2(horizontalRepeats,verticalRepeats);
+  uv=reflection?abs(mod(uv,2.0)-1.0):mod(uv,1.);
+  float tw=twirlAmount*0.0174533;
+  return (uv-0.5)*(1.-5./screenSizePixels)*trimAmount*mat2(cos(tw),-sin(tw),sin(tw),cos(tw))+0.5;
+}
+void main(){
+  vec2 st=layerUv-0.5;
+  st.x*=layerSizePixels.x/layerSizePixels.y;
+  st/=sizeFactor;
+  vec3 ro=vec3(0.,1.,-1.);
+  vec3 rd=normalize(vec3(st,1.));
+  float d=trace(ro,rd);
+  vec3 p=ro+rd*d;
+  vec3 worldNormal=normalAt(p);
+  vec3 n=(vec4(worldNormal,0.)*orientAndRotate).xyz;
+  vec3 pp=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
+  if(elongation) pp/=vec3(horizontalSize,verticalSize,depthAmount);
+  vec2 uv=vec2(0.);
+  float visible=1.0;
+  if(n.x>0.5){ uv=(pp.zy+1.)/2.; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.x<-0.5){ uv=(pp.zy+1.)/2.; uv.x=1.-uv.x; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.y>0.5){ uv=(pp.xz+1.)/2.; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.y<-0.5){ uv=1.-((pp.xz+1.)/2.); uv.x=1.-uv.x; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.z>0.5){ uv=(pp.xy+1.)/2.; uv.x=1.-uv.x; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
+  else if(n.z<-0.5){ uv=(pp.xy+1.)/2.; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
+  vec4 tex=sampleTexture(sourceLayer.image,(vec4(adjustUv(uv),0.0,1.0)*layerToScreenMatrix).xy);
+  gl_FragColor=shade(tex,p,worldNormal,d)*visible;
+}
+]]></program>
+<program programKind="fragment" precisionLevel="high" variant="1"><![CDATA[
+varying mat4 orientAndRotate;
+float boxDist(vec3 p,vec3 b){
+  vec3 d=abs(p)-b;
+  return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.);
+}
+float sideDist(vec3 p,vec3 b,vec3 s,float t,float o,float sm,float sideOutset){
+  p+=s*(b+o-t*0.5);
+  b=b*(1.-abs(s))+t*abs(s)*0.5;
+  sm=min(sm,t/2.);
+  p+=s*(sideOutset-0.5)*5.;
+  return boxDist(p,b-sm)-sm;
+}
+float sceneDist(vec3 p){
+  p=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
+  vec3 b=vec3(horizontalSize,verticalSize,depthAmount);
+  float t=strokeThickness+0.02;
+  float d=10000.0;
+  if(renderingStyle3!=1) d=min(d,sideDist(p,b,vec3(1.,0.,0.),t,outsetAmount,softening,outsetAmount4));
+  if(renderingStyle6!=1) d=min(d,sideDist(p,b,vec3(0.,1.,0.),t,outsetAmount,softening,outsetAmount7));
+  if(renderingStyle!=1) d=min(d,sideDist(p,b,vec3(0.,0.,1.),t,outsetAmount,softening,outsetAmount2));
+  if(renderingStyle4!=1) d=min(d,sideDist(p,b,vec3(-1.,0.,0.),t,outsetAmount,softening,outsetAmount5));
+  if(renderingStyle2!=1) d=min(d,sideDist(p,b,vec3(0.,-1.,0.),t,outsetAmount,softening,outsetAmount3));
+  if(renderingStyle5!=1) d=min(d,sideDist(p,b,vec3(0.,0.,-1.),t,outsetAmount,softening,outsetAmount6));
+  return d;
+}
+float trace(vec3 ro,vec3 rd){
+  float d=0.;
+  for(int i=0;i<int(calculationPrecision);i++){
+    float step=sceneDist(ro+rd*d);
+    d+=step;
+    if(step<0.00001||d>1000.0) break;
+  }
+  return d;
+}
+vec3 normalAt(vec3 p){
+  float d=sceneDist(p);
+  return normalize(d-vec3(sceneDist(p-vec3(.01,0.,0.)),sceneDist(p-vec3(0.,.01,0.)),sceneDist(p-vec3(0.,0.,.01))));
+}
+vec4 shade(vec4 tex,vec3 p,vec3 n,float d){
+  float fade=smoothstep(30.0,9.,d)*smoothstep(0.3,0.2,n.z);
+  if(surfaceShading==0) return tex*fade;
+  if(surfaceShading==1||surfaceShading==2){
+    vec3 lightPos=vec3(heading.x/2.0,-heading.y/2.0,-heightAngle*2.0);
+    float l=dot(n,surfaceShading==1?normalize(lightPos-p):normalize(lightPos));
+    vec3 surface=(tex.rgb*ambientLight+tex.rgb*chosenColour.rgb*l*(1.-ambientLight))*forceLevel;
+    surface=mix(surface*(1.-glossLevel*0.1),vec3(1.),glossLevel*pow(l,highlightStrength));
+    return vec4(surface,tex.a)*fade;
+  }
+  float span=max(max(horizontalSize,verticalSize),depthAmount)*2.5;
+  float depthShade=1.-((d-placement.z/100.+span/2.)/span);
+  if(surfaceShading==3) return vec4(vec3(depthShade),1.)*fade;
+  if(surfaceShading==4) return vec4(n/2.+0.5,1.)*fade;
+  if(surfaceShading==5) return vec4((n/2.+0.5)*depthShade,1.)*fade;
+  return vec4(0.);
+}
+vec2 adjustUv(vec2 uv){
+  float a=tiltAngle*0.0174533;
+  uv*=mat2(cos(a),-sin(a),sin(a),cos(a));
+  uv=(uv+shiftAmount/1000.0)*vec2(horizontalRepeats,verticalRepeats);
+  uv=reflection?abs(mod(uv,2.0)-1.0):mod(uv,1.);
+  float tw=twirlAmount*0.0174533;
+  return (uv-0.5)*(1.-5./screenSizePixels)*trimAmount*mat2(cos(tw),-sin(tw),sin(tw),cos(tw))+0.5;
+}
+void main(){
+  vec2 st=layerUv-0.5;
+  st.x*=layerSizePixels.x/layerSizePixels.y;
+  st/=sizeFactor;
+  vec3 ro=vec3(0.,1.,-1.);
+  vec3 rd=normalize(vec3(st,1.));
+  float d=trace(ro,rd);
+  vec3 p=ro+rd*d;
+  vec3 worldNormal=normalAt(p);
+  vec3 n=(vec4(worldNormal,0.)*orientAndRotate).xyz;
+  vec3 pp=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
+  if(elongation) pp/=vec3(horizontalSize,verticalSize,depthAmount);
+  vec2 uv=vec2(0.);
+  float visible=1.0;
+  if(n.x>0.5){ uv=(pp.zy+1.)/2.; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.x<-0.5){ uv=(pp.zy+1.)/2.; uv.x=1.-uv.x; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.y>0.5){ uv=(pp.xz+1.)/2.; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.y<-0.5){ uv=1.-((pp.xz+1.)/2.); uv.x=1.-uv.x; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.z>0.5){ uv=(pp.xy+1.)/2.; uv.x=1.-uv.x; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
+  else if(n.z<-0.5){ uv=(pp.xy+1.)/2.; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
+  vec4 tex=sampleTexture(sourceLayer.image,(vec4(adjustUv(uv),0.0,1.0)*layerToScreenMatrix).xy);
+  gl_FragColor=shade(tex,p,worldNormal,d)*visible;
+}
+]]></program>
+<program programKind="fragment" precisionLevel="high" variant="2"><![CDATA[
+varying mat4 orientAndRotate;
+float boxDist(vec3 p,vec3 b){
+  vec3 d=abs(p)-b;
+  return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.);
+}
+float sideDist(vec3 p,vec3 b,vec3 s,float t,float o,float sm,float sideOutset){
+  p+=s*(b+o-t*0.5);
+  b=b*(1.-abs(s))+t*abs(s)*0.5;
+  sm=min(sm,t/2.);
+  p+=s*(sideOutset-0.5)*5.;
+  return boxDist(p,b-sm)-sm;
+}
+float sceneDist(vec3 p){
+  p=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
+  vec3 b=vec3(horizontalSize,verticalSize,depthAmount);
+  float t=strokeThickness+0.02;
+  float d=10000.0;
+  if(renderingStyle3!=1) d=min(d,sideDist(p,b,vec3(1.,0.,0.),t,outsetAmount,softening,outsetAmount4));
+  if(renderingStyle6!=1) d=min(d,sideDist(p,b,vec3(0.,1.,0.),t,outsetAmount,softening,outsetAmount7));
+  if(renderingStyle!=1) d=min(d,sideDist(p,b,vec3(0.,0.,1.),t,outsetAmount,softening,outsetAmount2));
+  if(renderingStyle4!=1) d=min(d,sideDist(p,b,vec3(-1.,0.,0.),t,outsetAmount,softening,outsetAmount5));
+  if(renderingStyle2!=1) d=min(d,sideDist(p,b,vec3(0.,-1.,0.),t,outsetAmount,softening,outsetAmount3));
+  if(renderingStyle5!=1) d=min(d,sideDist(p,b,vec3(0.,0.,-1.),t,outsetAmount,softening,outsetAmount6));
+  return d;
+}
+float trace(vec3 ro,vec3 rd){
+  float d=0.;
+  for(int i=0;i<int(calculationPrecision);i++){
+    float step=sceneDist(ro+rd*d);
+    d+=step;
+    if(step<0.00001||d>1000.0) break;
+  }
+  return d;
+}
+vec3 normalAt(vec3 p){
+  float d=sceneDist(p);
+  return normalize(d-vec3(sceneDist(p-vec3(.01,0.,0.)),sceneDist(p-vec3(0.,.01,0.)),sceneDist(p-vec3(0.,0.,.01))));
+}
+vec4 shade(vec4 tex,vec3 p,vec3 n,float d){
+  float fade=smoothstep(30.0,9.,d)*smoothstep(0.3,0.2,n.z);
+  vec3 lightPos=vec3(heading.x/2.0,-heading.y/2.0,-heightAngle*2.0);
+  float l=dot(n,normalize(lightPos-p));
+  vec3 surface=(tex.rgb*ambientLight+tex.rgb*chosenColour.rgb*l*(1.-ambientLight))*forceLevel;
+  surface=mix(surface*(1.-glossLevel*0.1),vec3(1.),glossLevel*pow(l,highlightStrength));
+  return vec4(surface,tex.a)*fade;
+}
+vec2 adjustUv(vec2 uv){
+  float a=tiltAngle*0.0174533;
+  uv*=mat2(cos(a),-sin(a),sin(a),cos(a));
+  uv=(uv+shiftAmount/1000.0)*vec2(horizontalRepeats,verticalRepeats);
+  uv=reflection?abs(mod(uv,2.0)-1.0):mod(uv,1.);
+  float tw=twirlAmount*0.0174533;
+  return (uv-0.5)*(1.-5./screenSizePixels)*trimAmount*mat2(cos(tw),-sin(tw),sin(tw),cos(tw))+0.5;
+}
+void main(){
+  vec2 st=layerUv-0.5;
+  st.x*=layerSizePixels.x/layerSizePixels.y;
+  st/=sizeFactor;
+  vec3 ro=vec3(0.,1.,-1.);
+  vec3 rd=normalize(vec3(st,1.));
+  float d=trace(ro,rd);
+  vec3 p=ro+rd*d;
+  vec3 worldNormal=normalAt(p);
+  vec3 n=(vec4(worldNormal,0.)*orientAndRotate).xyz;
+  vec3 pp=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
+  if(elongation) pp/=vec3(horizontalSize,verticalSize,depthAmount);
+  vec2 uv=vec2(0.);
+  float visible=1.0;
+  if(n.x>0.5){ uv=(pp.zy+1.)/2.; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.x<-0.5){ uv=(pp.zy+1.)/2.; uv.x=1.-uv.x; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.y>0.5){ uv=(pp.xz+1.)/2.; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.y<-0.5){ uv=1.-((pp.xz+1.)/2.); uv.x=1.-uv.x; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
+  else if(n.z>0.5){ uv=(pp.xy+1.)/2.; uv.x=1.-uv.x; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
+  else if(n.z<-0.5){ uv=(pp.xy+1.)/2.; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
+  vec4 tex=sampleTexture(sourceLayer.image,(vec4(adjustUv(uv),0.0,1.0)*layerToScreenMatrix).xy);
+  gl_FragColor=shade(tex,p,worldNormal,d)*visible;
+}
+]]></program>
+<program programKind="fragment" precisionLevel="high" variant="3"><![CDATA[
+void main(){ gl_FragColor=vec4(0.); }
+]]></program>
+</effectDefinition>

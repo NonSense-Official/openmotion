@@ -35,10 +35,10 @@ export const compositorContentMethods = {
       return;
     }
 
-    const shapeType = layer.shapeType || 'motioncraft.shape.13';
+    const shapeType = layer.shapeType || 'motioncraft.shape.rectangle';
     const baseSize = this.resolveBaseLayerSize(layer);
     const cornerRadius = (layer.cornerRadius || 0) * (baseSize[0] > 0 ? width / baseSize[0] : 1);
-    const hasCustomShape = shapeType !== 'motioncraft.shape.13' && shapeType !== '';
+    const hasCustomShape = shapeType !== 'motioncraft.shape.rectangle' && shapeType !== '';
     const sceneHeight = (layer.ownerScene || this.scene).height;
 
     if (layer.tag === 'text') {

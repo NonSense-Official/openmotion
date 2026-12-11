@@ -228,7 +228,7 @@ function buildFragmentShaderSource(effect, log = console.log, options = {}) {
     }
   }
 
-  const inputCallPattern = /\b(?:sampleTexture|texture2D|texture)\s*\(\s*inputImgImage\s*,/g;
+  const inputCallPattern = /\b(?:sampleTexture|texture2D|texture)\s*\(\s*sourceLayerImage\s*,/g;
   const needsInputSampler = inputCallPattern.test(body);
   inputCallPattern.lastIndex = 0;
   if (needsInputSampler) body = body.replace(inputCallPattern, 'sampleLayerInput(');
@@ -246,7 +246,7 @@ function buildFragmentShaderSource(effect, log = console.log, options = {}) {
         '    vec2 size = max(inputRegionSize, vec2(0.000001));\n' +
         '    vec2 uv = (screenUv - inputRegionOrigin) / size;\n' +
         '    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);\n' +
-        '    return ' + sample + '(inputImgImage, uv);\n}'
+        '    return ' + sample + '(sourceLayerImage, uv);\n}'
       : '',
     needsCompSampler
       ? 'vec4 sampleComposition(sampler2D t, vec2 screenUv) {\n' +

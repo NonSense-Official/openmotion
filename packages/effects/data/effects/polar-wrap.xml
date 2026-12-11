@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.polar-wrap" title="Polar Wrap" summary="Wraps the layer content around a centre point by mapping angle and distance from the middle." family="distort" keywords="distort" previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+        <numeric key="trimAmount" value="2.0" minimum="0.0" maximum="999.0" label="Trim Amount" increment="1" />
+        <numeric key="edgeSoftness" value="0.0" minimum="0.0" maximum="999.0" label="Edge Softness" increment="1" />
+        <numeric key="sizeFactor" value="1" minimum="0.01" maximum="8.0" increment="0.01" label="Size Factor" marks="0" />
+        <numeric key="radialReach" value="0" minimum="-10" maximum="100" increment="0.01" label="Radial Reach" marks="0" />
+        <numeric key="horizontalSize" value="1" minimum="0" maximum="10" increment="0.01" label="Horizontal Size" marks="1" />
+        <toggle key="matchRatioValue" label="Match Ratio Value" value="false" />
+        <toggle key="reflection" label="Reflection" value="false" />
+        <range key="repeatCount" value="1.0" minimum="1" maximum="16.0" increment="1" label="Repeat Count" />
+        <vector2 key="placement" value="0.0,0.0" label="Placement" />
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        const float TAU = 6.28318;
+        vec4 sampleValue(float angleValue, float distanceValue) {
+            float inset = 0.5 / layerSizePixels.x;
+            vec2 uv = vec2(angleValue * (1.0 - inset) + inset, distanceValue);
+            vec2 screen = (vec4(uv, 0.0, 1.0) * layerToScreenMatrix).xy;
+            return sampleTexture(sourceLayer.image, screen);
+        }
+        float edgeSmooth(float start, float end, float x) {
+            return start == end ? 1.0 : smoothstep(start, end, x);
+        }
+        void main() {
+            vec2 fromCenter = layerUv - vec2(0.5);
+            if (!matchRatioValue) fromCenter.x *= layerSizePixels.x / layerSizePixels.y;
+            fromCenter = fromCenter / sizeFactor + placement * vec2(-0.001, 0.001);
+            float distanceValue = (length(fromCenter) * 2.0 - radialReach) / max(horizontalSize, 0.0000001);
+            float angleValue = mod((atan(fromCenter.y, fromCenter.x) + tiltAngle * 0.0174533) / TAU + 0.5, 1.0);
+            angleValue = mod(angleValue * repeatCount, 1.0);
+            if (reflection) angleValue = abs(angleValue * 2.0 - 1.0);
+            float cut = 1.0 - trimAmount / layerSizePixels.x;
+            float soft = 1.0 - edgeSoftness / layerSizePixels.x;
+            angleValue = (angleValue - 0.5) * soft + 0.5;
+            float widthSoft = 1.0 - soft;
+            vec2 weight = vec2(edgeSmooth(0.0, widthSoft, angleValue),
+                              edgeSmooth(1.0, 1.0 - widthSoft, angleValue));
+            angleValue = (angleValue - 0.5) * cut + 0.5;
+            float shift = cut * soft;
+            if (edgeSoftness >= 0.0 && weight.x + weight.y > 0.0) {
+                vec4 right = sampleValue(angleValue + shift, distanceValue);
+                vec4 center = mix(sampleValue(angleValue - shift, distanceValue), sampleValue(angleValue, distanceValue), weight.y);
+                gl_FragColor = mix(right, center, weight.x);
+            } else {
+                gl_FragColor = sampleValue(angleValue, distanceValue);
+            }
+        }
+]]></program>
+</effectDefinition>

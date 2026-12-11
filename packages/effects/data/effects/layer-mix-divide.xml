@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.layer-mix-divide" title="Layer Mix Divide" hidden="true" family="other">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float ratioChannel(float numerator, float denominator) {
+            return numerator * (1.0 / denominator);
+        }
+        void main() {
+            vec4 divisorLayer = sampleTexture(sourceLayer.image, screenUv);
+            vec4 dividendScene = sampleTexture(compositionLayer.image, screenUv);
+            vec3 scaledScene = dividendScene.rgb * divisorLayer.a;
+            vec3 quotient;
+            quotient.r = ratioChannel(scaledScene.r, divisorLayer.r);
+            quotient.g = ratioChannel(scaledScene.g, divisorLayer.g);
+            quotient.b = ratioChannel(scaledScene.b, divisorLayer.b);
+            gl_FragColor = vec4(quotient, divisorLayer.a);
+        }
+]]></program>
+</effectDefinition>

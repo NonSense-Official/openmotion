@@ -1,0 +1,98 @@
+<shapeDefinition identifier="motioncraft.shape.speech-callout" title="Speech Callout">
+  <settings>
+    <vector2 key="dimensions" label="Dimensions" value="100,100" minimum="1,1" valueKind="dimensions" />
+    <vector2 key="tailLength" label="Tail Length" value="-50,150" valueKind="displacement" />
+    <numeric key="radialReach" minimum="0" maximum="2000" value="25" increment="1" label="Radial Reach" />
+    <numeric key="tailThickness" minimum="0" maximum="2000" value="40" increment="1" label="Tail Thickness" />
+  </settings>
+  <anchor key="r" setting="radialReach" anchorKind="horizontal" presentation="squareMarker" marker="gripMarker" />
+  <anchor key="e" setting="dimensions" anchorKind="horizontal" />
+  <anchor key="w" setting="dimensions" anchorKind="horizontal" inverted="x" />
+  <anchor key="n" setting="dimensions" anchorKind="vertical" inverted="y" />
+  <anchor key="s" setting="dimensions" anchorKind="vertical" />
+  <anchor key="se" setting="dimensions" anchorKind="plane" keepRatio="true" />
+  <anchor key="ne" setting="dimensions" anchorKind="plane" inverted="y" keepRatio="true" />
+  <anchor key="sw" setting="dimensions" anchorKind="plane" inverted="x" keepRatio="true" />
+  <anchor key="nw" setting="dimensions" anchorKind="plane" inverted="xy" keepRatio="true" />
+  <anchor key="t" setting="tailLength" anchorKind="plane" marker="dotMarker" />
+  <anchor key="tw" setting="tailThickness" anchorKind="axisDirection" presentation="squareMarker" marker="gripMarker" />
+  <behavior language="javascript"><![CDATA[
+    // Rounded box walked side by side; the tail is spliced into
+    // whichever side faces the tail point, its base sliding along
+    // that side faster than the tail point itself moves.
+    const HANDLE_RATIO = 0.5522847498307936;
+    const BASE_SLIDE = 3.5;
+    function cornerRadius(settings) {
+      const { x: w, y: h } = settings.dimensions;
+      return Math.max(0, Math.min(settings.radialReach, w, h));
+    }
+    function boxSides(settings) {
+      const { x: w, y: h } = settings.dimensions;
+      const r = cornerRadius(settings);
+      return [
+        { from: [-w + r, -h], to: [w - r, -h], dir: [1, 0] },
+        { from: [w, -h + r], to: [w, h - r], dir: [0, 1] },
+        { from: [w - r, h], to: [-w + r, h], dir: [-1, 0] },
+        { from: [-w, h - r], to: [-w, -h + r], dir: [0, -1] }
+      ];
+    }
+    function tailPlacement(settings) {
+      const { x: w, y: h } = settings.dimensions;
+      const r = cornerRadius(settings);
+      const tail = settings.tailLength;
+      const sideways = Math.abs(tail.y) <= Math.abs(tail.x);
+      const sideIndex = sideways ? (tail.x < 0 ? 3 : 1) : (tail.y < 0 ? 0 : 2);
+      const reach = (sideways ? h : w) - r;
+      const half = Math.min(settings.tailThickness, reach * 2) / 2;
+      const wanted = (sideways ? tail.y : tail.x) * BASE_SLIDE;
+      const center = Math.max(-reach + half, Math.min(reach - half, wanted));
+      const tip = [tail.x, tail.y];
+      const layouts = [
+        { insertAt: 1, axis: [1, 0],
+          base: [[center - half, -h], tip, [center + half, -h]],
+          grip: { x: center + half, y: -h } },
+        { insertAt: 3, axis: [0, 1],
+          base: [[w, center - half], tip, [w, center + half]],
+          grip: { x: w, y: center + half } },
+        { insertAt: 5, axis: [1, 0],
+          base: [[center + half, h], tip, [center - half, h]],
+          grip: { x: center + half, y: h } },
+        { insertAt: 7, axis: [0, 1],
+          base: [[-w, center + half], tip, [-w, center - half]],
+          grip: { x: -w, y: center + half } }
+      ];
+      const layout = layouts[sideIndex];
+      return { insertAt: layout.insertAt, base: layout.base,
+               grip: { ...layout.grip, axis: layout.axis } };
+    }
+    function buildAnchors(settings) {
+      const { x: w, y: h } = settings.dimensions;
+      const signs = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0],
+                      ne: [1, -1], se: [1, 1], nw: [-1, -1], sw: [-1, 1] };
+      const anchors = {
+        tw: tailPlacement(settings).grip,
+        r: [-w + cornerRadius(settings), -h],
+        t: settings.tailLength
+      };
+      for (const name of Object.keys(signs))
+        anchors[name] = [signs[name][0] * w, signs[name][1] * h];
+      return anchors;
+    }
+    function buildOutline(settings) {
+      const inset = cornerRadius(settings) * HANDLE_RATIO;
+      const outline = [];
+      for (const side of boxSides(settings)) {
+        outline.push({ p: side.from,
+                       in: [side.from[0] - side.dir[0] * inset,
+                            side.from[1] - side.dir[1] * inset] });
+        outline.push({ p: side.to,
+                       out: [side.to[0] + side.dir[0] * inset,
+                             side.to[1] + side.dir[1] * inset] });
+      }
+      outline.push({ closed: true });
+      const tail = tailPlacement(settings);
+      outline.splice(tail.insertAt, 0, ...tail.base);
+      return outline;
+    }
+  ]]></behavior>
+</shapeDefinition>

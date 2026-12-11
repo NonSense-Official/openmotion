@@ -8,7 +8,7 @@ export function tutorialMarkup() {
     ['icon-047.svg', 'Easing', 'Speed Curve (Easing)', 'Master the Bezier curve editor, ease in/out acceleration, and bounce curves for natural motion.'],
     ['icon-066.svg', 'Effects', 'Visual Effects & Shaders', 'Apply distortion, motion blur, color grading, and lighting effects to any layer.'],
     ['icon-092.svg', 'Masking', 'Group & Masking', 'Group multiple layers for unified editing or use shapes as interactive masks.'],
-    ['icon-078.svg', 'Project', 'Import & Export MotionCraft Format', 'Share your work through MotionCraft project files (.json, external .xml) and online MotionCraft preset links.'],
+    ['icon-078.svg', 'Project', 'Import & Export MotionCraft Format', 'Share your work through MotionCraft project files (.json) and online MotionCraft preset links. External presets open through the bundled preset support addon.'],
   ];
   return lessons.map(([icon, alt, title, description]) => `
     <div class="mc-tutorial-card">

@@ -1,6 +1,6 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
 import { sceneToNativeProject } from '../native/native-project.js';
-import { normalizeSceneIdentifiers } from '../native/external-project-import.js';
+import { normalizeNativeScene } from '../native/native-project.js';
 
 export function initRuntimeProjectSerialize(ctx) {
   function escapeMarkup(value) {
@@ -13,17 +13,17 @@ export function initRuntimeProjectSerialize(ctx) {
 
   function colorChannelToHex(channel) {
     if (typeof channel === 'string') return channel;
-    if (!channel) return '#ff000000';
+    if (!channel) return '#000000ff';
     const byte = (component) =>
       Math.round(Math.max(0, Math.min(1, component == null ? 1 : component)) * 255)
         .toString(16)
         .padStart(2, '0');
-    return '#' + byte(channel[3]) + byte(channel[0]) + byte(channel[1]) + byte(channel[2]);
+    return '#' + byte(channel[0]) + byte(channel[1]) + byte(channel[2]) + byte(channel[3]);
   }
 
   function serializeActiveProject() {
     if (!runtime.activeScene) return null;
-    normalizeSceneIdentifiers(runtime.activeScene);
+    normalizeNativeScene(runtime.activeScene);
     return sceneToNativeProject(runtime.activeScene, {
       uploadedFiles: ctx.uploadedFiles || [],
     });

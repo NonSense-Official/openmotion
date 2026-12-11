@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.voronoi-cell-pattern" title="Voronoi Cell Pattern" summary="Legacy random coloured cells with boundary lines between cells." family="procedural" keywords="procedural,random" previewImage="./icons/icon-066.svg" retired="true">
+  <settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <numeric key="sizeFactor" value="16.0" minimum="1.0" maximum="200.0" increment="0.25" label="Size Factor" />
+    <numeric key="cycleOffset" value="0.0" minimum="-99.0" maximum="99.0" increment="0.005" label="Cycle Offset" />
+    <numeric key="strokeWidth" value="0.01" minimum="0.0" maximum="1.0" increment="0.005" label="Stroke Width" />
+    <color key="colourSlot1" value="#FFFFFF" label="Colour Slot 1" allowsAlpha="false" />
+    <color key="colourSlot2" value="#000000" label="Colour Slot 2" allowsAlpha="false" />
+    <color key="lineColour" value="#0000FF" label="Line Colour" allowsAlpha="false" />
+    <numeric key="randomSeed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
+  </settings>
+  <program programKind="fragment" precisionLevel="high"><![CDATA[
+    float random(vec2 cell) {
+      return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453123);
+    }
+    float noiseSmooth(vec2 p) {
+      vec2 cell = floor(p);
+      vec2 fraction = fract(p);
+      vec2 soft = fraction * fraction * (3.0 - 2.0 * fraction);
+      float leftBottom = random(cell);
+      float rightBottom = random(cell + vec2(1.0, 0.0));
+      float leftTop = random(cell + vec2(0.0, 1.0));
+      float rightTop = random(cell + vec2(1.0, 1.0));
+      return mix(mix(leftBottom, rightBottom, soft.x),
+                 mix(leftTop, rightTop, soft.x), soft.y);
+    }
+    vec2 pointCell(vec2 cell) {
+      vec2 seedValue = vec2(123.215, 272.055) * randomSeed;
+      vec2 base = vec2(noiseSmooth(cell + seedValue),
+                        noiseSmooth(cell + seedValue + vec2(613.312, 736.019)));
+      return 0.5 + 0.5 * sin(cycleOffset * 6.28318 + 6.2831 * base);
+    }
+    void main() {
+      float alpha = sampleTexture(sourceLayer.image, screenUv).a;
+      vec2 p = layerUv.st;
+      p.x *= layerSizePixels.x / layerSizePixels.y;
+      p = (p - 0.5) * sizeFactor;
+      vec2 cell = floor(p);
+      vec2 innerCell = fract(p);
+      float nearest = 100.0;
+      vec2 cellNearest = vec2(0.0);
+      vec2 shiftNearest = vec2(0.0);
+      vec2 differenceNearest = vec2(0.0);
+      for (int i = -1; i <= 1; i++) {
+        for (int j = -1; j <= 1; j++) {
+          vec2 neighbor = vec2(float(i), float(j));
+          vec2 differenceValue = neighbor + pointCell(cell + neighbor) - innerCell;
+          float distanceSquared = dot(differenceValue, differenceValue);
+          if (distanceSquared < nearest) {
+            nearest = distanceSquared;
+            differenceNearest = differenceValue;
+            cellNearest = cell + neighbor;
+            shiftNearest = neighbor;
+          }
+        }
+      }
+      float distanceLimit = 100.0;
+      for (int i = -2; i <= 2; i++) {
+        for (int j = -2; j <= 2; j++) {
+          vec2 neighbor = shiftNearest + vec2(float(i), float(j));
+          vec2 differenceValue = neighbor + pointCell(cell + neighbor) - innerCell;
+          vec2 difference = differenceNearest - differenceValue;
+          if (dot(difference, difference) > 0.00001) {
+            float distanceValue = dot(0.5 * (differenceNearest + differenceValue),
+                              normalize(differenceValue - differenceNearest));
+            distanceLimit = min(distanceValue, distanceLimit);
+          }
+        }
+      }
+      float mixture = random(cellNearest + vec2(721.117, 433.215) * randomSeed);
+      vec4 fill = mix(colourSlot1, colourSlot2, mixture);
+      vec4 line = strokeWidth < 0.00001 ? vec4(0.0)
+        : lineColour * (1.0 - smoothstep(strokeWidth - 0.02,
+                                        strokeWidth + 0.001, distanceLimit));
+      gl_FragColor = (line + (1.0 - line.a) * fill) * alpha;
+    }
+  ]]></program>
+</effectDefinition>

@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.gentle-halo" title="Gentle Halo" summary="Adds soft coloured glow from the bright parts of the layer, including glow outside its shape." family="color" keywords="colour,colourGrade" previewImage="./icons/icon-066.svg" trial="false">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<media key="blurBuffer" sourceKind="passBuffer" />
+<media key="compositionLayer" sourceKind="composition" />
+<numeric key="diffusionAmount" value="0.1" minimum="0.0" maximum="2.0" increment="0.01" label="Diffusion Amount" />
+<numeric key="lightness" value="1.00" minimum="0.0" maximum="2" label="Lightness" valueKind="percentage" />
+<numeric key="tonalContrast" value="0.2" minimum="0.0" maximum="1" label="Tonal Contrast" valueKind="percentage" />
+<numeric key="brightAreas" value="0.5" minimum="0.0" maximum="1" label="Bright Areas" valueKind="percentage" />
+<color key="chosenColour" value="#FF5566" label="Chosen Colour" allowsAlpha="false" />
+<range key="mixAmount" value="0.25" minimum="0.0" maximum="1" label="Mix Amount" valueKind="percentage" />
+<numeric key="opacity" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" />
+<numeric key="outerHaloGlow" value="0.00" minimum="0.0" maximum="1" label="Outer Halo Glow" valueKind="percentage" />
+</settings>
+<renderPasses>
+<renderPass writesTo="blurBuffer" usesEffect="motioncraft.effect.soft-gaussian-blur" />
+<renderPass />
+</renderPasses>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float luminanceOf(vec3 rgb){return dot(rgb,vec3(0.2126,0.7152,0.0722));}
+vec3 screenBlend(vec3 base,vec3 top){return 1.-((1.-base)*(1.-top));}
+void main(){
+  vec4 tex=sampleTexture(sourceLayer.image,screenUv);
+  vec4 blurred=sampleTexture(blurBuffer.image,screenUv);
+  vec4 adjusted=blurred;
+  adjusted.rgb=min(adjusted.rgb*lightness,vec3(1.0));
+  float luminance=min(1.0,luminanceOf(adjusted.rgb)*lightness);
+  vec4 glow=mix(adjusted,luminance*chosenColour,mixAmount);
+  glow.rgb=mix(glow.rgb,vec3(luminance),luminance*brightAreas);
+  glow.rgb*=mix(vec3(1.0),glow.rgb,tonalContrast);
+  vec4 inside=glow*opacity;
+  vec4 result=saturate(vec4(screenBlend(tex.rgb/tex.a,inside.rgb),1.0)*tex.a);
+  if(outerHaloGlow>0.){
+    vec4 compColor=sampleTexture(compositionLayer.image,screenUv);
+    vec4 outsideGlow=mix(blurred,chosenColour*luminanceOf(blurred.rgb),mixAmount);
+    vec4 outside=vec4(screenBlend(compColor.rgb/max(0.000001,compColor.a),
+                                   outsideGlow.rgb/max(0.000001,outsideGlow.a)),1.0)*compColor.a;
+    vec4 mixed=mix(result,outside,outerHaloGlow*(blurred.a*2.));
+    result=mixed*(1.-result.a)+result;
+  }
+  gl_FragColor=result;
+}
+]]></program>
+</effectDefinition>

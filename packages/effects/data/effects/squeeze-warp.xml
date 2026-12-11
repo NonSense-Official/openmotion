@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.squeeze-warp" title="Squeeze Warp" summary="Squeezes the layer in one direction while stretching it in the perpendicular direction." family="distort" keywords="distort,fun" previewImage="./effect-thumb/squeeze-warp.webp">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<numeric key="effectPower" value="0.0" minimum="-2" maximum="2" label="Effect Power" increment="0.01" marks="-1.0,-0.5,0,0.5,1.0" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+void main(){
+  vec2 centred=(layerUv-0.5)*2.0;
+  float amount=effectPower/2.0;
+  vec2 divisors=clamp(vec2(1.+(1.-centred.y*centred.y)*-amount,
+                           1.+(1.-centred.x*centred.x)*amount),0.,2.);
+  vec2 warped=centred/divisors/2.0+0.5;
+  gl_FragColor=sampleTexture(sourceLayer.image,(vec4(warped,0.,1.)*layerToScreenMatrix).xy);
+}
+]]></program>
+</effectDefinition>

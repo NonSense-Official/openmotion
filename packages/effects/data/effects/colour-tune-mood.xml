@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.colour-tune-mood" title="Colour Tune Mood" summary="Lift, gamma, gain and offset wheels grade shadows, midtones, highlights and the whole image." appliesTo="media" family="color" keywords="colour,colourGrade" previewImage="./icons/icon-066.svg" retired="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <color-wheel key="lift" label="Lift Amount" biased="true" />
+        <color-wheel key="gamma" label="Gamma Correction" biased="true" />
+        <color-wheel key="gain" label="Signal Gain" biased="true" />
+        <color-wheel key="offset" label="Shift Amount" biased="true" />
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        vec2 discChroma(vec3 disc) {
+            float pos = mod(disc.x, 360.0) / 60.0;
+            float ramp = 1.0 - abs(mod(pos, 2.0) - 1.0);
+            vec3 hue;
+            if (pos < 1.0) hue = vec3(1.0, ramp, 0.0);
+            else if (pos < 2.0) hue = vec3(ramp, 1.0, 0.0);
+            else if (pos < 3.0) hue = vec3(0.0, 1.0, ramp);
+            else if (pos < 4.0) hue = vec3(0.0, ramp, 1.0);
+            else if (pos < 5.0) hue = vec3(ramp, 0.0, 1.0);
+            else hue = vec3(1.0, 0.0, ramp);
+            hue *= 0.5 * disc.y;
+            return vec2(dot(hue, vec3(-0.14713, -0.28886, 0.436)),
+                        dot(hue, vec3(0.615, -0.51499, -0.10001)));
+        }
+        void main() {
+            vec4 px = sampleTexture(sourceLayer.image, screenUv);
+            float y0 = dot(px.rgb, vec3(0.299, 0.587, 0.114));
+            vec2 uv = vec2(dot(px.rgb, vec3(-0.14713, -0.28886, 0.436)),
+                           dot(px.rgb, vec3(0.615, -0.51499, -0.10001)));
+            float shadowW = (1.0 - y0) * (1.0 - y0);
+            float midW = pow(abs((y0 - 0.5) * 2.0), 2.0);
+            float highW = y0 * y0;
+            uv += (discChroma(lift) * shadowW + discChroma(gamma) * midW
+                 + discChroma(gain) * highW + discChroma(offset)) * px.a;
+            float y = y0 + (lift.z * shadowW + gamma.z * midW + gain.z * highW + offset.z) * px.a;
+            gl_FragColor = vec4(y + 1.13983 * uv.y,
+                                y - 0.39465 * uv.x - 0.58060 * uv.y,
+                                y + 2.03211 * uv.x, px.a);
+        }
+    ]]></program>
+</effectDefinition>

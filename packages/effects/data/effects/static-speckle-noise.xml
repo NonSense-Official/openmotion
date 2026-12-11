@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.static-speckle-noise" title="Static Speckle Noise" summary="Legacy random speckle multiplied into the layer content; can be monochrome, frozen, or made extreme." family="procedural" previewImage="./effect-thumb/static-speckle-noise.webp" retired="true" keywords="auto">
+    <textEntries>
+        <language code="en">
+            <text key="title">Static Speckle Noise</text>
+            <text key="summary">Random noise that combines with existing layer content. Includes color and monochrome modes. Changes with every frame by default, but includes a "Freeze" option to keep the same noise pattern for every frame.</text>
+            <text key="strength">Effect Power</text>
+            <text key="mono">Single Colour</text>
+            <text key="clamp">Clamp Setting</text>
+            <text key="overshoot">Overshoot Amount</text>
+            <text key="extremes">Extreme Values</text>
+            <text key="freeze">Freeze Motion</text>
+            <text key="offsetx">X Shift</text>
+            <text key="offsety">Y Shift</text>
+        </language>
+    </textEntries>
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <range key="effectPower" value="0.5" minimum="0.0" maximum="1.0" label="@text/strength" />
+        <range key="overshootAmount" value="1.0" minimum="0.5" maximum="2.0" label="@text/overshoot" />
+        <toggle key="singleColour" value="true" label="@text/mono" />
+        <toggle key="freezeMotion" value="false" label="@text/freeze" />
+        <toggle key="extremeValues" value="false" label="@text/extremes" />
+        <range key="xShift" value="0.0" minimum="0.0" maximum="4000.0" label="@text/offsetx" logarithmicScale="3.0" />
+        <range key="yShift" value="0.0" minimum="0.0" maximum="4000.0" label="@text/offsety" logarithmicScale="3.0" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float draw(vec2 p) {
+            float phase = mod(p.x * 719.310 + p.y * 178.233, 3.14);
+            return fract(sin(phase) * 33758.5453);
+        }
+        float value(vec2 grid, float t, float cycle, float start) {
+            float r = draw(grid * (mod(t, cycle) + start));
+            return (extremeValues ? step(0.5, r) : r) * effectPower * overshootAmount + 1.0 - effectPower;
+        }
+        void main() {
+            vec4 original = sampleTexture(sourceLayer.image, screenUv);
+            vec2 grid = floor(vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels
+                              - layerCenterPixels + vec2(xShift, yShift)) / layerSizePixels;
+            float t = freezeMotion ? 1.0 : timeSeconds;
+            vec3 multiplier = singleColour ? vec3(value(grid, t, 2.8, 2.7))
+                : vec3(value(grid, t, 4.7, 2.87), value(grid, t, 2.8, 1.55),
+                       value(grid, t, 3.25, 6.271));
+            gl_FragColor = vec4(multiplier, 1.0) * original;
+        }
+    ]]></program>
+</effectDefinition>

@@ -14,10 +14,10 @@ function readHexColor(value) {
   if (!value) return [0, 0, 0, 1];
   let digits = String(value).trim().replace(/^#/, '');
   if (digits.length === 3) digits = [...digits].map((digit) => digit + digit).join('');
-  if (digits.length === 6) digits = `ff${digits}`;
+  if (digits.length === 6) digits = `${digits}ff`;
   if (digits.length !== 8) return [0, 0, 0, 1];
   const byteAt = (offset) => parseInt(digits.substr(offset, 2), 16) / 255;
-  return [byteAt(2), byteAt(4), byteAt(6), byteAt(0)];
+  return [byteAt(0), byteAt(2), byteAt(4), byteAt(6)];
 }
 
 function blendNumbers(from, to, amount) {

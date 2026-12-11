@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<effectDefinition identifier="motioncraft.effect.emboss-height-map" title="Emboss Height Map" summary="Embosses the fill with light and shade taken from a layer, background, or preset texture." family="color" previewImage="./icons/icon-066.svg" keywords="lighting,texture" allowsOverdraw="true" maximumOverdraw="0.1" trial="false" retired="false">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+        <media key="heightMapA" sourceKind="imageFile" source="resource/bumpmap_a.webp" />
+        <media key="heightMapB" sourceKind="imageFile" source="resource/bumpmap_b.webp" />
+        <choice key="bumpImage" value="2" presentation="dropDownList" label="Bump Image">
+            <option label="Layer Brightness" value="0" />
+            <option label="Background Brightness" value="1" />
+            <option label="Preset: Canvas" value="2" />
+            <option label="Preset: Leather" value="3" />
+            <option label="Preset: Mud" value="4" />
+            <option label="Preset: Parchment" value="5" />
+            <option label="Preset: Wood" value="6" />
+            <option label="Preset: Weave" value="7" />
+        </choice>
+        <choice key="filledOutput" value="1" presentation="dropDownList" label="Filled Output">
+            <option label="Current Layer" value="1" />
+            <option label="Background Layer" value="0" />
+            <option label="Chosen Colour" value="2" />
+        </choice>
+        <color key="fillColour" value="#88CCEE" label="Fill Colour" allowsAlpha="true" />
+        <toggle key="reflection" value="false" label="Reflection" />
+        <numeric key="sizeFactor" value="1" minimum="0.001" maximum="10.0" increment="0.01" label="Size Factor" marks="1.0" />
+        <vector2 key="elongation" minimum="0.01,0.01" maximum="10, 10" value="1,1" increment="0.01" label="Elongation" />
+        <numeric key="tiltAngle" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" />
+        <numeric key="trimAmount" value="1" minimum="0.01" maximum="2.0" label="Trim Amount" increment="0.001" marks="1.0" />
+        <vector2 key="shiftAmount" label="Shift Amount" />
+        <group heading="Lighting Source" />
+        <choice key="surfaceShading" value="1" presentation="dropDownList" label="Surface Shading">
+            <option label="Point Lighting" value="1" />
+            <option label="Directional Lighting" value="2" />
+        </choice>
+        <numeric key="forceLevel" value="1.0" minimum="0" maximum="2" increment="0.001" label="Force Level" valueKind="percentage" />
+        <numeric key="glossLevel" value="0.8" minimum="0.0" maximum="1.0" label="Gloss Level" increment="0.01" marks="0.5" />
+        <numeric key="highlightStrength" value="30.0" minimum="1.0" maximum="150.0" label="Highlight Strength" increment="0.5" marks="30.0" />
+        <numeric key="ambientLight" value="0.6" minimum="0.0" maximum="1.0" label="Ambient Light" increment="0.01" />
+        <color key="chosenColour" value="#FFFFFF" label="Chosen Colour" allowsAlpha="false" />
+        <color key="glossColour" value="#FFFFFF" label="Gloss Colour" allowsAlpha="false" />
+        <vector2 key="heading" value="75,-75" label="Heading" />
+        <numeric key="heightAngle" value="600" minimum="0" maximum="1000" label="Height Angle" increment="0.5" marks="1,100" />
+        <group heading="Surface Setting" />
+        <numeric key="verticalSize" value="0.1" minimum="-1." maximum="1." increment="0.01" label="Vertical Size" marks="0., -0.5, 0.5" valueKind="percentage" />
+        <numeric key="softening" value="1." minimum="1." maximum="10." increment="0.01" label="Softening" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec2 tilePattern(vec2 p) {
+            if (reflection) {
+                return abs(mod(p, 2.0) - 1.0);
+            }
+            return mod(p, 1.0);
+        }
+
+        vec2 transformPattern(vec2 coord, float aspect) {
+            float radians = tiltAngle * 0.0174533;
+            vec2 axisScale = vec2(sizeFactor) * elongation;
+
+            vec2 local = coord - shiftAmount * vec2(1.0, -1.0) / 1000.0 - 0.5;
+            float stretchedX = local.x * aspect;
+            vec2 rotated = vec2(
+                stretchedX * cos(radians) + local.y * sin(radians),
+                local.y * cos(radians) - stretchedX * sin(radians)
+            );
+            vec2 scaled = vec2(rotated.x / aspect, rotated.y) / axisScale;
+            return scaled * (1.0 - 5.0 / screenSizePixels) + 0.5;
+        }
+
+        float sheetHeight(vec2 p) {
+            if (bumpImage == 2) return texture2D(heightMapB.image, p).g;
+            if (bumpImage == 3) return texture2D(heightMapB.image, p).r;
+            if (bumpImage == 4) return texture2D(heightMapA.image, p).b;
+            if (bumpImage == 5) return texture2D(heightMapA.image, p).g;
+            if (bumpImage == 6) return texture2D(heightMapA.image, p).r;
+            return texture2D(heightMapB.image, p).b;
+        }
+
+        float readHeight(vec2 p) {
+            vec3 luminanceWeights = vec3(0.2126, 0.7152, 0.0722);
+            if (bumpImage == 0) {
+                return length(sampleTexture(sourceLayer.image, p).xyz * luminanceWeights);
+            }
+            if (bumpImage == 1) {
+                return length(sampleTexture(compositionLayer.image, p).xyz * luminanceWeights);
+            }
+            return sheetHeight(p);
+        }
+
+        vec4 lightSurface(vec4 fill, vec3 pointOnSurface, vec3 normal) {
+            float fade = smoothstep(30.0, 9.0, 1.0) * smoothstep(0.3, 0.2, normal.z);
+
+            if (surfaceShading == 0) {
+                return fill * fade;
+            }
+            if (surfaceShading >= 3 && surfaceShading <= 5) {
+                return vec4(normal * 0.5 + 0.5, 1.0) * fade;
+            }
+            if (surfaceShading != 1 && surfaceShading != 2) {
+                return vec4(0.0);
+            }
+
+            vec3 lamp = vec3(heading.x / 2.0, -heading.y / 2.0,
+                             heightAngle * 2.0) / 1000.0;
+            vec3 lampDirection = surfaceShading == 1
+                ? normalize(lamp - pointOnSurface)
+                : normalize(lamp);
+            float facing = dot(normal, lampDirection);
+
+            vec3 diffusePart = fill.rgb * (ambientLight
+                               + chosenColour.rgb * facing * (1.0 - ambientLight));
+            vec3 lit = diffusePart * forceLevel;
+            float highlight = abs(pow(facing, highlightStrength));
+            vec3 resultRgb = mix(lit * (1.0 - glossLevel * 0.1),
+                                 glossColour.rgb, glossLevel * highlight);
+            return vec4(resultRgb, fill.a);
+        }
+
+        void main() {
+            float aspect = screenSizePixels.x / screenSizePixels.y;
+            vec2 patternUv;
+            vec2 neighbourStep;
+
+            if (bumpImage == 0 || bumpImage == 1) {
+                patternUv = (vec4(screenUv, 0.0, 1.0) * screenToLayerMatrix).xy;
+                patternUv = transformPattern(patternUv, aspect);
+                patternUv = mod(tilePattern(patternUv), 1.0);
+                patternUv = (vec4(patternUv, 0.0, 1.0) * layerToScreenMatrix).xy;
+                patternUv = layerCenterUv
+                            + (patternUv - layerCenterUv) * trimAmount;
+                neighbourStep = bumpImage == 0
+                    ? vec2(softening) / textureSizeOf(sourceLayer.dimensions)
+                    : vec2(softening) / compositionLayer.dimensions;
+            } else {
+                bool sheetA = bumpImage == 4 || bumpImage == 5 || bumpImage == 6;
+                vec2 sheetSize = sheetA ? heightMapA.dimensions : heightMapB.dimensions;
+                patternUv = (vec4(screenUv, 0.0, 1.0) * screenToLayerMatrix).xy;
+                patternUv *= layerSizePixels / sheetSize;
+                patternUv = tilePattern(transformPattern(patternUv, 1.0));
+                neighbourStep = vec2(softening) / sheetSize;
+            }
+
+            float hCentre = readHeight(patternUv);
+            float hLeft = readHeight(patternUv - vec2(neighbourStep.x, 0.0));
+            float hRight = readHeight(patternUv + vec2(neighbourStep.x, 0.0));
+            float hUp = readHeight(patternUv + vec2(0.0, neighbourStep.y));
+            float hDown = readHeight(patternUv - vec2(0.0, neighbourStep.y));
+
+            float relief = verticalSize / 10.0;
+            vec3 across = normalize(vec3(neighbourStep.x * 2.0, 0.0,
+                                         (hRight - hLeft) * relief));
+            vec3 upward = normalize(vec3(0.0, neighbourStep.y * 2.0,
+                                         (hUp - hDown) * relief));
+            vec3 normal = normalize(cross(across, upward));
+
+            vec4 fill = filledOutput == 0
+                ? sampleTexture(compositionLayer.image, screenUv)
+                : filledOutput == 1
+                    ? sampleTexture(sourceLayer.image, screenUv)
+                    : fillColour;
+
+            vec3 pointOnSurface = vec3(screenUv - 0.5, hCentre * relief);
+            vec4 shaded = lightSurface(fill, pointOnSurface, normal);
+            vec4 result = shaded * sampleTexture(sourceLayer.image, screenUv).a;
+
+            if (guidesVisible) {
+                vec2 fromLamp = screenUv
+                    - (layerCenterUv + vec2(heading.x / 2.0, -heading.y / 2.0) / 1000.0);
+                fromLamp.x *= aspect;
+                float lampDist = length(fromLamp);
+                float halo = 0.5 * smoothstep(0.0, 0.05,
+                                              max(0.0, 0.02 - lampDist) / 0.02);
+                float core = smoothstep(0.0, 0.05,
+                                        max(0.0, 0.01 - lampDist) / 0.01);
+                result = mix(mix(result, vec4(0.0, 0.0, 0.0, 1.0), halo),
+                             vec4(1.0), core);
+            }
+
+            gl_FragColor = result;
+        }
+    ]]></program>
+</effectDefinition>

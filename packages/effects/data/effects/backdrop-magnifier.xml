@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.backdrop-magnifier" title="Backdrop Magnifier" summary="Enlarges the background image behind the layer, with the option to enlarge the layer mask along with it or leave it unchanged." family="other" keywords="compositing,utility" trial="false" previewImage="./effect-thumb/backdrop-magnifier.webp">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+        <numeric key="sizeFactor" value="1" minimum="0.01" maximum="50.0" increment="0.01" label="Size Factor" marks="0" />
+        <toggle key="magnifyTheLayer" label="Magnify the Layer" value="false" />
+        <choice key="samplingMethod" presentation="inlineOptions" value="1" label="Sampling Method">
+            <option label="Nearest Sample" value="0" />
+            <option label="Straight Line" value="1" />
+        </choice>
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        vec2 toScreen(vec2 pointLayer) {
+            return (vec4(pointLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
+        }
+        void main() {
+            float ratio = layerSizePixels.x / layerSizePixels.y;
+            vec2 fromCenter = (layerUv - 0.5) * vec2(ratio, 1.0);
+            vec2 pointSample = toScreen(fromCenter / sizeFactor / vec2(ratio, 1.0) + 0.5);
+            if (samplingMethod == 0) {
+                pointSample = (floor(pointSample * screenSizePixels) + 0.5) / screenSizePixels;
+            }
+            vec4 background = sampleTexture(compositionLayer.image, pointSample);
+            vec4 cover = sampleTexture(sourceLayer.image, magnifyTheLayer ? pointSample : screenUv);
+            gl_FragColor = background * cover.a;
+        }
+    ]]></program>
+</effectDefinition>

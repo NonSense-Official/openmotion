@@ -95,7 +95,7 @@ export function addShapeLayer(shapeType) {
   const internal = host();
   if (!internal || !internal.activeScene) return;
   const snapshot = sceneSnapshot(internal);
-  const storedType = shapeType === 'circle' ? 'motioncraft.shape.04' : shapeType === 'star' ? 'motioncraft.shape.16' : 'motioncraft.shape.13';
+  const storedType = shapeType === 'circle' ? 'motioncraft.shape.circle' : shapeType === 'star' ? 'motioncraft.shape.star' : 'motioncraft.shape.rectangle';
 
   publishLayer(internal, {
     id: `shape_${Date.now().toString(36)}`,

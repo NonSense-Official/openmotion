@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.rough-outline" title="Rough Outline" summary="A rough red outline at radius distance from the layer alpha, computed in two directions separately." retired="true" family="other">
+    <textEntries>
+        <language code="en">
+            <text key="title">Rough Outline</text>
+            <text key="summary">Outline Bad</text>
+            <text key="radius">Radial Reach</text>
+        </language>
+    </textEntries>
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="horizontalDistanceBuffer" sourceKind="passBuffer" />
+        <range key="radialReach" value="5.0" minimum="0.0" maximum="100.0" label="@text/radius" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="horizontalDistanceBuffer" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        float distanceAlpha(vec2 direction) {
+            vec2 size = textureSizeOf(sourceLayer.dimensions);
+            int limit = max(1, int(radialReach));
+            float nearest = radialReach * 2.0;
+            for (int i = -limit; i < limit; i++) {
+                vec2 point = screenUv + direction * float(i) / size;
+                float a = passNumber == 0
+                    ? sampleTexture(sourceLayer.image, point).a
+                    : sampleTexture(horizontalDistanceBuffer.image, point).a;
+                nearest = min(nearest, a > 0.0 ? abs(float(i)) : radialReach * 2.0);
+            }
+            return nearest;
+        }
+        void main() {
+            if (passNumber == 0) {
+                gl_FragColor = vec4(distanceAlpha(vec2(1.0, 0.0)) <= radialReach ? 1.0 : 0.0);
+            } else {
+                gl_FragColor = distanceAlpha(vec2(0.0, 1.0)) <= radialReach
+                    ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0);
+            }
+        }
+    ]]></program>
+</effectDefinition>

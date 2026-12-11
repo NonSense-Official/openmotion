@@ -1,15 +1,16 @@
 "use strict";
 
-// Community addon handler for Support Alight Link. Called by the
-// MotionCraft server only after the user installs this addon from zip;
-// without an installed addon, MotionCraft only imports plain XML.
+// Bundled support addon handler for Support Alight Link. It ships
+// with the repository in addon/preset/alightlink; the server calls it
+// after the user installs the addon zip. It returns a MotionCraft
+// native project document translated from the shared preset package.
 
-const { xmlFromPresetLink } = require("./src/preset.cjs");
+const { projectFromPresetLink } = require("./src/preset.cjs");
 const { presetPackageMedia } = require("./src/media.cjs");
 
 module.exports = {
   async importLink({ url, project }) {
-    return xmlFromPresetLink(url, project);
+    return projectFromPresetLink(url, project);
   },
   async media({ pid, name }) {
     return presetPackageMedia(pid, name);

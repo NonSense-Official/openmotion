@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.layer-mix-luminance" title="Layer Mix Luminance" hidden="true" family="other">
+<settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <media key="compositionLayer" sourceKind="composition" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+        float brightnessOf(vec3 shade) {
+            return shade.r * 0.299 + shade.g * 0.587 + shade.b * 0.114;
+        }
+        vec2 chromaOf(vec3 shade) {
+            float blueDiff = shade.r * -0.14713 + shade.g * -0.28886 + shade.b * 0.436;
+            float redDiff = shade.r * 0.615 + shade.g * -0.51499 + shade.b * -0.10001;
+            return vec2(blueDiff, redDiff);
+        }
+        void main() {
+            vec4 upperPixel = sampleTexture(sourceLayer.image, screenUv);
+            vec4 lowerPixel = sampleTexture(compositionLayer.image, screenUv);
+            float keptBrightness = brightnessOf(upperPixel.rgb);
+            vec2 keptChroma = chromaOf(lowerPixel.rgb * upperPixel.a);
+            vec3 rebuilt;
+            rebuilt.r = keptBrightness + 1.13983 * keptChroma.y;
+            rebuilt.g = keptBrightness - 0.39465 * keptChroma.x - 0.58060 * keptChroma.y;
+            rebuilt.b = keptBrightness + 2.03211 * keptChroma.x;
+            gl_FragColor = vec4(rebuilt, upperPixel.a);
+        }
+]]></program>
+</effectDefinition>

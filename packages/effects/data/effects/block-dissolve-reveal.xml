@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.block-dissolve-reveal" title="Block Dissolve Reveal" summary="Dissolves the layer into randomly ordered blocks that can be stretched per axis." keywords="block,opacity,visibility,random" family="opacity" previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <numeric key="effectPower" value="0.75" minimum="0.0" maximum="1.0" increment="0.005" label="Effect Power" />
+        <numeric key="dimensions" value="10" minimum="1" maximum="500" increment="1" label="Dimensions" />
+        <vector2 key="elongation" minimum="0.01,0.01" maximum="10, 10" value="1.0, 1.0" increment="0.01" label="Elongation" />
+        <numeric key="randomSeed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
+        <numeric key="fadeAmount" value="0" minimum="0" maximum="0.5" increment="0.01" label="Fade Amount" />
+        <vector2 key="shiftAmount" label="Shift Amount" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float blockRoll(vec2 cell) {
+            return fract(sin(mod(dot(cell, vec2(719.310, 178.233)), 3.14)) * 33758.5453);
+        }
+
+        void main() {
+            vec4 source = sampleTexture(sourceLayer.image, screenUv);
+            vec2 pixel = floor(vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels - layerCenterPixels);
+            vec2 lattice = pixel / layerSizePixels;
+            lattice.x *= layerSizePixels.x / layerSizePixels.y;
+            lattice -= shiftAmount / 1000.0;
+            lattice *= min(layerSizePixels.x, layerSizePixels.y) / dimensions;
+            lattice /= elongation;
+
+            float seedScale = 2.7 + mod(randomSeed * 3197.3791, 2.8);
+            float roll = blockRoll(floor(lattice) * seedScale);
+            float softness = max(fadeAmount, 0.00001);
+            float threshold = 0.5 + (effectPower - 0.5) * (1.0 + softness * 2.0);
+            gl_FragColor = source * smoothstep(threshold - softness, threshold + softness, roll);
+        }
+]]></program>
+</effectDefinition>

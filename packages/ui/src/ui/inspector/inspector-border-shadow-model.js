@@ -1,5 +1,5 @@
 function stripAlphaChannel(hex) {
-  return /^#[0-9a-f]{8,9}$/i.test(hex) ? `#${hex.slice(3)}` : hex;
+  return /^#[0-9a-f]{8,9}$/i.test(hex) ? hex.slice(0, 7) : hex;
 }
 
 export function adoptLegacyOutlineAndShadow(layer, host) {

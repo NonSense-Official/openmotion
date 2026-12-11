@@ -77,7 +77,7 @@ export function initRuntimeFxCatalog(ctx) {
           value = [defaultValue === 'true' || defaultValue === '1' ? 1 : 0];
         } else if (tagName === 'color') {
           dataType = 'color';
-          value = parseHexColor(defaultValue || '#ffffffff');
+          value = parseHexColor(defaultValue || '#ffffff');
         } else if (tagName === 'vector2') {
           dataType = 'vec2';
           value = numericList;

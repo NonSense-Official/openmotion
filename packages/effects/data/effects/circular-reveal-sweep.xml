@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.circular-reveal-sweep" title="Circular Reveal Sweep" summary="Opens or closes the layer with a circular sweep from the centre point." family="opacity" keywords="mask,masking" previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <numeric key="completion" value="45.0" minimum="0.0" maximum="360.0" increment="1" label="Completion" valueKind="degrees" />
+        <numeric key="startingAngle" value="0.0" minimum="-3600.0" maximum="3600.0" increment="1" label="Starting Angle" valueKind="degrees" />
+        <vector2 key="middlePoint" label="Middle Point" />
+        <numeric key="edgeSoftness" value="0.0" minimum="0.0" maximum="100.0" increment="0.1" label="Edge Softness" />
+        <choice key="heading" presentation="inlineOptions" value="0" label="Heading">
+            <option label="Clockwise" value="0" />
+            <option label="Counter-Clockwise" value="1" />
+            <option label="Both Sides" value="2" />
+        </choice>
+        <range key="quantity" value="1" minimum="1" maximum="16" label="Quantity" increment="1" valueKind="wholeNumber" marks="1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16" />
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        const float ROTATION = 6.2831853072;
+        const float TO_RADIANS = 0.0174533;
+        void main() {
+            vec2 point = vec2(layerUv.x - 0.5, 0.5 - layerUv.y);
+            point.x *= layerSizePixels.x / layerSizePixels.y;
+            point -= middlePoint / 1200.0;
+            float forward = heading == 1 ? 360.0 - completion : completion;
+            float tip = 180.0 + (forward - 180.0) * (360.0 + edgeSoftness) / 360.0;
+            float extra = heading == 2 ? tip * 0.5 / quantity : 0.0;
+            float rotate = (startingAngle - 90.0 + extra) * TO_RADIANS;
+            float c = cos(rotate);
+            float s = sin(rotate);
+            point = vec2(point.x * c + point.y * s, -point.x * s + point.y * c);
+            float soft = max(0.01, edgeSoftness * TO_RADIANS);
+            float angle = mod((atan(point.y, point.x) + 3.14159) * quantity, ROTATION);
+            float tipRad = tip * TO_RADIANS;
+            float combined = smoothstep(tipRad - soft * 0.5, tipRad + soft * 0.5, angle)
+                           + smoothstep(soft, 0.0, angle)
+                           - smoothstep(tipRad - ROTATION + soft * 0.5,
+                                        tipRad - ROTATION - soft * 0.5, angle);
+            float visible = forward <= 0.0001 ? 1.0
+                         : forward >= 359.999 ? 0.0 : min(1.0, combined);
+            if (heading == 1) visible = 1.0 - visible;
+            gl_FragColor = sampleTexture(sourceLayer.image, screenUv.st) * visible;
+        }
+]]></program>
+</effectDefinition>

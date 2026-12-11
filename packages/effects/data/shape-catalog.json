@@ -1,1 +1,710 @@
-{"motioncraft.shape.01": {"title": "Arc", "file": "shape-01.xml", "settings": [{"key": "startAngle", "kind": "numeric", "label": "Starting Angle", "value": 0, "minimum": -3600, "maximum": 3600, "increment": 1, "degrees": true, "unit": "°"}, {"key": "endAngle", "kind": "numeric", "label": "Ending Angle", "value": 90, "minimum": -3600, "maximum": 3600, "increment": 1, "degrees": true, "unit": "°"}, {"key": "radius", "kind": "numeric", "label": "Radial Reach", "value": 100, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}, {"key": "closed", "kind": "toggle", "label": "Close Outline", "value": false}]}, "motioncraft.shape.02": {"title": "Arrow", "file": "shape-02.xml", "settings": [{"key": "length", "kind": "numeric", "label": "Extent", "value": 200, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}, {"key": "width", "kind": "numeric", "label": "Horizontal Size", "value": 80, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}, {"key": "headLength", "kind": "numeric", "label": "Arrowhead Length", "value": 100, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}]}, "motioncraft.shape.04": {"title": "Circle", "file": "shape-04.xml", "settings": [{"key": "radius", "kind": "numeric", "label": "Radial Reach", "value": 100, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}]}, "motioncraft.shape.08": {"title": "Pentagon", "file": "shape-08.xml", "settings": [{"key": "sideCount", "kind": "range", "label": "Side Count", "value": 5, "minimum": 3, "maximum": 32, "increment": 1, "unit": ""}, {"key": "radius", "kind": "numeric", "label": "Radial Reach", "value": 100, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}, {"key": "offsetAngle", "kind": "numeric", "label": "Tilt Angle", "value": 0, "minimum": -3600, "maximum": 3600, "increment": 1, "degrees": true, "unit": "°"}]}, "motioncraft.shape.09": {"title": "Pie", "file": "shape-09.xml", "settings": [{"key": "startAngle", "kind": "numeric", "label": "Starting Angle", "value": 45, "minimum": -3600, "maximum": 3600, "increment": 1, "degrees": true, "unit": "°"}, {"key": "endAngle", "kind": "numeric", "label": "Ending Angle", "value": 90, "minimum": -3600, "maximum": 3600, "increment": 1, "degrees": true, "unit": "°"}, {"key": "radius", "kind": "numeric", "label": "Radial Reach", "value": 100, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}]}, "motioncraft.shape.10": {"title": "Plus", "file": "shape-10.xml", "settings": [{"key": "size", "kind": "vector2", "label": "Dimensions", "value": [100, 100], "valueKind": "dimensions"}, {"key": "stemSize", "kind": "numeric", "label": "Stroke Thickness", "value": 50, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}]}, "motioncraft.shape.11": {"title": "Polygon", "file": "shape-11.xml", "settings": [{"key": "sideCount", "kind": "range", "label": "Side Count", "value": 6, "minimum": 3, "maximum": 32, "increment": 1, "unit": ""}, {"key": "radius", "kind": "numeric", "label": "Radial Reach", "value": 100, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}, {"key": "offsetAngle", "kind": "numeric", "label": "Tilt Angle", "value": 0, "minimum": -3600, "maximum": 3600, "increment": 1, "degrees": true, "unit": "°"}]}, "motioncraft.shape.13": {"title": "Rectangle", "file": "shape-13.xml", "settings": [{"key": "size", "kind": "vector2", "label": "Dimensions", "value": [100, 100], "valueKind": "dimensions"}]}, "motioncraft.shape.14": {"title": "Rounded Rectangle", "file": "shape-14.xml", "settings": [{"key": "size", "kind": "vector2", "label": "Dimensions", "value": [100, 100], "valueKind": "dimensions"}, {"key": "cornerRadius", "kind": "numeric", "label": "Corner Radial Reach", "value": 25, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}]}, "motioncraft.shape.16": {"title": "Star", "file": "shape-16.xml", "settings": [{"key": "pointCount", "kind": "range", "label": "Point Count", "value": 5, "minimum": 3, "maximum": 32, "increment": 1, "unit": ""}, {"key": "outerRadius", "kind": "numeric", "label": "Outer Radial Reach", "value": 100, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}, {"key": "innerRadius", "kind": "numeric", "label": "Inner Radial Reach", "value": 50, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}, {"key": "offsetAngle", "kind": "numeric", "label": "Tilt Angle", "value": 0, "minimum": -3600, "maximum": 3600, "increment": 1, "degrees": true, "unit": "°"}]}, "motioncraft.shape.19": {"title": "Triangle", "file": "shape-19.xml", "settings": [{"key": "p1", "kind": "vector2", "label": "Left Corner", "value": [-100, 100]}, {"key": "p2", "kind": "vector2", "label": "Top Corner", "value": [0, -100]}, {"key": "p3", "kind": "vector2", "label": "Right Corner", "value": [100, 100]}, {"key": "closed", "kind": "toggle", "label": "Close Outline", "value": true}]}, "motioncraft.shape.20": {"title": "Wide Line", "file": "shape-20.xml", "settings": [{"key": "start", "kind": "vector2", "label": "Starting Point", "value": [0, 0]}, {"key": "end", "kind": "vector2", "label": "Ending Point", "value": [250, -250]}, {"key": "lineWidth", "kind": "numeric", "label": "Stroke Thickness", "value": 40, "minimum": 0, "maximum": 2000, "increment": 1, "unit": "px"}]}}
+{
+ "motioncraft.shape.arc-segment": {
+  "title": "Arc Segment",
+  "file": "arc-segment.xml",
+  "settings": [
+   {
+    "key": "startingPoint",
+    "kind": "numeric",
+    "label": "Starting Point",
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
+    "increment": 1,
+    "degrees": true,
+    "unit": "\u00b0"
+   },
+   {
+    "key": "endingPoint",
+    "kind": "numeric",
+    "label": "Ending Point",
+    "value": 90,
+    "minimum": -3600,
+    "maximum": 3600,
+    "increment": 1,
+    "degrees": true,
+    "unit": "\u00b0"
+   },
+   {
+    "key": "radialReach",
+    "kind": "numeric",
+    "label": "Radial Reach",
+    "value": 100,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "closeOutline",
+    "kind": "toggle",
+    "label": "Close Outline",
+    "value": false
+   }
+  ]
+ },
+ "motioncraft.shape.arrow-shape": {
+  "title": "Arrow Shape",
+  "file": "arrow-shape.xml",
+  "settings": [
+   {
+    "key": "startingPoint",
+    "kind": "vector2",
+    "label": "Starting Point",
+    "value": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "key": "endingPoint",
+    "kind": "vector2",
+    "label": "Ending Point",
+    "value": [
+     250.0,
+     -250.0
+    ]
+   },
+   {
+    "key": "tailThickness",
+    "kind": "numeric",
+    "label": "Tail Thickness",
+    "value": 40,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "arrowheadWidth",
+    "kind": "numeric",
+    "label": "Arrowhead Width",
+    "value": 120,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "arrowheadLength",
+    "kind": "numeric",
+    "label": "Arrowhead Length",
+    "value": 130,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   }
+  ]
+ },
+ "motioncraft.shape.speech-callout": {
+  "title": "Speech Callout",
+  "file": "speech-callout.xml",
+  "settings": [
+   {
+    "key": "dimensions",
+    "kind": "vector2",
+    "label": "Dimensions",
+    "value": [
+     100.0,
+     100.0
+    ],
+    "minimum": [
+     1.0,
+     1.0
+    ]
+   },
+   {
+    "key": "tailLength",
+    "kind": "vector2",
+    "label": "Tail Length",
+    "value": [
+     -50.0,
+     150.0
+    ]
+   },
+   {
+    "key": "radialReach",
+    "kind": "numeric",
+    "label": "Radial Reach",
+    "value": 25,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "tailThickness",
+    "kind": "numeric",
+    "label": "Tail Thickness",
+    "value": 40,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   }
+  ]
+ },
+ "motioncraft.shape.circle": {
+  "title": "Circle",
+  "file": "circle.xml",
+  "settings": [
+   {
+    "key": "dimensions",
+    "kind": "vector2",
+    "label": "Dimensions",
+    "value": [
+     100.0,
+     100.0
+    ]
+   }
+  ]
+ },
+ "motioncraft.shape.line": {
+  "title": "Line",
+  "file": "line.xml",
+  "settings": [
+   {
+    "key": "pointNumber1",
+    "kind": "vector2",
+    "label": "Point Number 1",
+    "value": [
+     -100.0,
+     100.0
+    ]
+   },
+   {
+    "key": "pointNumber2",
+    "kind": "vector2",
+    "label": "Point Number 2",
+    "value": [
+     100.0,
+     -100.0
+    ]
+   }
+  ]
+ },
+ "motioncraft.shape.crescent-moon": {
+  "title": "Crescent Moon",
+  "file": "crescent-moon.xml",
+  "settings": [
+   {
+    "key": "radialReach",
+    "kind": "numeric",
+    "label": "Radial Reach",
+    "value": 100,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "shiftAmount",
+    "kind": "numeric",
+    "label": "Shift Amount",
+    "value": 250,
+    "minimum": 0,
+    "maximum": 1000,
+    "increment": 1
+   }
+  ]
+ },
+ "motioncraft.shape.multi-petal": {
+  "title": "Multi Petal",
+  "file": "multi-petal.xml",
+  "settings": [
+   {
+    "key": "pointCount",
+    "kind": "range",
+    "label": "Point Count",
+    "value": 5,
+    "minimum": 3,
+    "maximum": 32,
+    "increment": 1
+   },
+   {
+    "key": "outerRadialReach",
+    "kind": "numeric",
+    "label": "Outer Radial Reach",
+    "value": 100,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "innerRadialReach",
+    "kind": "numeric",
+    "label": "Inner Radial Reach",
+    "value": 50,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "tiltAngle",
+    "kind": "numeric",
+    "label": "Tilt Angle",
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
+    "increment": 1,
+    "degrees": true,
+    "unit": "\u00b0"
+   }
+  ]
+ },
+ "motioncraft.shape.pentagon": {
+  "title": "Pentagon",
+  "file": "pentagon.xml",
+  "settings": [
+   {
+    "key": "pointNumber1",
+    "kind": "vector2",
+    "label": "Point Number 1",
+    "value": [
+     -100.0,
+     -100.0
+    ]
+   },
+   {
+    "key": "pointNumber2",
+    "kind": "vector2",
+    "label": "Point Number 2",
+    "value": [
+     0.0,
+     -100.0
+    ]
+   },
+   {
+    "key": "pointNumber3",
+    "kind": "vector2",
+    "label": "Point Number 3",
+    "value": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "key": "pointNumber4",
+    "kind": "vector2",
+    "label": "Point Number 4",
+    "value": [
+     100.0,
+     100.0
+    ]
+   },
+   {
+    "key": "pointNumber5",
+    "kind": "vector2",
+    "label": "Point Number 5",
+    "value": [
+     -100.0,
+     100.0
+    ]
+   },
+   {
+    "key": "closeOutline",
+    "kind": "toggle",
+    "label": "Close Outline",
+    "value": true
+   }
+  ]
+ },
+ "motioncraft.shape.pie-slice": {
+  "title": "Pie Slice",
+  "file": "pie-slice.xml",
+  "settings": [
+   {
+    "key": "startingPoint",
+    "kind": "numeric",
+    "label": "Starting Point",
+    "value": 45,
+    "minimum": -3600,
+    "maximum": 3600,
+    "increment": 1,
+    "degrees": true,
+    "unit": "\u00b0"
+   },
+   {
+    "key": "endingPoint",
+    "kind": "numeric",
+    "label": "Ending Point",
+    "value": 90,
+    "minimum": -3600,
+    "maximum": 3600,
+    "increment": 1,
+    "degrees": true,
+    "unit": "\u00b0"
+   },
+   {
+    "key": "radialReach",
+    "kind": "numeric",
+    "label": "Radial Reach",
+    "value": 100,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   }
+  ]
+ },
+ "motioncraft.shape.plus-sign": {
+  "title": "Plus Sign",
+  "file": "plus-sign.xml",
+  "settings": [
+   {
+    "key": "dimensions",
+    "kind": "vector2",
+    "label": "Dimensions",
+    "value": [
+     100.0,
+     100.0
+    ]
+   },
+   {
+    "key": "horizontalSize",
+    "kind": "numeric",
+    "label": "Horizontal Size",
+    "value": 50,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   }
+  ]
+ },
+ "motioncraft.shape.polygon": {
+  "title": "Polygon",
+  "file": "polygon.xml",
+  "settings": [
+   {
+    "key": "sideCount",
+    "kind": "range",
+    "label": "Side Count",
+    "value": 6,
+    "minimum": 3,
+    "maximum": 32,
+    "increment": 1
+   },
+   {
+    "key": "radialReach",
+    "kind": "numeric",
+    "label": "Radial Reach",
+    "value": 100,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "tiltAngle",
+    "kind": "numeric",
+    "label": "Tilt Angle",
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
+    "increment": 1,
+    "degrees": true,
+    "unit": "\u00b0"
+   }
+  ]
+ },
+ "motioncraft.shape.quadrilateral": {
+  "title": "Quadrilateral",
+  "file": "quadrilateral.xml",
+  "settings": [
+   {
+    "key": "pointNumber1",
+    "kind": "vector2",
+    "label": "Point Number 1",
+    "value": [
+     -100.0,
+     -100.0
+    ]
+   },
+   {
+    "key": "pointNumber2",
+    "kind": "vector2",
+    "label": "Point Number 2",
+    "value": [
+     50.0,
+     -100.0
+    ]
+   },
+   {
+    "key": "pointNumber3",
+    "kind": "vector2",
+    "label": "Point Number 3",
+    "value": [
+     100.0,
+     100.0
+    ]
+   },
+   {
+    "key": "pointNumber4",
+    "kind": "vector2",
+    "label": "Point Number 4",
+    "value": [
+     -100.0,
+     100.0
+    ]
+   },
+   {
+    "key": "closeOutline",
+    "kind": "toggle",
+    "label": "Close Outline",
+    "value": true
+   }
+  ]
+ },
+ "motioncraft.shape.rectangle": {
+  "title": "Rectangle",
+  "file": "rectangle.xml",
+  "settings": [
+   {
+    "key": "dimensions",
+    "kind": "vector2",
+    "label": "Dimensions",
+    "value": [
+     100.0,
+     100.0
+    ]
+   }
+  ]
+ },
+ "motioncraft.shape.rounded-rectangle": {
+  "title": "Rounded Rectangle",
+  "file": "rounded-rectangle.xml",
+  "settings": [
+   {
+    "key": "dimensions",
+    "kind": "vector2",
+    "label": "Dimensions",
+    "value": [
+     100.0,
+     100.0
+    ]
+   },
+   {
+    "key": "radialReach",
+    "kind": "numeric",
+    "label": "Radial Reach",
+    "value": 25,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   }
+  ]
+ },
+ "motioncraft.shape.stamp-edge": {
+  "title": "Stamp Edge",
+  "file": "stamp-edge.xml",
+  "settings": [
+   {
+    "key": "dimensions",
+    "kind": "vector2",
+    "label": "Dimensions",
+    "value": [
+     150.0,
+     150.0
+    ]
+   },
+   {
+    "key": "radialReach",
+    "kind": "numeric",
+    "label": "Radial Reach",
+    "value": 5,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "perforationDimensions",
+    "kind": "numeric",
+    "label": "Perforation Dimensions",
+    "value": 40,
+    "minimum": 0,
+    "maximum": 500,
+    "increment": 1
+   },
+   {
+    "key": "gapSize",
+    "kind": "numeric",
+    "label": "Gap Size",
+    "value": 20,
+    "minimum": 0,
+    "maximum": 500,
+    "increment": 1
+   }
+  ]
+ },
+ "motioncraft.shape.star": {
+  "title": "Star",
+  "file": "star.xml",
+  "settings": [
+   {
+    "key": "pointCount",
+    "kind": "range",
+    "label": "Point Count",
+    "value": 5,
+    "minimum": 3,
+    "maximum": 32,
+    "increment": 1
+   },
+   {
+    "key": "outerRadialReach",
+    "kind": "numeric",
+    "label": "Outer Radial Reach",
+    "value": 100,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "innerRadialReach",
+    "kind": "numeric",
+    "label": "Inner Radial Reach",
+    "value": 50,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "tiltAngle",
+    "kind": "numeric",
+    "label": "Tilt Angle",
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
+    "increment": 1,
+    "degrees": true,
+    "unit": "\u00b0"
+   }
+  ]
+ },
+ "motioncraft.shape.teardrop": {
+  "title": "Teardrop",
+  "file": "teardrop.xml",
+  "settings": [
+   {
+    "key": "radialReach",
+    "kind": "numeric",
+    "label": "Radial Reach",
+    "value": 100,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   },
+   {
+    "key": "tailLength",
+    "kind": "numeric",
+    "label": "Tail Length",
+    "value": 200,
+    "minimum": 0,
+    "maximum": 5000,
+    "increment": 1
+   },
+   {
+    "key": "squeezeAmount",
+    "kind": "numeric",
+    "label": "Squeeze Amount",
+    "value": 2.5,
+    "minimum": 1,
+    "maximum": 10,
+    "increment": 0.01
+   },
+   {
+    "key": "horizontalSize",
+    "kind": "numeric",
+    "label": "Horizontal Size",
+    "value": 0,
+    "minimum": 0,
+    "maximum": 100,
+    "increment": 0.1
+   }
+  ]
+ },
+ "motioncraft.shape.retired-test-outline": {
+  "title": "Retired Test Outline",
+  "file": "retired-test-outline.xml",
+  "settings": [
+   {
+    "key": "dimensions",
+    "kind": "vector2",
+    "label": "Dimensions",
+    "value": [
+     100.0,
+     100.0
+    ]
+   },
+   {
+    "key": "testValue",
+    "kind": "toggle",
+    "label": "Test Value",
+    "value": false
+   }
+  ]
+ },
+ "motioncraft.shape.triangle": {
+  "title": "Triangle",
+  "file": "triangle.xml",
+  "settings": [
+   {
+    "key": "pointNumber1",
+    "kind": "vector2",
+    "label": "Point Number 1",
+    "value": [
+     -100.0,
+     100.0
+    ]
+   },
+   {
+    "key": "pointNumber2",
+    "kind": "vector2",
+    "label": "Point Number 2",
+    "value": [
+     0.0,
+     -100.0
+    ]
+   },
+   {
+    "key": "pointNumber3",
+    "kind": "vector2",
+    "label": "Point Number 3",
+    "value": [
+     100.0,
+     100.0
+    ]
+   },
+   {
+    "key": "closeOutline",
+    "kind": "toggle",
+    "label": "Close Outline",
+    "value": true
+   }
+  ]
+ },
+ "motioncraft.shape.thick-line": {
+  "title": "Thick Line",
+  "file": "thick-line.xml",
+  "settings": [
+   {
+    "key": "startingPoint",
+    "kind": "vector2",
+    "label": "Starting Point",
+    "value": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "key": "endingPoint",
+    "kind": "vector2",
+    "label": "Ending Point",
+    "value": [
+     250.0,
+     -250.0
+    ]
+   },
+   {
+    "key": "horizontalSize",
+    "kind": "numeric",
+    "label": "Horizontal Size",
+    "value": 40,
+    "minimum": 0,
+    "maximum": 2000,
+    "increment": 1
+   }
+  ]
+ }
+}

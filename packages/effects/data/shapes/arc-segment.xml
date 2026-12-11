@@ -1,0 +1,70 @@
+<shapeDefinition identifier="motioncraft.shape.arc-segment" title="Arc Segment">
+  <settings>
+    <numeric key="startingPoint" minimum="-3600" maximum="3600" value="0" increment="1" label="Starting Point" marks="0,45,90,135,180,225,270,315,360" valueKind="degrees" />
+    <numeric key="endingPoint" minimum="-3600" maximum="3600" value="90" increment="1" label="Ending Point" marks="0,45,90,135,180,225,270,315,360" valueKind="degrees" />
+    <numeric key="radialReach" minimum="0" maximum="2000" value="100" increment="1" label="Radial Reach" />
+    <toggle key="closeOutline" value="false" label="Close Outline" />
+  </settings>
+  <anchor key="r" setting="radialReach" anchorKind="radial" marker="gripMarker" />
+  <anchor key="s" setting="startingPoint" anchorKind="angular" presentation="squareMarker" marker="gripMarker" />
+  <anchor key="e" setting="endingPoint" anchorKind="angular" presentation="squareMarker" marker="gripMarker" />
+  <behavior language="javascript"><![CDATA[
+    // The outline is traced by rotating a radius vector in equal
+    // steps; each cubic handle lies along the radius perpendicular.
+    const FULL_TURN = Math.PI * 2;
+    const wrapTurn = (angle) => angle - FULL_TURN * Math.trunc(angle / FULL_TURN);
+    function resolveSweep(settings, mirrored) {
+      const sign = mirrored ? -1 : 1;
+      const first = sign * settings.startingPoint * Math.PI / 180 + 1000 * FULL_TURN;
+      const second = sign * settings.endingPoint * Math.PI / 180 + 1000 * FULL_TURN;
+      const low = Math.min(first, second), high = Math.max(first, second);
+      const longWay = ((high - low) / FULL_TURN) % 2 >= 1;
+      return {
+        first, second,
+        begin: wrapTurn(low) + (longWay ? 0 : FULL_TURN),
+        finish: wrapTurn(high) + (longWay ? FULL_TURN : 0)
+      };
+    }
+    const rotate = ([x, y], angle) => {
+      const c = Math.cos(angle), s = Math.sin(angle);
+      return [x * c - y * s, x * s + y * c];
+    };
+    function traceArc(radius, begin, finish) {
+      const span = (finish - begin) % FULL_TURN;
+      const capped = Math.min(FULL_TURN, Math.abs(span)) * Math.sign(span || 1);
+      const segments = Math.max(1, Math.ceil(Math.abs(capped) / (Math.PI / 2)));
+      const step = capped / segments;
+      const reach = 4 / 3 * Math.tan(step / 4) * radius;
+      let point = rotate([radius, 0], begin);
+      const outline = [];
+      for (let index = 0; index < segments; index++) {
+        const tangent = [-point[1] / (radius || 1), point[0] / (radius || 1)];
+        const leaving = [point[0] + tangent[0] * reach, point[1] + tangent[1] * reach];
+        if (index === 0) outline.push({ p: point, out: leaving });
+        else outline[outline.length - 1].out = leaving;
+        point = rotate(point, step);
+        const endTangent = [-point[1] / (radius || 1), point[0] / (radius || 1)];
+        outline.push({ p: point, in: [point[0] - endTangent[0] * reach, point[1] - endTangent[1] * reach] });
+      }
+      return outline;
+    }
+    function buildAnchors(settings) {
+      const sweep = resolveSweep(settings, false);
+      const place = (angle) => {
+        const [x, y] = rotate([settings.radialReach, 0], angle);
+        return [x, -y];
+      };
+      return {
+        r: place((sweep.first + sweep.second) / 2 + Math.PI),
+        s: place(sweep.first),
+        e: place(sweep.second)
+      };
+    }
+    function buildOutline(settings) {
+      const sweep = resolveSweep(settings, true);
+      const outline = traceArc(settings.radialReach, sweep.begin, sweep.finish);
+      outline.push({ closed: settings.closeOutline });
+      return outline;
+    }
+  ]]></behavior>
+</shapeDefinition>

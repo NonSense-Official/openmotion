@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.camera-shake-vibration" title="Camera Shake Vibration" summary="Shifts the layer smoothly at random following the set angle direction, slack, and depth shake." automaticTransform="true" family="transform" keywords="transform,auto,shake,linked,camera" previewImage="./icons/icon-066.svg">
+<settings>
+<numeric key="vectorMagnitude" minimum="0" maximum="2000" increment="1" value="50" label="Vector Magnitude" />
+<numeric key="repetitionRate" value="2.0" minimum="0.0" maximum="16.0" increment="0.01" label="Repetition Rate" marks="0.5,1,2,3,4,5,6,7,8,9,10" valueKind="hertz" />
+<numeric key="patternEvolution" minimum="0" maximum="2000" increment="0.01" value="0" label="Pattern Evolution" />
+<numeric key="randomSeed" minimum="0" maximum="5" increment="0.01" value="0" label="Random Seed" />
+<numeric key="tiltAngle" value="45.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+<numeric key="slackAmount" minimum="0" maximum="1" increment="0.01" value="0.25" label="Slack Amount" valueKind="percentage" />
+<numeric key="depthShake" minimum="0" maximum="2000" increment="1" value="0" label="Depth Shake" />
+</settings>
+<behavior language="javascript"><![CDATA[
+function evaluateFrame(frame, layer, settings){
+  const phase=settings.patternEvolution+settings.repetitionRate;
+  const radians=settings.tiltAngle*Math.PI/180;
+  const along=motioncraftScript.simplexNoise(phase,settings.randomSeed*49235.319798)*settings.vectorMagnitude;
+  const across=motioncraftScript.simplexNoise(phase+7468.329,settings.randomSeed*19337.940385)*settings.vectorMagnitude*settings.slackAmount;
+  const depth=motioncraftScript.simplexNoise(phase+14192.277,settings.randomSeed*71401.168533)*settings.depthShake;
+  const cosA=Math.cos(radians), sinA=Math.sin(radians);
+  layer.transform.location.x+=along*cosA-across*sinA;
+  layer.transform.location.y+=along*sinA+across*cosA;
+  layer.transform.location.z+=depth;
+  return layer;
+}
+]]></behavior>
+</effectDefinition>

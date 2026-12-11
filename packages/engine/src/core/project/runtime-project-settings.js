@@ -58,7 +58,7 @@ export function initRuntimeProjectSettings(ctx) {
     scene.exportHeight = height;
     scene.fps = fps;
     scene.totalTime = Math.round(durationSeconds * 1000);
-    if (/^#[0-9a-f]{8}$/i.test(backgroundHex)) scene.bgcolor = readHexColor(backgroundHex);
+    if (/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(backgroundHex)) scene.bgcolor = readHexColor(backgroundHex);
 
     runtime.pushUndo(snapshot);
     runtime.appendLogMessage(

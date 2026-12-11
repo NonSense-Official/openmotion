@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.png-check" title="PNG Check" summary="Legacy test file that stacks a sample image over the layer content." retired="true" family="other">
+  <textEntries>
+    <language code="en">
+      <text key="title">PNG Check</text>
+      <text key="summary">Sample image test, not for use in finished work.</text>
+      <text key="strength">Effect Power</text>
+      <text key="color">Chosen Colour</text>
+    </language>
+  </textEntries>
+  <settings>
+    <media key="contentLayer" sourceKind="layerContent" />
+    <media key="sourceLayer" source="testimg.webp" />
+  </settings>
+  <program programKind="fragment"><![CDATA[
+    void main() {
+      vec2 pixel = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
+      vec2 positionSample = (pixel - layerCenterPixels) / layerSizePixels;
+      vec4 sampleValue = sampleTexture(sourceLayer.image, positionSample);
+      gl_FragColor = sampleValue * sampleTexture(contentLayer.image, screenUv);
+    }
+  ]]></program>
+</effectDefinition>

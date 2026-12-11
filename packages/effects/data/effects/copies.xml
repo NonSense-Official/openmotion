@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.copies" title="Copies" summary="Makes many layer copies that shift, rotate, and change size gradually." family="repeat" keywords="repeat" previewImage="./effect-thumb/copies.webp">
+    <settings>
+        <numeric key="quantity" value="10" minimum="0" maximum="9999" increment="1" label="Quantity" />
+        <numeric key="timeBased" value="0" minimum="0" maximum="9999" increment="0.1" label="Time Based" />
+        <vector2 key="shiftAmount" label="Shift Amount" />
+        <numeric key="tiltAngle" value="0.0" minimum="-1800.0" maximum="1800.0" label="Tilt Angle" marks="-90,-45,0,45,90" snapPoints="-90,-45,0,45,90" valueKind="degrees" increment="0.1" />
+        <numeric key="sizeFactor" value="1.0" minimum="0" maximum="10.0" label="Size Factor" marks="0.25,0.5,0.75,1,2" snapPoints="-90,-45,0,45,90" increment="0.01" />
+        <numeric key="opacity" value="1" minimum="0" maximum="1" increment="0.001" label="Opacity" valueKind="percentage" />
+    </settings>
+</effectDefinition>

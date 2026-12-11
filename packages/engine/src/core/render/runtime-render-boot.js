@@ -1,6 +1,5 @@
 import { sharedRuntimeState } from '../state/runtime-shared.js';
-import { sceneFromImportedText } from '../native/external-project-import.js';
-import { WebGLRenderEngine, detectExportApis } from '../../effects/webgl/engine/webgl-engine.js';
+import { WebGLRenderEngine } from '../../effects/webgl/engine/webgl-engine.js';
 
 export function initRuntimeRenderBoot(ctx) {
   const runtime = sharedRuntimeState;
@@ -124,7 +123,7 @@ export function initRuntimeRenderBoot(ctx) {
         return;
       }
       if (requested) {
-        runtime.appendLogMessage(`[BOOT] Query parameter detected (${requested}), skipping the default built-in preset...`);
+        runtime.appendLogMessage(`[BOOT] Query parameter detected (${requested}), opening it directly...`);
         createRenderEngine();
         runtime.updateImportSummary();
         tick();
@@ -132,34 +131,19 @@ export function initRuntimeRenderBoot(ctx) {
           || (requested.length >= 25 && !requested.includes('.'));
         await window.MC.loadPreset(isDirectTarget ? requested : `/project/${requested}`);
       } else {
-        await loadDefaultPreset();
+        bootEmpty();
       }
     } finally {
       runtime.finishBusyTask('boot');
     }
   }
 
-  async function loadDefaultPreset() {
+  function bootEmpty() {
     createRenderEngine();
-    runtime.loadedProjectText = await (await fetch(runtime.presetProjectUrl)).text();
-    runtime.loadedProjectFilename = baseName(runtime.presetProjectUrl);
-    runtime.activeScene = sceneFromImportedText(runtime.loadedProjectText, runtime.loadedProjectFilename);
-    await runtime.preloadSampleMedia();
-    runtime.appendLogMessage(`[MEDIA] ${runtime.sampleNames.length} sample images in preset/: ${runtime.sampleNames.join(', ')}`);
-    runtime.renderGallery();
-    await runtime.prepareScene();
-    if (!runtime.audioTracks.length && !runtime.isInstantMode) {
-      loadProjectAudio(runtime.defaultAudioUrl, baseName(runtime.defaultAudioUrl));
-    }
-    runtime.appendLogMessage(`[SCENE] Ready. Press Play. (${runtime.renderEngine.failedEffects.size} effects skipped)`);
-    try { runtime.refreshTimelineLayout(); } catch {}
-
-    const capabilities = detectExportApis();
-    runtime.appendLogMessage(`[EXPORT] WebCodecs: ${capabilities.webcodecs ? 'available' : 'NOT available'}${capabilities.webcodecs ? '' : ' -> export uses real-time MediaRecorder'}`);
-    runtime.appendLogMessage(`[EXPORT] Audio track (AAC): ${capabilities.audioEncoder ? 'ready' : 'render audio via Mediabunny AAC'}`);
-    runtime.exportStatsEl.textContent = capabilities.webcodecs
-      ? 'ready - export MP4 H.264 + AAC'
-      : 'ready - this browser has no WebCodecs, fallback is real-time WebM only';
+    runtime.loadedProjectText = '';
+    runtime.loadedProjectFilename = '';
+    runtime.activeScene = null;
+    try { runtime.setLandingVisible(true); } catch {}
     runtime.updateImportSummary();
     tick();
   }

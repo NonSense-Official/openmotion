@@ -37,12 +37,12 @@ export {
 } from '../native/native-project.js';
 
 export {
-  importExternalProject,
-  sceneFromImportedText,
-  projectDocumentFromImportedText,
-  normalizeSceneIdentifiers,
-  mapExternalEffectId,
-  mapExternalShapeId,
-  mapExternalEasing,
-  looksLikeExternalProject
-} from '../native/external-project-import.js';
+  sceneFromProjectText,
+  projectDocumentFromText,
+  normalizeNativeScene
+} from '../native/native-project.js';
+
+export {
+  looksLikeExternalXml,
+  translateExternalProjectText
+} from '../native/addon-import-client.js';

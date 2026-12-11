@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.gradient-colour-map" title="Gradient Colour Map" summary="Maps image brightness and darkness to a blend of two chosen colours." family="color" previewImage="./icons/icon-066.svg" keywords="colour,gradient,brightnessMap" retired="false">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<color key="colourSlot1" value="#EE5533" label="Colour Slot 1" allowsAlpha="true" />
+<color key="colourSlot2" value="#FFEE88" label="Colour Slot 2" allowsAlpha="true" />
+</settings>
+<program programKind="fragment"><![CDATA[
+void main(){
+ vec4 base=sampleTexture(sourceLayer.image,screenUv);
+ float brightness=base.r*0.2126+base.g*0.7152+base.b*0.0722;
+ vec4 mapped=colourSlot1+(colourSlot2-colourSlot1)*brightness;
+ gl_FragColor=mapped*base.a;
+}
+]]></program>
+</effectDefinition>

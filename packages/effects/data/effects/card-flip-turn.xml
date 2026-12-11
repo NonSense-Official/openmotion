@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.card-flip-turn" title="Card Flip Turn" summary="Legacy version that flips the layer like a three-dimensional board, with optional thickness and lighting." family="3d" keywords="3d,lighting" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="true">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<numeric key="tiltAngle" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" />
+<numeric key="axisDirection" value="0.0" minimum="0" maximum="3600" label="Axis Direction" increment="1" marks="0,45,90,180,270,360" valueKind="degrees" />
+<numeric key="trimAmount" value="1" minimum="0.01" maximum="2.0" label="Trim Amount" increment="0.001" marks="1.0" />
+<numeric key="distanceAmount" value="0" minimum="0" maximum="10.0" label="Distance Amount" increment="0.001" marks="1.0" />
+<group heading="Solid Fill" />
+<toggle key="solidFill" value="false" label="Solid Fill" activates="solidColor,thickness" />
+<color key="chosenColour" value="#DD4455" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+<numeric key="strokeThickness" value="1" minimum="0" maximum="2" label="Stroke Thickness" increment="0.01" marks="1.0" initiallyEnabled="false" />
+<group heading="Lighting Source" />
+<toggle key="turnOnLighting" value="false" label="Turn On Lighting" activates="lightIntensity,lightColor,light,lightDepth" />
+<numeric key="forceLevel" value="0.3" minimum="0" maximum="1" increment="0.001" label="Force Level" valueKind="percentage" initiallyEnabled="false" />
+<color key="chosenColour2" value="#FFFFFF" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+<numeric key="tiltAngle2" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" initiallyEnabled="false" />
+<numeric key="heightAngle" value="0.3" minimum="-5" maximum="5" label="Height Angle" increment="0.01" marks="0" initiallyEnabled="false" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+mat3 axisRotation(vec3 axisDirection,float radians){
+ float c=cos(radians); float s=sin(radians); float k=1.0-c;
+ return mat3(axisDirection.x*axisDirection.x*k+c,axisDirection.y*axisDirection.x*k+s*axisDirection.z,axisDirection.z*axisDirection.x*k-s*axisDirection.y,
+             axisDirection.x*axisDirection.y*k-s*axisDirection.z,axisDirection.y*axisDirection.y*k+c,axisDirection.z*axisDirection.y*k+s*axisDirection.x,
+             axisDirection.x*axisDirection.z*k+s*axisDirection.y,axisDirection.y*axisDirection.z*k-s*axisDirection.x,axisDirection.z*axisDirection.z*k+c);
+}
+vec4 slabHit(vec3 origin,vec3 dir,vec3 halfSize){
+ vec3 inv=1.0/dir;
+ vec3 nearT=(-halfSize-origin)*inv;
+ vec3 farT=(halfSize-origin)*inv;
+ vec3 lo=min(nearT,farT); vec3 hi=max(nearT,farT);
+ float enter=max(max(lo.x,lo.y),lo.z);
+ float exitT=min(min(hi.x,hi.y),hi.z);
+ if(enter>exitT||exitT<0.0) return vec4(-1.0);
+ vec3 normal=-sign(dir)*step(lo.yzx,lo.xyz)*step(lo.zxy,lo.xyz);
+ return vec4(enter,normal);
+}
+void main(){
+ vec2 plane=layerUv-vec2(0.5); plane.x*=layerSizePixels.x/layerSizePixels.y;
+ float aspect=layerSizePixels.x/layerSizePixels.y;
+ vec2 board=aspect>1.0?vec2(aspect,1.0):vec2(1.0,1.0/aspect);
+ float depth=solidFill?max(0.00001,strokeThickness/10.0):0.00001;
+ vec3 eye=vec3(0.0,0.0,2.0);
+ vec3 ray=normalize(vec3(plane.x,plane.y,-2.0));
+ float axisRad=axisDirection*0.0174532925;
+ vec2 axis2=vec2(-sin(axisRad),cos(axisRad));
+ mat3 orient=axisRotation(vec3(axis2,0.0),tiltAngle*0.0174532925);
+ vec3 localOrigin=transpose(orient)*(eye-vec3(0.0,0.0,-distanceAmount));
+ vec3 localRay=transpose(orient)*ray;
+ vec3 halfSize=vec3(board*0.5,depth*0.5);
+ vec4 hit=slabHit(localOrigin,localRay,halfSize);
+ if(hit.x<=0.0){ gl_FragColor=vec4(0.0); return; }
+ vec3 localPos=localOrigin+localRay*hit.x;
+ vec3 worldNormal=orient*hit.yzw;
+ vec2 faceUv=mod(trimAmount*0.5*localPos.xy/halfSize.xy+0.5,1.0);
+ vec4 tex=abs(hit.w)*sampleTexture(sourceLayer.image,(vec4(faceUv,0.0,1.0)*layerToScreenMatrix).xy);
+ vec4 result=tex;
+ if(solidFill) result=chosenColour*(1.0-result.a)+result;
+ if(turnOnLighting){
+  float la=tiltAngle2*0.0174533;
+  vec3 lamp=normalize(vec3(cos(la),-sin(la),heightAngle));
+  vec3 worldPos=eye+ray*hit.x;
+  vec3 shadowOrigin=transpose(orient)*(worldPos+0.01*worldNormal-vec3(0.0,0.0,-distanceAmount));
+  vec3 shadowDir=transpose(orient)*lamp;
+  float diffuse=clamp(dot(worldNormal,lamp),0.0,1.0);
+  diffuse*=step(slabHit(shadowOrigin,shadowDir,halfSize).x,0.0);
+  float occ=0.6+0.4*worldNormal.y;
+  result.rgb*=chosenColour2.rgb*forceLevel*(occ*3.0+1.5*diffuse);
+ }
+ gl_FragColor=result;
+}
+]]></program>
+</effectDefinition>

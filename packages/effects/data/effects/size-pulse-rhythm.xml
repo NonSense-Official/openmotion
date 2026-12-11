@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.size-pulse-rhythm" title="Size Pulse Rhythm" summary="Changes layer size up and down following a wave rhythm over the duration." automaticTransform="true" family="transform" keywords="transform,auto" previewImage="./icons/icon-066.svg" retired="true">
+    <settings>
+        <numeric key="repetitionRate" value="2.0" minimum="0.1" maximum="16.0" label="Repetition Rate" />
+        <numeric key="shrinkAmount" value="0.9" minimum="0" maximum="1" label="Shrink Amount" origin="1" />
+        <numeric key="growthAmount" value="1.1" minimum="1" maximum="2" label="Growth Amount" origin="1" />
+        <numeric key="startingCycleOffset" value="0" minimum="0" maximum="2" label="Starting Cycle Offset" />
+        <choice key="waveAmount" value="0" presentation="inlineOptions" label="Wave Amount">
+            <option label="Sine Curve" value="0" />
+            <option label="Triangle Wave" value="1" />
+        </choice>
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            const step = frame.time * frame.duration * settings.repetitionRate + settings.startingCycleOffset;
+            const swing = settings.waveAmount == 0
+                ? Math.sin(step * 3.14159)
+                : motioncraftScript.triangle(step / 2.0);
+            const mixture = (swing + 1.0) / 2.0;
+            const factor = settings.shrinkAmount * (1.0 - mixture) + settings.growthAmount * mixture;
+            layer.transform.scale.x *= factor;
+            layer.transform.scale.y *= factor;
+            return layer;
+        }
+]]></behavior>
+</effectDefinition>

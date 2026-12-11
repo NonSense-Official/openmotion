@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.layer-mix-difference" title="Layer Mix Difference" hidden="true" family="other">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float channelGap(float a, float b) {
+            return max(a, b) - min(a, b);
+        }
+        void main() {
+            vec4 layer = sampleTexture(sourceLayer.image, screenUv);
+            vec4 scene = sampleTexture(compositionLayer.image, screenUv);
+            vec3 sceneScaled = scene.rgb * layer.a;
+            vec3 distance = vec3(
+                channelGap(sceneScaled.r, layer.r),
+                channelGap(sceneScaled.g, layer.g),
+                channelGap(sceneScaled.b, layer.b));
+            gl_FragColor = vec4(distance, layer.a);
+        }
+]]></program>
+</effectDefinition>

@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.silhouette-outline" title="Silhouette Outline" summary="Adds a red line around the layer shape based on the nearest distance to its alpha." retired="true" family="other">
+    <textEntries>
+        <language code="en">
+            <text key="title">Silhouette Outline</text>
+            <text key="summary">Outline</text>
+            <text key="radius">Radial Reach</text>
+        </language>
+    </textEntries>
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="horizontalDistanceBuffer" sourceKind="passBuffer" />
+        <range key="radialReach" value="5.0" minimum="0.0" maximum="100.0" label="@text/radius" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="horizontalDistanceBuffer" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        void main() {
+            vec2 size = textureSizeOf(sourceLayer.dimensions);
+            int limit = max(1, int(radialReach));
+            if (passNumber == 0) {
+                float nearest = radialReach * 2.0;
+                for (int i = limit - 1; i >= -limit; i--) {
+                    float a = sampleTexture(sourceLayer.image,
+                        screenUv + vec2(float(i) / size.x, 0.0)).a;
+                    nearest = min(nearest, a > 0.0 ? abs(float(i)) : radialReach * 2.0);
+                }
+                gl_FragColor = vec4(nearest / radialReach);
+                return;
+            }
+            float distanceValue = 2.0;
+            for (int i = limit - 1; i >= -limit; i--) {
+                float horizontal = sampleTexture(horizontalDistanceBuffer.image,
+                    screenUv + vec2(0.0, float(i) / size.y)).r;
+                distanceValue = min(distanceValue, length(vec2(horizontal, abs(float(i)) / radialReach)));
+            }
+            vec4 original = sampleTexture(sourceLayer.image, screenUv);
+            vec4 line = distanceValue <= 0.95 ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0);
+            gl_FragColor = original + line * (1.0 - original.a);
+        }
+    ]]></program>
+</effectDefinition>

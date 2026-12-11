@@ -34,7 +34,7 @@ export function initRuntimePropsPanel(ctx) {
       <label class="field mc-props-row"><span style="width:56px">Opacity</span><input type="range" id="mc-propOp" min="0" max="100" step="1" value="100"><span id="mc-propOpv">100%</span></label>
       <label class="field">Blend mode<select id="mc-propBlend">${blendOptionsHtml()}</select></label>
       <div class="mc-props-sec" id="mc-sec-fill">Color &amp; Fill</div>
-      <div id="mc-propFillRow"><div class="mc-props-row"><input type="color" id="mc-propColor" title="Choose color"><input type="text" id="mc-propFill" placeholder="#ff000000" spellcheck="false"></div><div id="mc-propSw"></div></div>
+      <div id="mc-propFillRow"><div class="mc-props-row"><input type="color" id="mc-propColor" title="Choose color"><input type="text" id="mc-propFill" placeholder="#000000ff" spellcheck="false"></div><div id="mc-propSw"></div></div>
       <div class="mc-props-sec" id="mc-sec-xf">Move &amp; Transform</div>
       <div class="mc-props-row"><label class="field" style="flex:1">X<input type="number" id="mc-propX" step="1"></label><label class="field" style="flex:1">Y<input type="number" id="mc-propY" step="1"></label></div>
       <div class="mc-props-row"><label class="field" style="flex:1">Rot °<input type="number" id="mc-propR" step="0.1"></label><label class="field" style="flex:1">Scale X %<input type="number" id="mc-propSX" step="0.1"></label></div>

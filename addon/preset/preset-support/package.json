@@ -1,0 +1,9 @@
+{
+  "name": "@motioncraft/addon-preset-support",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bundled MotionCraft support addon: translates external preset XML files into native projects.",
+  "scripts": {
+    "test": "node --test test/translate.test.mjs"
+  }
+}

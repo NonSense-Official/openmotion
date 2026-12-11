@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.layer-mix-soft-light" title="Layer Mix Soft Light" hidden="true" family="other">
+<settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <media key="compositionLayer" sourceKind="composition" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+        float gentleChannel(float upperValue, float lowerValue) {
+            if (upperValue > 0.5) {
+                return lowerValue + (1.0 - lowerValue) * (upperValue - 0.5);
+            }
+            return lowerValue * (upperValue + 0.5);
+        }
+        void main() {
+            vec4 layerPixel = sampleTexture(sourceLayer.image, screenUv);
+            vec4 underPixel = sampleTexture(compositionLayer.image, screenUv);
+            vec3 underShade = underPixel.rgb * layerPixel.a;
+            vec3 softened;
+            softened.r = gentleChannel(layerPixel.r, underShade.r);
+            softened.g = gentleChannel(layerPixel.g, underShade.g);
+            softened.b = gentleChannel(layerPixel.b, underShade.b);
+            gl_FragColor = vec4(softened, layerPixel.a);
+        }
+]]></program>
+</effectDefinition>

@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.quick-box-blur" title="Quick Box Blur" summary="Legacy fast box blur that downscales the image first, then averages it horizontally and vertically in turn." family="blur" previewImage="./icons/icon-066.svg" retired="true" allowsOverdraw="true" maximumOverdraw="0.1">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<media key="downsampleBuffer1" sourceKind="passBuffer" downscaleFactor="2" />
+<media key="downsampleBuffer2" sourceKind="passBuffer" downscaleFactor="4" />
+<media key="horizontalBlurBuffer" sourceKind="passBuffer" downscaleFactor="4" />
+<numeric key="effectPower" value="0.15" minimum="0.0" maximum="2.0" label="Effect Power" increment="0.005" />
+<range key="passCount" value="3" minimum="1" maximum="5" label="Pass Count" valueKind="wholeNumber" increment="1" />
+<note message="More passes give a better result but a slower preview. Three passes are recommended." />
+</settings>
+<repeat setting="iter" />
+<renderPasses><renderPass writesTo="downsampleBuffer1" /><renderPass writesTo="downsampleBuffer2" /><renderPass writesTo="horizontalBlurBuffer" /><renderPass /></renderPasses>
+<program programKind="fragment"><![CDATA[
+vec4 lineAverage(sampler2D tex,vec2 uv,vec2 dir,float reach,vec2 texSize){
+ float steps=clamp(length(dir/max(1.0/ texSize,vec2(1e-6))),2.01,100.01);
+ int n=int(steps);
+ vec4 sum=sampleTexture(tex,uv);
+ for(int i=1;i<n;i++){
+  vec2 off=dir*(float(i)/float(n-1));
+  sum+=sampleTexture(tex,uv+off)+sampleTexture(tex,uv-off);
+ }
+ return sum/float(n*2-1);
+}
+void main(){
+ if(effectPower<=0.005){ gl_FragColor=sampleTexture(sourceLayer.image,screenUv); return; }
+ float reach=effectPower*0.25/passCount;
+ if(passNumber==0) gl_FragColor=sampleTexture(sourceLayer.image,screenUv);
+ else if(passNumber==1) gl_FragColor=sampleTexture(downsampleBuffer1.image,screenUv);
+ else if(passNumber==2) gl_FragColor=lineAverage(downsampleBuffer2.image,screenUv.st,vec2(reach,0.0),reach,vec2(downsampleBuffer2.dimensions));
+ else gl_FragColor=lineAverage(horizontalBlurBuffer.image,screenUv.st,vec2(0.0,-reach),reach,vec2(horizontalBlurBuffer.dimensions));
+}
+]]></program>
+</effectDefinition>

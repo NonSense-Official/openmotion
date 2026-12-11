@@ -1,1 +1,22 @@
-{"motioncraft.shape.01": "shape-01.xml", "motioncraft.shape.02": "shape-02.xml", "motioncraft.shape.03": "shape-03.xml", "motioncraft.shape.04": "shape-04.xml", "motioncraft.shape.05": "shape-05.xml", "motioncraft.shape.06": "shape-06.xml", "motioncraft.shape.07": "shape-07.xml", "motioncraft.shape.08": "shape-08.xml", "motioncraft.shape.09": "shape-09.xml", "motioncraft.shape.10": "shape-10.xml", "motioncraft.shape.11": "shape-11.xml", "motioncraft.shape.12": "shape-12.xml", "motioncraft.shape.13": "shape-13.xml", "motioncraft.shape.14": "shape-14.xml", "motioncraft.shape.15": "shape-15.xml", "motioncraft.shape.16": "shape-16.xml", "motioncraft.shape.17": "shape-17.xml", "motioncraft.shape.18": "shape-18.xml", "motioncraft.shape.19": "shape-19.xml", "motioncraft.shape.20": "shape-20.xml"}
+{
+ "motioncraft.shape.arc-segment": "arc-segment.xml",
+ "motioncraft.shape.arrow-shape": "arrow-shape.xml",
+ "motioncraft.shape.circle": "circle.xml",
+ "motioncraft.shape.crescent-moon": "crescent-moon.xml",
+ "motioncraft.shape.line": "line.xml",
+ "motioncraft.shape.multi-petal": "multi-petal.xml",
+ "motioncraft.shape.pentagon": "pentagon.xml",
+ "motioncraft.shape.pie-slice": "pie-slice.xml",
+ "motioncraft.shape.plus-sign": "plus-sign.xml",
+ "motioncraft.shape.polygon": "polygon.xml",
+ "motioncraft.shape.quadrilateral": "quadrilateral.xml",
+ "motioncraft.shape.rectangle": "rectangle.xml",
+ "motioncraft.shape.retired-test-outline": "retired-test-outline.xml",
+ "motioncraft.shape.rounded-rectangle": "rounded-rectangle.xml",
+ "motioncraft.shape.speech-callout": "speech-callout.xml",
+ "motioncraft.shape.stamp-edge": "stamp-edge.xml",
+ "motioncraft.shape.star": "star.xml",
+ "motioncraft.shape.teardrop": "teardrop.xml",
+ "motioncraft.shape.thick-line": "thick-line.xml",
+ "motioncraft.shape.triangle": "triangle.xml"
+}

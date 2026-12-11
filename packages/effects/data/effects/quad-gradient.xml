@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.quad-gradient" title="Quad Gradient" summary="Blends four colours from four free points into a smooth gradient overlaid on the layer." family="color" keywords="colour,stylish" previewImage="./icons/icon-066.svg" retired="false" trial="false">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<color key="colourSlot1" value="#FF0000" label="Colour Slot 1" allowsAlpha="true" />
+<vector2 key="placement1" value="0.0,-500.0" label="Placement 1" />
+<color key="colourSlot2" value="#00FF00" label="Colour Slot 2" allowsAlpha="true" />
+<vector2 key="placement2" value="500.0,-500.0" label="Placement 2" />
+<color key="colourSlot3" value="#0000FF" label="Colour Slot 3" allowsAlpha="true" />
+<vector2 key="placement3" value="500.0,0.0" label="Placement 3" />
+<color key="colourSlot4" value="#FF00FF" label="Colour Slot 4" allowsAlpha="true" />
+<vector2 key="placement4" value="0.0,0.0" label="Placement 4" />
+<range key="mixAmount" value="1.0" minimum="0.25" maximum="2.0" increment="0.001" label="Mix Amount" valueKind="percentage" />
+<numeric key="opacity" value="0.75" minimum="0.0" maximum="1.0" increment="0.001" label="Opacity" valueKind="percentage" />
+<choice key="mixingMethod" presentation="dropDownList" label="Mixing Method">
+<option label="Standard" value="0" />
+<option label="Multiply Amount" value="1" />
+<option label="Screen Blend" value="2" />
+</choice>
+</settings>
+<program programKind="fragment"><![CDATA[
+float ditherValue(vec2 uv){ return fract(sin(dot(uv,vec2(127.1,311.7)))*43758.5453); }
+float influence(vec2 uv,vec2 offset){
+ float d=length(uv-offset*vec2(1.0,-1.0)/500.0);
+ return smoothstep(0.0,1.0,clamp(1.0-d,0.0,1.0));
+}
+void main(){
+ vec4 base=sampleTexture(sourceLayer.image,screenUv);
+ vec2 uv=layerUv;
+ float w1=influence(uv,placement1); float w2=influence(uv,placement2);
+ float w3=influence(uv,placement3); float w4=influence(uv,placement4);
+ float exponent=1.0/mixAmount;
+ vec4 grad=(colourSlot1*pow(w1,exponent)+colourSlot2*pow(w2,exponent)+colourSlot3*pow(w3,exponent)+colourSlot4*pow(w4,exponent))/max(w1+w2+w3+w4,1e-6);
+ grad.a=1.0;
+ grad.rgb+=(ditherValue(uv)-0.5)/255.0;
+ vec3 plain=base.rgb/max(base.a,1e-5);
+ vec3 chosen=grad.rgb;
+ if(mixingMethod==1) chosen=plain*grad.rgb;
+ else if(mixingMethod==2) chosen=1.0-(1.0-plain)*(1.0-grad.rgb);
+ gl_FragColor=mix(base,vec4(chosen,1.0)*base.a,opacity);
+}
+]]></program>
+</effectDefinition>

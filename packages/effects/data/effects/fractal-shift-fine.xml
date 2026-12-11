@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.fractal-shift-fine" title="Fractal Shift Fine" summary="Oldest version of the animated fractal warp that shifts image samples following a time wave." family="distort" retired="true">
+<textEntries><language code="en">
+<text key="title">Fractal Shift Fine</text>
+<text key="summary">Animated fractal warp</text>
+</language></textEntries>
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<range key="signalGain" value="0.452" minimum="0.01" maximum=".99" label="Signal Gain" />
+<range key="layerSpacing" value="4.012" minimum="0.1" maximum="10.0" label="Layer Spacing" />
+<range key="amplitudeAmount" value="-0.5" minimum="-2.0" maximum="2.0" label="Amplitude Amount" />
+<range key="rate" value="1.0" minimum="0.25" maximum="10.0" label="Rate" />
+<range key="zoomFactor" value="1.352" minimum="0.5" maximum="2.0" label="Zoom Factor" />
+<range key="brightnessChannel" value="1.172" minimum="0.5" maximum="2.0" label="Brightness Channel" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float oldHash(vec2 p){ return fract(sin(dot(p,vec2(67.3,239.1)))*39117.53); }
+float oldNoise(vec2 p){
+ vec2 c=floor(p); vec2 f=fract(p); vec2 w=f*f*(3.0-2.0*f);
+ return mix(mix(oldHash(c),oldHash(c+vec2(1.,0.)),w.x),mix(oldHash(c+vec2(0.,1.)),oldHash(c+vec2(1.,1.)),w.x),w.y);
+}
+float oldFractal(vec2 p){
+ float total=brightnessChannel; float amp=amplitudeAmount; float freq=zoomFactor;
+ for(int i=0;i<4;i++){ total+=amp*oldNoise(freq*p); freq*=layerSpacing; amp*=signalGain; }
+ return total;
+}
+void main(){
+ float t=timeSeconds*rate;
+ vec2 plane=((vec2(screenUv.x,1.0-screenUv.y)*screenSizePixels)-layerCenterPixels)/layerSizePixels;
+ plane.y*=layerSizePixels.y/layerSizePixels.x;
+ vec2 drift=vec2(plane.y+t*0.1,plane.x+t*0.2);
+ vec2 shift=vec2(plane.x*oldFractal(drift*2.1),plane.y*oldFractal(drift*3.4));
+ gl_FragColor=sampleTexture(sourceLayer.image,screenUv.xy+shift);
+}
+]]></program>
+</effectDefinition>

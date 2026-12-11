@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<effectDefinition identifier="motioncraft.effect.box-blur-even" title="Box Blur Even" summary="Softens the layer by averaging pixels first across, then down." family="blur" previewImage="./effect-thumb/box-blur-even.webp" retired="true">
+    <textEntries>
+        <language code="en">
+            <text key="title">Box Blur Even</text>
+            <text key="summary">Averages neighbouring pixels along each axis to soften the layer.</text>
+            <text key="strength">Effect Power</text>
+            <text key="iterations">Pass Count</text>
+        </language>
+    </textEntries>
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="horizontalBlurBuffer" sourceKind="passBuffer" />
+        <range key="effectPower" value="1.0" minimum="0.0" maximum="100.0" label="@text/strength" valueKind="wholeNumber" increment="1" />
+        <range key="passCount" value="1" minimum="1" maximum="9" label="@text/iterations" valueKind="wholeNumber" increment="1" />
+    </settings>
+    <repeat setting="iter" />
+    <renderPasses>
+        <renderPass writesTo="horizontalBlurBuffer" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        void main() {
+            int radius = max(1, int(effectPower));
+            vec4 total = vec4(0.0);
+
+            if (passNumber == 0) {
+                for (int tap = -radius; tap < radius; tap++) {
+                    vec2 uv = screenUv + vec2(float(tap) / 1280.0, 0.0);
+                    total += sampleTexture(sourceLayer.image, uv);
+                }
+            } else {
+                for (int tap = -radius; tap < radius; tap++) {
+                    vec2 uv = screenUv + vec2(0.0, float(tap) / 720.0);
+                    total += sampleTexture(horizontalBlurBuffer.image, uv);
+                }
+            }
+
+            gl_FragColor = total / float(radius * 2);
+        }
+    ]]></program>
+</effectDefinition>

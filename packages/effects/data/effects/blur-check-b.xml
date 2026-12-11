@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.blur-check-b" title="Blur Check B" summary="Legacy test file for two-stage blur, first horizontal, then vertical." retired="true" family="other">
+  <textEntries>
+    <language code="en">
+      <text key="title">Blur Check B</text>
+      <text key="summary">Two-stage blur test, not for use in finished work.</text>
+      <text key="strength">Effect Power</text>
+      <text key="color">Chosen Colour</text>
+    </language>
+  </textEntries>
+  <settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <media key="horizontalBlurBuffer" sourceKind="passBuffer" />
+    <range key="effectPower" value="1.0" minimum="0.0" maximum="100.0" label="@text/strength" />
+  </settings>
+  <renderPasses>
+    <renderPass writesTo="horizontalBlurBuffer" />
+    <renderPass />
+  </renderPasses>
+  <program programKind="fragment"><![CDATA[
+    void main() {
+      int range = max(1, int(effectPower));
+      vec4 count = vec4(0.0);
+      for (int i = -range; i < range; i++) {
+        vec2 position = passNumber == 0
+          ? screenUv + vec2(float(i) / 1280.0, 0.0)
+          : screenUv + vec2(0.0, float(i) / 720.0);
+        count += passNumber == 0
+          ? sampleTexture(sourceLayer.image, position)
+          : sampleTexture(horizontalBlurBuffer.image, position);
+      }
+      gl_FragColor = count / (float(range) * 2.0);
+    }
+  ]]></program>
+</effectDefinition>

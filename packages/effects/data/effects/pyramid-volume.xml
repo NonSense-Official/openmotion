@@ -1,0 +1,82 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.pyramid-volume" title="Pyramid Volume" summary="The layer is formed into a three-dimensional pyramid with a square base, textured sloping sides, and lighting with a selectable mode." family="3d" keywords="3d,lighting,shape" previewImage="./effect-thumb/pyramid-volume.webp" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<rotation key="facing" label="Facing" inverted="true" />
+<vector3 key="turnAngle" label="Turn Angle" valueKind="rotationAngles" />
+<numeric key="dimensions" value="1.0" minimum="0.01" maximum="10" label="Dimensions" increment="0.001" marks="1" displayMultiplier="100" />
+<numeric key="verticalSize" value="1.0" minimum=".35" maximum="10" label="Vertical Size" increment="0.001" marks="1" displayMultiplier="100" />
+<numeric key="softening" value="0" minimum="0" maximum="5.0" label="Softening" increment="0.001" />
+<vector3 key="placement" value="0.,55.,500." label="Placement" increment="0.01" marks="1.0" />
+<numeric key="sizeFactor" value="3.0" minimum="0" maximum="10.0" label="Size Factor" increment="0.01" marks="1.0" />
+<group heading="Lighting Source" />
+<choice key="surfaceShading" value="1" presentation="dropDownList" label="Surface Shading">
+<option label="Flat Shading" value="0" /><option label="Point Lighting" value="1" /><option label="Directional Lighting" value="2" />
+<option label="Depth Image" value="3" /><option label="Normal Image" value="4" /><option label="Normal and Depth Images" value="5" />
+</choice>
+<numeric key="forceLevel" value="1.0" minimum="0" maximum="2" increment="0.001" label="Force Level" valueKind="percentage" />
+<numeric key="glossLevel" value="0.8" minimum="0.0" maximum="1.0" label="Gloss Level" increment="0.01" marks="0.5" />
+<numeric key="highlightStrength" value="30.0" minimum="1.0" maximum="150.0" label="Highlight Strength" increment="0.5" marks="30.0" />
+<numeric key="ambientLight" value="0.1" minimum="0.0" maximum="1.0" label="Ambient Light" increment="0.01" />
+<color key="chosenColour" value="#FFFFFF" label="Chosen Colour" allowsAlpha="false" />
+<vector2 key="heading" value="75,-75" label="Heading" />
+<numeric key="heightAngle" value="100" minimum="-100" maximum="800" label="Height Angle" increment="0.5" marks="1,100" />
+<group heading="Texture Placement" />
+<toggle key="reflection" value="false" label="Reflection" />
+<numeric key="squeezeAmount" value="0" minimum="0.0" maximum="1.0" increment="0.01" label="Squeeze Amount" />
+<numeric key="horizontalRepeats" value="1" minimum="0.01" maximum="20.0" increment="0.01" label="Horizontal Repeats" />
+<numeric key="verticalRepeats" value="1" minimum="0.01" maximum="20.0" increment="0.01" label="Vertical Repeats" />
+<numeric key="tiltAngle" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" />
+<numeric key="trimAmount" value="1" minimum="0.01" maximum="2.0" label="Trim Amount" increment="0.001" marks="1.0" />
+<numeric key="twirlAmount" value="0.0" minimum="-3600" maximum="3600" label="Twirl Amount" increment="0.1" marks="0" valueKind="degrees" />
+<vector2 key="shiftAmount" label="Shift Amount" />
+<group heading="Ray Marching Steps" />
+<note message="Raise the calculation precision for cleaner edges; lower it for a faster preview. A value between 30 and 60 works well." />
+<range key="calculationPrecision" value="60" minimum="10" maximum="200" label="Calculation Precision" valueKind="wholeNumber" increment="1" marks="30,60,100" snapPoints="30,60,100" />
+</settings>
+<program programKind="vertex" precisionLevel="high"><![CDATA[
+varying mat4 invOrient;
+mat4 turnAbout(vec3 axis,float ang){float s=sin(ang),c=cos(ang),k=1.-c;vec3 t=axis*k;
+ return mat4(axis.x*t.x+c,axis.y*t.x-s*axis.z,axis.z*t.x+s*axis.y,0.,axis.x*t.y+s*axis.z,axis.y*t.y+c,axis.z*t.y-s*axis.x,0.,axis.x*t.z-s*axis.y,axis.y*t.z+s*axis.x,axis.z*t.z+c,0.,0.,0.,0.,1.);}
+void main(){initializeVertexOutput();vec3 r=turnAngle*0.0174533;
+ invOrient=facing*turnAbout(vec3(0.,0.,1.),r.z)*turnAbout(vec3(1.,0.,0.),r.x)*turnAbout(vec3(0.,1.,0.),r.y);}
+]]></program>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+varying mat4 invOrient;
+vec3 centre(){return placement/100.;}
+float octa(vec3 p,float s){vec3 q=abs(p);float m=q.x+q.y+q.z-s;vec3 r;
+ if(3.*q.x<m)r=q.xyz;else if(3.*q.y<m)r=q.yzx;else if(3.*q.z<m)r=q.zxy;else return m*0.57735027;
+ float k=clamp(0.5*(r.z-r.y+s),0.,s);return length(vec3(r.x,r.y-s+k,r.z-k));}
+float boxDist(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
+float softIntersect(float a,float b,float k){float h=clamp(0.5-0.5*(b-a)/k,0.,1.);return mix(b,a,h)+k*h*(1.-h);}
+vec3 localOf(vec3 p){return (vec4(p-centre(),1.)*invOrient).xyz;}
+float scene(vec3 p){vec3 q=localOf(p);q.y/=verticalSize;
+ float body=softIntersect(octa(q,dimensions-softening)-softening,boxDist(q+vec3(0.,-2.,0.)*dimensions,vec3(3.,2.,3.)*dimensions),softening);
+ return body*min(1.,verticalSize);}
+float trace(vec3 o,vec3 d){float t=0.;for(int i=0;i<int(calculationPrecision);i++){float s=scene(o+d*t);t+=s;if(s<0.00001||t>1000.)break;}return t;}
+vec3 normalAt(vec3 p){vec2 e=vec2(.01,0.);float c=scene(p);return normalize(vec3(c-scene(p-e.xyy),c-scene(p-e.yxy),c-scene(p-e.yyx)));}
+mat2 spin2(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+vec4 shade(vec4 tex,vec3 p,vec3 n,float d){float fade=smoothstep(30.,9.,d)*smoothstep(0.3,0.2,n.z);
+ if(surfaceShading==0)return tex*fade;
+ if(surfaceShading>=3){float dep=1.-((d-centre().z)/(dimensions*2.5));
+  vec3 rgb=surfaceShading==3?vec3(dep):(surfaceShading==4?(n/2.)+0.5:((n/2.)+0.5)*dep);return vec4(rgb,1.)*fade;}
+ vec3 lamp=vec3(heading.x/2.,-heading.y/2.,-heightAngle*2.);
+ float lit=dot(n,normalize(surfaceShading==2?lamp:lamp-p));
+ vec3 rgb=(tex.rgb*ambientLight+tex.rgb*chosenColour.rgb*lit*(1.-ambientLight))*forceLevel;
+ return vec4(mix(rgb*(1.-glossLevel*0.1),vec3(1.),glossLevel*pow(lit,highlightStrength)),tex.a)*fade;}
+vec2 adjustUv(vec2 uv){uv*=spin2(tiltAngle*0.0174533);uv+=shiftAmount/1000.;uv*=vec2(horizontalRepeats,verticalRepeats);
+ uv=reflection?abs(mod(uv,2.)-1.):mod(uv,1.);uv=(uv-0.5)*(1.-5./screenSizePixels)*trimAmount;uv*=spin2(twirlAmount*0.0174533);return uv+0.5;}
+void main(){vec2 uv=layerUv-0.5;uv.x*=layerSizePixels.x/layerSizePixels.y;uv/=sizeFactor;
+ vec3 origin=vec3(0.,1.,-1.),dir=normalize(vec3(uv,1.));float d=trace(origin,dir);vec3 hit=origin+dir*d;
+ vec3 n=normalAt(hit);vec3 local=localOf(hit);vec3 nLocal=(vec4(n,1.)*invOrient).xyz;
+ vec3 q=abs(local/dimensions);q.y/=verticalSize;float rim=1.-q.y;
+ float across=length(q-vec3(rim,q.y,0.))/(1.41421*rim);
+ float down=length(q-vec3(0.,1.,0.))*cos(abs(across-0.5)*1.04719)/1.41421;
+ vec2 sideUv=vec2((across-0.5)*mix(rim,1.,squeezeAmount)+0.5,1.-down);
+ vec2 baseUv=local.xz*spin2(3.926990817);
+ baseUv=((baseUv/dimensions)+1.)/2.;baseUv=(baseUv-0.5)*1.41421+0.5;baseUv.x=1.-baseUv.x;
+ vec2 texUv=adjustUv(mix(sideUv,baseUv,clamp(-nLocal.y,0.,1.)));
+ vec4 tex=sampleTexture(sourceLayer.image,(vec4(texUv,0.,1.)*layerToScreenMatrix).xy);
+ gl_FragColor=shade(tex,hit,n,d);}
+]]></program>
+</effectDefinition>

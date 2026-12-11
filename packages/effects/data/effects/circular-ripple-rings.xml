@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.circular-ripple-rings" title="Circular Ripple Rings" summary="Pushes pixels in and out in rings spreading from a centre point." keywords="warp" family="distort" previewImage="./icons/icon-066.svg" retired="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <vector2 key="middlePoint" label="Middle Point" />
+        <numeric key="repetitionRate" value="20" minimum="0" maximum="100" label="Repetition Rate" increment="0.01" />
+        <numeric key="effectPower" value="0.025" minimum="-1" maximum="1" label="Effect Power" increment="0.001" marks="0" />
+        <numeric key="cycleOffset" value="0" minimum="-1000" maximum="1000.0" label="Cycle Offset" increment="0.01" marks="-3,-2,-1,0,1,2,3" />
+        <numeric key="radialReach" value="0.3" minimum="0.0" maximum="0.8" label="Radial Reach" increment="0.01" />
+        <numeric key="edgeSoftness" value="0.1" minimum="0.001" maximum="1.0" increment="0.001" label="Edge Softness" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec2 origin = layerCenterUv + vec2(middlePoint.x, -middlePoint.y) / 1000.0;
+            float squash = screenSizePixels.y / screenSizePixels.x;
+            vec2 radial = screenUv - origin;
+            radial.y *= squash;
+            float distance = length(radial);
+
+            float band = radialReach * edgeSoftness * 0.5;
+            float innerEdge = max(0.0, radialReach - band);
+            float outerEdge = max(innerEdge + 0.00001, radialReach + band);
+            float envelope = smoothstep(outerEdge, innerEdge, distance);
+            float wave = sin((distance * repetitionRate + cycleOffset) * 6.28318);
+            radial += normalize(radial) * wave * effectPower * 0.5 * envelope;
+            radial.y /= squash;
+            gl_FragColor = sampleTexture(sourceLayer.image, radial + origin);
+        }
+]]></program>
+</effectDefinition>

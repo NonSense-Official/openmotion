@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.layer-mix-darken" title="Layer Mix Darken" hidden="true" family="other">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float lowerOf(float first, float second) {
+            return first < second ? first : second;
+        }
+        void main() {
+            vec4 sheet = sampleTexture(sourceLayer.image, screenUv);
+            vec4 underneath = sampleTexture(compositionLayer.image, screenUv);
+            vec3 dimmedBase = underneath.rgb * sheet.a;
+            vec3 chosen = vec3(
+                lowerOf(sheet.r, dimmedBase.r),
+                lowerOf(sheet.g, dimmedBase.g),
+                lowerOf(sheet.b, dimmedBase.b));
+            gl_FragColor = vec4(chosen, sheet.a);
+        }
+]]></program>
+</effectDefinition>

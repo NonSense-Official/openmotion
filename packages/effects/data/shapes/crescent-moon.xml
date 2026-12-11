@@ -1,0 +1,35 @@
+<shapeDefinition identifier="motioncraft.shape.crescent-moon" title="Crescent Moon">
+  <settings>
+    <numeric key="radialReach" minimum="0" maximum="2000" value="100" increment="1" label="Radial Reach" />
+    <numeric key="shiftAmount" minimum="0" maximum="1000" value="250" increment="1" label="Shift Amount" />
+  </settings>
+  <anchor key="r" setting="radialReach" anchorKind="radial" marker="gripMarker" />
+  <anchor key="o" setting="shiftAmount" anchorKind="horizontal" presentation="squareMarker" marker="gripMarker" />
+  <behavior language="javascript"><![CDATA[
+    // Two semicircles share the top and bottom tips: the outer one
+    // bulges left, the inner one is shifted by the offset fraction.
+    const HANDLE_RATIO = 0.5522847498307936;
+    function innerGeometry(settings) {
+      const fraction = settings.shiftAmount / 1000;
+      const scale = 2 * fraction - 1;
+      return { midX: settings.radialReach * scale,
+               handleX: settings.radialReach * HANDLE_RATIO * scale };
+    }
+    function buildAnchors(settings) {
+      return { r: [0, settings.radialReach], o: [innerGeometry(settings).midX, 0] };
+    }
+    function buildOutline(settings) {
+      const r = settings.radialReach, k = r * HANDLE_RATIO;
+      const inner = innerGeometry(settings);
+      const top = { p: [0, -r], in: [-k, -r], out: [inner.handleX, -r] };
+      const bottom = { p: [0, r], in: [inner.handleX, r], out: [-k, r] };
+      return [
+        top,
+        { p: [inner.midX, 0], in: [inner.midX, -k], out: [inner.midX, k] },
+        bottom,
+        { p: [-r, 0], in: [-r, k], out: [-r, -k] },
+        { closed: true }
+      ];
+    }
+  ]]></behavior>
+</shapeDefinition>

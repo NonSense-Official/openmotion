@@ -26,6 +26,34 @@ async function importFromHome(link, addonId = null) {
   }
 }
 
+async function importAddonFile(file, addonId) {
+  if (!file) return;
+  setImportStatus(`Loading ${file.name}...`, 'info');
+  try {
+    const params = new URLSearchParams({ addon: addonId, name: file.name });
+    const response = await fetch(`/api/addon-import-file?${params.toString()}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      body: await file.text(),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.project) {
+      throw new Error(data?.error || `HTTP ${response.status}`);
+    }
+    if (!window.MC?.loadPreset) return;
+    const nativeFile = new File(
+      [JSON.stringify(data.project)],
+      data.projectName || 'imported-project.json',
+      { type: 'application/json' },
+    );
+    await loadIntoEditor(nativeFile, 'Imported Preset');
+    const status = document.getElementById('mc-home-import-status');
+    if (status) status.style.display = 'none';
+  } catch (error) {
+    setImportStatus(`Failed to load: ${error.message}`, 'error');
+  }
+}
+
 async function importXmlFile(file) {
   if (!file) return;
   setImportStatus(`Loading ${file.name}...`, 'info');
@@ -53,6 +81,47 @@ async function renderAddonImports() {
   } catch { addons = []; }
   for (const addon of addons) {
     for (const capability of addon.capabilities || []) {
+      if (capability.type === 'import-file') {
+        const row = document.createElement('div');
+        row.className = 'mc-import-input-wrap mc-addon-import-wrap';
+        row.dataset.addonId = addon.id;
+        const label = document.createElement('label');
+        label.className = 'mc-import-file-btn mc-addon-import-file-btn';
+        label.textContent = capability.buttonLabel;
+        label.title = capability.label;
+        const picker = document.createElement('input');
+        picker.type = 'file';
+        picker.className = 'mc-addon-import-file';
+        picker.accept = capability.accept || '.xml,text/xml';
+        picker.hidden = true;
+        picker.addEventListener('change', (event) => {
+          importAddonFile(event.target.files?.[0], addon.id);
+          event.target.value = '';
+        });
+        label.appendChild(picker);
+        const removeButton = document.createElement('button');
+        removeButton.className = 'mc-addon-remove-btn';
+        removeButton.textContent = 'Remove';
+        removeButton.title = `Remove addon ${addon.name}`;
+        removeButton.addEventListener('click', async () => {
+          try {
+            const response = await fetch('/api/addons/uninstall', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: addon.id }),
+            });
+            const data = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
+            setImportStatus(`Addon ${addon.name} removed.`, 'info');
+            renderAddonImports();
+          } catch (error) {
+            setImportStatus(`Failed to remove addon: ${error.message}`, 'error');
+          }
+        });
+        row.append(label, removeButton);
+        container.appendChild(row);
+        continue;
+      }
       if (capability.type !== 'import-link') continue;
       const row = document.createElement('div');
       row.className = 'mc-import-input-wrap mc-addon-import-wrap';

@@ -1,0 +1,58 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.point-shift-map" title="Point Shift Map" summary="Shifts the composition per axis based on two chosen channels from the layer." family="distort" keywords="warp,brightnessMap,glitch" previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+        <vector2 key="shiftAmount" label="Shift Amount" />
+        <choice key="horizontalValue" value="1" presentation="inlineOptions" label="Horizontal Value">
+            <option label="Brightness" value="0" />
+            <option label="Red Channel" value="1" />
+            <option label="Green Channel" value="2" />
+            <option label="Channel B" value="3" />
+        </choice>
+        <choice key="verticalValue" value="2" presentation="inlineOptions" label="Vertical Value">
+            <option label="Brightness" value="0" />
+            <option label="Red Channel" value="1" />
+            <option label="Green Channel" value="2" />
+            <option label="Channel B" value="3" />
+        </choice>
+        <choice key="edgeHandling" value="1" presentation="inlineOptions" label="Edge Handling">
+            <option label="Repeat Count" value="0" />
+            <option label="Reflection" value="1" />
+            <option label="Clear Output" value="2" />
+            <option label="Tiled" value="3" />
+        </choice>
+        <toggle key="fromTheMiddle" value="false" label="From the Middle" />
+        <toggle key="reverseOutput" value="false" label="Reverse Output" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec3 weightsFor(int which) {
+            if (which == 1) return vec3(1.0, 0.0, 0.0);
+            if (which == 2) return vec3(0.0, 1.0, 0.0);
+            if (which == 3) return vec3(0.0, 0.0, 1.0);
+            return vec3(0.2126, 0.7152, 0.0722);
+        }
+        void main() {
+            vec4 layerPixel = sampleTexture(sourceLayer.image, screenUv);
+            vec2 baseShift = shiftAmount / 1000.0;
+            baseShift.x *= -layerSizePixels.x / layerSizePixels.y;
+            bool valid = horizontalValue >= 0 && horizontalValue <= 3 && verticalValue >= 0 && verticalValue <= 3;
+            vec2 strength = vec2(dot(layerPixel.rgb, weightsFor(horizontalValue)),
+                                 dot(layerPixel.rgb, weightsFor(verticalValue)));
+            if (fromTheMiddle) strength = strength * 2.0 - 1.0;
+            if (reverseOutput) strength = 1.0 - strength;
+            vec2 uv = screenUv + (valid ? baseShift * strength * layerPixel.a : vec2(0.0));
+            if (edgeHandling == 0) {
+                gl_FragColor = sampleTexture(compositionLayer.image, uv);
+                return;
+            }
+            if (edgeHandling == 2 && (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)) {
+                gl_FragColor = vec4(0.0);
+                return;
+            }
+            if (edgeHandling == 1) uv = 1.0 - abs(mod(uv, 2.0) - 1.0);
+            else if (edgeHandling == 3) uv = mod(uv, 1.0);
+            gl_FragColor = sampleTexture(compositionLayer.image, uv) * layerPixel.a;
+        }
+    ]]></program>
+</effectDefinition>

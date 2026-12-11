@@ -1,11 +1,11 @@
 import { directChildren } from '../easing/easing-values.js';
-import { parseXmlDocument } from '../native/external-project-import.js';
+import { parseXmlDocument } from '../native/xml-document.js';
 import { evaluateChannelInto } from './scene-channels.js';
 
 // Built-in shape definitions use the MotionCraft shape schema:
-// <shapeDefinition identifier="motioncraft.shape.13" title="Rectangle">
-//   <settings><vector2 key="size" value="100,100" /></settings>
-//   <anchor key="e" setting="size" anchorKind="horizontal" />
+// <shapeDefinition identifier="motioncraft.shape.rectangle" title="Rectangle">
+//   <settings><vector2 key="dimensions" value="100,100" /></settings>
+//   <anchor key="e" setting="dimensions" anchorKind="horizontal" />
 //   <behavior language="javascript">buildOutline/buildAnchors</behavior>
 // Setting kinds are numeric, range, toggle, and vector2.
 

@@ -1,9 +1,9 @@
 {
   "id": "preset-alightlink",
   "name": "Support Alight Link",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "category": "preset",
-  "description": "Community addon: support for XML from shared preset links, including alight.link. Not a core MotionCraft feature.",
+  "description": "Bundled support addon: opens shared preset links, including alight.link, by translating them into MotionCraft native projects.",
   "entry": "handler.cjs",
   "capabilities": [
     {

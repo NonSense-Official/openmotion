@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.mask-softening" title="Mask Softening" summary="Blurs the composition by the amount set by a chosen layer channel, first horizontally, then downward." family="blur" keywords="blur" previewImage="./icons/icon-066.svg" allowsOverdraw="false" maximumOverdraw="0.001">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+        <media key="horizontalBlurBuffer" sourceKind="passBuffer" />
+        <numeric key="effectPower" value="0.35" minimum="0.0" maximum="1.0" label="Effect Power" increment="0.005" />
+        <choice key="colourChannel" value="0" presentation="inlineOptions" label="Colour Channel">
+            <option label="Brightness" value="0" />
+            <option label="Red Channel" value="1" />
+            <option label="Green Channel" value="2" />
+            <option label="Channel B" value="3" />
+            <option label="Channel A" value="4" />
+        </choice>
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="horizontalBlurBuffer" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        float valueChannel(vec4 px) {
+            if (colourChannel == 1) return px.r;
+            if (colourChannel == 2) return px.g;
+            if (colourChannel == 3) return px.b;
+            if (colourChannel == 4) return px.a;
+            return dot(px.rgb, vec3(0.2126, 0.7152, 0.0722));
+        }
+        vec4 sweep(bool fromBuffer, vec2 direction, float distanceValue) {
+            vec2 step = direction * distanceValue;
+            float pixel = length(step * vec2(compositionLayer.dimensions));
+            int count = int(clamp(pixel, 1.01, 100.01));
+            vec4 total = vec4(0.0);
+            for (int i = 0; i < count; i++) {
+                float position = count > 1 ? float(i) / float(count - 1) - 0.5 : 0.0;
+                vec2 point = screenUv - step * position;
+                total += fromBuffer ? sampleTexture(horizontalBlurBuffer.image, point)
+                                    : sampleTexture(compositionLayer.image, point);
+            }
+            return total / float(count);
+        }
+        void main() {
+            vec4 layer = sampleTexture(sourceLayer.image, screenUv);
+            float distanceValue = effectPower * 0.25 * valueChannel(layer);
+            gl_FragColor = passNumber == 0
+                ? sweep(false, vec2(1.0, 0.0), distanceValue)
+                : sweep(true, vec2(0.0, -1.0), distanceValue) * layer.a;
+        }
+    ]]></program>
+</effectDefinition>

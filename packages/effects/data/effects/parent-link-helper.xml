@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.parent-link-helper" title="Parent Link Helper" summary="Controls how a child layer inherits its parent scale and rotation, including automatic rotation around an axis." keywords="transform,utility,linked" previewImage="./icons/icon-066.svg" family="other">
+    <settings>
+        <note message="Usage: parent this layer to another layer; apply this effect to the child layer." />
+        <choice key="sizeFactor" value="0" presentation="inlineOptions" label="Size Factor">
+            <option label="Standard" value="0" />
+            <option label="Locked Position" value="1" />
+            <option label="Weighted Average" value="2" activates="scaleWeight" />
+        </choice>
+        <choice key="turnAngle" value="0" presentation="inlineOptions" label="Turn Angle">
+            <option label="Standard" value="0" />
+            <option label="Locked Position" value="1" />
+            <option label="Weighted Average" value="2" activates="rotateWeight" />
+        </choice>
+        <numeric key="sizeWeight" value="1.0" minimum="-1000.0" maximum="1000.0" increment="0.001" label="Size Weight" valueKind="percentage" marks="0.5,1.0,1.5,2.0" initiallyEnabled="false" />
+        <numeric key="turnWeight" value="1.0" minimum="-1000.0" maximum="1000.0" increment="0.01" label="Turn Weight" valueKind="percentage" marks="0.5,1.0,1.5,2.0" initiallyEnabled="false" />
+        <choice key="automaticRotation" value="0" presentation="inlineOptions" label="Automatic Rotation">
+            <option label="Turned Off" value="0" />
+            <option label="Horizontal Axis" value="1" activates="radiusAdjust" />
+            <option label="Vertical Axis" value="2" activates="radiusAdjust" />
+        </choice>
+        <numeric key="radialReachAdjustment" value="0.0" minimum="-1000.0" maximum="1000.0" increment="0.1" label="Radial Reach Adjustment" marks="0" initiallyEnabled="false" />
+    </settings>
+</effectDefinition>

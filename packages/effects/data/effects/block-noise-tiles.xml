@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<effectDefinition identifier="motioncraft.effect.block-noise-tiles" title="Block Noise Tiles" summary="Multiplies the layer by a grid of randomly flickering blocks." family="procedural" previewImage="./icons/icon-066.svg" keywords="random,noise,procedural,auto,glitch,geometric" retired="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <numeric key="dimensions" value="20" minimum="1.0" maximum="999.0" increment="0.1" label="Dimensions" />
+        <numeric key="elongation" value="0.0" minimum="-999.0" maximum="999.0" label="Elongation" increment="0.1" snapPoints="1" marks="0" />
+        <numeric key="effectPower" value="0.25" minimum="0.0" maximum="1.0" increment="0.005" label="Effect Power" />
+        <toggle key="singleColour" value="false" label="Single Colour" />
+        <toggle key="freezeMotion" value="false" label="Freeze Motion" />
+        <toggle key="extremeValues" value="false" label="Extreme Values" />
+        <vector2 key="shiftAmount" label="Shift Amount" />
+        <range key="overshootAmount" value="2.0" minimum="0.5" maximum="2.0" label="Overshoot Amount" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float cellHash(vec2 cell) {
+            return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+        }
+
+        float channelGain(vec2 cell, float clock, float period, float phase) {
+            float value = cellHash(cell * (mod(clock, period) + phase));
+            if (extremeValues) {
+                value = step(0.5, value);
+            }
+            return mix(1.0 - effectPower, 1.0 - effectPower + effectPower * overshootAmount, value);
+        }
+
+        void main() {
+            vec4 base = sampleTexture(sourceLayer.image, screenUv);
+
+            vec2 pixelPos = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
+            vec2 layerPos = (floor(pixelPos) - layerCenterPixels - shiftAmount
+                             + vec2(1234.23, 5678.56)) / layerSizePixels;
+
+            vec2 blockSpan = elongation < 0.0
+                ? vec2(dimensions - elongation, dimensions)
+                : vec2(dimensions, dimensions + elongation);
+            vec2 cellsPerUnit = vec2(150.0) / blockSpan;
+            vec2 cell = floor(layerPos * cellsPerUnit) / cellsPerUnit;
+
+            float clock = freezeMotion ? 1.0 : timeSeconds;
+            vec3 gain;
+            if (singleColour) {
+                gain = vec3(channelGain(cell, clock, 2.8, 2.7));
+            } else {
+                gain = vec3(
+                    channelGain(cell, clock, 4.7, 2.87),
+                    channelGain(cell, clock, 2.8, 1.55),
+                    channelGain(cell, clock, 3.25, 6.271)
+                );
+            }
+            gl_FragColor = vec4(gain, 1.0) * base;
+        }
+    ]]></program>
+</effectDefinition>

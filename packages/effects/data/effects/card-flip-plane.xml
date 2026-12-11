@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.card-flip-plane" title="Card Flip Plane" summary="Flips the layer like a three-dimensional board around a pivot point, with thickness and light sheen." family="3d" keywords="3d,lighting" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<numeric key="tiltAngle" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" />
+<numeric key="axisDirection" value="0.0" minimum="0" maximum="3600" label="Axis Direction" increment="1" marks="0,45,90,180,270,360" valueKind="degrees" />
+<vector2 key="pivotPoint" value="0,0" minimum="-100,-100" maximum="100,100" label="Pivot Point" />
+<numeric key="trimAmount" value="1" minimum="0.01" maximum="2.0" label="Trim Amount" increment="0.001" marks="1.0" />
+<numeric key="distanceAmount" value="0" minimum="0" maximum="10.0" label="Distance Amount" increment="0.001" marks="1.0" />
+<group heading="Solid Fill" />
+<toggle key="solidFill" value="false" label="Solid Fill" activates="solidColor,thickness" />
+<color key="chosenColour" value="#DD4455" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+<numeric key="strokeThickness" value="1" minimum="0" maximum="2" label="Stroke Thickness" increment="0.01" marks="1.0" initiallyEnabled="false" />
+<group heading="Lighting Source" />
+<toggle key="turnOnLighting" value="false" label="Turn On Lighting" activates="lightIntensity,lightColor,shine,spec, ambient,lightDepth" />
+<numeric key="forceLevel" value="1.0" minimum="0" maximum="1" increment="0.001" label="Force Level" valueKind="percentage" initiallyEnabled="false" />
+<color key="chosenColour2" value="#FFFFFF" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+<numeric key="glossLevel" value="0.8" minimum="0.0" maximum="1.0" label="Gloss Level" increment="0.01" marks="0.5" />
+<numeric key="highlightStrength" value="30.0" minimum="1.0" maximum="150.0" label="Highlight Strength" increment="0.5" marks="30.0" />
+<numeric key="ambientLight" value="0.1" minimum="0.0" maximum="1.0" label="Ambient Light" increment="0.01" />
+<vector2 key="heading" value="75,-75" label="Heading" />
+<numeric key="heightAngle" value="-100" minimum="-100" maximum="800" label="Height Angle" increment="0.5" marks="1,100" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+mat3 rodrigues(vec3 axisDirection,float radians){
+ float c=cos(radians); float s=sin(radians); float k=1.0-c;
+ return mat3(axisDirection.x*axisDirection.x*k+c,axisDirection.y*axisDirection.x*k+s*axisDirection.z,axisDirection.z*axisDirection.x*k-s*axisDirection.y,
+             axisDirection.x*axisDirection.y*k-s*axisDirection.z,axisDirection.y*axisDirection.y*k+c,axisDirection.z*axisDirection.y*k+s*axisDirection.x,
+             axisDirection.x*axisDirection.z*k+s*axisDirection.y,axisDirection.y*axisDirection.z*k-s*axisDirection.x,axisDirection.z*axisDirection.z*k+c);
+}
+vec4 boxEntry(vec3 origin,vec3 dir,vec3 halfSize){
+ vec3 tA=(-halfSize-origin)/dir;
+ vec3 tB=(halfSize-origin)/dir;
+ vec3 lo=min(tA,tB); vec3 hi=max(tA,tB);
+ float enter=max(max(lo.x,lo.y),lo.z);
+ float leave=min(min(hi.x,hi.y),hi.z);
+ if(enter>leave||leave<0.0) return vec4(-1.0);
+ vec3 n=-sign(dir)*step(lo.yzx,lo.xyz)*step(lo.zxy,lo.xyz);
+ return vec4(enter,n);
+}
+void main(){
+ vec2 plane=layerUv-vec2(0.5);
+ float aspect=layerSizePixels.x/layerSizePixels.y;
+ vec2 board;
+ if(aspect>1.0){ board=vec2(aspect,1.0); plane.x*=aspect; }
+ else{ board=vec2(1.0,1.0/aspect); plane.y/=aspect; }
+ float depth=solidFill?max(0.00001,strokeThickness/10.0):0.00001;
+ vec3 eye=vec3(0.0,0.0,2.0);
+ vec3 ray=normalize(vec3(plane,-2.0));
+ float axisRad=axisDirection*0.0174532925;
+ mat3 orient=rodrigues(vec3(-sin(axisRad),cos(axisRad),0.0),tiltAngle*0.0174532925);
+ vec3 pivot3=vec3(pivotPoint.x/200.0*board.x,-pivotPoint.y/200.0*board.y,0.0);
+ vec3 shift=vec3(0.0,0.0,-distanceAmount)+pivot3-orient*pivot3;
+ vec3 localOrigin=transpose(orient)*(eye-shift);
+ vec3 localRay=transpose(orient)*ray;
+ vec3 halfSize=vec3(board*0.5,depth*0.5);
+ vec4 hit=boxEntry(localOrigin,localRay,halfSize);
+ if(hit.x<=0.0){ gl_FragColor=vec4(0.0); return; }
+ vec3 localPos=localOrigin+localRay*hit.x;
+ vec2 faceUv=mod(trimAmount*0.5*localPos.xy/halfSize.xy+0.5,1.0);
+ vec4 result=abs(hit.w)*sampleTexture(sourceLayer.image,(vec4(faceUv,0.0,1.0)*layerToScreenMatrix).xy);
+ if(solidFill) result=chosenColour*(1.0-result.a)+result;
+ if(turnOnLighting){
+  vec3 lampLocal=normalize(transpose(orient)*vec3(heading.x/2.0,-heading.y/2.0,-heightAngle*2.0));
+  float facing=clamp(dot(hit.yzw,lampLocal),0.0,1.0);
+  vec3 surface=(result.rgb*ambientLight+result.rgb*chosenColour2.rgb*facing*(1.0-ambientLight))*forceLevel;
+  float glint=pow(facing,highlightStrength);
+  result.rgb=mix(surface*(1.0-glossLevel*0.1),vec3(1.0),glossLevel*glint);
+ }
+ gl_FragColor=result;
+}
+]]></program>
+</effectDefinition>

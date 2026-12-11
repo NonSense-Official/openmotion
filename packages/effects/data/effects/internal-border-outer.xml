@@ -1,0 +1,58 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.internal-border-outer" title="Internal Border Outer" summary="Internal helper for an edge line growing toward the inside of the shape." hidden="true" family="other">
+    <textEntries>
+        <language code="en">
+            <text key="title">Internal Border Outer</text>
+            <text key="summary">[INTERNAL] Border</text>
+            <text key="radius">Radial Reach</text>
+        </language>
+    </textEntries>
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="horizontalDistanceBuffer" sourceKind="passBuffer" />
+        <range key="innerDimensions" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <color key="innerColour" value="#FFFFFF" label="Inner Colour" allowsAlpha="true" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="horizontalDistanceBuffer" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        const float DISTANCE_MAX = 16383.0;
+        vec2 packDistance(float distanceValue) {
+            vec2 packed = fract(vec2(1.0, 255.0) * (distanceValue / DISTANCE_MAX));
+            return vec2(packed.x - packed.y / 255.0, packed.y);
+        }
+        void main() {
+            int range = max(1, int(innerDimensions));
+            vec2 size = textureSizeOf(sourceLayer.dimensions);
+            if (passNumber == 0) {
+                float nearest = DISTANCE_MAX;
+                for (int i = -range; i < range; i++) {
+                    float alpha = sampleTexture(sourceLayer.image,
+                        vec2(screenUv.s + float(i) / 2048.0, screenUv.t)).a;
+                    float candidate = alpha < 0.003 ? abs(float(i)) : innerDimensions * 2.0;
+                    nearest = min(nearest, candidate);
+                }
+                gl_FragColor = vec4(0.0, 0.0, packDistance(nearest));
+            } else {
+                float stepY = (size.x / size.y) / 2048.0;
+                float nearest = DISTANCE_MAX;
+                for (int i = -range; i < range; i++) {
+                    vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+                        vec2(screenUv.s, screenUv.t + float(i) * stepY));
+                    float distanceX = dot(stored.ba, vec2(1.0, 1.0 / 255.0)) * DISTANCE_MAX;
+                    nearest = min(nearest, length(vec2(distanceX, float(i))));
+                }
+                vec4 original = sampleTexture(sourceLayer.image, screenUv.st);
+                vec4 result = original;
+                if (innerDimensions > 0.003) {
+                    float fade = smoothstep(1.0 - 1.5 / innerDimensions, 1.0, nearest / innerDimensions);
+                    vec4 line = mix(innerColour, vec4(0.0), fade) * original.a;
+                    result = line + result * (1.0 - line.a);
+                }
+                gl_FragColor = result;
+            }
+        }
+    ]]></program>
+</effectDefinition>

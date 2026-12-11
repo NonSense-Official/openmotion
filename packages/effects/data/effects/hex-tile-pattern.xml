@@ -1,0 +1,64 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.hex-tile-pattern" title="Hex Tile Pattern" summary="Repeats the image inside hexagonal tiles with separator lines at their edges." family="distort" keywords="distort,geometric" previewImage="./icons/icon-066.svg" allowsOverdraw="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <vector2 key="shiftAmount" label="Shift Amount" />
+        <numeric key="dimensions" value="30.0" minimum="0.5" maximum="200.0" label="Dimensions" increment="0.1" marks="10" />
+        <numeric key="elongation" value="1.0" minimum="0.01" maximum="10.0" label="Elongation" increment="0.01" marks="1" />
+        <numeric key="strokeWidth" value="0.05" minimum="0.0" maximum="1.0" increment="0.005" label="Stroke Width" />
+        <numeric key="edgeSoftness" value="0.05" minimum="0.0" maximum="1.0" label="Edge Softness" />
+        <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />
+        <toggle key="limitToLayer" label="Limit to Layer" value="false" />
+        <numeric key="trimAmount" value="1" minimum="0.005" maximum="4.0" label="Trim Amount" increment="0.001" marks="1.0" />
+        <numeric key="twirlAmount" value="0.0" minimum="-3600" maximum="3600" label="Twirl Amount" increment="0.1" marks="0" valueKind="degrees" />
+        <choice key="edgeHandling" value="3" presentation="inlineOptions" label="Edge Handling">
+            <option label="Clear Output" value="2" />
+            <option label="Tiled" value="3" />
+        </choice>
+        <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        const vec2 RATIO_HEX = vec2(1.0, 1.73);
+        vec2 rotateRight(vec2 point, float rad) {
+            float c = cos(rad);
+            float s = sin(rad);
+            return vec2(point.x * c + point.y * s, -point.x * s + point.y * c);
+        }
+        vec2 fromCenterTile(vec2 point) {
+            vec2 candidateA = fract(point / RATIO_HEX) * RATIO_HEX - RATIO_HEX * 0.5;
+            vec2 candidateB = fract((point - RATIO_HEX * 0.5) / RATIO_HEX) * RATIO_HEX
+                        - RATIO_HEX * 0.5;
+            return dot(candidateA, candidateA) < length(candidateB) * length(candidateB) ? candidateA : candidateB;
+        }
+        float distanceToEdge(vec2 fromCenter) {
+            float tilt = dot(abs(fromCenter), normalize(RATIO_HEX));
+            return 1.0 - 2.0 * max(tilt, abs(fromCenter.x));
+        }
+        void main() {
+            vec2 point = screenCoordinates ? screenUv - 0.5 : layerUv - 0.5;
+            point.x *= screenCoordinates ? screenSizePixels.x / screenSizePixels.y
+                                   : layerSizePixels.x / layerSizePixels.y;
+            vec2 scale = vec2(dimensions * 0.01, dimensions * 0.01 * elongation);
+            float angleGrid = tiltAngle * 0.0174533;
+            vec2 positionValue = rotateRight(shiftAmount * vec2(0.002, -0.002), -angleGrid);
+            point = rotateRight(point / scale, angleGrid);
+            point -= mod(positionValue, RATIO_HEX * 2.0);
+            vec2 fromCenter = fromCenterTile(point);
+            float thresholdLine = (strokeWidth - 0.5) * (1.0 + edgeSoftness) + 0.5;
+            float display = smoothstep(thresholdLine - edgeSoftness * 0.5,
+                                      thresholdLine + edgeSoftness * 0.5,
+                                      distanceToEdge(fromCenter));
+            vec2 fillUv = rotateRight(fromCenter * trimAmount, twirlAmount * 0.0174533);
+            fillUv.x /= layerSizePixels.x / layerSizePixels.y;
+            if (edgeHandling == 3) {
+                fillUv = fract(fillUv + 0.5) - 0.5;
+                fillUv *= 1.0 - 2.0 / min(layerSizePixels.x, layerSizePixels.y);
+            }
+            fillUv += 0.5;
+            vec2 screenUv = (vec4(fillUv, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec4 color = sampleTexture(sourceLayer.image, screenUv);
+            if (limitToLayer) display *= sampleTexture(sourceLayer.image, screenUv).a;
+            gl_FragColor = color * display;
+        }
+    ]]></program>
+</effectDefinition>

@@ -2,11 +2,13 @@ import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
 import {
   createRuntimeLayer,
   createRuntimeScene,
+  parseNativeProjectText,
+  sceneFromProjectText,
 } from '../native/native-project.js';
 import {
-  sceneFromImportedText,
-  mapExternalShapeId,
-} from '../native/external-project-import.js';
+  looksLikeExternalXml,
+  translateExternalProjectText,
+} from '../native/addon-import-client.js';
 import { SHAPE_TITLES as shapeLabels } from '../../catalog/shapes/shapes-catalog.js';
 
 export function initRuntimeLayersCreate(ctx) {
@@ -125,14 +127,16 @@ export function initRuntimeLayersCreate(ctx) {
   function addShapeLayer(shapeKey) {
     const dimensions = currentSceneDimensions();
     const side = Math.round(Math.min(dimensions.width, dimensions.height) * 0.6);
-    const shapeType = mapExternalShapeId(shapeKey);
+    const shapeType = String(shapeKey || '').startsWith('motioncraft.shape.')
+      ? shapeKey
+      : 'motioncraft.shape.rectangle';
     const label = shapeLabels[shapeType] || shapeLabels[shapeKey] || shapeType;
     const size = fixedChannel([side, side]);
     const layer = baseLayer('shape', label, dimensions, {
       fillType: 'color',
       shapeType,
       size,
-      shapeProps: { size: { dataType: 'vector2', channel: size } },
+      shapeProps: { dimensions: { dataType: 'vector2', channel: size } },
       fillColor: [0.2, 0.4, 1, 1],
     });
     return appendLayerToScene(layer, label);
@@ -250,9 +254,9 @@ export function initRuntimeLayersCreate(ctx) {
       fillType: 'media',
       fillImage: mediaUri,
       mediaScaleMode: videoFile ? 'fit' : 'fill',
-      shapeType: 'motioncraft.shape.13',
+      shapeType: 'motioncraft.shape.rectangle',
       size,
-      shapeProps: { size: { dataType: 'vector2', channel: size } },
+      shapeProps: { dimensions: { dataType: 'vector2', channel: size } },
     });
     try {
       await runtime.waitMediaReady(file.name);
@@ -316,15 +320,18 @@ export function initRuntimeLayersCreate(ctx) {
     try {
       const text = await file.text();
       const dimensions = currentSceneDimensions();
-      const importedScene = sceneFromImportedText(text, file.name, {
-        fallback: {
+      let projectText = text;
+      if (!parseNativeProjectText(projectText) && looksLikeExternalXml(projectText)) {
+        const translated = await translateExternalProjectText(projectText, file.name, {
           title: file.name,
           width: dimensions.width,
           height: dimensions.height,
           durationMs: dimensions.totalTimeMs,
           framesPerSecond: dimensions.fps,
-        },
-      });
+        });
+        projectText = translated.text;
+      }
+      const importedScene = sceneFromProjectText(projectText, file.name);
       const wrapper = baseLayer(
         'embedScene',
         importedScene.title || file.name,

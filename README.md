@@ -6,12 +6,12 @@ Web-based motion editor with WebGL rendering and in-browser video export.
 
 - `apps/web` web editor
 - `packages/engine` core runtime
-- `packages/effects` effects engine; definitions `effect-001.xml`..`effect-315.xml` and `shape-01.xml`..`shape-20.xml`
-- `packages/format` native project format (`motioncraft-project` v1 JSON), isolated external-project import translator, easing, geometry
+- `packages/effects` effects engine; 315 semantic effect definitions and 20 shape definitions under `data/`
+- `packages/format` native project format (`motioncraft-project` v1 JSON), easing, geometry
 - `packages/ui` editor interface
 - `services/server` main server
-- `addon/` user-made addon system, examples in `addon/preset/`
-- `assets` icons (`icon-001`..`icon-169`), effect thumbnails (`thumb-001`..`thumb-086`), sample presets
+- `addon/` addon system with bundled support addons in `addon/preset/`
+- `assets` icons, semantic effect thumbnails, native sample projects
 - `data/storage` user projects
 - `docs` documentation, `tests` boot tests
 
@@ -21,9 +21,7 @@ Web-based motion editor with WebGL rendering and in-browser video export.
 
 Open http://localhost:3000/
 
-Projects are saved natively as `project.json` (`motioncraft-project` version 1). Built-in import supports external XML project files or links whose content is XML; an isolated translator in `packages/format` converts them to the native format once, and older saved projects open through the same translator and are stored natively on the next save.
-Other import capabilities come from user-made addons installed from
-zip; see `addon/README.md`.
+Projects are saved natively as `project.json` (`motioncraft-project` version 1), and the core only opens native documents. External preset files and links open through the bundled support addons in `addon/preset/` (Preset Support and Support Alight Link): install their zip from the home page and shared presets translate into native projects, including projects saved before the native format, which are stored natively on the next save without their stored files being changed first. See `addon/README.md`.
 
 ## License
 

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<effectDefinition identifier="motioncraft.effect.box-blur-soft" title="Box Blur Soft" summary="Downsamples the layer, then averages symmetric taps across and down for a fast softening." family="blur" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.1" keywords="blur">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="downsampleBuffer1" sourceKind="passBuffer" downscaleFactor="2" />
+        <media key="horizontalBlurBuffer" sourceKind="passBuffer" downscaleFactor="2" />
+        <numeric key="effectPower" value="0.15" minimum="0.0" maximum="2.0" label="Effect Power" increment="0.001" />
+        <note message="A Gaussian blur pass gives a smoother result." />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="downsampleBuffer1" />
+        <renderPass writesTo="horizontalBlurBuffer" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        int symmetricTaps(vec2 bufferSize) {
+            vec2 texel = 1.0 / textureSizeOf(bufferSize);
+            float reach = (effectPower / 10.0) / texel.x;
+            if (passNumber != 1) {
+                reach = (effectPower / 10.0) / texel.y;
+            }
+            return int(clamp(abs(reach), 2.01, 150.01));
+        }
+
+        void main() {
+            if (effectPower <= 0.0001 || passNumber == 0) {
+                gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
+                return;
+            }
+
+            float reach = effectPower / 10.0;
+            vec4 total;
+            int taps;
+
+            if (passNumber == 1) {
+                taps = symmetricTaps(downsampleBuffer1.dimensions);
+                total = sampleTexture(downsampleBuffer1.image, screenUv);
+                for (int i = 1; i < taps; i++) {
+                    float offset = reach * float(i) / float(taps - 1);
+                    total += sampleTexture(downsampleBuffer1.image, screenUv + vec2(offset, 0.0));
+                    total += sampleTexture(downsampleBuffer1.image, screenUv - vec2(offset, 0.0));
+                }
+            } else {
+                taps = symmetricTaps(horizontalBlurBuffer.dimensions);
+                total = sampleTexture(horizontalBlurBuffer.image, screenUv);
+                for (int i = 1; i < taps; i++) {
+                    float offset = reach * float(i) / float(taps - 1);
+                    total += sampleTexture(horizontalBlurBuffer.image, screenUv + vec2(0.0, offset));
+                    total += sampleTexture(horizontalBlurBuffer.image, screenUv - vec2(0.0, offset));
+                }
+            }
+
+            gl_FragColor = total / float(taps * 2 - 1);
+        }
+    ]]></program>
+</effectDefinition>

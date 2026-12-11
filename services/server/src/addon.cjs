@@ -45,13 +45,19 @@ function validateManifest(manifest) {
     throw new Error("Addon manifest: capabilities must contain 1 to 8 entries");
   }
   for (const capability of manifest.capabilities) {
-    if (capability?.type !== "import-link") {
-      throw new Error("Addon manifest: only import-link capabilities are supported");
+    if (capability?.type !== "import-link" && capability?.type !== "import-file") {
+      throw new Error("Addon manifest: only import-link and import-file capabilities are supported");
     }
     if (!ID_PATTERN.test(capability.id || "")) throw new Error("Addon manifest: invalid capability id");
     if (!isValidText(capability.label, 80)) throw new Error("Addon manifest: capability label is required");
-    if (!isValidText(capability.placeholder, 120)) throw new Error("Addon manifest: capability placeholder is required");
+    if (capability.type === "import-link"
+        && !isValidText(capability.placeholder, 120)) {
+      throw new Error("Addon manifest: capability placeholder is required");
+    }
     if (!isValidText(capability.buttonLabel, 32)) throw new Error("Addon manifest: capability buttonLabel is required");
+    if (capability.accept !== undefined && !isValidText(capability.accept, 120)) {
+      throw new Error("Addon manifest: capability accept is invalid");
+    }
   }
   return manifest;
 }
@@ -65,7 +71,8 @@ function publicManifest(manifest) {
     description: manifest.description || "",
     capabilities: manifest.capabilities.map((k) => ({
       type: k.type, id: k.id, label: k.label,
-      placeholder: k.placeholder, buttonLabel: k.buttonLabel,
+      placeholder: k.placeholder || "", buttonLabel: k.buttonLabel,
+      accept: k.accept || "",
     })),
   };
 }
@@ -179,32 +186,80 @@ function uninstallAddon(id) {
   return { id, removed: true };
 }
 
-function getAddonHandler(id) {
+function getAddonHandler(id, method) {
   const manifest = readInstalledManifest(id);
   if (!manifest) throw new Error("Addon is not installed");
   const handler = require(path.join(addonFolder(id), manifest.entry));
-  if (!handler || typeof handler.importLink !== "function") {
-    throw new Error("Addon handler does not provide importLink");
+  if (!handler || typeof handler[method] !== "function") {
+    throw new Error(`Addon handler does not provide ${method}`);
   }
   return handler;
 }
 
+// An import addon hands the editor a MotionCraft native project
+// document: { project, projectName, media, projects }. The document may
+// also arrive under the `document` or `scene` key when it is a native
+// document. Raw external XML is not accepted here; translating it is
+// the addon's job, so the core never sees an external schema.
+function normalizeAddonResult(result) {
+  if (!result || typeof result !== "object") {
+    throw new Error("Addon did not return a project");
+  }
+  const document = result.project || result.document || result.scene || null;
+  const isNative = document && typeof document === "object"
+    && document.format === "motioncraft-project"
+    && Number(document.version) === 1
+    && Array.isArray(document.layers);
+  if (!isNative) {
+    throw new Error("Addon did not return a MotionCraft native project document");
+  }
+  return {
+    project: document,
+    projectName: result.projectName || result.xmlName || "imported-project.json",
+    media: Array.isArray(result.media) ? result.media : [],
+    projects: Array.isArray(result.projects) ? result.projects : [],
+    packageId: result.packageId || null,
+    sourceName: result.sourceName || result.xmlName || null,
+    meta: result.meta || null,
+  };
+}
+
 async function importViaAddon(id, url, project) {
   if (!url) throw new Error("Import link is empty");
-  const result = await getAddonHandler(id).importLink({ url, project: project || null });
-  if (!result || typeof result.xml !== "string" || !result.xml) {
-    throw new Error("Addon did not return scene XML");
-  }
-  return result;
+  const result = await getAddonHandler(id, "importLink")
+    .importLink({ url, project: project || null });
+  return normalizeAddonResult(result);
+}
+
+async function importFileViaAddon(id, text, filename, fallback) {
+  if (!text) throw new Error("Import file is empty");
+  const result = await getAddonHandler(id, "importFile")
+    .importFile({ text, filename: filename || "preset.xml", fallback: fallback || null });
+  return normalizeAddonResult(result);
+}
+
+function findImportFileAddonId() {
+  const addon = listAddons().find((entry) => (entry.capabilities || [])
+    .some((capability) => capability.type === "import-file"));
+  return addon ? addon.id : null;
+}
+
+// Translate a stored external document through whichever import-file
+// addon is installed. Returns null when none is installed.
+async function translateViaInstalledAddon(text, filename) {
+  const id = findImportFileAddonId();
+  if (!id) return null;
+  return importFileViaAddon(id, text, filename, null);
 }
 
 async function mediaViaAddon(id, pid, name) {
-  const handler = getAddonHandler(id);
+  const handler = getAddonHandler(id, "media");
   if (typeof handler.media !== "function") throw new Error("Addon does not provide media");
   return handler.media({ pid, name: name });
 }
 
 module.exports = {
   MAX_ZIP_BYTES, isLocalRequest, installAddon, listAddons, uninstallAddon,
-  importViaAddon, mediaViaAddon,
+  importViaAddon, importFileViaAddon, mediaViaAddon,
+  findImportFileAddonId, translateViaInstalledAddon,
 };

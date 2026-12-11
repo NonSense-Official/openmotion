@@ -18,7 +18,7 @@ function decodeHexColor(rawValue) {
     channels.push(parseInt(hex.substring(offset, offset + 2), 16) / 255);
   }
   if (channels.length === 3) return [...channels, 1];
-  const [alpha, red, green, blue] = channels;
+  const [red, green, blue, alpha] = channels;
   return [red, green, blue, alpha];
 }
 

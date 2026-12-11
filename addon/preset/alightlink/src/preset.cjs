@@ -1,12 +1,15 @@
 "use strict";
 
-// Assemble scene XML and the media list from a shared preset link.
+// Assemble a native project document and the media list from a
+// shared preset link. The package XML is translated here, inside the
+// addon, so the editor only ever receives a native document.
 
 const { resolvePresetLink } = require("./redirect.cjs");
 const { downloadPackage } = require("./download-permission.cjs");
 const { extractZip, sceneTitle } = require("./unpack-package.cjs");
+const { importExternalProject } = require("./translate.cjs");
 
-async function xmlFromPresetLink(link, project = null) {
+async function projectFromPresetLink(link, project = null) {
   const { uid, pid } = await resolvePresetLink(link);
   const files = extractZip(await downloadPackage(uid, pid));
   const xmlEntries = Object.entries(files)
@@ -20,9 +23,11 @@ async function xmlFromPresetLink(link, project = null) {
       name: name,
       url: `/api/addon-media?addon=preset-alightlink&pid=${encodeURIComponent(`${uid}:${pid}`)}&name=${encodeURIComponent(name)}`,
     }));
+  const document = importExternalProject(xml, selected[0]);
   return {
-    xml,
-    xmlName: selected[0],
+    project: document,
+    projectName: selected[0].replace(/\.[^.]+$/, "") + ".json",
+    sourceName: selected[0],
     packageId: `${uid}:${pid}`,
     meta: { title: sceneTitle(xml, selected[0]) },
     media,
@@ -33,4 +38,4 @@ async function xmlFromPresetLink(link, project = null) {
   };
 }
 
-module.exports = { xmlFromPresetLink };
+module.exports = { projectFromPresetLink };

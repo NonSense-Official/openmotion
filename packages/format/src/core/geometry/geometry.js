@@ -25,14 +25,11 @@ export {
   blankNativeProject,
   createRuntimeLayer,
   createRuntimeScene,
-  importExternalProject,
-  sceneFromImportedText,
-  projectDocumentFromImportedText,
-  normalizeSceneIdentifiers,
-  mapExternalEffectId,
-  mapExternalShapeId,
-  mapExternalEasing,
-  looksLikeExternalProject
+  sceneFromProjectText,
+  projectDocumentFromText,
+  normalizeNativeScene,
+  looksLikeExternalXml,
+  translateExternalProjectText
 } from './geometry-scene.js';
 
 export {

@@ -1,95 +1,47 @@
 # MotionCraft Addons
 
-MotionCraft is prepared so users can build their own addons and add
-capabilities that the main codebase does not ship. This is a future
-feature under preparation: the format already works, but there is no
-addon catalog or gallery yet.
+Addons extend MotionCraft without touching the core in `apps`,
+`packages`, or `services`. Each addon is a folder with a
+`manifest.json` describing its capabilities and a `handler.cjs` entry
+point the server calls after the user installs the addon zip from the
+home page. Removing an addon removes its UI again.
 
-Built-in MotionCraft import only supports XML files (file picker) or
-links whose content is XML (direct XML URL, Google Drive, local
-`/project/<id>`). Other import capabilities come from addons that
-users install themselves.
+## Bundled support addons
 
-## Installing
+These ship with the repository, so cloning MotionCraft already
+includes them. Zip the folder (or use the ready zip next to the
+codebase) and install it from the home page.
 
-On the MotionCraft home page, use the **Install addon (.zip)** button
-and select the addon zip. Once installed, the addon's import
-button/box appears automatically, following its manifest. The
-**Uninstall** button next to it removes the addon and its button
-disappears again.
+- `preset/preset-support` - **Preset Support**: opens external preset
+  XML files. MotionCraft itself only opens native project documents;
+  this addon translates external presets into native projects.
+- `preset/alightlink` - **Support Alight Link**: opens shared preset
+  links, including alight.link, the same way.
 
-Installed addons are stored in `addon/installed/<id>/`. Installing and
-uninstalling are only accepted from this device itself.
+## Writing an addon
 
-## Addon zip format
-
-The zip contains at its root:
-
-- `manifest.json` (required)
-- the handler `.cjs` file referenced by the manifest
-- other addon code, split into files by responsibility
-- `README.md` and `package.json` (recommended)
-
-Only `.cjs`, `.js`, `.json`, `.md`, and `.txt` files are accepted.
-Limits: 10 MB zip, 200 files, 50 MB total content. File names that
-escape the folder are rejected.
-
-## Manifest
+A capability is either `import-link` (a labelled link box on the home
+page; the handler exports `importLink({ url, project })`) or
+`import-file` (a labelled file button; the handler exports
+`importFile({ text, filename, fallback })` and the manifest capability
+carries `buttonLabel` and `accept`). Both return a MotionCraft native
+project document:
 
 ```json
 {
-  "id": "sample-preset",
-  "name": "Addon Name",
-  "version": "0.1.0",
-  "category": "preset",
-  "description": "Short description of this addon.",
-  "entry": "handler.cjs",
-  "capabilities": [
-    {
-      "type": "import-link",
-      "id": "sample-link",
-      "label": "Import sample link",
-      "placeholder": "Paste a sample link",
-      "buttonLabel": "Import"
-    }
-  ]
+  "project": { "format": "motioncraft-project", "version": 1, "layers": [] },
+  "projectName": "preset.json",
+  "media": [{ "name": "song.mp3", "url": "/api/addon-media?..." }],
+  "projects": [{ "name": "scene.xml", "title": "Scene" }]
 }
 ```
 
-The UI does not hardcode addon buttons. It reads the list of installed
-addons from the server and draws the import box from the manifest
-`capabilities`: `placeholder` becomes the box text, `buttonLabel`
-becomes the button text, and `label` becomes the capability name.
+Raw external XML is not accepted; translating it is the addon's job.
+Addons that serve package media also export
+`media({ pid, name })` returning `{ content, contentType }`.
 
-## Handler
+## Installing
 
-A handler is a CommonJS module that exports:
-
-```js
-module.exports = {
-  // Required. Returns MotionCraft scene XML.
-  async importLink({ url, project }) {
-    return { xml, xmlName, media: [], projects: [] };
-  },
-  // Optional, when media in the import result is referenced via
-  // /api/addon-media?addon=<id>&pid=...&name=...
-  async media({ pid, name }) {
-    return { content, contentType };
-  },
-};
-```
-
-`media` is a list of `{ name, url }` entries registered with the
-editor before the XML is loaded. `projects` is filled in when one link
-contains more than one XML file and the user may choose.
-
-Note: an addon handler is code that runs on the user's device after
-the user installs it, just like installing an extension. Only install
-addons from trusted sources.
-
-## Example
-
-`preset/alightlink/` is the first example addon in this format, a
-community addon with support for XML from shared preset links. Its
-release zip is distributed separately from the main codebase; users
-install it themselves if they need it.
+Zip the addon folder with `manifest.json` at the zip root, then use
+**Install addon (.zip)** on the home page. Installed addons live in
+`addon/installed/<id>` and can be removed from the home page.

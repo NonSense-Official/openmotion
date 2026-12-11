@@ -1,0 +1,16 @@
+<effectDefinition identifier="motioncraft.effect.layer-mix-overlay" title="Layer Mix Overlay" summary="Multiplies the dark parts of what is underneath and screens the bright parts, keeping mid grey neutral." hidden="true" family="other">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec4 layer = sampleTexture(sourceLayer.image, screenUv);
+            vec3 underneath = sampleTexture(compositionLayer.image, screenUv).rgb * layer.a;
+            vec3 darkSide = 2.0 * underneath * layer.rgb;
+            vec3 brightSide = 1.0 - 2.0 * (1.0 - underneath) * (1.0 - layer.rgb);
+            vec3 blended = mix(darkSide, brightSide, step(vec3(0.5), underneath));
+            gl_FragColor = vec4(blended, layer.a);
+        }
+    ]]></program>
+</effectDefinition>

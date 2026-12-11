@@ -1,9 +1,12 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
 import {
-  sceneFromImportedText,
-  looksLikeExternalProject,
-} from '../native/external-project-import.js';
-import { parseNativeProjectText } from '../native/native-project.js';
+  sceneFromProjectText,
+  parseNativeProjectText,
+} from '../native/native-project.js';
+import {
+  looksLikeExternalXml,
+  translateExternalProjectText,
+} from '../native/addon-import-client.js';
 
 export function initRuntimeSceneImportProject(ctx) {
   const prepareScene = (...args) => ctx.prepareScene(...args);
@@ -19,7 +22,7 @@ export function initRuntimeSceneImportProject(ctx) {
     }
     if (extraMessage) parts.push(extraMessage);
     runtime.importStateEl.textContent = parts.join('\n')
-      || 'choose project files (native .json or external .xml, up to 2: preset + group), audio (mp4 allowed), and your own photos';
+      || 'choose project files (MotionCraft .json; external preset .xml needs the preset support addon), audio (mp4 allowed), and your own photos';
   }
 
   function uploadedPresetAt(index) {
@@ -39,26 +42,29 @@ export function initRuntimeSceneImportProject(ctx) {
       let chosenName = '';
       if (uploaded) {
         chosenName = uploaded.name;
-        scene = sceneFromImportedText(uploaded.text, uploaded.name);
+        scene = sceneFromProjectText(uploaded.text, uploaded.name);
         if (!scene.title) scene.title = uploaded.name.replace(/\.[^.]+$/, '');
       } else {
         chosenName = runtime.loadedProjectFilename;
-        scene = sceneFromImportedText(runtime.loadedProjectText, runtime.loadedProjectFilename);
+        scene = sceneFromProjectText(runtime.loadedProjectText, runtime.loadedProjectFilename);
       }
 
       let addedGroupLayers = 0;
       for (const groupFile of runtime.uploadedGroupFiles) {
         if (groupFile.name === chosenName) continue;
         try {
-          const groupScene = sceneFromImportedText(groupFile.text, groupFile.name, {
-            fallback: {
+          let groupText = groupFile.text;
+          if (!parseNativeProjectText(groupText) && looksLikeExternalXml(groupText)) {
+            const translated = await translateExternalProjectText(groupText, groupFile.name, {
               title: groupFile.name,
               width: scene.width,
               height: scene.height,
               durationMs: scene.totalTime,
               framesPerSecond: scene.fps,
-            },
-          });
+            });
+            groupText = translated.text;
+          }
+          const groupScene = sceneFromProjectText(groupText, groupFile.name);
           scene.layers.push(...groupScene.layers);
           for (const media of groupScene.media) {
             if (!scene.media.some((existing) => existing.uri === media.uri)) {
@@ -126,9 +132,22 @@ export function initRuntimeSceneImportProject(ctx) {
           problems.push(`${file.name}: ${error.message}`);
           continue;
         }
-        const entry = { name: file.name, text };
-        if (parseNativeProjectText(text) || looksLikeExternalProject(text)) {
+        let entry = { name: file.name, text };
+        if (parseNativeProjectText(text)) {
           sceneFiles.push(entry);
+        } else if (looksLikeExternalXml(text)) {
+          // External preset documents only open through an installed
+          // preset support addon; the core reads native documents.
+          try {
+            const translated = await translateExternalProjectText(text, file.name);
+            if (translated.media.length && typeof runtime.registerPackageMedia === 'function') {
+              runtime.registerPackageMedia(translated.media);
+            }
+            entry = { name: translated.name, text: translated.text };
+            sceneFiles.push(entry);
+          } catch (error) {
+            problems.push(error.message);
+          }
         } else {
           groupFiles.push(entry);
         }

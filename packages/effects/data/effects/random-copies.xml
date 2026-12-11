@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.random-copies" title="Random Copies" summary="Scatters layer copies at random inside a circular area." family="repeat" keywords="repeat,random" previewImage="./icons/icon-066.svg">
+    <settings>
+        <numeric key="quantity" value="20" minimum="0" maximum="150" increment="1" label="Quantity" />
+        <numeric key="radialReach" value="300" minimum="0" maximum="2000.0" label="Radial Reach" increment="1" />
+        <numeric key="patternEvolution" minimum="0" maximum="2000" increment="0.01" value="0" label="Pattern Evolution" />
+        <numeric key="randomSeed" minimum="0" maximum="5" increment="0.01" value="0" label="Random Seed" />
+        <group heading="Range Conversion" />
+        <vector2 key="shiftAmount" value="0.0,0.0" label="Shift Amount" />
+        <numeric key="tiltAngle" value="0.0" minimum="-1800.0" maximum="1800.0" label="Tilt Angle" marks="-90,-45,0,45,90" snapPoints="-90,-45,0,45,90" valueKind="degrees" increment="1" />
+        <numeric key="sizeFactor" value="1.0" minimum="0" maximum="10.0" label="Size Factor" marks="0.25,0.5,0.75,1,2" snapPoints="-90,-45,0,45,90" increment="0.01" />
+        <numeric key="opacity" value="1" minimum="0" maximum="1" increment="0.001" label="Opacity" />
+        <group heading="Fill Colour" />
+        <color key="chosenColour" value="#2D1EF6" label="Chosen Colour" allowsAlpha="false" />
+        <range key="mixAmount" value="0.00" minimum="0.0" maximum="2" marks="1" snapPoints="1" label="Mix Amount" />
+        <toggle key="alternateCopiesCount" value="false" label="Alternate Copies Count" />
+        <group heading="Value Range" />
+        <numeric key="startingPoint" value="0.0" minimum="0.0" maximum="1.0" valueKind="percentage" increment="0.001" label="Starting Point" marks="0.0,0.5,1.0" />
+        <numeric key="endingPoint" value="1.0" minimum="0.0" maximum="1.0" valueKind="percentage" increment="0.001" label="Ending Point" marks="0.0,0.5,1.0" />
+        <numeric key="cycleOffset" value="0.0" minimum="-1.0" maximum="2.0" valueKind="percentage" increment="0.001" label="Cycle Offset" marks="-1.0,0.0,1.0" />
+        <group heading="Interpolation and Easing" />
+        <range key="easeInAmount" value="0" minimum="-1" maximum="1" label="Ease In Amount" increment="0.01" valueKind="percentage" snapPoints="0" marks="0" />
+        <range key="easeOutAmount" value="0" minimum="-1" maximum="1" label="Ease Out Amount" increment="0.01" valueKind="percentage" snapPoints="0" marks="0" />
+        <numeric key="overlapAmount" value="0" minimum="0" maximum="10" label="Overlap Amount" increment="0.01" valueKind="percentage" />
+        <choice key="outlineShape" value="0" presentation="inlineOptions" label="Outline Shape">
+            <option label="Ramp Curve" value="0" />
+            <option label="Square Shape" value="1" />
+            <option label="Smooth Curve" value="2" />
+            <option label="Triangle Wave" value="3" />
+        </choice>
+        <toggle key="reverseOutput" value="false" label="Reverse Output" />
+        <group heading="Shuffled Order" />
+        <toggle key="shuffledOrder" value="false" label="Shuffled Order" />
+        <numeric key="randomSeed2" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
+    </settings>
+</effectDefinition>

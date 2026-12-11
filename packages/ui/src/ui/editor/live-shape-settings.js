@@ -39,7 +39,7 @@ export function createLiveShapeSettings(context) {
 
     const params = shapeDefinition(layer).settings || [];
     if (!editor.selectedParam || !params.some((param) => param.key === editor.selectedParam)) {
-      editor.selectedParam = params[0] ? params[0].id : 'size';
+      editor.selectedParam = params[0] ? params[0].key : 'dimensions';
     }
 
     const railBack = byId('mc-btn-liveshape-panel-back');
@@ -50,8 +50,8 @@ export function createLiveShapeSettings(context) {
 
     const targetParam = () => {
       const selected = editor.selectedParam;
-      if (selected === 'size' || selected === 'sizeX' || selected === 'sizeY') {
-        return editor.selectedAxis === 'y' ? 'size.y' : 'size.x';
+      if (selected === 'dimensions' || selected === 'dimensionsX' || selected === 'dimensionsY') {
+        return editor.selectedAxis === 'y' ? 'dimensions.y' : 'dimensions.x';
       }
       return selected;
     };
@@ -105,7 +105,7 @@ export function createLiveShapeSettings(context) {
       railOverflow.onclick = () => log('[SHAPE] Options: Reset Parameter Values');
     }
 
-    const axisParamId = (param, axis) => (param.key === 'size' ? `size.${axis}` : `${param.key}.${axis}`);
+    const axisParamId = (param, axis) => `${param.key}.${axis}`;
 
     const buildPointRow = (param, selected) => {
       const row = makeElement('div', `mc-ls-row mc-ls-row-pos${selected ? ' selected' : ''}`);
@@ -114,7 +114,7 @@ export function createLiveShapeSettings(context) {
       const heading = labelButton(
         { ...param, label: param.label || 'Size' },
         selected,
-        hasKeyframeHere(layer, param.key === 'size' ? 'size.x' : param.key)
+        hasKeyframeHere(layer, param.key === 'dimensions' ? 'dimensions.x' : param.key)
       );
       const { wrap, canvas } = spinnerSlot();
 

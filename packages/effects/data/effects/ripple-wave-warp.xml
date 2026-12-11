@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.ripple-wave-warp" title="Ripple Wave Warp" summary="Swings the image like a wave, with damping that can be centred on one anchor point." family="distort" keywords="warp" previewImage="./effect-thumb/ripple-wave-warp.webp">
+  <settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <numeric key="cycleOffset" value="0" minimum="0" maximum="500.0" label="Cycle Offset" increment="0.01" snapPoints="1" marks="1,2,3,4,5" logarithmicScale="4" />
+    <numeric key="tiltAngle" value="0.0" minimum="-1800.0" maximum="1800.0" label="Tilt Angle" valueKind="degrees" increment="0.5" snapPoints="-135,-90,-45,0,45,90,135" marks="-180,-135,-90,-45,0,45,90,135,180" />
+    <numeric key="gapSize" value="20" minimum="0" maximum="500.0" label="Gap Size" increment="0.1" />
+    <numeric key="vectorMagnitude" value="4" minimum="0" maximum="30.0" label="Vector Magnitude" increment="0.1" />
+    <numeric key="warpTilt" value="90.0" minimum="-180.0" maximum="180.0" label="Warp Tilt" valueKind="degrees" snapPoints="-135,-90,-45,0,45,90,135" marks="-180,-135,-90,-45,0,45,90,135,180" />
+    <group heading="Motion Damping" />
+    <numeric key="vectorMagnitude2" value="0" minimum="-1" maximum="1" label="Vector Magnitude" increment="0.01" valueKind="percentage" snapPoints="0" origin="0" />
+    <numeric key="gapSize2" value="0" minimum="-1" maximum="1" label="Gap Size" increment="0.01" valueKind="percentage" snapPoints="0" origin="0" />
+    <numeric key="anchorPoint" value="0.5" minimum="0" maximum="1" label="Anchor Point" increment="0.01" marks="0.5" snapPoints="0" />
+    <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
+  </settings>
+  <savedPresets>
+    <savedPreset key="flag-left" label="Waving Flag, Left" timeScale="2000" timingMode="extend" shortCode="WA1">
+      <field key="damping" valueKind="float" value="-1" />
+      <field key="dampingOrigin" valueKind="float" value="1" />
+      <field key="m1" valueKind="float" value="10" />
+      <field key="m2" valueKind="float" value="1.7" />
+      <field key="phase" valueKind="float">
+        <keyframe time="0" value="4" />
+        <keyframe time="1" value="0" />
+      </field>
+    </savedPreset>
+    <savedPreset key="flag-right" label="Waving Flag, Right" timeScale="2000" timingMode="extend" shortCode="WA2">
+      <field key="damping" valueKind="float" value="-1" />
+      <field key="dampingOrigin" valueKind="float" value="0" />
+      <field key="m1" valueKind="float" value="10" />
+      <field key="m2" valueKind="float" value="1.7" />
+      <field key="phase" valueKind="float">
+        <keyframe time="0" value="0" />
+        <keyframe time="1" value="4" />
+      </field>
+    </savedPreset>
+  </savedPresets>
+  <program programKind="fragment" precisionLevel="high"><![CDATA[
+    float dampingValue(float distanceValue, float strength) {
+      float near = clamp(abs(distanceValue - anchorPoint), 0.0, 1.0);
+      if (strength < 0.0) return 1.0 - near * -strength;
+      if (strength > 0.0) return 1.0 - (1.0 - near) * strength;
+      return 1.0;
+    }
+    void main() {
+      vec2 p = screenCoordinates ? screenUv : layerUv;
+      float angleWave = tiltAngle * 0.0174533;
+      vec2 axis = vec2(cos(angleWave), -sin(angleWave));
+      float positionRaw = dot(p, axis);
+      float distanceValue = gapSize * dampingValue(positionRaw, gapSize2);
+      float position = dot(p, axis * distanceValue);
+      float strong = dampingValue(abs(position / distanceValue), vectorMagnitude2);
+      float angleShift = (tiltAngle + warpTilt) * 0.0174533;
+      vec2 shift = vec2(cos(angleShift), -sin(angleShift)) *
+                   (vectorMagnitude * strong) / 100.0 * sin(position + cycleOffset * 6.28318);
+      gl_FragColor = sampleTexture(sourceLayer.image, screenUv + shift);
+    }
+  ]]></program>
+</effectDefinition>

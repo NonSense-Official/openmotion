@@ -1,0 +1,17 @@
+<shapeDefinition identifier="motioncraft.shape.line" title="Line">
+  <settings>
+    <vector2 key="pointNumber1" label="Point Number 1" value="-100,100" />
+    <vector2 key="pointNumber2" label="Point Number 2" value="100,-100" />
+  </settings>
+  <anchor key="p1" setting="pointNumber1" anchorKind="plane" marker="dotMarker" />
+  <anchor key="p2" setting="pointNumber2" anchorKind="plane" marker="hollowDot" />
+  <behavior language="javascript"><![CDATA[
+    function buildAnchors(settings) {
+      return { p1: settings.pointNumber1, p2: settings.pointNumber2 };
+    }
+    function buildOutline(settings) {
+      const { pointNumber1: a, pointNumber2: b } = settings;
+      return [[a.x, a.y], [b.x, b.y], { closed: false }];
+    }
+  ]]></behavior>
+</shapeDefinition>

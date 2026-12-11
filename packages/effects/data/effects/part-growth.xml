@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.part-growth" title="Part Growth" summary="Grows parts of the layer gradually following the chosen progress and depth." family="transform" previewImage="./icons/icon-066.svg" trial="true">
+    <settings>
+        <numeric key="completion" minimum="0" maximum="1" increment="0.001" value="0" label="Completion" />
+        <range key="depthAmount" value="1" minimum="0" maximum="32" label="Depth Amount" increment="1" valueKind="wholeNumber" marks="1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20" />
+    </settings>
+    <behavior builtIn="motioncraft.builtInScript.part-growth" />
+</effectDefinition>

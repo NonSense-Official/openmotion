@@ -1,0 +1,113 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.diffusion-spread-plus" title="Diffusion Spread Plus" summary="Spreads colour error along a chosen direction while forcing colours to a limited palette, like old print dithering." family="procedural" keywords="channel,glitch,noise,warp" previewImage="./effect-thumb/diffusion-spread-plus.webp" trial="false" allowsOverdraw="true" maximumOverdraw="0.1">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+        <numeric key="effectPower" value="1.0" minimum="0.01" maximum="1.0" label="Effect Power" increment="0.01" />
+        <numeric key="stepCount" value="35.0" minimum="1.0" maximum="200.0" label="Step Count" increment="1." />
+        <numeric key="errorWeighting" value=".75" minimum="0.0" maximum="10.0" label="Error Weighting" increment="0.001" snapPoints="1" marks="1" />
+        <numeric key="weightFalloffCurve" value="0." minimum="0.0" maximum="1.0" label="Weight Falloff Curve" increment="0.01" valueKind="percentage" />
+        <choice key="colourPalette" value="2" presentation="dropDownList" label="Colour Palette">
+            <option label="Black and White" value="0" />
+            <option label="RGB Posterize, Two Levels" value="1" />
+            <option label="RGB Posterize, Three Levels" value="2" />
+            <option label="RGB Posterize, Four Levels" value="3" />
+            <option label="Grey, Three Levels" value="4" />
+            <option label="Grey, Four Levels" value="5" />
+            <option label="CGA Green/Red/Yellow" value="6" />
+            <option label="CGA Cyan/Magenta/White" value="7" />
+            <option label="CGA Blue/Cyan/Magenta/White" value="8" />
+            <option label="Saturate Then Posterize" value="9" />
+            <option label="Custom Two Colours" value="12" activates="color1,color2" />
+            <option label="Custom Three Colours" value="13" activates="color1,color2,color3" />
+            <option label="Custom Four Colours" value="14" activates="color1,color2,color3,color4" />
+            <option label="Custom Five Colours" value="15" activates="color1,color2,color3,color4,color5" />
+            <option label="Custom Six Colours" value="16" activates="color1,color2,color3,color4,color5,color6" />
+        </choice>
+        <numeric key="opacity" value="1" minimum="0" maximum="1" increment="0.01" label="Opacity" />
+        <choice key="mixingMethod" value="0" presentation="dropDownList" label="Mixing Method">
+            <option label="Standard" value="0" />
+            <option label="Multiply Amount" value="1" />
+            <option label="Screen Blend" value="2" />
+        </choice>
+        <group heading="Custom Colour Palette" />
+        <color key="colourSlot1" value="#000000" label="Colour Slot 1" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="colourSlot2" value="#5555FF" label="Colour Slot 2" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="colourSlot3" value="#55FF55" label="Colour Slot 3" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="colourSlot4" value="#55FFFF" label="Colour Slot 4" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="colourSlot5" value="#FF5555" label="Colour Slot 5" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="colourSlot6" value="#FF55FF" label="Colour Slot 6" allowsAlpha="false" initiallyEnabled="false" />
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        float bright(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+        vec3 increase(vec3 c, float shift, float scale) {
+            return floor((c + shift) * scale) / scale;
+        }
+        vec3 nearestSpecial(vec3 base, int count) {
+            vec3 list[6];
+            list[0] = colourSlot1.rgb; list[1] = colourSlot2.rgb; list[2] = colourSlot3.rgb;
+            list[3] = colourSlot4.rgb; list[4] = colourSlot5.rgb; list[5] = colourSlot6.rgb;
+            vec3 best = list[0];
+            float distanceBest = 100.0;
+            for (int i = 0; i < 6; i++) {
+                if (i >= count) break;
+                vec3 difference = abs(base - list[i]);
+                float distanceValue = difference.r + difference.g + difference.b;
+                if (distanceValue < distanceBest) { distanceBest = distanceValue; best = list[i]; }
+            }
+            return best;
+        }
+        vec3 mapValue(vec3 base) {
+            if (colourPalette == 0) return vec3(step(0.5, bright(base)));
+            if (colourPalette == 1) return floor(base * 2.0);
+            if (colourPalette == 2) return increase(base, 0.25, 2.0);
+            if (colourPalette == 3) return increase(base, 0.1666667, 3.0);
+            if (colourPalette == 4) return vec3(floor((bright(base) + 0.25) * 2.0) / 2.0);
+            if (colourPalette == 5) return vec3(floor((bright(base) + 0.1666667) * 3.0) / 3.0);
+            if (colourPalette == 6) { vec3 c = floor(base * 2.0); c.b = 0.0; return c; }
+            if (colourPalette == 7) {
+                vec3 c = floor(base * 2.0);
+                c.b = (c.r > 0.1 || c.g > 0.1) ? 1.0 : 0.0;
+                return c;
+            }
+            if (colourPalette == 8) { vec3 c = floor(base * 2.0); c.b = 1.0; return c; }
+            if (colourPalette == 9) {
+                vec3 yuv = vec3(dot(base, vec3(0.299, 0.587, 0.114)),
+                                dot(base, vec3(-0.14713, -0.28886, 0.436)),
+                                dot(base, vec3(0.615, -0.51499, -0.10001)));
+                yuv.gb = (yuv.gb - 0.5) * 2.0 + 0.5;
+                yuv.r = floor((yuv.r + 0.166667) * 3.0) / 3.0;
+                return vec3(yuv.x + 1.13983 * yuv.z,
+                            yuv.x - 0.39465 * yuv.y - 0.58060 * yuv.z,
+                            yuv.x + 2.03211 * yuv.y);
+            }
+            if (colourPalette == 11) return colourSlot1.rgb;
+            return nearestSpecial(base, colourPalette - 10);
+        }
+        void main() {
+            float a = radians(180.0 - tiltAngle);
+            vec2 direction = vec2(cos(a), -sin(a));
+            vec2 stepValue = direction * effectPower / stepCount;
+            vec3 error = vec3(0.0);
+            vec4 result = vec4(0.0);
+            for (float i = stepCount; i >= 0.0; i -= 1.0) {
+                vec4 sampleValue = sampleTexture(sourceLayer.image, screenUv + stepValue * i);
+                vec3 base = saturate((sampleValue.a < 0.001 ? vec3(0.0)
+                                                         : sampleValue.rgb / sampleValue.a) + error);
+                vec3 match = mapValue(base);
+                result = vec4(match, 1.0) * sampleValue.a;
+                float pct = i / stepCount;
+                error = (base - match) * errorWeighting * mix(1.0, pct * pct, weightFalloffCurve);
+            }
+            vec4 original = sampleTexture(sourceLayer.image, screenUv);
+            vec4 combined = result;
+            if (mixingMethod == 1 || mixingMethod == 2) {
+                vec3 x = original.rgb / max(original.a, 0.00001);
+                vec3 y = result.rgb / max(result.a, 0.00001);
+                vec3 mixValue = mixingMethod == 1 ? x * y : 1.0 - (1.0 - x) * (1.0 - y);
+                combined = vec4(mixValue, 1.0) * original.a;
+            }
+            gl_FragColor = mix(original, combined, opacity);
+        }
+    ]]></program>
+</effectDefinition>

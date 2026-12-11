@@ -1,0 +1,65 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.wavy-glass" title="Wavy Glass" summary="Legacy version that turns the layer into glass refracting the background, with sheen on its surface." family="distort" previewImage="./effect-thumb/wavy-glass.webp" retired="true">
+<textEntries><language code="en">
+<text key="title">Wavy Glass</text>
+<text key="summary">Turns the layer into glass that refracts the background and adds glossy sheen.</text>
+<text key="radius">Radial Reach</text>
+</language></textEntries>
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<media key="compositionLayer" sourceKind="composition" />
+<media key="horizontalDistanceBuffer" sourceKind="passBuffer" />
+<range key="radialReach" value="50.0" minimum="0.0" maximum="200.0" label="Radial Reach" logarithmicScale="2.5" />
+<range key="diffuseLightTilt" value="45.0" minimum="0.0" maximum="360.0" label="Diffuse Light Tilt" valueKind="wholeNumber" marks="0,45,90,135,180,225,270,315" />
+<range key="specularHighlightTilt" value="45.0" minimum="0.0" maximum="360.0" label="Specular Highlight Tilt" valueKind="wholeNumber" marks="0,45,90,135,180,225,270,315" />
+<color key="diffuseLightColour" value="#FFFFFF" label="Diffuse Light Colour" allowsAlpha="false" />
+<color key="specularHighlightColour" value="#FFFFFF" label="Specular Highlight Colour" allowsAlpha="false" />
+<range key="diffuseLightForce" value="0.1" minimum="0.0" maximum="1.0" label="Diffuse Light Force" />
+<range key="specularHighlightForce" value="0.9" minimum="0.0" maximum="1.0" label="Specular Highlight Force" />
+<range key="diffuseLightHeightAngle" value="1.0" minimum="0.0" maximum="5.0" label="Diffuse Light Height Angle" />
+<range key="specularHighlightHeightAngle" value="2.5" minimum="0.0" maximum="5.0" label="Specular Highlight Height Angle" />
+<range key="specularCoefficientValue" value="30.0" minimum="1.0" maximum="50.0" label="Specular Coefficient Value" />
+<range key="refractionAmount" value="0.2" minimum="0.0" maximum="2.0" label="Refraction Amount" />
+<range key="filledOutput" value="0.0" minimum="0.0" maximum="1.0" label="Filled Output" valueKind="percentage" />
+</settings>
+<renderPasses><renderPass writesTo="horizontalDistanceBuffer" /><renderPass /></renderPasses>
+<program programKind="fragment"><![CDATA[
+vec2 storeDist(float v){
+ vec2 p=fract(vec2(1.0,255.0)*v);
+ return vec2(p.x-p.y/255.0,p.y);
+}
+float readDist(vec2 p){ return dot(p,vec2(1.0,0.00392157)); }
+vec4 stack(vec4 below,vec4 above){ return above+below*(1.0-above.a); }
+void main(){
+ int reach=max(1,int(radialReach));
+ vec2 texel=1.0/textureSizeOf(sourceLayer.dimensions);
+ if(passNumber==0){
+  vec2 nearest=vec2(16383.0);
+  for(int i=-reach;i<reach;i++){
+   float a=sampleTexture(sourceLayer.image,vec2(screenUv.s+float(i)*texel.x,screenUv.t)).a;
+   float d=a<0.003?abs(float(i)):radialReach*2.0;
+   if(i<0) nearest.x=min(nearest.x,d); else nearest.y=min(nearest.y,d);
+  }
+  gl_FragColor=vec4(storeDist(nearest.x/16383.0),storeDist(nearest.y/16383.0));
+  return;
+ }
+ vec4 corners=vec4(16383.0);
+ for(int i=-reach;i<reach;i++){
+  vec4 stored=sampleTexture(horizontalDistanceBuffer.image,vec2(screenUv.s,screenUv.t+float(i)*texel.y));
+  vec2 pair=vec2(length(vec2(readDist(stored.rg)*16383.0,abs(float(i)))),
+                 length(vec2(readDist(stored.ba)*16383.0,abs(float(i)))));
+  if(i<0) corners.xy=min(corners.xy,pair); else corners.zw=min(corners.zw,pair);
+ }
+ vec4 soft=smoothstep(0.0,1.0,corners/max(radialReach,1e-5));
+ vec3 normal=(vec3(-1.,-1.,-1.)*soft.x+vec3(1.,-1.,-1.)*soft.y+vec3(-1.,1.,-1.)*soft.z+vec3(1.,1.,-1.)*soft.w)/4.0;
+ vec4 original=sampleTexture(sourceLayer.image,screenUv.st);
+ vec4 bent=sampleTexture(compositionLayer.image,screenUv.st+normal.xy*refractionAmount)*original.a;
+ vec3 lampD=vec3(cos(diffuseLightTilt*0.0174533),-sin(diffuseLightTilt*0.0174533),-diffuseLightHeightAngle);
+ vec3 lampS=vec3(cos(specularHighlightTilt*0.0174533),-sin(specularHighlightTilt*0.0174533),-specularHighlightHeightAngle);
+ vec3 unitNormal=normalize(normal);
+ vec4 diffuse=diffuseLightColour*dot(unitNormal,normalize(lampD))*diffuseLightForce*original.a;
+ vec4 specular=specularHighlightColour*pow(max(dot(unitNormal,normalize(lampS)),0.0),specularCoefficientValue)*specularHighlightForce*original.a;
+ gl_FragColor=stack(stack(stack(bent,original*filledOutput),diffuse),specular);
+}
+]]></program>
+</effectDefinition>

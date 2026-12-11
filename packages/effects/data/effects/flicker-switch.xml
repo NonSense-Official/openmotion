@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.flicker-switch" title="Flicker Switch" summary="Makes layer brightness flicker randomly like an unstable lamp, based on time or position." family="opacity" keywords="opacity,visibility,auto,glitch" previewImage="./effect-thumb/flicker-pulse.webp">
+<settings>
+<numeric key="repetitionRate" value="7" minimum="0.05" maximum="10.0" label="Repetition Rate" valueKind="hertz" />
+<numeric key="effectPower" value="0.75" minimum="0" maximum="1" label="Effect Power" />
+<numeric key="randomSeed" value="0" minimum="0" maximum="10" label="Random Seed" />
+<choice key="basisPattern" value="0" presentation="inlineOptions" label="Basis Pattern">
+<option label="Time Based" value="0" />
+<option label="Placement" value="1" />
+</choice>
+</settings>
+<behavior language="javascript"><![CDATA[
+function evaluateFrame(frame, layer, settings){
+ var waves;
+ if(settings.basisPattern==0){
+  var t=settings.repetitionRate/4.0;
+  waves=[motioncraftScript.simplexNoise(t,0,settings.randomSeed),motioncraftScript.simplexNoise(0,t*2,settings.randomSeed),motioncraftScript.simplexNoise(t*4+234.34,t*4+547.931,settings.randomSeed)];
+ }else{
+  var x=layer.transform.location.x*settings.repetitionRate/500.0;
+  var y=layer.transform.location.y*settings.repetitionRate/500.0;
+  waves=[motioncraftScript.simplexNoise(x,y,settings.randomSeed),motioncraftScript.simplexNoise(x*2,y*2,settings.randomSeed+7468.329),motioncraftScript.simplexNoise(x*4,y*4,settings.randomSeed+3668.789)];
+ }
+ var half=settings.effectPower/2;
+ var gain=((1-half)+half*waves[0]/2)*((1-half)+half*waves[1])*((1-half)+half*waves[2]);
+ layer.alpha*=gain;
+ return layer;
+}
+]]></behavior>
+</effectDefinition>

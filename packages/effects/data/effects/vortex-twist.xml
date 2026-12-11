@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.vortex-twist" title="Vortex Twist" summary="Oldest version of the swirl at the layer centre, kept for old projects." family="distort" previewImage="./effect-thumb/vortex-twist.webp" retired="true">
+  <textEntries>
+    <language code="en">
+      <text key="title">Vortex Twist</text>
+      <text key="summary">Image vortex with adjustable strength and reach.</text>
+    </language>
+  </textEntries>
+  <settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <range key="effectPower" value="0.1" minimum="-0.5" maximum="0.5" label="Effect Power" />
+    <range key="radialReach" value="0.3" minimum="0.0" maximum="0.8" label="Radial Reach" />
+  </settings>
+  <program programKind="fragment" precisionLevel="high"><![CDATA[
+    void main() {
+      vec2 relative = screenUv - layerCenterUv;
+      float distanceValue = length(relative);
+      if (distanceValue < radialReach) {
+        float near = 1.0 - distanceValue / radialReach;
+        float weight = effectPower <= 0.5 ? effectPower / 0.5 : 1.0 - (effectPower - 0.5) / 0.5;
+        float angle = near * near * weight * 8.0 * 3.14159;
+        float s = sin(angle); float c = cos(angle);
+        relative = vec2(relative.x * c - relative.y * s,
+                       relative.x * s + relative.y * c);
+      }
+      gl_FragColor = sampleTexture(sourceLayer.image, layerCenterUv + relative);
+    }
+  ]]></program>
+</effectDefinition>

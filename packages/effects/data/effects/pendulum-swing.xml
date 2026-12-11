@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.pendulum-swing" title="Pendulum Swing" summary="Legacy layer angle swing following time, kept for projects already using it." automaticTransform="true" family="transform" keywords="transform,auto,shake" previewImage="./effect-thumb/pendulum-swing.webp" retired="true">
+  <settings>
+    <numeric key="repetitionRate" value="2.0" minimum="0.1" maximum="16.0" increment="0.01" marks="1,2,4,8" label="Repetition Rate" />
+    <numeric key="firstTiltAngle" value="-30" minimum="-180.0" maximum="180.0" increment="0.1" label="First Tilt Angle" valueKind="degrees" snapPoints="-135,-90,-45,0,45,90,135" marks="-180,-135,-90,-45,0,45,90,135,180" origin="0" />
+    <numeric key="secondTiltAngle" value="30" minimum="-180.0" maximum="180.0" increment="0.1" label="Second Tilt Angle" valueKind="degrees" snapPoints="-135,-90,-45,0,45,90,135" marks="-180,-135,-90,-45,0,45,90,135,180" origin="0" />
+    <numeric key="startingCycleOffset" value="0" minimum="0" maximum="2" increment="0.01" marks="1" label="Starting Cycle Offset" />
+    <choice key="waveAmount" value="0" presentation="inlineOptions" label="Wave Amount">
+      <option label="Sine Curve" value="0" />
+      <option label="Triangle Wave" value="1" />
+    </choice>
+  </settings>
+  <behavior language="javascript"><![CDATA[
+    function evaluateFrame(frame, layer, settings) {
+      const rotation = frame.time * frame.duration * settings.repetitionRate + settings.startingCycleOffset;
+      const swing = settings.waveAmount == 0
+        ? Math.sin(rotation * 3.14159)
+        : motioncraftScript.triangle(rotation / 2.0);
+      layer.transform.angle += settings.firstTiltAngle + (settings.secondTiltAngle - settings.firstTiltAngle) * ((swing + 1.0) / 2.0);
+      return layer;
+    }
+  ]]></behavior>
+</effectDefinition>

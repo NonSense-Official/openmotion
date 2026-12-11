@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.colour-difference" title="Colour Difference" summary="Shows how far each colour sits from the colour underneath it, so matching areas go black." family="color" hidden="true">
+    <textEntries>
+        <language code="en">
+            <text key="title">Colour Difference</text>
+            <text key="summary">Shows how far each colour sits from the colour underneath it, so matching areas go black.</text>
+        </language>
+    </textEntries>
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec4 layer = sampleTexture(sourceLayer.image, screenUv);
+            vec3 underneath = sampleTexture(compositionLayer.image, screenUv).rgb * layer.a;
+            gl_FragColor = vec4(abs(underneath - layer.rgb), layer.a);
+        }
+    ]]></program>
+</effectDefinition>

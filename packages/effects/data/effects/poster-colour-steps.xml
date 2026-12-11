@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.poster-colour-steps" title="Poster Colour Steps" summary="Compresses colour gradation into a few flat levels like a poster print." family="color" keywords="colour,retro,pop" previewImage="./effect-thumb/poster-colour-steps.webp">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <numeric key="stepCount" value="10.0" minimum="2.0" maximum="255.0" increment="1" label="Step Count" />
+        <numeric key="shiftAmount" value="0" minimum="-1" maximum="1" increment="0.001" label="Shift Amount" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec3 toLevel(vec3 color) {
+            float shift = shiftAmount + 0.05;
+            return (floor(color * stepCount + shift) - shift) / stepCount;
+        }
+        void main() {
+            vec4 origin = sampleTexture(sourceLayer.image, screenUv);
+            gl_FragColor = vec4(toLevel(origin.rgb), origin.a);
+        }
+    ]]></program>
+</effectDefinition>

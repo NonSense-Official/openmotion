@@ -70,7 +70,7 @@ function openLiveShape(layer) {
   const title = byId('mc-liveshape-title');
   if (title) title.textContent = definition.title || 'Edit Shape';
 
-  const offersSize = definition.settings.some((param) => param.kind === 'vector2' && (param.key === 'size' || param.valueKind === 'dimensions'));
+  const offersSize = definition.settings.some((param) => param.kind === 'vector2' && (param.key === 'dimensions' || param.valueKind === 'dimensions'));
 
   const ratioButton = byId('mc-btn-liveshape-aspect');
   const ratioImage = byId('mc-img-liveshape-aspect');

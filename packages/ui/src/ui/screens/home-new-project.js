@@ -68,9 +68,9 @@ function chooseProjectFile(backdrop) {
 }
 
 const backgroundValues = {
-  '#000000': 'ff000000',
+  '#000000': '000000ff',
   '#ffffff': 'ffffffff',
-  '#808080': 'ff808080',
+  '#808080': '808080ff',
   transparent: '00000000',
 };
 
@@ -81,7 +81,7 @@ async function createProject(backdrop) {
   const { w: width, h: height } = calcDimensions(aspect, resolution);
   const frameRate = Number.parseInt(document.getElementById('mc-new-proj-fps')?.value, 10) || 30;
   const background = backdrop.querySelector('.mc-color-swatch.active')?.dataset.color || '#000000';
-  const backgroundHex = backgroundValues[background] || 'ff000000';
+  const backgroundHex = backgroundValues[background] || '000000ff';
   backdrop.classList.remove('open');
 
   const project = mcInternal.blankProjectDocument({

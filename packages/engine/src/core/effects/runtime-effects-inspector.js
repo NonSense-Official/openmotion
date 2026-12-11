@@ -45,7 +45,7 @@ export function initRuntimeEffectsInspector(ctx) {
       ['Duration', `${((endMs - startMs) / 1000).toFixed(2)}s`],
       ['Blend', layer.blendMode && layer.blendMode !== 'normal' ? layer.blendMode : 'normal'],
     ];
-    if (layer.shapeType && layer.shapeType !== 'motioncraft.shape.13') {
+    if (layer.shapeType && layer.shapeType !== 'motioncraft.shape.rectangle') {
       rows.push(['Shape', layer.shapeType]);
     }
     if (layer.tag === 'text') {

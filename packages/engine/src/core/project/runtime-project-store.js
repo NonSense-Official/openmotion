@@ -51,6 +51,12 @@ export function initRuntimeProjectStore(ctx) {
 
   async function saveProjectToServer() {
     if (!runtime.activeScene) return;
+    // Never write the scene on screen into a stored project that has
+    // not finished loading into it; that is how a failed open used to
+    // replace stored projects with the bundled sample scene.
+    if (ctx.openingProjectId && ctx.loadedProjectId !== ctx.openingProjectId) return;
+    if (ctx.loadedProjectId && ctx.currentProjectId
+        && ctx.loadedProjectId !== ctx.currentProjectId) return;
     ensureProjectId();
     try {
       const projectDocument = serializeActiveProject();

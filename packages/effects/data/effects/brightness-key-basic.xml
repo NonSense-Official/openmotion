@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.brightness-key-basic" title="Brightness Key Basic" summary="Legacy brightness-based cutout with one main threshold." family="opacity" previewImage="./effect-thumb/brightness-key-basic.webp" retired="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <range key="cutoffLevel" value="0.5" minimum="0.0" maximum="1.0" label="Cutoff Level" />
+        <range key="edgeSoftness" value="0.05" minimum="0.01" maximum="0.75" label="Edge Softness" />
+        <toggle key="reverseOutput" value="false" label="Reverse Output" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="hblur" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        void main() {
+            vec4 source = sampleTexture(sourceLayer.image, screenUv);
+            float halfSoft = edgeSoftness * 0.5;
+            float alpha = smoothstep(cutoffLevel - halfSoft,
+                                     cutoffLevel + halfSoft,
+                                     length(source.rgb));
+            alpha = reverseOutput ? 1.0 - alpha : alpha;
+            gl_FragColor = vec4(source.rgb, 1.0) * alpha;
+        }
+    ]]></program>
+</effectDefinition>

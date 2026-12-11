@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.sine-wave-warp" title="Sine Wave Warp" summary="Legacy two-axis wave swing on the image, kept for old projects." family="distort" retired="true">
+  <textEntries>
+    <language code="en">
+      <text key="title">Sine Wave Warp</text>
+      <text key="summary">Wave swing on the image.</text>
+    </language>
+  </textEntries>
+  <settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <range key="verticalGap" value="20.0" minimum="1.0" maximum="100.0" label="Vertical Gap" />
+    <range key="verticalAmplitude" value="10.0" minimum="0.0" maximum="100.0" label="Vertical Amplitude" />
+    <range key="horizontalGap" value="20.0" minimum="1.0" maximum="100.0" label="Horizontal Gap" />
+    <range key="horizontalAmplitude" value="10.0" minimum="0.0" maximum="100.0" label="Horizontal Amplitude" />
+    <range key="cycleOffset" value="0" minimum="0" maximum="1000.0" label="Cycle Offset" />
+  </settings>
+  <program programKind="fragment" precisionLevel="high"><![CDATA[
+    void main() {
+      vec2 pixel = screenUv.xy * screenSizePixels;
+      vec2 shift = vec2(sin((pixel.y + cycleOffset) / verticalGap) * verticalAmplitude,
+                        sin((pixel.x + cycleOffset) / horizontalGap) * horizontalAmplitude);
+      gl_FragColor = sampleTexture(sourceLayer.image, (pixel + shift) / screenSizePixels);
+    }
+  ]]></program>
+</effectDefinition>

@@ -284,7 +284,7 @@ export function initRuntimeLayersMenu(ctx) {
       ['Camera', () => addCameraLayer()],
       ['Null Object', () => addNullLayer()],
       ['Empty Group', () => addGroupLayer()],
-      ['Element / Project (XML)', () => openFilePicker('elem', '.xml,text/xml', (file) => addElementFileLayer(file))],
+      ['Element / Project', () => openFilePicker('elem', '.json,.xml,application/json,text/xml', (file) => addElementFileLayer(file))],
     ];
     entries.forEach(([label, action]) => {
       const button = document.createElement('button');

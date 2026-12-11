@@ -1,5 +1,5 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
-import { sceneFromImportedText } from '../native/external-project-import.js';
+import { sceneFromProjectText } from '../native/native-project.js';
 
 export function initRuntimeSceneImportMedia(ctx) {
   const updateImportSummary = (...args) => ctx.updateImportSummary(...args);
@@ -196,7 +196,7 @@ export function initRuntimeSceneImportMedia(ctx) {
       await runtime.preloadSampleMedia();
       runtime.mediaChoiceByUri.clear();
       runtime.chosenAudioByLayerId.clear();
-      runtime.activeScene = sceneFromImportedText(runtime.loadedProjectText, runtime.loadedProjectFilename);
+      runtime.activeScene = sceneFromProjectText(runtime.loadedProjectText, runtime.loadedProjectFilename);
       await prepareScene();
       runtime.loadProjectAudio(runtime.pendingAudioUrl, runtime.pendingAudioUrl.split('/').pop());
       renderGallery();

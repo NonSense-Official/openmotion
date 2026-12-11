@@ -1,7 +1,6 @@
 # @motioncraft/format
 
-Native MotionCraft project format, the isolated external-project import
-translator, easing, and geometry helpers.
+Native MotionCraft project format, easing, and geometry helpers.
 
 ## Native project document
 
@@ -32,10 +31,10 @@ Projects are stored as versioned JSON (`project.json`):
 
 Each layer has a `kind` (`shape`, `text`, `group`, `composition`, `null`,
 `camera`, `audio`, `drawing`), timing (`startMs`, `endMs`, trim, `parentId`),
-`fill`, `shape` (native shape id `motioncraft.shape.01`..`20`), `text`,
+`fill`, `shape` (native shape id such as `motioncraft.shape.rectangle`), `text`,
 `transform` channels, `gain`, `camera`, `border`, `shadow`, `path`,
-`pathStroke`, `strokes`, attached `effects` (native ids
-`motioncraft.effect.001`..`315` with named properties), nested `children`
+`pathStroke`, `strokes`, attached `effects` (semantic native ids such as
+`motioncraft.effect.gaussian-blur` with label-synced property keys), nested `children`
 (groups) and a nested `composition` document. An animated channel is
 `{ "value": [...], "keyframes": [{ "time": 0.5, "value": [...], "easing": "bezier 0.42 0 0.58 1" }] }`
 with keyframe time normalized to the layer span. Native easing names:
@@ -46,13 +45,13 @@ Conversion between the document and the editor runtime scene lives in
 `src/core/native/native-project.js` (`sceneToNativeProject`,
 `sceneFromNativeProject`, `blankNativeProject`).
 
-## External project import
+## External presets
 
-`src/core/native/external-project-import.js` is the only module that knows
-the external project XML schema. It translates an external project (file,
-link, Drive, or addon handler result) once into the native document,
-mapping external effect and shape ids to the numbered native ids, external
-media URIs to `motioncraft-media:` URIs, and external easing names to the
-native names above. `sceneFromImportedText` accepts either a native
-document or external XML, so projects saved before the native format still
-open and are stored natively on the next save.
+The core knows nothing about external preset schemas: it only opens
+native documents. External preset files and links are translated by
+the bundled support addons in `addon/preset/` (Preset Support for
+files, the shared-link support addon for links), which return native
+documents through the generic addon import contract in
+`src/core/native/addon-import-client.js`. Projects saved before the
+native format open through the installed Preset Support addon and are
+stored natively on the next save.

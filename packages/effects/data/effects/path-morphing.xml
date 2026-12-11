@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.path-morphing" title="Path Morphing" summary="Changes the layer path shape following the set morph progress." family="transform" previewImage="./icons/icon-066.svg" trial="true">
+    <settings>
+        <numeric key="completion" value="0.0" minimum="0.0" maximum="1.0" valueKind="percentage" increment="0.001" label="Completion" marks="-1.0,0.0,1.0" />
+    </settings>
+    <behavior builtIn="motioncraft.builtInScript.path-morphing" />
+</effectDefinition>

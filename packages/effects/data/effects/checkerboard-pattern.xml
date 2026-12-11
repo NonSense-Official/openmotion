@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<effectDefinition identifier="motioncraft.effect.checkerboard-pattern" title="Checkerboard Pattern" summary="Overlays a two-tone checkerboard, or cuts alternate squares out of the layer." keywords="pattern,procedural,block" family="procedural" previewImage="./effect-thumb/checkerboard-pattern.webp" retired="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <vector2 key="shiftAmount" label="Shift Amount" />
+        <numeric key="quantity" value="10.0" minimum="0.5" maximum="200.0" label="Quantity" increment="0.1" marks="10" />
+        <numeric key="elongation" value="1.0" minimum="0.01" maximum="10.0" label="Elongation" increment="0.01" marks="1" />
+        <color key="chosenColour" value="#2D1EF6" label="Chosen Colour" allowsAlpha="false" />
+        <toggle key="cutOut" value="false" label="Cut Out" />
+        <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />
+        <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec4 pixel = sampleTexture(sourceLayer.image, screenUv);
+
+            vec2 boardPos;
+            if (screenCoordinates) {
+                boardPos = vec2(screenUv.x, 1.0 - screenUv.y) - 0.5;
+                boardPos.x *= screenSizePixels.x / screenSizePixels.y;
+            } else {
+                vec2 flippedPx = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
+                boardPos = (flippedPx - layerCenterPixels) / length(layerSizePixels);
+            }
+            boardPos -= shiftAmount / 1200.0;
+
+            float radians = tiltAngle * 0.0174533;
+            vec2 rotated = vec2(
+                dot(boardPos, vec2(sin(radians), cos(radians))),
+                dot(boardPos, vec2(-cos(radians), sin(radians)))
+            );
+
+            float column = floor(rotated.x * quantity);
+            float row = floor(rotated.y * quantity / elongation);
+            float squareOn = 1.0 - step(0.5, mod(column + row, 2.0));
+
+            if (cutOut) {
+                gl_FragColor = pixel * (1.0 - squareOn);
+            } else {
+                vec4 tile = chosenColour * squareOn * pixel.a;
+                gl_FragColor = tile + pixel * (1.0 - tile.a);
+            }
+        }
+    ]]></program>
+</effectDefinition>

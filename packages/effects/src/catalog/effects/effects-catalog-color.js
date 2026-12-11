@@ -22,7 +22,9 @@ function channelToHexByte(channelValue) {
 
 function rgbaToHex(channels) {
   if (!Array.isArray(channels)) return '#ffffff';
-  return '#' + channelToHexByte(channels[0]) + channelToHexByte(channels[1]) + channelToHexByte(channels[2]);
+  const rgb = '#' + channelToHexByte(channels[0]) + channelToHexByte(channels[1]) + channelToHexByte(channels[2]);
+  const alpha = channels[3] === undefined ? 1 : channels[3];
+  return alpha < 1 ? rgb + channelToHexByte(alpha) : rgb;
 }
 
 export { hexToRgba, rgbaToHex };

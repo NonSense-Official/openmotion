@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.soap-bubble-sheen" title="Soap Bubble Sheen" summary="Legacy version of flowing colour sheen that moves with time." family="procedural" previewImage="./icons/icon-066.svg" retired="true">
+    <textEntries>
+        <language code="en">
+            <text key="title">Soap Bubble Sheen</text>
+            <text key="summary">A flowing iridescent fill effect. Use this together with the Hue Shift effect to adjust the color.</text>
+        </language>
+    </textEntries>
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <range key="signalGain" value="0.452" minimum="0.01" maximum=".99" label="Signal Gain" />
+        <range key="layerSpacing" value="4.012" minimum="0.1" maximum="10.0" label="Layer Spacing" />
+        <range key="amplitudeAmount" value="-0.5" minimum="-2.0" maximum="2.0" label="Amplitude Amount" />
+        <range key="rate" value="1.0" minimum="0.25" maximum="10.0" label="Rate" />
+        <range key="zoomFactor" value="1.352" minimum="0.5" maximum="2.0" label="Zoom Factor" />
+        <range key="brightnessChannel" value="1.172" minimum="0.5" maximum="2.0" label="Brightness Channel" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float randomCell(vec2 cell) {
+            return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+        float noiseSmooth(vec2 point) {
+            vec2 cell = floor(point);
+            vec2 remainder = fract(point);
+            vec2 u = remainder * remainder * (3.0 - 2.0 * remainder);
+            vec2 rowBottom = vec2(randomCell(cell), randomCell(cell + vec2(0.0, 1.0)));
+            vec2 rowTop = vec2(randomCell(cell + vec2(1.0, 0.0)),
+                                  randomCell(cell + vec2(1.0, 1.0)));
+            return mix(mix(rowBottom.x, rowTop.x, u.x),
+                       mix(rowBottom.y, rowTop.y, u.x), u.y);
+        }
+        float stackNoise(vec2 point) {
+            float value = brightnessChannel;
+            float strong = amplitudeAmount;
+            float scale = zoomFactor;
+            for (int level = 0; level < 4; level++) {
+                value += strong * noiseSmooth(point * scale);
+                strong *= signalGain;
+                scale *= layerSpacing;
+            }
+            return value;
+        }
+        void main() {
+            if (sampleTexture(sourceLayer.image, screenUv).a <= 0.0001) discard;
+            float time = timeSeconds * rate;
+            vec2 point = ((vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels)
+                          - layerCenterPixels) / layerSizePixels;
+            point.y *= layerSizePixels.y / layerSizePixels.x;
+            vec2 seed = vec2(point.y + time * 0.1, point.x + time * 0.2);
+            vec2 flow = point * vec2(stackNoise(seed * 2.1),
+                                       stackNoise(seed * 3.4));
+            gl_FragColor = vec4(stackNoise(flow * 3.1),
+                                stackNoise(flow),
+                                stackNoise(flow * 0.4), 1.0);
+        }
+    ]]></program>
+</effectDefinition>

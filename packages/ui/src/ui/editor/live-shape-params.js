@@ -10,11 +10,11 @@ export function refreshCanvas() {
 }
 
 function isSizeAxis(paramId) {
-  return paramId === 'size.x' || paramId === 'sizeX' || paramId === 'size.y' || paramId === 'sizeY';
+  return paramId === 'dimensions.x' || paramId === 'dimensionsX' || paramId === 'dimensions.y' || paramId === 'dimensionsY';
 }
 
 function sizeAxisIndex(paramId) {
-  return paramId === 'size.y' || paramId === 'sizeY' ? 1 : 0;
+  return paramId === 'dimensions.y' || paramId === 'dimensionsY' ? 1 : 0;
 }
 
 function ensureSize(layer) {
@@ -50,14 +50,14 @@ function ensureStoredChannel(layer, paramId, fallback = 100) {
 }
 
 function channelFor(layer, paramId) {
-  if (paramId.startsWith('size')) return ensureSize(layer);
-  if (paramId === 'cornerRadius') return ensureCorner(layer);
+  if (paramId.startsWith('dimensions')) return ensureSize(layer);
+  if (paramId === 'radialReach') return ensureCorner(layer);
   return ensureStoredChannel(layer, paramId);
 }
 
 function existingChannel(layer, paramId) {
-  if (paramId.startsWith('size')) return layer.size || null;
-  if (paramId === 'cornerRadius') return layer.cornerRadiusKeyable || null;
+  if (paramId.startsWith('dimensions')) return layer.size || null;
+  if (paramId === 'radialReach') return layer.cornerRadiusKeyable || null;
   return entryChannel(storedEntry(layer, paramId));
 }
 
@@ -80,8 +80,8 @@ export function readParam(layer, paramId, fallback) {
     if (layer.size && layer.size.value && layer.size.value[index] !== undefined) return layer.size.value[index];
     return Array.isArray(fallback) ? fallback[index] : fallback;
   }
-  if (paramId === 'size') return layer.size && layer.size.value ? layer.size.value : fallback;
-  if (paramId === 'cornerRadius') return layer.cornerRadius !== undefined ? layer.cornerRadius : fallback;
+  if (paramId === 'dimensions') return layer.size && layer.size.value ? layer.size.value : fallback;
+  if (paramId === 'radialReach' && layer.cornerRadius !== undefined) return layer.cornerRadius;
 
   const entry = storedEntry(layer, paramId);
   if (entry) {
@@ -99,7 +99,7 @@ export function writeParam(layer, paramId, value) {
     const size = ensureSize(layer);
     size.value[sizeAxisIndex(paramId)] = value;
     recordKeyframe(size, size.value);
-  } else if (paramId === 'cornerRadius') {
+  } else if (paramId === 'radialReach') {
     layer.cornerRadius = value;
     const corner = ensureCorner(layer);
     corner.value = [value];
@@ -143,8 +143,8 @@ export function toggleKeyframe(layer, paramId) {
     channel.kfs.splice(index, 1);
   } else {
     let value;
-    if (paramId.startsWith('size')) value = channel.value.slice();
-    else if (paramId === 'cornerRadius') value = [layer.cornerRadius || 25];
+    if (paramId.startsWith('dimensions')) value = channel.value.slice();
+    else if (paramId === 'radialReach') value = [layer.cornerRadius || 25];
     else value = channel.value ? channel.value.slice() : [100];
     channel.kfs.push({ t: time, v: value });
     channel.kfs.sort((a, b) => a.t - b.t);

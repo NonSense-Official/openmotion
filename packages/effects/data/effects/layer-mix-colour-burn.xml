@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.layer-mix-colour-burn" title="Layer Mix Colour Burn" hidden="true" family="other">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float burnChannel(float beneath, float overlay) {
+            float headroom = 1.0 - beneath;
+            return 1.0 - headroom / overlay;
+        }
+        void main() {
+            vec4 layerPixel = sampleTexture(sourceLayer.image, screenUv);
+            vec4 canvasPixel = sampleTexture(compositionLayer.image, screenUv);
+            vec3 weightedCanvas = canvasPixel.rgb * layerPixel.a;
+            vec3 mixed;
+            mixed.r = burnChannel(weightedCanvas.r, layerPixel.r);
+            mixed.g = burnChannel(weightedCanvas.g, layerPixel.g);
+            mixed.b = burnChannel(weightedCanvas.b, layerPixel.b);
+            gl_FragColor = vec4(mixed, layerPixel.a);
+        }
+]]></program>
+</effectDefinition>

@@ -110,7 +110,7 @@ export function initRuntimeFxDialog(ctx) {
 
       let value;
       if (param.dataType === 'bool') value = event.target.checked ? 1 : 0;
-      else if (param.dataType === 'color') value = parseHexColor(`ff${String(event.target.value).slice(1)}`);
+      else if (param.dataType === 'color') value = parseHexColor(String(event.target.value));
       else if (param.dataType === 'int') value = parseInt(event.target.value) || 0;
       else value = Number(event.target.value) || 0;
 

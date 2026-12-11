@@ -46,13 +46,18 @@ export function initRuntimeProjectOpen(ctx) {
         showPasswordDialog(metadata, () => loadProjectDocument(metadata));
         return;
       }
-      if (!response.ok) throw new Error('HTTP ' + response.status);
+      if (!response.ok) {
+        let detail = '';
+        try { detail = (await response.json()).error || ''; } catch { /* plain HTTP error */ }
+        throw new Error(detail || ('HTTP ' + response.status));
+      }
 
       const documentText = await response.text();
       const uploads = metadata.uploads || [];
       ctx.uploadedFiles = uploads;
-      // Stored native projects arrive as JSON; projects saved before the
-      // native format arrive as external XML and are translated on load.
+      // The server always hands over a native document; projects saved
+      // before the native format are translated there by the installed
+      // preset support addon, without changing the stored file.
       const isNative = Boolean(parseNativeProjectText(documentText));
       await window.MC.loadPreset(
         new File(
@@ -76,13 +81,22 @@ export function initRuntimeProjectOpen(ctx) {
           (runtime.activeScene && runtime.activeScene.title) || metadata.name || projectId;
       }
       if (rewriteUploadedAudioSources(uploads)) await runtime.prepareScene();
+      ctx.loadedProjectId = projectId;
+      ctx.openingProjectId = null;
       runtime.appendLogMessage('[PROJECT] open: ' + (metadata.name || projectId));
       const landing = document.getElementById('mc-landing');
       if (landing) landing.remove();
       const passwordBackdrop = document.getElementById('mc-pass-back');
       if (passwordBackdrop) passwordBackdrop.remove();
     } catch (error) {
+      // A failed open must never leave the stored project id attached
+      // to whatever scene is currently on screen (the bundled sample),
+      // or the next autosave would overwrite the stored project.
+      ctx.openingProjectId = null;
+      ctx.loadedProjectId = null;
+      ctx.currentProjectId = null;
       runtime.appendLogMessage('[PROJECT] failed to load: ' + error.message);
+      showLandingScreen();
     }
   }
 
@@ -131,6 +145,8 @@ export function initRuntimeProjectOpen(ctx) {
 
   async function openProjectById(projectId) {
     ctx.currentProjectId = projectId;
+    ctx.openingProjectId = projectId;
+    ctx.loadedProjectId = null;
     let metadata;
     try {
       const response = await fetch('/api/project/' + projectId);

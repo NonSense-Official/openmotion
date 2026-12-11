@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.tile-shift-rows" title="Tile Shift Rows" summary="Legacy random shift of each layer tile, kept for projects already using it." family="distort" keywords="distort,geometric" previewImage="./icons/icon-066.svg" retired="true">
+  <settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <numeric key="effectPower" value="0.1" minimum="0.0" maximum="1.0" increment="0.001" label="Effect Power" />
+    <vector2 key="shiftAmount" label="Shift Amount" />
+    <numeric key="quantity" value="10.0" minimum="0.5" maximum="200.0" label="Quantity" increment="0.1" marks="10" />
+    <numeric key="elongation" value="1.0" minimum="0.01" maximum="10.0" label="Elongation" increment="0.01" marks="1" />
+    <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />
+    <numeric key="randomSeed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
+    <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
+  </settings>
+  <program programKind="fragment" precisionLevel="high"><![CDATA[
+    float randomCell(vec2 cell) {
+      float wave = mod(dot(cell, vec2(719.310, 178.233)), 3.14);
+      return fract(sin(wave) * 33758.5453);
+    }
+    void main() {
+      vec2 p;
+      if (screenCoordinates) {
+        p = vec2(screenUv.x, 1.0 - screenUv.y) - 0.5;
+        p.x *= screenSizePixels.x / screenSizePixels.y;
+        p -= shiftAmount / 1200.0;
+      } else {
+        vec2 pixel = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
+        p = (pixel - layerCenterPixels) / length(layerSizePixels) - shiftAmount / 1200.0;
+      }
+      float radian = tiltAngle * 0.0174533;
+      vec2 tilt = vec2(p.x * sin(radian) + p.y * cos(radian),
+                         -p.x * cos(radian) + p.y * sin(radian));
+      vec2 cell = vec2(floor(tilt.x * quantity),
+                      floor(tilt.y * quantity / elongation));
+      vec2 directionRandom = vec2(
+        randomCell(vec2(cell.x, cell.y + 3937.7249 * randomSeed)),
+        randomCell(vec2(cell.x + 328.7319 + 432.7249 * randomSeed, cell.y - 971.382)));
+      vec2 source = screenUv + (directionRandom - 0.5) * 2.0 * effectPower;
+      source = abs(mod(source - 1.0, 2.0) - 1.0);
+      float originAlpha = sampleTexture(sourceLayer.image, screenUv).a;
+      gl_FragColor = sampleTexture(sourceLayer.image, source) * originAlpha;
+    }
+  ]]></program>
+</effectDefinition>

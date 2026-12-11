@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.difference-cutout" title="Difference Cutout" summary="Builds a mask from the colour difference between the layer and the composition behind it." family="opacity" previewImage="./icons/icon-066.svg" trial="true" retired="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+        <numeric key="cutoffLevel" value="0.10" minimum="0.0" maximum="3.5" increment="0.001" label="Cutoff Level" />
+        <numeric key="edgeSoftness" value="0.05" minimum="0.001" maximum="1.00" increment="0.001" label="Edge Softness" />
+        <numeric key="thickness" value="0.15" minimum="0.0" maximum="1.0" label="Thickness" />
+        <numeric key="shiftAmount" value="0.01" minimum="0.0" maximum="1.0" increment="0.001" label="Shift Amount" />
+        <choice key="operatingMethod" value="0" presentation="inlineOptions" label="Operating Method">
+            <option label="Opacity" value="0" />
+            <option label="Greyscale" value="1" />
+            <option label="Test Option" value="2" />
+        </choice>
+        <choice key="samplingMethod" value="0" presentation="inlineOptions" label="Sampling Method">
+            <option label="Straight Line" value="0" />
+            <option label="Smooth Curve" value="1" />
+        </choice>
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float cutoutMaskAt(vec2 uv) {
+            float onCanvas = step(0.0, uv.x) * step(uv.x, 1.0)
+                           * step(0.0, uv.y) * step(uv.y, 1.0);
+            vec4 front = sampleTexture(sourceLayer.image, uv) * onCanvas;
+            vec4 behind = sampleTexture(compositionLayer.image, uv);
+            float gap = length(front.rgb - behind.rgb) * front.a;
+            float low = cutoffLevel * (1.0 - edgeSoftness);
+            if (samplingMethod == 0) return clamp((gap - low) / (cutoffLevel - low), 0.0, 1.0);
+            return smoothstep(low, cutoffLevel, gap);
+        }
+        float scanDirection(vec2 axis, float signFlip, vec2 pixelStep) {
+            vec2 reach = axis * thickness * previewSizePixels * pixelStep;
+            reach.x *= screenSizePixels.y / screenSizePixels.x;
+            int taps = int(clamp(length(reach / pixelStep), 1.01, 30.01));
+            float strongest = 0.0;
+            for (int tap = 1; tap < taps; tap++) {
+                vec2 uv = screenUv + signFlip * reach * (float(tap) / float(taps - 1));
+                strongest = max(strongest, cutoutMaskAt(uv));
+            }
+            return strongest;
+        }
+        void main() {
+            vec2 pixelStep = 1.0 / textureSizeOf(sourceLayer.dimensions);
+            float towardRight = scanDirection(vec2(0.1, 0.0), 1.0, pixelStep);
+            float towardLeft = scanDirection(vec2(0.1, 0.0), -1.0, pixelStep);
+            float towardUp = scanDirection(vec2(0.0, 0.1), 1.0, pixelStep);
+            float towardDown = scanDirection(vec2(0.0, 0.1), -1.0, pixelStep);
+            float cutoutMask = max(min(towardLeft, towardRight), min(towardUp, towardDown));
+            vec4 front = sampleTexture(sourceLayer.image, screenUv);
+            if (thickness < 0.0001) cutoutMask = cutoutMaskAt(screenUv);
+            if (cutoutMask < shiftAmount) cutoutMask = 0.0;
+            if (operatingMethod == 0) gl_FragColor = front * cutoutMask;
+            else if (operatingMethod == 2) gl_FragColor = vec4(towardLeft, towardUp, towardRight, 1.0) * front.a;
+            else gl_FragColor = vec4(vec3(cutoutMask), 1.0) * front.a;
+        }
+    ]]></program>
+</effectDefinition>

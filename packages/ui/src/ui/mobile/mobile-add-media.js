@@ -80,9 +80,9 @@ export function renderAddMedia(area) {
           fillType: 'media',
           fillImage: uri,
           mediaScaleMode: video ? 'fit' : 'fill',
-          shapeType: 'motioncraft.shape.13',
+          shapeType: 'motioncraft.shape.rectangle',
           size,
-          shapeProps: { size: { dataType: 'vector2', channel: size } },
+          shapeProps: { dimensions: { dataType: 'vector2', channel: size } },
           transform: internal.centeredTransform(
             Math.round(meta.width / 2),
             Math.round(meta.height / 2),

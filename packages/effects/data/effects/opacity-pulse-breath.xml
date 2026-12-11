@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.opacity-pulse-breath" title="Opacity Pulse Breath" summary="Swings layer transparency following a wave while the duration runs." family="opacity" keywords="opacity,visibility,auto" previewImage="./effect-thumb/opacity-pulse-breath.webp" retired="true">
+    <settings>
+        <numeric key="repetitionRate" value="2.0" minimum="0.1" maximum="16.0" label="Repetition Rate" />
+        <numeric key="effectPower" value="1" minimum="0" maximum="1" label="Effect Power" valueKind="percentage" />
+        <range key="startingCycleOffset" value="0" minimum="0" maximum="2" label="Starting Cycle Offset" />
+        <choice key="waveAmount" value="0" presentation="inlineOptions" label="Wave Amount">
+            <option label="Sine Curve" value="0" />
+            <option label="Triangle Wave" value="1" />
+        </choice>
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            const travel = frame.time * frame.duration * settings.repetitionRate + settings.startingCycleOffset;
+            let swing;
+            if (settings.waveAmount == 0) swing = Math.sin(travel * 3.14159);
+            else swing = motioncraftScript.triangle(travel / 2.0);
+            const part = 0.5 + swing * 0.5;
+            layer.alpha *= (1.0 - part) * (1.0 - settings.effectPower) + part;
+            return layer;
+        }
+]]></behavior>
+</effectDefinition>

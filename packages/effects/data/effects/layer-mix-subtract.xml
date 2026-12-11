@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.layer-mix-subtract" title="Layer Mix Subtract" hidden="true" family="other">
+<settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <media key="compositionLayer" sourceKind="composition" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec4 removingPixel = sampleTexture(sourceLayer.image, screenUv);
+            vec4 keptPixel = sampleTexture(compositionLayer.image, screenUv);
+            vec3 remaining = keptPixel.rgb * removingPixel.a;
+            remaining.r += -removingPixel.r;
+            remaining.g += -removingPixel.g;
+            remaining.b += -removingPixel.b;
+            gl_FragColor = vec4(remaining, removingPixel.a);
+        }
+]]></program>
+</effectDefinition>

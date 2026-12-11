@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.layer-mix-linear-dodge" title="Layer Mix Linear Dodge" hidden="true" family="other">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec4 incoming = sampleTexture(sourceLayer.image, screenUv);
+            vec4 existing = sampleTexture(compositionLayer.image, screenUv);
+            vec3 accumulated = existing.rgb * incoming.a;
+            accumulated.r += incoming.r;
+            accumulated.g += incoming.g;
+            accumulated.b += incoming.b;
+            gl_FragColor = vec4(accumulated, incoming.a);
+        }
+]]></program>
+</effectDefinition>

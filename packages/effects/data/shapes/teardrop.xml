@@ -1,0 +1,42 @@
+<shapeDefinition identifier="motioncraft.shape.teardrop" title="Teardrop">
+  <settings>
+    <numeric key="radialReach" label="Radial Reach" minimum="0" maximum="2000" increment="1" value="100" />
+    <numeric key="tailLength" label="Tail Length" minimum="0" maximum="5000" increment="1" value="200" />
+    <numeric key="squeezeAmount" label="Squeeze Amount" minimum="1" maximum="10" increment="0.01" value="2.5" />
+    <numeric key="horizontalSize" label="Horizontal Size" minimum="0" maximum="100" increment="0.1" value="0" />
+  </settings>
+  <anchor key="radius" setting="radialReach" anchorKind="horizontal" marker="gripMarker" />
+  <anchor key="tail" setting="tailLength" anchorKind="vertical" inverted="y" marker="gripMarker" />
+  <behavior language="javascript"><![CDATA[
+    // The right half is authored once and mirrored for the left;
+    // squeeze draws the tip handles toward the vertical axis.
+    const HANDLE_RATIO = 0.5522847498307936;
+    function tipHeight(settings) {
+      return -settings.radialReach * settings.tailLength / 100;
+    }
+    function buildAnchors(settings) {
+      return { radius: [settings.radialReach, 0], tail: [0, tipHeight(settings)] };
+    }
+    function buildOutline(settings) {
+      const r = settings.radialReach, k = r * HANDLE_RATIO;
+      const tipY = tipHeight(settings);
+      const pull = [r / settings.squeezeAmount, tipY / settings.squeezeAmount];
+      const outline = [];
+      if (settings.horizontalSize > 0.001) {
+        const half = r * settings.horizontalSize / 100;
+        outline.push({ p: [-half, tipY], in: [-pull[0], pull[1]] });
+        outline.push({ p: [half, tipY], out: [pull[0], pull[1]] });
+      } else {
+        outline.push({ p: [0, tipY], in: [-pull[0], pull[1]], out: [pull[0], pull[1]] });
+      }
+      const rightHalf = [
+        { p: [r, 0], in: [r, -k], out: [r, k] },
+        { p: [0, r], in: [k, r], out: [-k, r] }
+      ];
+      outline.push(...rightHalf);
+      outline.push({ p: [-r, 0], in: [-r, k], out: [-r, -k] });
+      outline.push({ closed: true });
+      return outline;
+    }
+  ]]></behavior>
+</shapeDefinition>

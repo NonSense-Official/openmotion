@@ -19,12 +19,13 @@
 // easing }] } where time is normalized to the layer span and easing is a
 // MotionCraft easing name with numeric parameters, for example
 // "bezier 0.42 0 0.58 1". Media references use motioncraft-media:<name>.
-// Effect and shape references use motioncraft.effect.NNN and
-// motioncraft.shape.NN identifiers.
+// Effect and shape references use semantic identifiers such as
+// motioncraft.effect.halo-glow and motioncraft.shape.rectangle.
 //
 // This module converts between that document and the editor runtime scene.
-// It knows nothing about any external project schema; importing external
-// projects lives in external-project-import.js next to this file.
+// It knows nothing about any external project schema. External preset
+// documents are translated by the bundled preset support addon, which
+// hands this module a native document.
 
 import { readHexColor } from '../easing/easing-values.js';
 import { readCurveExpression } from '../easing/easing-curves.js';
@@ -459,9 +460,9 @@ function layerFromNative(native) {
     scene: native.composition ? sceneFromNativeProject(native.composition) : null,
   });
 
-  if (shapeProps.startAngle) layer.startAngle = shapeProps.startAngle.channel;
-  if (shapeProps.endAngle) layer.endAngle = shapeProps.endAngle.channel;
-  if (shapeProps.size) layer.size = shapeProps.size.channel;
+  if (shapeProps.startingPoint) layer.startAngle = shapeProps.startingPoint.channel;
+  if (shapeProps.endingPoint) layer.endAngle = shapeProps.endingPoint.channel;
+  if (shapeProps.dimensions) layer.size = shapeProps.dimensions.channel;
 
   const editor = native.editor || {};
   for (const field of EDITOR_FIELDS) {
@@ -666,4 +667,89 @@ export function indexSceneHierarchy(scene) {
   }
   scene.layerById = layerById;
   return layerById;
+}
+
+const NATIVE_EASING_NAMES = new Set([
+  'linear', 'bezier', 'spring', 'spring-reverse', 'spring-steps',
+  'cycle', 'bounce', 'bounce-reverse', 'steps', 'noise',
+]);
+
+function normalizeEasingName(value) {
+  if (!value) return value;
+  const words = String(value).trim().split(/\s+/).filter(Boolean);
+  const local = words[0] === 'local';
+  const name = local ? words[1] : words[0];
+  if (!NATIVE_EASING_NAMES.has(name)) return 'linear';
+  return words.join(' ');
+}
+
+// Keep a runtime scene inside the native vocabulary before it is saved:
+// media references use the native scheme, effect short ids follow the
+// semantic effect id, and easing names are native names.
+export function normalizeNativeScene(scene) {
+  if (!scene) return scene;
+  const visitChannel = (channel) => {
+    for (const frame of channel?.kfs || []) {
+      if (frame.e) frame.e = normalizeEasingName(frame.e);
+    }
+  };
+  const visitLayer = (layer) => {
+    if (layer.fillImage) layer.fillImage = nativeMediaUri(layer.fillImage);
+    if (layer.fillVideo) layer.fillVideo = nativeMediaUri(layer.fillVideo);
+    if (layer.src) layer.src = nativeMediaUri(layer.src);
+    for (const channel of Object.values(layer.transform || {})) visitChannel(channel);
+    visitChannel(layer.gain);
+    visitChannel(layer.size);
+    visitChannel(layer.startAngle);
+    visitChannel(layer.endAngle);
+    for (const property of Object.values(layer.shapeProps || {})) {
+      visitChannel(property?.channel);
+    }
+    for (const effect of layer.effects || []) {
+      effect.shortId = String(effect.id || '').split('.').pop();
+      if (effect.applyLocally === undefined) effect.applyLocally = true;
+      for (const parameter of effect.params || []) visitChannel(parameter.channel);
+    }
+    for (const child of layer.children || []) visitLayer(child);
+    if (layer.scene) visitScene(layer.scene);
+  };
+  const visitScene = (container) => {
+    for (const media of container.media || []) {
+      if (media.uri) media.uri = nativeMediaUri(media.uri);
+    }
+    for (const entry of container.audio || []) {
+      if (entry.src) entry.src = nativeMediaUri(entry.src);
+    }
+    for (const layer of container.layers || []) visitLayer(layer);
+  };
+  visitScene(scene);
+  return scene;
+}
+
+// Open a project document in the native format. Anything else is not a
+// MotionCraft project document; external preset documents are translated
+// by an installed preset support addon before they reach the editor.
+export function sceneFromProjectText(text, filename = '') {
+  const document = parseNativeProjectText(text);
+  if (!document) {
+    throw new Error(
+      `${filename || 'project'}: not a MotionCraft native project. `
+      + 'Install the bundled preset support addon to open external preset files.',
+    );
+  }
+  const scene = sceneFromNativeProject(document);
+  scene.filename = filename;
+  if (!scene.title && filename) scene.title = filename.replace(/\.[^.]+$/, '');
+  return scene;
+}
+
+export function projectDocumentFromText(text, filename = '') {
+  const document = parseNativeProjectText(text);
+  if (!document) {
+    throw new Error(
+      `${filename || 'project'}: not a MotionCraft native project. `
+      + 'Install the bundled preset support addon to open external preset files.',
+    );
+  }
+  return document;
 }

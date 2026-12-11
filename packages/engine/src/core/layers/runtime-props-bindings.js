@@ -26,8 +26,8 @@ export function initRuntimePropsBindings(ctx) {
         const layer = selectedLayer();
         if (!layer) return;
         beginEdit();
-        layer.fillColor = parseHexColor(`ff${color.slice(1)}`);
-        field('#mc-propFill').value = `#ff${color.slice(1)}`;
+        layer.fillColor = parseHexColor(color);
+        field('#mc-propFill').value = `${color}ff`;
         field('#mc-propColor').value = color;
         commitEdit();
       });
@@ -68,7 +68,7 @@ export function initRuntimePropsBindings(ctx) {
         return;
       }
       const hex = rawValue[0] === '#' ? rawValue.slice(1) : rawValue;
-      const fullHex = hex.length === 6 ? `ff${hex}` : hex.length === 7 ? `ff${hex.slice(1)}` : hex;
+      const fullHex = hex.length === 6 ? `${hex}ff` : hex;
       const layer = selectedLayer();
       if (!layer) return;
       beginEdit();
@@ -81,9 +81,9 @@ export function initRuntimePropsBindings(ctx) {
       const layer = selectedLayer();
       if (!layer) return;
       beginEdit();
-      layer.fillColor = parseHexColor(`ff${String(event.target.value).slice(1)}`);
+      layer.fillColor = parseHexColor(String(event.target.value));
       liveRender();
-      fillTextInput.value = `#ff${String(event.target.value).slice(1)}`;
+      fillTextInput.value = `${String(event.target.value)}ff`;
     });
     fillColorInput.addEventListener('change', commitEdit);
   }
@@ -162,7 +162,7 @@ export function initRuntimePropsBindings(ctx) {
         const color = String(field('#mc-propBordColor').value || '#ffffff');
         layer.border = {
           direction: field('#mc-propBordDir').value || 'outside',
-          color: parseHexColor(`ff${color.slice(1)}`),
+          color: parseHexColor(color),
           size,
           enabled: true,
         };
@@ -196,7 +196,7 @@ export function initRuntimePropsBindings(ctx) {
         layer.shadow = {
           enabled: true,
           direction: 'outside',
-          color: parseHexColor(`80${color.slice(1)}`),
+          color: parseHexColor(`${color}80`),
           size,
           offset: [
             Number(field('#mc-propShadX').value) || 0,

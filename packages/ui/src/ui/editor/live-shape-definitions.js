@@ -1,89 +1,175 @@
-const sizeParam = (label = 'Dimensions') => ({ kind: 'vector2', key: 'size', label, value: [100, 100], valueKind: 'dimensions' });
-const numberParam = (key, label, fallback, extra = {}) => ({
-  kind: 'numeric', key, label, minimum: 0, maximum: 2000, value: fallback, increment: 1, unit: 'px', ...extra
-});
-const angleParam = (key, label, fallback) => ({
-  kind: 'numeric', key, label, minimum: -3600, maximum: 3600, value: fallback, increment: 1, unit: '°', degrees: true
-});
-const countParam = (key, label, fallback) => ({
-  kind: 'range', key, label, minimum: 3, maximum: 32, value: fallback, increment: 1, unit: ''
-});
-const pointParam = (key, label, fallback) => ({ kind: 'vector2', key, label, value: fallback });
-const toggleParam = (fallback) => ({ kind: 'toggle', key: 'closed', label: 'Close Outline', value: fallback });
-
-const SHAPE_KEYS = {
-  'motioncraft.shape.01': 'arc', 'motioncraft.shape.02': 'arrow',
-  'motioncraft.shape.04': 'circle', 'motioncraft.shape.08': 'penta',
-  'motioncraft.shape.09': 'pie', 'motioncraft.shape.10': 'plus',
-  'motioncraft.shape.11': 'poly', 'motioncraft.shape.13': 'rect',
-  'motioncraft.shape.14': 'roundrect', 'motioncraft.shape.16': 'star',
-  'motioncraft.shape.19': 'triangle', 'motioncraft.shape.20': 'wideline'
-};
-
+// Live shape panel definitions. Keys and labels match the shape
+// definition files in packages/effects/data/shapes exactly, so the
+// panel edits the same properties the outline builder reads.
 const SHAPES = {
-  rect: { title: 'Rectangle', settings: [sizeParam()] },
-  roundrect: { title: 'Rounded Rectangle', settings: [sizeParam(), numberParam('cornerRadius', 'Radius', 25)] },
-  circle: { title: 'Circle', settings: [numberParam('radius', 'Radius', 100)] },
-  star: {
-    title: 'Star',
+  'motioncraft.shape.arc-segment': {
+    title: "Arc Segment",
     settings: [
-      countParam('pointCount', 'Point', 5),
-      numberParam('outerRadius', 'Radius 1', 100),
-      numberParam('innerRadius', 'Radius 2', 50),
-      angleParam('offsetAngle', 'Corner', 0)
-    ]
+      { kind: "numeric", key: "startingPoint", label: "Starting Point", value: 0, minimum: -3600, maximum: 3600, increment: 1, degrees: true, unit: '°' },
+      { kind: "numeric", key: "endingPoint", label: "Ending Point", value: 90, minimum: -3600, maximum: 3600, increment: 1, degrees: true, unit: '°' },
+      { kind: "numeric", key: "radialReach", label: "Radial Reach", value: 100, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "toggle", key: "closeOutline", label: "Close Outline", value: false },
+    ],
   },
-  poly: {
-    title: 'Polygon',
-    settings: [countParam('sideCount', 'Side', 6), numberParam('radius', 'Radius', 100), angleParam('offsetAngle', 'Corner', 0)]
-  },
-  penta: {
-    title: 'Pentagon',
-    settings: [countParam('sideCount', 'Side', 5), numberParam('radius', 'Radius', 100), angleParam('offsetAngle', 'Corner', 0)]
-  },
-  triangle: {
-    title: 'Triangle',
+  'motioncraft.shape.arrow-shape': {
+    title: "Arrow Shape",
     settings: [
-      pointParam('p1', 'Point 1', [-100, 100]),
-      pointParam('p2', 'Point 2', [0, -100]),
-      pointParam('p3', 'Point 3', [100, 100]),
-      toggleParam(true)
-    ]
+      { kind: "vector2", key: "startingPoint", label: "Starting Point", value: [0.0, 0.0] },
+      { kind: "vector2", key: "endingPoint", label: "Ending Point", value: [250.0, -250.0] },
+      { kind: "numeric", key: "tailThickness", label: "Tail Thickness", value: 40, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "arrowheadWidth", label: "Arrowhead Width", value: 120, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "arrowheadLength", label: "Arrowhead Length", value: 130, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+    ],
   },
-  plus: { title: 'Plus Sign', settings: [sizeParam(), numberParam('stemSize', 'Thickness', 50)] },
-  arrow: {
-    title: 'Arrow',
+  'motioncraft.shape.speech-callout': {
+    title: "Speech Callout",
     settings: [
-      numberParam('length', 'Length', 200),
-      numberParam('width', 'Width', 80),
-      numberParam('headLength', 'Arrowhead Length', 100)
-    ]
+      { kind: "vector2", key: "dimensions", label: "Dimensions", value: [100.0, 100.0], valueKind: 'dimensions' },
+      { kind: "vector2", key: "tailLength", label: "Tail Length", value: [-50.0, 150.0] },
+      { kind: "numeric", key: "radialReach", label: "Radial Reach", value: 25, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "tailThickness", label: "Tail Thickness", value: 40, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+    ],
   },
-  pie: {
-    title: 'Pie',
-    settings: [angleParam('startAngle', 'Start', 45), angleParam('endAngle', 'End', 90), numberParam('radius', 'Radius', 100)]
-  },
-  arc: {
-    title: 'Arc',
+  'motioncraft.shape.circle': {
+    title: "Circle",
     settings: [
-      angleParam('startAngle', 'Start', 0),
-      angleParam('endAngle', 'End', 90),
-      numberParam('radius', 'Radius', 100),
-      toggleParam(false)
-    ]
+      { kind: "vector2", key: "dimensions", label: "Dimensions", value: [100.0, 100.0], valueKind: 'dimensions' },
+    ],
   },
-  wideline: {
-    title: 'Thick Line',
+  'motioncraft.shape.line': {
+    title: "Line",
     settings: [
-      pointParam('start', 'Start', [0, 0]),
-      pointParam('end', 'End', [250, -250]),
-      numberParam('lineWidth', 'Thickness', 40)
-    ]
-  }
+      { kind: "vector2", key: "pointNumber1", label: "Point Number 1", value: [-100.0, 100.0] },
+      { kind: "vector2", key: "pointNumber2", label: "Point Number 2", value: [100.0, -100.0] },
+    ],
+  },
+  'motioncraft.shape.crescent-moon': {
+    title: "Crescent Moon",
+    settings: [
+      { kind: "numeric", key: "radialReach", label: "Radial Reach", value: 100, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "shiftAmount", label: "Shift Amount", value: 250, minimum: 0, maximum: 1000, increment: 1, unit: 'px' },
+    ],
+  },
+  'motioncraft.shape.multi-petal': {
+    title: "Multi Petal",
+    settings: [
+      { kind: "range", key: "pointCount", label: "Point Count", value: 5, minimum: 3, maximum: 32, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "outerRadialReach", label: "Outer Radial Reach", value: 100, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "innerRadialReach", label: "Inner Radial Reach", value: 50, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "tiltAngle", label: "Tilt Angle", value: 0, minimum: -3600, maximum: 3600, increment: 1, degrees: true, unit: '°' },
+    ],
+  },
+  'motioncraft.shape.pentagon': {
+    title: "Pentagon",
+    settings: [
+      { kind: "vector2", key: "pointNumber1", label: "Point Number 1", value: [-100.0, -100.0] },
+      { kind: "vector2", key: "pointNumber2", label: "Point Number 2", value: [0.0, -100.0] },
+      { kind: "vector2", key: "pointNumber3", label: "Point Number 3", value: [0.0, 0.0] },
+      { kind: "vector2", key: "pointNumber4", label: "Point Number 4", value: [100.0, 100.0] },
+      { kind: "vector2", key: "pointNumber5", label: "Point Number 5", value: [-100.0, 100.0] },
+      { kind: "toggle", key: "closeOutline", label: "Close Outline", value: true },
+    ],
+  },
+  'motioncraft.shape.pie-slice': {
+    title: "Pie Slice",
+    settings: [
+      { kind: "numeric", key: "startingPoint", label: "Starting Point", value: 45, minimum: -3600, maximum: 3600, increment: 1, degrees: true, unit: '°' },
+      { kind: "numeric", key: "endingPoint", label: "Ending Point", value: 90, minimum: -3600, maximum: 3600, increment: 1, degrees: true, unit: '°' },
+      { kind: "numeric", key: "radialReach", label: "Radial Reach", value: 100, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+    ],
+  },
+  'motioncraft.shape.plus-sign': {
+    title: "Plus Sign",
+    settings: [
+      { kind: "vector2", key: "dimensions", label: "Dimensions", value: [100.0, 100.0], valueKind: 'dimensions' },
+      { kind: "numeric", key: "horizontalSize", label: "Horizontal Size", value: 50, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+    ],
+  },
+  'motioncraft.shape.polygon': {
+    title: "Polygon",
+    settings: [
+      { kind: "range", key: "sideCount", label: "Side Count", value: 6, minimum: 3, maximum: 32, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "radialReach", label: "Radial Reach", value: 100, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "tiltAngle", label: "Tilt Angle", value: 0, minimum: -3600, maximum: 3600, increment: 1, degrees: true, unit: '°' },
+    ],
+  },
+  'motioncraft.shape.quadrilateral': {
+    title: "Quadrilateral",
+    settings: [
+      { kind: "vector2", key: "pointNumber1", label: "Point Number 1", value: [-100.0, -100.0] },
+      { kind: "vector2", key: "pointNumber2", label: "Point Number 2", value: [50.0, -100.0] },
+      { kind: "vector2", key: "pointNumber3", label: "Point Number 3", value: [100.0, 100.0] },
+      { kind: "vector2", key: "pointNumber4", label: "Point Number 4", value: [-100.0, 100.0] },
+      { kind: "toggle", key: "closeOutline", label: "Close Outline", value: true },
+    ],
+  },
+  'motioncraft.shape.rectangle': {
+    title: "Rectangle",
+    settings: [
+      { kind: "vector2", key: "dimensions", label: "Dimensions", value: [100.0, 100.0], valueKind: 'dimensions' },
+    ],
+  },
+  'motioncraft.shape.rounded-rectangle': {
+    title: "Rounded Rectangle",
+    settings: [
+      { kind: "vector2", key: "dimensions", label: "Dimensions", value: [100.0, 100.0], valueKind: 'dimensions' },
+      { kind: "numeric", key: "radialReach", label: "Radial Reach", value: 25, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+    ],
+  },
+  'motioncraft.shape.stamp-edge': {
+    title: "Stamp Edge",
+    settings: [
+      { kind: "vector2", key: "dimensions", label: "Dimensions", value: [150.0, 150.0], valueKind: 'dimensions' },
+      { kind: "numeric", key: "radialReach", label: "Radial Reach", value: 5, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "perforationDimensions", label: "Perforation Dimensions", value: 40, minimum: 0, maximum: 500, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "gapSize", label: "Gap Size", value: 20, minimum: 0, maximum: 500, increment: 1, unit: 'px' },
+    ],
+  },
+  'motioncraft.shape.star': {
+    title: "Star",
+    settings: [
+      { kind: "range", key: "pointCount", label: "Point Count", value: 5, minimum: 3, maximum: 32, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "outerRadialReach", label: "Outer Radial Reach", value: 100, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "innerRadialReach", label: "Inner Radial Reach", value: 50, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "tiltAngle", label: "Tilt Angle", value: 0, minimum: -3600, maximum: 3600, increment: 1, degrees: true, unit: '°' },
+    ],
+  },
+  'motioncraft.shape.teardrop': {
+    title: "Teardrop",
+    settings: [
+      { kind: "numeric", key: "radialReach", label: "Radial Reach", value: 100, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "tailLength", label: "Tail Length", value: 200, minimum: 0, maximum: 5000, increment: 1, unit: 'px' },
+      { kind: "numeric", key: "squeezeAmount", label: "Squeeze Amount", value: 2.5, minimum: 1, maximum: 10, increment: 0.01, unit: 'px' },
+      { kind: "numeric", key: "horizontalSize", label: "Horizontal Size", value: 0, minimum: 0, maximum: 100, increment: 0.1, unit: 'px' },
+    ],
+  },
+  'motioncraft.shape.retired-test-outline': {
+    title: "Retired Test Outline",
+    settings: [
+      { kind: "vector2", key: "dimensions", label: "Dimensions", value: [100.0, 100.0], valueKind: 'dimensions' },
+      { kind: "toggle", key: "testValue", label: "Test Value", value: false },
+    ],
+  },
+  'motioncraft.shape.triangle': {
+    title: "Triangle",
+    settings: [
+      { kind: "vector2", key: "pointNumber1", label: "Point Number 1", value: [-100.0, 100.0] },
+      { kind: "vector2", key: "pointNumber2", label: "Point Number 2", value: [0.0, -100.0] },
+      { kind: "vector2", key: "pointNumber3", label: "Point Number 3", value: [100.0, 100.0] },
+      { kind: "toggle", key: "closeOutline", label: "Close Outline", value: true },
+    ],
+  },
+  'motioncraft.shape.thick-line': {
+    title: "Thick Line",
+    settings: [
+      { kind: "vector2", key: "startingPoint", label: "Starting Point", value: [0.0, 0.0] },
+      { kind: "vector2", key: "endingPoint", label: "Ending Point", value: [250.0, -250.0] },
+      { kind: "numeric", key: "horizontalSize", label: "Horizontal Size", value: 40, minimum: 0, maximum: 2000, increment: 1, unit: 'px' },
+    ],
+  },
 };
 
 export function shapeDefinition(layer) {
-  if (!layer) return SHAPES.rect;
-  const key = SHAPE_KEYS[layer.shapeType] || 'rect';
-  return SHAPES[key] || SHAPES.rect;
+  if (!layer) return SHAPES['motioncraft.shape.rectangle'];
+  return SHAPES[layer.shapeType] || SHAPES['motioncraft.shape.rectangle'];
 }

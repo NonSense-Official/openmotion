@@ -9,7 +9,7 @@ export function initRuntimePropsFields(ctx) {
   const fontOptionsHtml = (...args) => ctx.fontOptionsHtml(...args);
 
   function colorInputValue(hex) {
-    return /^#[0-9a-f]{9}$/i.test(hex) ? `#${hex.slice(3)}` : hex;
+    return /^#[0-9a-f]{9}$/i.test(hex) ? hex.slice(0, 7) : hex;
   }
 
   function fillTransformFields(panel, layer) {
@@ -85,9 +85,7 @@ export function initRuntimePropsFields(ctx) {
     const hex = runtime.colorChannelToHex(layer.fillColor);
     panel.querySelector('#mc-propFill').value = hex;
     if (/^#[0-9a-f]{8}$/i.test(hex)) {
-      panel.querySelector('#mc-propColor').value = hex.slice(0, 3) === '#ff' || hex.length === 9
-        ? `#${hex.slice(3)}`
-        : hex;
+      panel.querySelector('#mc-propColor').value = hex.slice(0, 7);
     }
   }
 

@@ -57,55 +57,116 @@ const glBlendFactors = {
   normal: [1, 771]
 };
 
+// Colour-space helpers and per-mode blend bodies, written for
+// MotionCraft. The fragment shader that hosts a body provides
+// upperLayer (the layer being drawn, premultiplied by its alpha in the
+// caller for the lower colour) and lowerLayer (what is already on the
+// canvas), and reads blendedColour back.
 const hsvShaderHelpers = [
-  'vec3 rgbToHsv(vec3 color) {',
-  '  vec4 offsets = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);',
-  '  vec4 swapped = mix(vec4(color.bg, offsets.wz), vec4(color.gb, offsets.xy), step(color.b, color.g));',
-  '  vec4 ordered = mix(vec4(swapped.xyw, color.r), vec4(color.r, swapped.yzx), step(swapped.x, color.r));',
-  '  float spread = ordered.x - min(ordered.w, ordered.y);',
-  '  float epsilon = 1.0e-10;',
-  '  return vec3(abs(ordered.z + (ordered.w - ordered.y) / (6.0 * spread + epsilon)), spread / (ordered.x + epsilon), ordered.x);',
+  'vec3 colourToHsv(vec3 colour) {',
+  '  float peak = max(colour.r, max(colour.g, colour.b));',
+  '  float floorValue = min(colour.r, min(colour.g, colour.b));',
+  '  float span = peak - floorValue;',
+  '  float hue = 0.0;',
+  '  if (span > 0.00001) {',
+  '    if (peak == colour.r) hue = mod((colour.g - colour.b) / span, 6.0);',
+  '    else if (peak == colour.g) hue = (colour.b - colour.r) / span + 2.0;',
+  '    else hue = (colour.r - colour.g) / span + 4.0;',
+  '    hue /= 6.0;',
+  '  }',
+  '  float saturation = peak <= 0.00001 ? 0.0 : span / peak;',
+  '  return vec3(hue, saturation, peak);',
   '}',
-  'vec3 hsvToRgb(vec3 color) {',
-  '  vec4 offsets = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);',
-  '  vec3 shifted = abs(fract(color.xxx + offsets.xyz) * 6.0 - offsets.www);',
-  '  return color.z * mix(offsets.xxx, clamp(shifted - offsets.xxx, 0.0, 1.0), color.y);',
+  'vec3 hsvToColour(vec3 hsv) {',
+  '  float chroma = hsv.z * hsv.y;',
+  '  float sector = fract(hsv.x) * 6.0;',
+  '  float second = chroma * (1.0 - abs(mod(sector, 2.0) - 1.0));',
+  '  vec3 picked = vec3(0.0);',
+  '  if (sector < 1.0) picked = vec3(chroma, second, 0.0);',
+  '  else if (sector < 2.0) picked = vec3(second, chroma, 0.0);',
+  '  else if (sector < 3.0) picked = vec3(0.0, chroma, second);',
+  '  else if (sector < 4.0) picked = vec3(0.0, second, chroma);',
+  '  else if (sector < 5.0) picked = vec3(second, 0.0, chroma);',
+  '  else picked = vec3(chroma, 0.0, second);',
+  '  return picked + (hsv.z - chroma);',
   '}'
 ].join('\n');
 
-const yuvConversion = 'mat3 toYuv = mat3(0.299, 0.587, 0.114, -0.14713, -0.28886, 0.436, 0.615, -0.51499, -0.10001); '
-  + 'mat3 fromYuv = mat3(1.0, 0.0, 1.13983, 1.0, -0.39465, -0.58060, 1.0, 2.03211, 0.0); ';
+// Brightness/chroma split used by the luminance and colour modes. The
+// matrix rows are the standard luma weights; the inverse rebuilds RGB
+// from brightness plus the two colour-difference channels.
+const brightnessSplit = [
+  'vec3 splitBrightness(vec3 colour) {',
+  '  return vec3(',
+  '    dot(colour, vec3(0.299, 0.587, 0.114)),',
+  '    dot(colour, vec3(-0.14713, -0.28886, 0.436)),',
+  '    dot(colour, vec3(0.615, -0.51499, -0.10001)));',
+  '}',
+  'vec3 joinBrightness(vec3 parts) {',
+  '  return vec3(',
+  '    parts.x + 1.13983 * parts.z,',
+  '    parts.x - 0.39465 * parts.y - 0.58060 * parts.z,',
+  '    parts.x + 2.03211 * parts.y);',
+  '}'
+].join('\n');
 
 const shaderBlendBodies = {
-  luminance: `${yuvConversion}vec3 result = vec3((top * toYuv).r, (bot * toYuv).gb) * fromYuv;`,
-  color: `${yuvConversion}vec3 result = vec3((bot * toYuv).r, (top * toYuv).gb) * fromYuv;`,
+  luminance: {
+    header: brightnessSplit,
+    body: 'vec3 blendedColour = joinBrightness(vec3(splitBrightness(upperLayer).x, splitBrightness(lowerLayer).yz));'
+  },
+  color: {
+    header: brightnessSplit,
+    body: 'vec3 blendedColour = joinBrightness(vec3(splitBrightness(lowerLayer).x, splitBrightness(upperLayer).yz));'
+  },
   saturation: {
     header: hsvShaderHelpers,
-    body: 'vec3 baseHsv = rgbToHsv(bot); vec3 result = hsvToRgb(vec3(baseHsv.r, rgbToHsv(top).g, baseHsv.b));'
+    body: 'vec3 lowerHsv = colourToHsv(lowerLayer);'
+      + ' vec3 blendedColour = hsvToColour(vec3(lowerHsv.x, colourToHsv(upperLayer).y, lowerHsv.z));'
   },
   hue: {
     header: hsvShaderHelpers,
-    body: 'vec3 result = hsvToRgb(vec3(rgbToHsv(top).r, rgbToHsv(bot).gb));'
+    body: 'vec3 lowerHsv = colourToHsv(lowerLayer);'
+      + ' vec3 blendedColour = hsvToColour(vec3(colourToHsv(upperLayer).x, lowerHsv.yz));'
   },
-  'darker-color': 'vec3 weights = vec3(0.2126, 0.7152, 0.0722); vec3 result = length(weights * top) > length(weights * bot) ? bot : top;',
-  'lighter-color': 'vec3 weights = vec3(0.2126, 0.7152, 0.0722); vec3 result = length(weights * top) > length(weights * bot) ? top : bot;',
-  divide: 'vec3 result = bot / max(top, 1e-4);',
-  subtract: 'vec3 result = bot - top;',
-  'linear-burn': 'vec3 result = top + bot - 1.;',
-  'color-burn': 'vec3 result = 1. - (1. - bot) / max(top, 1e-4);',
-  'color-dodge': 'vec3 result = bot / max(1. - top, 1e-4);',
-  exclusion: 'vec3 result = 0.5 - 2. * (bot - 0.5) * (top - 0.5);',
-  difference: 'vec3 result = abs(bot - top);',
-  diff: 'vec3 result = abs(bot - top);',
-  lighten: 'vec3 result = max(top, bot);',
-  darken: 'vec3 result = min(top, bot);',
-  'pin-light': 'vec3 pick = step(0.5, top); vec3 result = pick * max(bot, 2. * (top - 0.5)) + (1. - pick) * min(bot, 2. * top);',
-  'vivid-light': 'vec3 pick = step(0.5, top); vec3 result = pick * (1. - (1. - bot) * (2. * (top - 0.5))) + (1. - pick) * (bot * (1. - 2. * top));',
-  'linear-light': 'vec3 pick = step(0.5, top); vec3 result = pick * (bot + 2. * (top - 0.5)) + (1. - pick) * (bot + 2. * top - 1.);',
-  'hard-light': 'vec3 pick = step(0.5, top); vec3 result = pick * (1. - (1. - bot) * (1. - 2. * (top - 0.5))) + (1. - pick) * (bot * (2. * top));',
-  overlay: 'vec3 pick = step(0.5, bot); vec3 result = pick * (1. - (1. - 2. * (bot - 0.5)) * (1. - top)) + (1. - pick) * ((2. * bot) * top);',
-  'soft-light': 'vec3 pick = step(0.5, top); vec3 result = pick * (1. - (1. - bot) * (1. - (top - 0.5))) + (1. - pick) * (bot * (top + 0.5));',
-  'soft-overlay': 'vec3 pick = step(0.5, bot); vec3 result = pick * (1. - (1. - bot) * (1. - (top - 0.5))) + (1. - pick) * (bot * (top + 0.5));'
+  'darker-color': 'vec3 lumaWeights = vec3(0.2126, 0.7152, 0.0722);'
+    + ' float upperLuma = dot(upperLayer, lumaWeights);'
+    + ' float lowerLuma = dot(lowerLayer, lumaWeights);'
+    + ' vec3 blendedColour = upperLuma < lowerLuma ? upperLayer : lowerLayer;',
+  'lighter-color': 'vec3 lumaWeights = vec3(0.2126, 0.7152, 0.0722);'
+    + ' float upperLuma = dot(upperLayer, lumaWeights);'
+    + ' float lowerLuma = dot(lowerLayer, lumaWeights);'
+    + ' vec3 blendedColour = upperLuma > lowerLuma ? upperLayer : lowerLayer;',
+  divide: 'vec3 blendedColour = lowerLayer / max(upperLayer, vec3(0.0001));',
+  subtract: 'vec3 blendedColour = lowerLayer - upperLayer;',
+  'linear-burn': 'vec3 blendedColour = upperLayer + lowerLayer - vec3(1.0);',
+  'color-burn': 'vec3 headroom = vec3(1.0) - lowerLayer;'
+    + ' vec3 blendedColour = vec3(1.0) - headroom / max(upperLayer, vec3(0.0001));',
+  'color-dodge': 'vec3 blendedColour = lowerLayer / max(vec3(1.0) - upperLayer, vec3(0.0001));',
+  exclusion: 'vec3 blendedColour = lowerLayer + upperLayer - 2.0 * lowerLayer * upperLayer;',
+  difference: 'vec3 blendedColour = abs(lowerLayer - upperLayer);',
+  diff: 'vec3 blendedColour = abs(lowerLayer - upperLayer);',
+  lighten: 'vec3 blendedColour = max(upperLayer, lowerLayer);',
+  darken: 'vec3 blendedColour = min(upperLayer, lowerLayer);',
+  'pin-light': 'vec3 doubled = 2.0 * upperLayer;'
+    + ' vec3 blendedColour = mix(min(lowerLayer, doubled),'
+    + ' max(lowerLayer, doubled - vec3(1.0)), step(vec3(0.5), upperLayer));',
+  'vivid-light': 'vec3 blendedColour = mix(lowerLayer * (vec3(1.0) - 2.0 * upperLayer),'
+    + ' vec3(1.0) - (vec3(1.0) - lowerLayer) * (2.0 * upperLayer - vec3(1.0)),'
+    + ' step(vec3(0.5), upperLayer));',
+  'linear-light': 'vec3 blendedColour = lowerLayer + 2.0 * upperLayer - vec3(1.0);',
+  'hard-light': 'vec3 doubled = 2.0 * upperLayer;'
+    + ' vec3 screenPart = vec3(1.0) - (vec3(1.0) - lowerLayer) * (vec3(1.0) - (doubled - vec3(1.0)));'
+    + ' vec3 blendedColour = mix(lowerLayer * doubled, screenPart, step(vec3(0.5), upperLayer));',
+  overlay: 'vec3 doubledLower = 2.0 * lowerLayer;'
+    + ' vec3 screenPart = vec3(1.0) - (vec3(1.0) - (doubledLower - vec3(1.0))) * (vec3(1.0) - upperLayer);'
+    + ' vec3 blendedColour = mix(doubledLower * upperLayer, screenPart, step(vec3(0.5), lowerLayer));',
+  'soft-light': 'vec3 blendedColour = mix(lowerLayer * (upperLayer + vec3(0.5)),'
+    + ' vec3(1.0) - (vec3(1.0) - lowerLayer) * (vec3(1.5) - upperLayer),'
+    + ' step(vec3(0.5), upperLayer));',
+  'soft-overlay': 'vec3 blendedColour = mix(lowerLayer * (upperLayer + vec3(0.5)),'
+    + ' vec3(1.0) - (vec3(1.0) - lowerLayer) * (vec3(1.5) - upperLayer),'
+    + ' step(vec3(0.5), lowerLayer));'
 };
 
 const effectParameterTypes = {

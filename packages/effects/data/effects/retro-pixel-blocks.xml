@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.retro-pixel-blocks" title="Retro Pixel Blocks" summary="Legacy coarse pixel blocks that can be stretched one way, tilted, and given a per-block vignette." family="distort" keywords="distort,block,retro" previewImage="./effect-thumb/retro-pixel-blocks.webp" retired="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <numeric key="dimensions" value="20" minimum="1" maximum="500" increment="1" label="Dimensions" />
+        <numeric key="elongation" value="0.0" minimum="-2000" maximum="2000" label="Elongation" increment="0.1" marks="0" />
+        <vector2 key="shiftAmount" label="Shift Amount" />
+        <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />
+        <numeric key="vignetteAmount" value="0" minimum="0" maximum="1" increment="0.01" label="Vignette Amount" valueKind="percentage" />
+        <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
+        <group heading="Opacity" />
+        <numeric key="cutoffLevel" value="0" minimum="0" maximum="1" increment="0.01" label="Cutoff Level" valueKind="percentage" />
+        <numeric key="colourRichness" value="0" minimum="0" maximum="1" increment="0.01" label="Colour Richness" valueKind="percentage" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec2 tilt(vec2 p, float angleValue) {
+            float c = cos(angleValue); float s = sin(angleValue);
+            return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+        }
+        void main() {
+            vec2 blockPixel = vec2(dimensions) * vec2(1.0 + max(elongation, 0.0) / 5.0,
+                                                1.0 + max(-elongation, 0.0) / 5.0);
+            vec2 block = blockPixel / screenSizePixels;
+            vec2 grid = screenCoordinates ? screenUv : screenUv - layerCenterUv;
+            float angleValue = radians(tiltAngle);
+            grid = tilt(grid, -angleValue) - shiftAmount / 1000.0;
+            vec2 remainder = mod(grid, block);
+            vec2 fromCenter = tilt(remainder - block * 0.5, angleValue) + block * 0.5;
+            vec4 color = sampleTexture(sourceLayer.image,
+                                     screenUv - fromCenter + block * 0.5);
+            float edge = smoothstep(0.0, 1.0, length(fromCenter / block - 0.5));
+            if (color.a > 0.0 && colourRichness > 0.0) {
+                color /= color.a / max(color.a, colourRichness);
+            }
+            color *= step(cutoffLevel, color.a);
+            vec4 shade = vec4(min(pow(color.rgb, vec3(3.0)), vec3(0.9)),
+                              pow(color.a, 3.0));
+            gl_FragColor = mix(color, shade, step(1.5, dimensions) * vignetteAmount * edge);
+        }
+    ]]></program>
+</effectDefinition>

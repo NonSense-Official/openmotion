@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.scanning-halo" title="Scanning Halo" summary="Highlights a chosen bright band in the blurred image and turns it into coloured glow." family="drawing" keywords="edge,drawing,neon" previewImage="./icons/icon-066.svg">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<media key="horizontalBlurBuffer" sourceKind="passBuffer" />
+<numeric key="cutoffLevel" value="0.5" minimum="0.0" maximum="1.0" increment="0.01" label="Cutoff Level" />
+<numeric key="radialReach" value="0.1" minimum="0.0" maximum="1.0" increment="0.01" label="Radial Reach" />
+<numeric key="edgeSoftness" value="2.0" minimum="0.0" maximum="4.0" increment="0.01" label="Edge Softness" />
+<numeric key="softening" value="0.05" minimum="0.0" maximum="2.0" increment="0.01" label="Softening" />
+<color key="chosenColour" value="#0088FF" label="Chosen Colour" allowsAlpha="false" />
+<range key="mixAmount" value="0.00" minimum="0.0" maximum="1" label="Mix Amount" valueKind="percentage" />
+<numeric key="filledOutput" value="1.00" minimum="0.0" maximum="1" label="Filled Output" valueKind="percentage" />
+<numeric key="opacity" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" />
+</settings>
+<renderPasses><renderPass writesTo="horizontalBlurBuffer" usesEffect="motioncraft.effect.soft-gaussian-blur" /><renderPass /></renderPasses>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+void main(){
+ if(passNumber==0){ discard; }
+ vec4 blurred=sampleTexture(horizontalBlurBuffer.image,screenUv.st);
+ vec4 result=sampleTexture(sourceLayer.image,screenUv.st)*filledOutput;
+ float luma=dot(blurred.rgb,vec3(0.2126,0.7152,0.0722));
+ float bandStart=cutoffLevel*(1.0+radialReach)-radialReach;
+ float offset=luma-bandStart;
+ if(offset>=0.0 && offset<=radialReach){
+  float fromCenter=abs(offset-radialReach*0.5)/max(radialReach*0.5,1e-6);
+  float exponent=clamp(edgeSoftness*fromCenter*fromCenter,0.0,8.0);
+  vec4 tinted=max(mix(blurred,chosenColour*luma,clamp(mixAmount*0.99,0.0,0.99)),vec4(0.0001));
+  vec4 glow=pow(tinted,vec4(exponent));
+  result=mix(result,blurred+glow,opacity);
+ }
+ gl_FragColor=result;
+}
+]]></program>
+</effectDefinition>

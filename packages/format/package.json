@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "MotionCraft native project format, external project import, easing, and geometry.",
+  "description": "MotionCraft native project format, easing, and geometry.",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test test/native-project.test.mjs"
   }
 }

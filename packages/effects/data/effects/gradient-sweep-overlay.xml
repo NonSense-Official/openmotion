@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.gradient-sweep-overlay" title="Gradient Sweep Overlay" summary="Overlays the layer with a two-colour gradient, straight, circular, or sweeping like a clock hand." family="color" keywords="colour,gradient" previewImage="./icons/icon-066.svg" retired="false">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<color key="colourSlot1" value="#EE5533" label="Colour Slot 1" allowsAlpha="true" />
+<color key="colourSlot2" value="#FFEE88" label="Colour Slot 2" allowsAlpha="true" />
+<numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+<vector2 key="shiftAmount" label="Shift Amount" />
+<numeric key="sizeFactor" value="1.0" minimum="0.1" maximum="10.0" label="Size Factor" increment="0.01" marks="1.0" />
+<numeric key="opacity" value="0.75" minimum="0.0" maximum="1.0" increment="0.001" label="Opacity" valueKind="percentage" />
+<choice key="gradtype" presentation="inlineOptions" value="0">
+<option label="Straight Line" value="0" />
+<option label="Radial Direction" value="1" />
+<option label="Sweep Angle" value="2" />
+</choice>
+<choice key="mixingMethod" presentation="dropDownList" label="Mixing Method">
+<option label="Standard" value="0" />
+<option label="Multiply Amount" value="1" />
+<option label="Screen Blend" value="2" />
+</choice>
+</settings>
+<program programKind="fragment"><![CDATA[
+float gradientPosition(vec2 uv){
+ if(gradtype==1) return length(uv-vec2(0.5))*2.0;
+ if(gradtype==2){
+  vec2 d=uv-vec2(0.5);
+  return mod(atan(d.x,d.y)+6.2831853,6.2831853)/6.2831853;
+ }
+ return uv.x;
+}
+void main(){
+ vec4 base=sampleTexture(sourceLayer.image,screenUv);
+ float rad=tiltAngle*0.0174533;
+ vec2 local=(layerUv-vec2(0.5)-shiftAmount*vec2(1.0,-1.0)/500.0)/sizeFactor;
+ vec2 rotated=vec2(local.x*sin(rad)-local.y*cos(rad),local.x*cos(rad)+local.y*sin(rad))+vec2(0.5);
+ float t=clamp(gradientPosition(rotated),0.0,1.0);
+ vec4 grad=mix(colourSlot1,colourSlot2,t);
+ vec3 plain=base.rgb/max(base.a,1e-5);
+ vec3 chosen=grad.rgb;
+ if(mixingMethod==1) chosen=plain*grad.rgb;
+ else if(mixingMethod==2) chosen=1.0-(1.0-plain)*(1.0-grad.rgb);
+ gl_FragColor=mix(base,vec4(chosen,1.0)*base.a,opacity*grad.a);
+}
+]]></program>
+</effectDefinition>

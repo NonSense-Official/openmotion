@@ -1,0 +1,53 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.colour-zoom-blur" compatibility="screenNormY" title="Colour Zoom Blur" summary="Streaks the layer outward from a focus point with rainbow-fringed trails." family="blur" keywords="blur" previewImage="./icons/icon-066.svg" trial="false">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <vector2 key="middlePoint" label="Middle Point" />
+        <numeric key="effectPower" value="0.15" minimum="0.0" maximum="2.0" increment="0.01" label="Effect Power" />
+        <toggle key="adaptiveSampling" value="true" label="Adaptive Sampling" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec4 spectrumKnot(int index) {
+            if (index <= 0) return vec4(0.2, 0.0, 0.0, 1.0);
+            if (index == 1) return vec4(0.3, 0.0, 0.0, 1.0);
+            if (index == 2) return vec4(0.5, 0.3333, 0.0, 1.0);
+            if (index == 3) return vec4(0.0, 0.33333, 0.0, 1.0);
+            if (index == 4) return vec4(0.0, 0.33333, 0.5, 1.0);
+            if (index == 5) return vec4(0.0, 0.0, 0.3, 1.0);
+            return vec4(0.0, 0.0, 0.2, 1.0);
+        }
+
+        vec4 spectrumWeight(float along) {
+            float scaled = min(along * 7.0, 6.0);
+            int lower = int(scaled);
+            return mix(spectrumKnot(lower), spectrumKnot(lower + 1), fract(scaled));
+        }
+
+        void main() {
+            vec2 texel = 1.0 / textureSizeOf(sourceLayer.dimensions);
+            vec2 focusLayer = vec2(0.5 + middlePoint.x / 500.0, 0.5 - middlePoint.y / 500.0);
+            vec2 focusScreen = (vec4(focusLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec2 radial = screenUv - focusScreen;
+            float reach = length(effectPower * 0.5 / texel);
+            float focusDistance = length(layerUv - focusLayer);
+            reach *= adaptiveSampling ? focusDistance
+                              : smoothstep(0.0, length(texel) * 5.0, focusDistance);
+            int taps = int(clamp(reach, 7.01, 100.01));
+            vec2 stride = normalize(radial) * texel * reach;
+            vec2 aspectFix = screenSizePixels.y > screenSizePixels.x
+                ? vec2(screenSizePixels.x / screenSizePixels.y, 1.0)
+                : vec2(1.0, screenSizePixels.y / screenSizePixels.x);
+
+            vec4 gathered = vec4(0.0);
+            for (int tap = 0; tap < taps; tap++) {
+                float along = float(tap) / float(taps);
+                vec2 shift = stride * (along - 0.5) * aspectFix;
+                gathered += sampleTexture(sourceLayer.image, screenUv - shift)
+                          * spectrumWeight(along);
+            }
+            gathered.a /= float(taps);
+            gathered.rgb /= float(taps) / 7.0;
+            gl_FragColor = gathered;
+        }
+]]></program>
+</effectDefinition>

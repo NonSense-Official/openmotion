@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.layer-mix-darker-colour" title="Layer Mix Darker Colour" hidden="true" family="other">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="compositionLayer" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float weightedScore(vec3 colour) {
+            vec3 scaled = colour * vec3(0.2126, 0.7152, 0.0722);
+            return dot(scaled, scaled);
+        }
+        void main() {
+            vec4 overlayPixel = sampleTexture(sourceLayer.image, screenUv);
+            vec4 basePixel = sampleTexture(compositionLayer.image, screenUv);
+            vec3 baseColour = basePixel.rgb * overlayPixel.a;
+            bool overlayIsBrighter =
+                weightedScore(overlayPixel.rgb) > weightedScore(baseColour);
+            vec3 winner = overlayIsBrighter ? baseColour : overlayPixel.rgb;
+            gl_FragColor = vec4(winner, overlayPixel.a);
+        }
+]]></program>
+</effectDefinition>

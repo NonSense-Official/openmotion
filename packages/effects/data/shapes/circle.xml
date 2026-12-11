@@ -1,0 +1,44 @@
+<shapeDefinition identifier="motioncraft.shape.circle" title="Circle">
+  <settings>
+    <vector2 key="dimensions" label="Dimensions" value="100,100" valueKind="dimensions" />
+  </settings>
+  <anchor key="e" setting="dimensions" anchorKind="horizontal" />
+  <anchor key="w" setting="dimensions" anchorKind="horizontal" inverted="x" />
+  <anchor key="n" setting="dimensions" anchorKind="vertical" inverted="y" />
+  <anchor key="s" setting="dimensions" anchorKind="vertical" />
+  <anchor key="se" setting="dimensions" anchorKind="plane" keepRatio="true" />
+  <anchor key="ne" setting="dimensions" anchorKind="plane" inverted="y" keepRatio="true" />
+  <anchor key="sw" setting="dimensions" anchorKind="plane" inverted="x" keepRatio="true" />
+  <anchor key="nw" setting="dimensions" anchorKind="plane" inverted="xy" keepRatio="true" />
+  <behavior language="javascript"><![CDATA[
+    // Parametric ellipse sampled at the four cardinal angles; the
+    // handles follow the derivative direction at each sample.
+    const HANDLE_RATIO = 0.5522847498307936;
+    function buildAnchors(settings) {
+      const { x: rx, y: ry } = settings.dimensions;
+      const signs = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0],
+                      ne: [1, -1], se: [1, 1], nw: [-1, -1], sw: [-1, 1] };
+      const anchors = {};
+      for (const name of Object.keys(signs))
+        anchors[name] = [signs[name][0] * rx, signs[name][1] * ry];
+      return anchors;
+    }
+    function buildOutline(settings) {
+      const { x: rx, y: ry } = settings.dimensions;
+      const outline = [];
+      for (let quarter = 0; quarter < 4; quarter++) {
+        const angle = -Math.PI / 2 + quarter * Math.PI / 2;
+        const point = [rx * Math.cos(angle), ry * Math.sin(angle)];
+        const slope = [-rx * Math.sin(angle) * HANDLE_RATIO,
+                       ry * Math.cos(angle) * HANDLE_RATIO];
+        outline.push({
+          p: point,
+          in: [point[0] - slope[0], point[1] - slope[1]],
+          out: [point[0] + slope[0], point[1] + slope[1]]
+        });
+      }
+      outline.push({ closed: true });
+      return outline;
+    }
+  ]]></behavior>
+</shapeDefinition>

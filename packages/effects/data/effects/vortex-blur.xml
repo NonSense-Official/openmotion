@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.vortex-blur" title="Vortex Blur" summary="Blurs the image following a vortex rotation within a set reach from the centre point." family="blur" keywords="distort,fun,blur" previewImage="./icons/icon-066.svg" trial="true">
+  <settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <vector2 key="middlePoint" label="Middle Point" />
+    <numeric key="effectPower" value="0.1" minimum="-0.5" maximum="0.5" label="Effect Power" increment="0.001" />
+    <numeric key="radialReach" value="0.3" minimum="0.0" maximum="0.8" label="Radial Reach" increment="0.01" />
+  </settings>
+  <program programKind="fragment" precisionLevel="high"><![CDATA[
+    float weightRotation() {
+      return effectPower <= 0.5 ? effectPower / 0.5
+                             : 1.0 - (effectPower - 0.5) / 0.5;
+    }
+    vec2 rotate(vec2 v, float closeness) {
+      float angle = closeness * closeness * weightRotation() * 8.0 * 3.14159;
+      float s = sin(angle); float c = cos(angle);
+      return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
+    }
+    void main() {
+      vec2 sizePixel = 1.0 / textureSizeOf(sourceLayer.dimensions);
+      vec2 differencePixel = layerCenterPixels - middlePoint * vec2(-1.0, -1.0);
+      differencePixel.y = screenSizePixels.y - differencePixel.y;
+      vec2 center = differencePixel / screenSizePixels;
+      vec2 scale = screenSizePixels.y > screenSizePixels.x
+        ? vec2(1.0, screenSizePixels.y / screenSizePixels.x)
+        : vec2(screenSizePixels.x / screenSizePixels.y, 1.0);
+      vec2 relative = (screenUv - center) * scale;
+      float distanceValue = length(relative);
+      if (distanceValue >= radialReach) {
+        gl_FragColor = sampleTexture(sourceLayer.image, center + relative / scale);
+        return;
+      }
+      float closeness = (radialReach - distanceValue) / radialReach;
+      float angleStart = closeness * closeness * weightRotation() * 8.0 * 3.14159;
+      float rate = abs(distanceValue * angleStart / sizePixel.x * 10.0);
+      float countValue = clamp(rate, 1.01, 2000.01);
+      vec2 step = relative / countValue;
+      vec2 remaining = vec2(0.0);
+      vec4 countColor = vec4(0.0);
+      float count = 0.0;
+      float start = max(radialReach - abs(effectPower) * closeness, distanceValue);
+      for (float d = start; d <= radialReach; d += 1.0 / countValue) {
+        vec2 sampleValue = relative - remaining;
+        remaining += step;
+        vec2 source = center + rotate(sampleValue, (radialReach - d) / radialReach) / scale;
+        countColor += sampleTexture(sourceLayer.image, source);
+        count += 1.0;
+      }
+      gl_FragColor = countColor / count;
+    }
+  ]]></program>
+</effectDefinition>

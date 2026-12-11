@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.edge-halo" title="Edge Halo" summary="Finds the image edges and spreads them into soft coloured light around the lines." keywords="drawing,edge,neon" previewImage="./effect-thumb/edge-halo.webp" family="drawing" trial="false">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<media key="edgeBuffer" sourceKind="passBuffer" />
+<media key="horizontalBlurBuffer" sourceKind="passBuffer" />
+<numeric key="softening" value="5." minimum="1." maximum="10." increment="0.01" label="Softening" />
+<numeric key="cutoffLevel" value="0.7" minimum="0." maximum="1." increment="0.01" label="Cutoff Level" />
+<toggle key="reverseOutput" value="false" label="Reverse Output" />
+<numeric key="blurAmount" value="0.1" minimum="0.0" maximum="2.0" increment="0.01" label="Blur Amount" />
+<numeric key="dispersion" value="1.5" minimum="0.0" maximum="3.0" increment="0.01" label="Dispersion" />
+<color key="chosenColour" value="#0088FF" label="Chosen Colour" allowsAlpha="false" />
+<range key="mixAmount" value="0.00" minimum="0.0" maximum="2" label="Mix Amount" valueKind="percentage" marks="1" snapPoints="1" />
+<numeric key="gammaCorrection" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" />
+<numeric key="lightness" value="0.0" minimum="-1.0" maximum="1.0" label="Lightness" marks="0.0" snapPoints="0.0" increment="0.01" valueKind="relativePercentage" />
+<color key="colourWashColour" value="#000000" label="Colour Wash Colour" allowsAlpha="false" />
+<numeric key="colourWash" value="0.0" minimum="0.0" maximum="1.0" increment="0.01" label="Colour Wash" valueKind="percentage" />
+</settings>
+<renderPasses>
+<renderPass writesTo="edgeBuffer" usesEffect="motioncraft.effect.edge-detection-helper" />
+<renderPass writesTo="horizontalBlurBuffer" usesEffect="motioncraft.effect.soft-gaussian-blur" readsFrom="edge" />
+<renderPass />
+</renderPasses>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+vec3 liftBrightness(vec3 c,float amount){
+ float grey=dot(c,vec3(0.299,0.587,0.114));
+ return saturate(c+vec3(amount)*(0.35+0.65*grey));
+}
+void main(){
+ vec4 halo=sampleTexture(horizontalBlurBuffer.image,screenUv.st);
+ vec4 base=sampleTexture(sourceLayer.image,screenUv.st);
+ vec3 haloRgb=halo.rgb/max(halo.a,1e-5);
+ vec3 baseRgb=base.rgb/max(base.a,1e-5);
+ haloRgb=pow(max(haloRgb,vec3(0.0)),vec3(max(0.0001,3.0-dispersion)));
+ baseRgb=pow(max(baseRgb,vec3(0.0)),vec3(1.0/gammaCorrection));
+ baseRgb=liftBrightness(baseRgb,lightness);
+ float lum=dot(haloRgb,vec3(0.2126,0.7152,0.0722));
+ vec4 tintedBase=mix(vec4(baseRgb,1.0)*base.a,vec4(baseRgb,1.0)*base.a*colourWashColour,colourWash);
+ vec4 haloPremul=vec4(haloRgb*halo.a,halo.a);
+ float toFill=max(saturate(mixAmount)*(1.0-lum),mixAmount-1.0);
+ gl_FragColor=tintedBase+mix(haloPremul,chosenColour*lum,toFill);
+}
+]]></program>
+</effectDefinition>

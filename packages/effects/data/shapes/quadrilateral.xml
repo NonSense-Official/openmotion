@@ -1,0 +1,28 @@
+<shapeDefinition identifier="motioncraft.shape.quadrilateral" title="Quadrilateral">
+  <settings>
+    <vector2 key="pointNumber1" label="Point Number 1" value="-100,-100" />
+    <vector2 key="pointNumber2" label="Point Number 2" value="50,-100" />
+    <vector2 key="pointNumber3" label="Point Number 3" value="100,100" />
+    <vector2 key="pointNumber4" label="Point Number 4" value="-100,100" />
+    <toggle key="closeOutline" value="true" label="Close Outline" />
+  </settings>
+  <anchor key="p1" setting="pointNumber1" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p2" setting="pointNumber2" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p3" setting="pointNumber3" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p4" setting="pointNumber4" anchorKind="plane" marker="hollowDot" />
+  <behavior language="javascript"><![CDATA[
+    // Four independent corners, emitted in their numbered order.
+    function buildAnchors(settings) {
+      const { pointNumber1: p1, pointNumber2: p2,
+              pointNumber3: p3, pointNumber4: p4 } = settings;
+      return { p1, p2, p3, p4 };
+    }
+    function buildOutline(settings) {
+      const corners = [settings.pointNumber1, settings.pointNumber2,
+                       settings.pointNumber3, settings.pointNumber4];
+      const outline = corners.map(({ x, y }) => [x, y]);
+      outline.push({ closed: settings.closeOutline });
+      return outline;
+    }
+  ]]></behavior>
+</shapeDefinition>

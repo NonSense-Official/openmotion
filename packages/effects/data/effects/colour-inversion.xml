@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.colour-inversion" title="Colour Inversion" summary="Inverts the chosen red, green, and blue channels so the image looks like a film negative." family="color" keywords="colour,glitch" previewImage="./effect-thumb/colour-inversion.webp">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <toggle key="reverseRed" value="true" label="Reverse Red" />
+        <toggle key="reverseGreen" value="true" label="Reverse Green" />
+        <toggle key="reverseBlue" value="true" label="Reverse Blue" />
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        float choose(bool activeValue, float original, float opposite) {
+            return activeValue ? opposite : original;
+        }
+        void main() {
+            vec4 source = sampleTexture(sourceLayer.image, screenUv);
+            vec3 inverse = vec3(source.a) - source.rgb;
+            vec3 result = vec3(choose(reverseRed, source.r, inverse.r),
+                              choose(reverseGreen, source.g, inverse.g),
+                              choose(reverseBlue, source.b, inverse.b));
+            gl_FragColor = vec4(result, source.a);
+        }
+    ]]></program>
+</effectDefinition>

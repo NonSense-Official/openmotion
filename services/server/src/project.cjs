@@ -12,6 +12,7 @@ const {
 const {
   projectFolder, projectFile, legacySceneFile, readMeta, saveMeta, touchMeta,
 } = require("./storage.cjs");
+const { translateViaInstalledAddon } = require("./addon.cjs");
 
 function passwordMatches(meta, password) {
   return hashText((meta.passwordSalt || "") + String(password || "")) === meta.passwordHash;
@@ -140,11 +141,21 @@ async function handleProjectApi(req, res, pathname, query, uid) {
       if (fs.existsSync(projectFile(id))) {
         return sendFile(res, projectFile(id), "application/json");
       }
-      // Not yet migrated: hand the stored external document to the
-      // client importer, which translates it once; the next save
-      // stores the native format.
+      // Not yet migrated: the stored file is left exactly as it is and
+      // translated on the way out by the installed preset support
+      // addon. The next save stores the native format.
       if (fs.existsSync(legacySceneFile(id))) {
-        return sendFile(res, legacySceneFile(id), "application/xml");
+        const text = fs.readFileSync(legacySceneFile(id), "utf8");
+        try {
+          const translated = await translateViaInstalledAddon(text, `${id}.xml`);
+          if (translated) return sendJson(res, 200, translated.project);
+        } catch (e) {
+          return sendJson(res, 400, { error: e.message || "Preset translation failed" });
+        }
+        return sendJson(res, 409, {
+          error: "This project was saved before the native format. "
+            + "Install the bundled preset support addon (addon/preset) to open it.",
+        });
       }
       return sendJson(res, 404, { error: "document_missing" });
     }

@@ -1,0 +1,58 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.volume-cloud-layer" title="Volume Cloud Layer" summary="Traces through cloud space layer by layer from the camera point so the clouds feel volumetric." family="procedural" previewImage="./icons/icon-066.svg" trial="true" retired="false">
+  <settings>
+    <media key="sourceLayer" sourceKind="layerContent" />
+    <vector3 key="cameraPlacement" value="0.,100.,-100." label="Camera Placement" increment="0.01" marks="1.0" />
+    <numeric key="thickness" value="0.0" minimum="0.0" maximum="1.0" label="Thickness" valueKind="percentage" increment="0.01" marks="0.5" />
+    <numeric key="randomSeed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
+    <color key="darkAreas" value="#000000" label="Dark Areas" />
+    <color key="lightAmount" value="#FFFFFF" label="Light Amount" />
+    <numeric key="filledOutput" value="0.0" minimum="0.0" maximum="1.0" label="Filled Output" valueKind="percentage" increment="0.01" marks="0.5" />
+    <media key="noiseBuffer" source="textures/rgbanoise.webp" />
+  </settings>
+  <program programKind="fragment" precisionLevel="high"><![CDATA[
+    float noiseSpace(vec3 point) {
+      vec3 cell = floor(point);
+      vec3 fraction = fract(point);
+      fraction = fraction * fraction * (3.0 - 2.0 * fraction);
+      vec2 position = (cell.xy + vec2(37.0, 17.0) * cell.z + fraction.xy + 0.5) / 256.0;
+      vec2 sampleValue = texture2D(noiseBuffer.image, position).yx;
+      return mix(sampleValue.x, sampleValue.y, fraction.z);
+    }
+    float stackNoise(vec3 point) {
+      float value = 0.0;
+      float weight = 0.5;
+      for (int i = 0; i < 4; i++) {
+        value += noiseSpace(point) * weight;
+        point *= 2.0;
+        weight *= 0.5;
+      }
+      return value;
+    }
+    float density(vec3 point) {
+      return max(0.0, stackNoise(point) - thickness);
+    }
+    vec4 stack(vec4 bottom, vec4 top) { return bottom * (1.0 - top.a) + top; }
+    void main() {
+      vec4 origin = sampleTexture(sourceLayer.image, screenUv);
+      vec2 screen = layerUv - 0.5;
+      screen.x *= layerSizePixels.x / layerSizePixels.y;
+      vec3 eye = cameraPlacement / 100.0;
+      vec3 direction = normalize(vec3(screen, 1.0));
+      vec3 step = direction / 50.0 * 6.0;
+      vec3 lamp = vec3(20.0, 120.0, -200.5);
+      vec4 cloud = vec4(0.0);
+      for (int i = 0; i < 50; i++) {
+        vec3 point = eye + step * float(i);
+        float dense = density(point);
+        vec3 toLamp = normalize(lamp - point);
+        float differenceLight = dense - density(point + toLamp * step);
+        vec4 color = mix(lightAmount, darkAreas, differenceLight * 6.0 - thickness);
+        float remainderPath = 1.0 - float(i) / 50.0;
+        dense *= smoothstep(0.2, 0.50, remainderPath);
+        cloud = stack(color * dense, cloud);
+      }
+      gl_FragColor = stack(origin * filledOutput, cloud * origin.a);
+    }
+  ]]></program>
+</effectDefinition>

@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.speed-motion-blur" title="Speed Motion Blur" summary="Smears colour following layer motion, whether translation, resizing, or rotation, as strongly as the chosen tune." family="blur" keywords="blur,auto" previewImage="./icons/icon-066.svg" trial="false" retired="true">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <note message="Usage: animate the layer with the move and transform controls; the blur is applied automatically." />
+        <range key="fineTuning" value="1.0" minimum="0.0" maximum="4.0" label="Fine Tuning" increment="0.1" snapPoints="1.0" marks="1.0" />
+        <toggle key="placement" value="true" label="Placement" />
+        <toggle key="sizeFactor" value="true" label="Size Factor" />
+        <toggle key="tiltAngle" value="true" label="Tilt Angle" />
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            const activeValue = [];
+            const moving = Math.abs(frame.velocity.x) > 0.0001 || Math.abs(frame.velocity.y) > 0.0001;
+            if (settings.tiltAngle && Math.abs(frame.angularVelocity) > 0.0001) activeValue.push(0);
+            if (settings.sizeFactor && Math.abs(frame.scaleVelocity) > 0.0001) activeValue.push(1);
+            if (settings.placement && moving) activeValue.push(2);
+            layer.programVariants = activeValue;
+            return layer;
+        }
+    ]]></behavior>
+    <program programKind="fragment" variant="0" precisionLevel="high"><![CDATA[
+        void main() {
+            vec2 size = textureSizeOf(sourceLayer.dimensions);
+            vec2 pivotLayer = vec2(0.5 + pivotUv.x / layerSizePixels.x,
+                                     0.5 - pivotUv.y / layerSizePixels.y);
+            vec2 pivot = (vec4(pivotLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec2 arm = (screenUv - pivot) * vec2(1.0, size.y / size.x);
+            float angle = abs(angularVelocity * fineTuning);
+            float arc = 6.283185 * length(arm) * angle / 360.0;
+            int sampleValue = int(clamp(arc * size.x, 1.01, 100.01));
+            vec4 total = vec4(0.0);
+            for (int i = 0; i < sampleValue; i++) {
+                float rotate = radians(angle) * (float(i) / float(sampleValue) - 0.5);
+                float s = sin(rotate); float c = cos(rotate);
+                vec2 rotated = vec2(c * arm.x + s * arm.y,
+                                    -s * arm.x + c * arm.y);
+                rotated.y *= size.x / size.y;
+                total += sampleTexture(sourceLayer.image, pivot + rotated);
+            }
+            gl_FragColor = total / float(sampleValue);
+        }
+    ]]></program>
+    <program programKind="fragment" variant="1" precisionLevel="high"><![CDATA[
+        void main() {
+            vec2 size = textureSizeOf(sourceLayer.dimensions);
+            vec2 texel = 1.0 / size;
+            vec2 pivotLayer = vec2(0.5 + pivotUv.x / layerSizePixels.x,
+                                     0.5 - pivotUv.y / layerSizePixels.y);
+            vec2 pivot = (vec4(pivotLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec2 arm = (screenUv - pivot) * vec2(1.0, size.y / size.x);
+            float strength = scaleVelocity * fineTuning / length(layerSizePixels);
+            float speed = abs(strength) * 0.5 / length(texel)
+                            * length(layerUv - pivotLayer);
+            int sampleValue = int(clamp(speed, 1.01, 100.01));
+            vec2 direction = normalize(arm) * length(texel) * speed;
+            vec4 total = vec4(0.0);
+            for (int i = 0; i < sampleValue; i++) {
+                float position = sampleValue > 1 ? float(i) / float(sampleValue - 1) - 0.5 : 0.0;
+                vec2 shift = direction * position * vec2(1.0, size.x / size.y);
+                total += sampleTexture(sourceLayer.image, screenUv - shift);
+            }
+            gl_FragColor = total / float(sampleValue);
+        }
+    ]]></program>
+    <program programKind="fragment" variant="2" precisionLevel="high"><![CDATA[
+        void main() {
+            vec2 texel = 1.0 / textureSizeOf(sourceLayer.dimensions);
+            vec2 speed = linearVelocity * fineTuning / screenSizePixels;
+            int sampleValue = int(clamp(length(speed / texel), 1.01, 100.01));
+            vec4 total = vec4(0.0);
+            for (int i = sampleValue - 1; i >= 0; i--) {
+                float position = sampleValue > 1 ? float(i) / float(sampleValue - 1) - 0.5 : 0.0;
+                total += sampleTexture(sourceLayer.image, screenUv - speed * position);
+            }
+            gl_FragColor = total / float(sampleValue);
+        }
+    ]]></program>
+</effectDefinition>

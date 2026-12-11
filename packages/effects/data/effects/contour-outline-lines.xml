@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.contour-outline-lines" title="Contour Outline Lines" family="drawing" summary="Draws repeated outline bands at a set distance outside the layer shape." keywords="edge,contour,outline,path" previewImage="./effect-thumb/contour-outline-lines.webp">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <media key="horizontalDistanceBuffer" sourceKind="passBuffer" />
+        <color key="chosenColour" value="#2D1EF6" label="Chosen Colour" allowsAlpha="true" />
+        <numeric key="outsetAmount" value="10.0" minimum="0.0" maximum="150.0" increment="0.1" label="Outset Amount" />
+        <numeric key="horizontalSize" value="5.0" minimum="0.0" maximum="100.0" increment="0.1" label="Horizontal Size" />
+        <numeric key="opacity" value="1.0" minimum="0.0" maximum="1.0" increment="0.01" label="Opacity" valueKind="percentage" />
+        <numeric key="filledOutput" value="1.0" minimum="0.0" maximum="1.0" increment="0.01" label="Filled Output" valueKind="percentage" />
+        <numeric key="quantity" value="1" minimum="1" maximum="10" increment="1" label="Quantity" />
+        <numeric key="cycleOffset" value="0" minimum="-999" maximum="999" increment="0.01" label="Cycle Offset" marks="-2., -1., 0., 1., 2." />
+        <toggle key="fadeAmount" value="false" label="Fade Amount" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="horizontalDistanceBuffer" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        const float FAR = 16383.0;
+        vec2 packDist(float d) {
+            vec2 packed = fract(vec2(1.0, 255.0) * (d / FAR));
+            packed.x -= packed.y / 255.0;
+            return packed;
+        }
+        float unpackDist(vec2 packed) {
+            return dot(packed, vec2(1.0, 1.0 / 255.0)) * FAR;
+        }
+        void main() {
+            vec2 dims = textureSizeOf(sourceLayer.dimensions);
+            float unit = length(dims) / length(vec2(1024.0, 1024.0));
+            float outsetPx = outsetAmount * unit;
+            float bandPx = horizontalSize * unit;
+            float reach = outsetPx + bandPx;
+            int span = max(1, int(reach));
+            if (passNumber == 0) {
+                float toFilled = FAR;
+                float toEmpty = FAR;
+                for (int step = -span; step < span; step++) {
+                    float dx = float(step);
+                    vec4 probe = sampleTexture(sourceLayer.image,
+                        vec2(screenUv.s + dx / dims.x, screenUv.t));
+                    toFilled = min(toFilled, probe.a > 0.0 ? abs(dx) : reach * 2.0);
+                    toEmpty = min(toEmpty, probe.a < 0.003 ? abs(dx) : reach * 2.0);
+                }
+                gl_FragColor = vec4(packDist(toFilled), packDist(toEmpty));
+            } else {
+                float distFilled = FAR;
+                float distEmpty = FAR;
+                for (int step = -span; step < span; step++) {
+                    float dy = float(step);
+                    vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+                        vec2(screenUv.s, screenUv.t + dy / dims.y));
+                    distFilled = min(distFilled, length(vec2(unpackDist(stored.rg), abs(dy))));
+                    distEmpty = min(distEmpty, length(vec2(unpackDist(stored.ba), abs(dy))));
+                }
+                vec4 base = sampleTexture(sourceLayer.image, screenUv.st);
+                float soft = 1.0 / bandPx / 2.0;
+                float t = clamp((distFilled - outsetPx) / bandPx, 0.0, 1.0);
+                float envelope = fadeAmount ? smoothstep(1.0, 0.0, t) * smoothstep(0.0, soft, t)
+                                      : smoothstep(0.0, soft, t) * smoothstep(1.0, 1.0 - soft, t);
+                float bandCount = quantity * 2.0 - 1.0;
+                float cycle = mod(mod(t + cycleOffset, 1.0 + 1.0 / (quantity * 2.0)) * bandCount, 2.0);
+                float ink = smoothstep(1.0 + soft, 1.0 - soft, cycle) * envelope;
+                vec4 ring = chosenColour * opacity * ink * (1.0 - base.a);
+                vec4 kept = base * filledOutput;
+                gl_FragColor = kept * (1.0 - ring.a) + ring;
+            }
+        }
+    ]]></program>
+</effectDefinition>

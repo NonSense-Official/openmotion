@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.stroke-colour" title="Stroke Colour" summary="Sets the outline colour on vector drawings." appliesTo="stroke!" family="drawing" keywords="drawing,stroke,colour,vector,pop" previewImage="./effect-thumb/stroke-colour.webp">
+  <settings>
+    <color key="chosenColour" value="#2D1EF6" label="Chosen Colour" allowsAlpha="false" />
+  </settings>
+</effectDefinition>

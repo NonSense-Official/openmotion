@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.grid-lines" title="Grid Lines" summary="Draws a coloured line grid over the layer, or cuts the layer along its grid." family="procedural" keywords="procedural,pattern" previewImage="./icons/icon-066.svg">
+<settings>
+<media key="sourceLayer" sourceKind="layerContent" />
+<vector2 key="shiftAmount" label="Shift Amount" />
+<numeric key="gapSize" value=".1" minimum=".01" maximum="2.0" label="Gap Size" increment="0.001" marks="10" />
+<numeric key="horizontalSize" value="0.005" minimum="0.0" maximum="2.0" label="Horizontal Size" increment="0.001" marks="0.5" />
+<color key="chosenColour" value="#2D1EF6" label="Chosen Colour" allowsAlpha="false" />
+<toggle key="cutOut" value="false" label="Cut Out" />
+<numeric key="softening" value="0.05" minimum="0.0" maximum="1.0" label="Softening" />
+<toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float lineProfile(float coord,float lineWidth,float softness){
+ float phase=mod(coord,gapSize)/gapSize;
+ float ridge=1.0-abs(phase-0.5)*2.0;
+ return smoothstep(1.0-lineWidth-softness,1.0-lineWidth+softness,ridge);
+}
+void main(){
+ vec4 base=sampleTexture(sourceLayer.image,screenUv);
+ vec2 plane=screenCoordinates?screenUv:layerUv;
+ plane.x*=screenCoordinates?screenSizePixels.x/screenSizePixels.y:layerSizePixels.x/layerSizePixels.y;
+ plane.y=1.0-plane.y;
+ plane-=vec2(0.5)+shiftAmount/1000.0;
+ float lineWidth=clamp(horizontalSize/gapSize,0.0,1.0);
+ float softness=lineWidth*softening;
+ softness=mix(softness,max(softness,0.5*lineWidth),smoothstep(0.012,0.01,horizontalSize));
+ softness=mix(softness,max(softness,lineWidth),smoothstep(0.006,0.005,horizontalSize));
+ float cover=max(lineProfile(plane.x,lineWidth,softness),lineProfile(plane.y,lineWidth,softness));
+ if(cutOut){ gl_FragColor=base*(1.0-cover); return; }
+ vec4 line=chosenColour*cover;
+ float blendAlpha=line.a*base.a;
+ gl_FragColor=line*blendAlpha+base*(1.0-blendAlpha);
+}
+]]></program>
+</effectDefinition>

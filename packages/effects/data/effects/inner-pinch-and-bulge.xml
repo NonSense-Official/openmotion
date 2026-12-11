@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.inner-pinch-and-bulge" title="Inner Pinch and Bulge" summary="Pinch or bulge inside the layer boundary only, softening at its edge, optionally with a gaussian curve." family="distort" keywords="distort" previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
+        <vector2 key="middlePoint" label="Middle Point" />
+        <numeric key="effectPower" value="0.5" minimum="-1" maximum="1" label="Effect Power" increment="0.01" marks="-0.5,0,0.5" />
+        <numeric key="radialReach" value="0.3" minimum="0.0" maximum="2.5" label="Radial Reach" increment="0.005" />
+        <numeric key="edgeSoftness" value="0.1" minimum="0.0" maximum="1.0" label="Edge Softness" increment="0.005" />
+        <toggle key="gaussianWeighting" label="Gaussian Weighting" value="false" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float curveGauss(float bottom, float top, float value) {
+            float p = clamp((value - bottom) / (top - bottom), 0.0, 1.0) - 1.0;
+            return exp(-(p * p) / 0.125);
+        }
+        void main() {
+            float ratio = layerSizePixels.x / layerSizePixels.y;
+            vec2 center = middlePoint * vec2(0.001, -0.001);
+            vec2 point = (layerUv - 0.5) * vec2(ratio, 1.0) - center;
+            float distanceValue = length(point);
+            vec2 result = point;
+            if (distanceValue < radialReach) {
+                float p = distanceValue / radialReach;
+                float factor;
+                if (effectPower > 0.0) {
+                    float curve = gaussianWeighting ? curveGauss(0.0, radialReach / distanceValue, p)
+                                              : smoothstep(0.0, radialReach / distanceValue, p);
+                    factor = mix(1.0, curve, effectPower * 0.75);
+                } else {
+                    factor = mix(1.0, pow(p, 1.0 + effectPower * 0.75) * radialReach / distanceValue, 1.0 - p);
+                }
+                vec2 dampingEdge = smoothstep(vec2(0.0), vec2(edgeSoftness), layerUv)
+                                 * smoothstep(vec2(1.0), vec2(1.0 - edgeSoftness), layerUv);
+                float inside = step(0.0, layerUv.x) * step(layerUv.x, 1.0)
+                              * step(0.0, layerUv.y) * step(layerUv.y, 1.0);
+                result = mix(point, point * factor, dampingEdge.x * dampingEdge.y * inside);
+            }
+            vec2 layer = (result + center) / vec2(ratio, 1.0) + 0.5;
+            gl_FragColor = sampleTexture(sourceLayer.image,
+                (vec4(layer, 0.0, 1.0) * layerToScreenMatrix).xy);
+        }
+    ]]></program>
+</effectDefinition>

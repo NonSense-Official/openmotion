@@ -1,0 +1,26 @@
+<shapeDefinition identifier="motioncraft.shape.retired-test-outline" title="Retired Test Outline" retired="true">
+  <settings>
+    <vector2 key="dimensions" label="Dimensions" value="100,100" />
+    <toggle key="testValue" label="Test Value" value="false" />
+  </settings>
+  <anchor key="sizeHandle" setting="dimensions" anchorKind="plane" />
+  <anchor key="e" setting="dimensions" anchorKind="horizontal" />
+  <anchor key="s" setting="dimensions" anchorKind="vertical" />
+  <behavior language="javascript"><![CDATA[
+    // Retired test outline kept for old projects: a box whose
+    // bottom edge dips toward the centre unless the toggle is on.
+    function buildAnchors(settings) {
+      const { x: w, y: h } = settings.dimensions;
+      return { sizeHandle: settings.dimensions, e: [w, 0], s: [0, h] };
+    }
+    function buildOutline(settings) {
+      const { x: w, y: h } = settings.dimensions;
+      const dip = settings.testValue ? 0 : h / 2;
+      const outline = [[-w, -h]];
+      for (const point of [[w, -h], [w, h], [0, dip], [-w, h]])
+        outline.push(point);
+      outline.push({ closed: true });
+      return outline;
+    }
+  ]]></behavior>
+</shapeDefinition>

@@ -1,0 +1,44 @@
+<shapeDefinition identifier="motioncraft.shape.thick-line" title="Thick Line">
+  <settings>
+    <vector2 key="startingPoint" label="Starting Point" value="0,0" />
+    <vector2 key="endingPoint" label="Ending Point" value="250,-250" />
+    <numeric key="horizontalSize" minimum="0" maximum="2000" value="40" increment="1" label="Horizontal Size" />
+  </settings>
+  <anchor key="s" setting="startingPoint" anchorKind="plane" marker="dotMarker" />
+  <anchor key="e" setting="endingPoint" anchorKind="plane" marker="hollowDot" />
+  <anchor key="lw" setting="horizontalSize" anchorKind="axisDirection" presentation="squareMarker" marker="gripMarker" />
+  <behavior language="javascript"><![CDATA[
+    // Offsetting both segment ends along the perpendicular gives
+    // the four corners of the thick stroke rectangle.
+    function perpendicular(settings) {
+      const run = [settings.endingPoint.x - settings.startingPoint.x,
+                   settings.endingPoint.y - settings.startingPoint.y];
+      const length = Math.hypot(run[0], run[1]) || 1;
+      return { run, side: [-run[1] / length, run[0] / length] };
+    }
+    function buildAnchors(settings) {
+      const { run, side } = perpendicular(settings);
+      const a = settings.startingPoint;
+      return {
+        s: settings.startingPoint, e: settings.endingPoint,
+        lw: {
+          x: a.x + side[0] * settings.horizontalSize + run[0] / 3,
+          y: a.y + side[1] * settings.horizontalSize + run[1] / 3,
+          axis: side
+        }
+      };
+    }
+    function buildOutline(settings) {
+      const { side } = perpendicular(settings);
+      const offset = [side[0] * settings.horizontalSize,
+                      side[1] * settings.horizontalSize];
+      const shift = (point, sign) => [point.x + sign * offset[0],
+                                      point.y + sign * offset[1]];
+      return [
+        shift(settings.startingPoint, 1), shift(settings.startingPoint, -1),
+        shift(settings.endingPoint, -1), shift(settings.endingPoint, 1),
+        { closed: true }
+      ];
+    }
+  ]]></behavior>
+</shapeDefinition>
