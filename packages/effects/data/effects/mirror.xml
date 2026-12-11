@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.mirror" name="Mirror" desc="Folds a mirrored copy of the layer over itself, sideways or top to bottom, then blends it with the chosen mode." category="distort" tags="distort,raster" thumb="thumb/mirror.webp" overdraw="true" max-overdraw="0.1">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <selector id="type" default="0" style="radio">
+            <choice label="Horizontal" value="0" />
+            <choice label="Vertical" value="1" />
+        </selector>
+        <selector id="blendMode" style="dropdown" default="0" label="Blending Mode">
+            <choice label="Normal" value="0" />
+            <choice label="Over" value="3" />
+            <choice label="Under" value="4" />
+            <choice label="Multiply" value="1" />
+            <choice label="Screen" value="2" />
+        </selector>
+        <spinner id="alpha" default="1.0" min="0" max="1" step="0.001" label="Alpha" type="percent" />
+        <spinner id="offset" default="0.0" min="-2" max="2" step="0.001" label="Offset" type="percent" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        vec4 stack(vec4 bottom, vec4 top) { return top + bottom * (1.0 - top.a); }
+        void main() {
+            vec4 original = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec2 mirror = mcLayerUv;
+            if (type == 0) mirror.x = 1.0 - mirror.x + offset;
+            else mirror.y = 1.0 - mirror.y + offset;
+            vec4 reflection = mcSampleTex(inputImg.texture,
+                (vec4(mirror, 0.0, 1.0) * mcLayerToScreenMat).xy);
+            vec4 combined = reflection;
+            vec3 plain = original.rgb / original.a;
+            if (blendMode == 1) combined = vec4(plain * reflection.rgb, 1.0) * original.a;
+            else if (blendMode == 2) combined = vec4(1.0 - (1.0 - plain) * (1.0 - reflection.rgb), 1.0) * original.a;
+            else if (blendMode == 3) combined = stack(original, reflection);
+            else if (blendMode == 4) combined = stack(reflection, original);
+            gl_FragColor = original + (combined - original) * alpha;
+        }
+    ]]></shader>
+</effect>

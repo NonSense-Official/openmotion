@@ -1,0 +1,7 @@
+{
+  "name": "@motioncraft/effects",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WebGL effect engine, shaders, scripts, catalog, and effect/shape XML data.",
+  "scripts": {}
+}

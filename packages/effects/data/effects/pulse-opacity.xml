@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.pulseopacity" name="Pulse Opacity" desc="Swings layer transparency following a wave while the duration runs." category="opacity" tags="opacity,visibility,auto" thumb="thumb/pulseopacity.webp" deprecated="true">
+    <params>
+        <spinner id="freq" default="2.0" min="0.1" max="16.0" label="Frequency" />
+        <spinner id="strength" default="1" min="0" max="1" label="Strength" type="percent" />
+        <slider id="phase" default="0" min="0" max="2" label="Starting Phase" />
+        <selector id="type" default="0" style="radio" label="Wave" >
+            <choice label="Sine" value="0" />
+            <choice label="Triangle" value="1" />
+        </selector>
+    </params>
+    <script lang="js"><![CDATA[
+        function animate(env, el, p) {
+            const travel = env.time * env.duration * p.freq + p.phase;
+            let swing;
+            if (p.type == 0) swing = Math.sin(travel * 3.14159);
+            else swing = MC.triangle(travel / 2.0);
+            const part = 0.5 + swing * 0.5;
+            el.alpha *= (1.0 - part) * (1.0 - p.strength) + part;
+            return el;
+        }
+]]></script>
+</effect>

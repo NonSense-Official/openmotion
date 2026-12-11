@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.wavewarp" name="@string/name" desc="Legacy two-axis wave swing on the image, kept for old projects." category="distort" deprecated="true">
+  <strings>
+    <locale lang="en">
+      <string name="name">Wave Warp</string>
+      <string name="desc">Wave swing on the image.</string>
+    </locale>
+  </strings>
+  <params>
+    <texture id="inputImg" srcType="content" />
+    <slider id="yspace" default="20.0" min="1.0" max="100.0" label="Y Spacing" />
+    <slider id="yamp" default="10.0" min="0.0" max="100.0" label="Y Amplitude" />
+    <slider id="xspace" default="20.0" min="1.0" max="100.0" label="X Spacing" />
+    <slider id="xamp" default="10.0" min="0.0" max="100.0" label="X Amplitude" />
+    <slider id="phase" default="0" min="0" max="1000.0" label="Phase" />
+  </params>
+  <shader type="fragment" precision="high"><![CDATA[
+    void main() {
+      vec2 pixel = mcScreenUv.xy * mcScreenPx;
+      vec2 shift = vec2(sin((pixel.y + phase) / yspace) * yamp,
+                        sin((pixel.x + phase) / xspace) * xamp);
+      gl_FragColor = mcSampleTex(inputImg.texture, (pixel + shift) / mcScreenPx);
+    }
+  ]]></shader>
+</effect>

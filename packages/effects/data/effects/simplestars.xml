@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.simplestars" name="Simple Starfield" desc="Legacy procedural starfield for old projects, with star depth and colour set separately." category="procedural" tags="procedural,random,raster" thumb="thumb/simplestars.webp" deprecated="true">
+<params>
+<texture id="inputImg" srcType="content" />
+<point id="starParallax" label="Position" />
+<spinner id="starDepth" default="0.0" min="-999.0" max="999" label="Depth" step="0.1" />
+<spinner id="starSize" default="0.1" min="0.0" max="5.0" label="Size" step="0.001" />
+<spinner id="starFeather" default="1.0" min="0.0" max="20.0" label="Feather" step="0.1" />
+<color id="color" default="#FFFFFFFF" label="Color" alpha="false" />
+<spinner id="alpha" default="1.0" min="0.0" max="1.0" step="0.01" label="Alpha" type="percent" />
+<slider id="starCount" default="25" min="1" max="50" label="Amount" step="1" ticks="5,10,15,20,25,30,35,40,45" />
+<spinner id="brightness" default="1.0" min="0.0" max="5" label="Brightness" step="0.005" ticks="1.0" />
+<selector id="blendMode" style="dropdown" default="2" label="Blending Mode">
+<choice label="Normal" value="0" /><choice label="Multiply" value="1" />
+<choice label="Screen" value="2" /><choice label="Punch Out" value="3" />
+</selector>
+</params>
+<shader type="fragment" precision="high"><![CDATA[
+float hash(vec2 co){return fract(sin(dot(co,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+  vec4 tex=mcSampleTex(inputImg.texture,mcScreenUv);
+  vec2 st=mcLayerUv; st.y=1.-st.y; st-=0.5;
+  st.x*=mcLayerPx.x/mcLayerPx.y;
+  float size=starSize*0.001;
+  float fracPart=fract(starDepth), baseLayer=floor(starDepth), glow=0.;
+  for(float i=1.;i<starCount;i+=1.){
+    vec2 seed=vec2(i+baseLayer,2.904);
+    vec2 jitter=vec2(hash(seed),hash(seed+vec2(3.7321,9.2517)*vec2(7.1231,6.9377)));
+    vec2 uv=st*((i-fracPart)/9.)-starParallax/1000.+jitter;
+    float wave=sin(uv.x*20.)*sin(uv.y*20.);
+    glow+=smoothstep(1.0-size-size*starFeather,1.0-size,wave)*smoothstep(starCount,1.,i-fracPart);
+  }
+  vec4 starColor=clamp(vec4(mix(color.rgb+vec3(0.15),vec3(1.),0.05)*glow*brightness,1.),0.,1.)*glow;
+  vec4 result;
+  if(blendMode==1) result=vec4((tex.rgb/tex.a)*starColor.rgb,1.0)*tex.a;
+  else if(blendMode==2) result=vec4(1.-((1.-(tex.rgb/tex.a))*(1.-starColor.rgb)),1.0)*tex.a;
+  else if(blendMode==3) result=tex*(1.0-min(glow,1.0));
+  else{ vec4 over=starColor*tex.a; result=tex*(1.-over.a)+over; }
+  gl_FragColor=mix(tex,result,alpha);
+}
+]]></shader>
+</effect>

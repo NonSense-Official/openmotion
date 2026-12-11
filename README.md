@@ -1,63 +1,32 @@
 # MotionCraft
 
-**MotionCraft** is a web port of the original **MotionCraft** engine and user interface. This version brings the original MotionCraft runtime to the modern web environment as a foundational milestone.
+Web-based motion editor with WebGL rendering and in-browser video export.
 
----
+## Structure
 
-## Vision & Roadmap
+- `apps/web` web editor
+- `packages/engine` core runtime
+- `packages/effects` effects engine and effect/shape XML data
+- `packages/format` scene format, easing, geometry
+- `packages/ui` editor interface
+- `services/server` main server
+- `addon/` user-made addon system, examples in `addon/preset/`
+- `assets` icons, effect thumbnails, sample presets
+- `data/storage` user projects
+- `docs` documentation, `tests` boot tests
 
-The primary objective of this project is to build a **native desktop port powered by Rust**:
+## Run
 
-- **Native Desktop Engine (Rust):** Port the core rendering pipeline and timeline engine to Rust for peak multi-threaded performance, minimal memory footprint, and low-level GPU acceleration (Vulkan / Metal / DirectX via WGPU).
-- **Desktop-First UI/UX:** Overhaul the interface—currently designed around mobile touch workflows—into a fully optimized desktop layout featuring dockable panels, wide timeline tracks, multi-window support, and dedicated keyboard/mouse workflows.
-- **Ecosystem & Compatibility:** Preserve full backward and forward compatibility with MotionCraft XML / MCFX preset formats to ensure seamless interoperability across mobile, web, and desktop.
+    node services/server/server.cjs
 
-For detailed technical milestones and crate-level breakdown, see **[ROADMAP.md](ROADMAP.md)**.
+Open http://localhost:3000/
 
----
+Built-in import only supports XML files or links whose content is XML.
+Other import capabilities come from user-made addons installed from
+zip; see `addon/README.md`.
 
-## Current Status (Web Version)
+## License
 
-The current web build mirrors the authentic MotionCraft engine and layout with high fidelity:
-
-- **Rendering Engine:** WebGL 2D/3D compositing, blend modes, masking pipelines, and cubic bezier keyframe interpolation.
-- **Mobile-Accurate Interface:** Playbar, multi-track timeline, Move & Transform inspector, Color & Fill, Border & Shadow, and FX parameter controls.
-- **Audio & Media:** Audio scrubbing, bilateral VU meter, and per-layer media replacement.
-- **Export Pipeline:** MP4 video export (via WebCodecs with FFmpeg WASM fallback) and XML project packaging.
-
----
-
-## Project Structure
-
-```
-.
-├── index.html          – Application shell & viewport setup
-├── preset.js           – Core engine (scene graph, XML/MCFX parser, WebGL renderer)
-├── mc-mobile-ui.js     – Mobile interface controller
-├── mc-mobile-ui.css    – Mobile interface styles
-├── mc-movetransform.js – Move & Transform engine
-├── chunk.js            – GLSL shader compiler & math curve routines
-├── ffmpeg-export-v2.js – MP4 video exporter
-├── server.cjs          – Local static server & asset proxy
-├── effects/            – Effect shaders and binary definitions
-├── shapes/             – Live shape geometry definitions
-└── icons/              – SVG UI icon assets
-```
-
----
-
-## Running Locally
-
-### Prerequisites
-- Node.js (v18 or higher recommended)
-
-### Start Development Server
-```bash
-node server.cjs
-```
-
-Open your browser and navigate to:
-```
-http://localhost:3000/
-```
-To load simple mode, append the query parameter: `?mode=simple`.
+Copyright (c) DGXO. MotionCraft is dual-licensed under the MIT
+License and the Apache License, Version 2.0; see `LICENSE-MIT`,
+`LICENSE-APACHE`, and `docs/LICENSE.md`.

@@ -1,0 +1,82 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.motionblur4" name="Motion Blur" desc="A blur smear following layer translation, scale, and rotation speed, including camera motion." affinity="transform-animation!" category="blur" tags="blur,auto,raster,camera" thumb="thumb/mblur.webp" experimental="false">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <tip text="To use: Animate the layer using Move &amp; Transform (blur will be applied automatically)." />
+        <slider id="tune" default="1.0" min="0.0" max="4.0" label="Tune" step="0.1" snap="1.0" ticks="1.0" />
+        <switch id="usePos" default="true" label="Position" />
+        <switch id="useScale" default="true" label="Scale" />
+        <switch id="useAngle" default="true" label="Angle" />
+    </params>
+    <script lang="js"><![CDATA[
+        function animate(env, el, p) {
+            el.shaderGroups = [];
+            if (p.useAngle && Math.abs(env.angularVelocity) > 0.0001) el.shaderGroups.push(0);
+            if (p.useScale && Math.abs(env.scaleVelocity) > 0.0001) el.shaderGroups.push(1);
+            const shift = Math.hypot(env.velocity.x, env.velocity.y) > 0.0001;
+            if (p.usePos && shift) el.shaderGroups.push(2);
+            return el;
+        }
+    ]]></script>
+    <shader type="fragment" group="0" precision="high"><![CDATA[
+        void main() {
+            vec2 size = mcTexSize(inputImg.size);
+            float side = max(mcScreenPx.x, mcScreenPx.y);
+            vec2 pivotLayer = vec2(0.5 + mcLayerPivotUv.x / mcLayerPx.x,
+                                     0.5 - mcLayerPivotUv.y / mcLayerPx.y);
+            vec2 pivot = (vec4(pivotLayer, 0.0, 1.0) * mcLayerToScreenMat).xy;
+            vec2 arm = mcScreenUv - pivot;
+            arm.y *= size.y / size.x;
+            float angle = abs(mcAngularVel * tune);
+            float arcPixel = 6.283185 * length(arm) * angle / 360.0 * side;
+            int sampleValue = int(clamp(arcPixel, 1.01, 100.01));
+            vec4 total = vec4(0.0);
+            for (int i = 0; i < sampleValue; i++) {
+                float a = radians(angle) * (float(i) / float(sampleValue) - 0.5);
+                vec2 point = vec2(cos(a) * arm.x + sin(a) * arm.y,
+                                  cos(a) * arm.y - sin(a) * arm.x);
+                point.y *= size.x / size.y;
+                total += mcSampleTex(inputImg.texture, pivot + point);
+            }
+            gl_FragColor = total / float(sampleValue);
+        }
+    ]]></shader>
+    <shader type="fragment" group="1" precision="high"><![CDATA[
+        void main() {
+            vec2 size = mcTexSize(inputImg.size);
+            float side = max(mcScreenPx.x, mcScreenPx.y);
+            vec2 pivotLayer = vec2(0.5 + mcLayerPivotUv.x / mcLayerPx.x,
+                                     0.5 - mcLayerPivotUv.y / mcLayerPx.y);
+            vec2 pivot = (vec4(pivotLayer, 0.0, 1.0) * mcLayerToScreenMat).xy;
+            vec2 arm = mcScreenUv - pivot;
+            arm.y *= size.y / size.x;
+            float speed = abs(mcScaleVel * tune) * 0.5 * length(mcLayerUv - pivotLayer);
+            int sampleValue = int(clamp(speed, 1.01, 100.01));
+            vec2 step = normalize(arm) * (sqrt(2.0) / side) * speed;
+            vec4 total = vec4(0.0);
+            for (int i = 0; i < sampleValue; i++) {
+                float position = sampleValue > 1 ? float(i) / float(sampleValue - 1) - 0.5 : 0.0;
+                vec2 shift = step * position;
+                shift.y *= size.x / size.y;
+                total += mcSampleTex(inputImg.texture, mcScreenUv - shift);
+            }
+            gl_FragColor = total / float(sampleValue);
+        }
+    ]]></shader>
+    <shader type="fragment" group="2" precision="high"><![CDATA[
+        void main() {
+            vec2 size = mcTexSize(inputImg.size);
+            float side = max(mcScreenPx.x, mcScreenPx.y);
+            vec2 speed = mcLinearVel * tune / mcScreenPx;
+            int sampleValue = int(clamp(length(speed) * side, 1.01, 100.01));
+            vec4 total = vec4(0.0);
+            for (int i = 0; i < sampleValue; i++) {
+                float position = sampleValue > 1 ? float(i) / float(sampleValue - 1) - 0.5 : 0.0;
+                vec2 shift = speed * position;
+                shift.y *= size.x / size.y;
+                total += mcSampleTex(inputImg.texture, mcScreenUv - shift);
+            }
+            gl_FragColor = total / float(sampleValue);
+        }
+    ]]></shader>
+</effect>

@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.dissolve" name="Dissolve" desc="Removes layer pixels at random, like grains dissolving away." category="opacity" tags="opacity,visibility,random,noise,glitch,raster" thumb="thumb/dissolve.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <spinner id="amount" default="0.75" min="0.0" max="1.0" step="0.005" label="Strength" />
+        <spinner id="seed" default="0.0" min="0.0" max="5.0" step="0.01" label="Seed" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        float grainValue(vec2 cell) {
+            float mixed = dot(cell, vec2(127.1, 311.7));
+            return fract(sin(mixed) * 43758.5453);
+        }
+        void main() {
+            vec4 pixel = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec2 flipped = vec2(mcScreenUv.x, 1.0 - mcScreenUv.y);
+            vec2 cell = floor(flipped * mcScreenPx - mcLayerCenterPx) / mcLayerPx;
+            float seedScale = mod(seed * 3197.3791, 2.8) + 2.7;
+            float keep = step(amount, grainValue(cell * seedScale));
+            gl_FragColor = pixel * keep;
+        }
+    ]]></shader>
+</effect>

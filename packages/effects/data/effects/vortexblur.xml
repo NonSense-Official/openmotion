@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.vortexblur" name="Swirl Blur" desc="Blurs the image following a vortex rotation within a set reach from the centre point." category="blur" tags="distort,fun,blur" thumb="thumb/vortexblur.webp" experimental="true">
+  <params>
+    <texture id="inputImg" srcType="content" />
+    <point id="centerPoint" label="Center" />
+    <spinner id="strength" default="0.1" min="-0.5" max="0.5" label="Strength" step="0.001" />
+    <spinner id="radius" default="0.3" min="0.0" max="0.8" label="Radius" step="0.01" />
+  </params>
+  <shader type="fragment" precision="high"><![CDATA[
+    float weightRotation() {
+      return strength <= 0.5 ? strength / 0.5
+                             : 1.0 - (strength - 0.5) / 0.5;
+    }
+    vec2 rotate(vec2 v, float closeness) {
+      float angle = closeness * closeness * weightRotation() * 8.0 * 3.14159;
+      float s = sin(angle); float c = cos(angle);
+      return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
+    }
+    void main() {
+      vec2 sizePixel = 1.0 / mcTexSize(inputImg.size);
+      vec2 differencePixel = mcLayerCenterPx - centerPoint * vec2(-1.0, -1.0);
+      differencePixel.y = mcScreenPx.y - differencePixel.y;
+      vec2 center = differencePixel / mcScreenPx;
+      vec2 scale = mcScreenPx.y > mcScreenPx.x
+        ? vec2(1.0, mcScreenPx.y / mcScreenPx.x)
+        : vec2(mcScreenPx.x / mcScreenPx.y, 1.0);
+      vec2 relative = (mcScreenUv - center) * scale;
+      float distanceValue = length(relative);
+      if (distanceValue >= radius) {
+        gl_FragColor = mcSampleTex(inputImg.texture, center + relative / scale);
+        return;
+      }
+      float closeness = (radius - distanceValue) / radius;
+      float angleStart = closeness * closeness * weightRotation() * 8.0 * 3.14159;
+      float rate = abs(distanceValue * angleStart / sizePixel.x * 10.0);
+      float countValue = clamp(rate, 1.01, 2000.01);
+      vec2 step = relative / countValue;
+      vec2 remaining = vec2(0.0);
+      vec4 countColor = vec4(0.0);
+      float count = 0.0;
+      float start = max(radius - abs(strength) * closeness, distanceValue);
+      for (float d = start; d <= radius; d += 1.0 / countValue) {
+        vec2 sampleValue = relative - remaining;
+        remaining += step;
+        vec2 source = center + rotate(sampleValue, (radius - d) / radius) / scale;
+        countColor += mcSampleTex(inputImg.texture, source);
+        count += 1.0;
+      }
+      gl_FragColor = countColor / count;
+    }
+  ]]></shader>
+</effect>

@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.timecode" name="Timecode" desc="Writes elapsed time as text in hours, minutes, seconds, and frames or hundredths of a second." affinity="text!" type="text" category="text" tags="text,auto,utility" thumb="thumb/timecode.webp">
+  <params>
+    <switch id="rel" default="false" label="Relative" />
+    <switch id="frames" default="true" label="Frames" />
+  </params>
+  <script lang="js"><![CDATA[
+    function twoDigit(value) {
+      const text = value.toString();
+      return text.length < 2 ? "0" + text : text;
+    }
+    function animate(env, el, p) {
+      const second = p.rel ? env.time * env.duration + env.inTime : env.absTime;
+      const frame = p.rel ? second * env.fps : env.frame;
+      let hour, minute, secondValue, fraction;
+      if (p.frames) {
+        hour = Math.trunc(frame / (3600.0 * env.fps));
+        minute = Math.trunc((frame % (3600.0 * env.fps)) / (60.0 * env.fps));
+        secondValue = Math.trunc((frame % (60.0 * env.fps)) / env.fps);
+        fraction = Math.trunc(frame % env.fps);
+      } else {
+        hour = Math.trunc(second / 3600.0);
+        minute = Math.trunc((second % 3600.0) / 60.0);
+        secondValue = Math.trunc(second % 60.0);
+        fraction = Math.trunc((second % 1.0) * 100);
+      }
+      const separatorEnd = p.frames ? ":" : ".";
+      const part = hour > 0
+        ? [twoDigit(hour), twoDigit(minute), twoDigit(secondValue)]
+        : [twoDigit(minute), twoDigit(secondValue)];
+      el.text = part.join(":") + separatorEnd + twoDigit(fraction);
+      return el;
+    }
+  ]]></script>
+</effect>

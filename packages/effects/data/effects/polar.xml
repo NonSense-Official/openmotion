@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.polar" name="Polar Coordinates" desc="Wraps the layer content around a centre point by mapping angle and distance from the middle." category="distort" tags="distort,raster" thumb="thumb/polarcoord.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <spinner id="angle" default="0.0" min="0.0" max="3600.0" label="Angle" type="angle" step="0.5" ticks="0,45,90,135,180,225,270,315,360" snap="45,90,135" />
+        <spinner id="crop" default="2.0" min="0.0" max="999.0" label="Crop" step="1" />
+        <spinner id="feather" default="0.0" min="0.0" max="999.0" label="Feather" step="1" />
+        <spinner id="scale" default="1" min="0.01" max="8.0" step="0.01" label="Scale" ticks="0" />
+        <spinner id="radius" default="0" min="-10" max="100" step="0.01" label="Radius" ticks="0" />
+        <spinner id="width" default="1" min="0" max="10" step="0.01" label="Width" ticks="1" />
+        <switch id="stretch" label="Match Ratio" default="false" />
+        <switch id="mirror" label="Mirror" default="false" />
+        <slider id="repeat" default="1.0" min="1" max="16.0" step="1" label="Repeat" />
+        <point id="position" default="0.0,0.0" label="Position" />
+    </params>
+    <shader type="fragment"><![CDATA[
+        const float TAU = 6.28318;
+        vec4 sampleValue(float angleValue, float distanceValue) {
+            float inset = 0.5 / mcLayerPx.x;
+            vec2 uv = vec2(angleValue * (1.0 - inset) + inset, distanceValue);
+            vec2 screen = (vec4(uv, 0.0, 1.0) * mcLayerToScreenMat).xy;
+            return mcSampleTex(inputImg.texture, screen);
+        }
+        float edgeSmooth(float start, float end, float x) {
+            return start == end ? 1.0 : smoothstep(start, end, x);
+        }
+        void main() {
+            vec2 fromCenter = mcLayerUv - vec2(0.5);
+            if (!stretch) fromCenter.x *= mcLayerPx.x / mcLayerPx.y;
+            fromCenter = fromCenter / scale + position * vec2(-0.001, 0.001);
+            float distanceValue = (length(fromCenter) * 2.0 - radius) / max(width, 0.0000001);
+            float angleValue = mod((atan(fromCenter.y, fromCenter.x) + angle * 0.0174533) / TAU + 0.5, 1.0);
+            angleValue = mod(angleValue * repeat, 1.0);
+            if (mirror) angleValue = abs(angleValue * 2.0 - 1.0);
+            float cut = 1.0 - crop / mcLayerPx.x;
+            float soft = 1.0 - feather / mcLayerPx.x;
+            angleValue = (angleValue - 0.5) * soft + 0.5;
+            float widthSoft = 1.0 - soft;
+            vec2 weight = vec2(edgeSmooth(0.0, widthSoft, angleValue),
+                              edgeSmooth(1.0, 1.0 - widthSoft, angleValue));
+            angleValue = (angleValue - 0.5) * cut + 0.5;
+            float shift = cut * soft;
+            if (feather >= 0.0 && weight.x + weight.y > 0.0) {
+                vec4 right = sampleValue(angleValue + shift, distanceValue);
+                vec4 center = mix(sampleValue(angleValue - shift, distanceValue), sampleValue(angleValue, distanceValue), weight.y);
+                gl_FragColor = mix(right, center, weight.x);
+            } else {
+                gl_FragColor = sampleValue(angleValue, distanceValue);
+            }
+        }
+]]></shader>
+</effect>

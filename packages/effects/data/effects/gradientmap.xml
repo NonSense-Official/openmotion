@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.gradientmap" name="Gradient Map" desc="Maps image brightness and darkness to a blend of two chosen colours." category="color" thumb="thumb/gradientmap.webp" tags="color,gradient,lumaMap,raster" deprecated="false">
+<params>
+<texture id="inputImg" srcType="content" />
+<color id="color1" default="#FFEE5533" label="Color 1" alpha="true" />
+<color id="color2" default="#FFFFEE88" label="Color 2" alpha="true" />
+</params>
+<shader type="fragment"><![CDATA[
+void main(){
+ vec4 base=mcSampleTex(inputImg.texture,mcScreenUv);
+ float brightness=base.r*0.2126+base.g*0.7152+base.b*0.0722;
+ vec4 mapped=color1+(color2-color1)*brightness;
+ gl_FragColor=mapped*base.a;
+}
+]]></shader>
+</effect>

@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effect.glass2" name="Glass" desc="Turns the layer into glass that refracts the background behind it and reflects light sheen." category="distort" tags="distort,raster" thumb="thumb/glass.webp">
+<params>
+<texture id="inputImg" srcType="content" />
+<texture id="comp" srcType="comp" />
+<texture id="xDistBuf" srcType="buffer" />
+<spinner id="radius" default="50.0" min="0.0" max="200.0" label="Radius" step="0.1" />
+<section text="Light Source" />
+<spinner id="angle" default="45.0" min="0.0" max="3600.0" label="Angle" type="angle" ticks="0,45,90,135,180,225,270,315" step="0.5" />
+<spinner id="elevation" default="2.5" min="0.0" max="5.0" label="Elevation" step="0.01" ticks="0.5,1,1.5,2,2.5,3,3.5,4,4.5" />
+<spinner id="intensity" default="1.0" min="0.0" max="2.0" label="Intensity" step="0.01" ticks="1" />
+<color id="color_d" default="#FFFFFFFF" label="Color" alpha="false" />
+<color id="color_s" default="#FFFFFFFF" label="Shine" alpha="false" />
+<section text="Material" />
+<spinner id="refract" default="0.25" min="0.0" max="2.0" label="Refraction" step="0.01" ticks="0.25,0.5,0.75,1,1.25,1.5,1.75" />
+<spinner id="shine" default="0.8" min="0.0" max="1.0" label="Shine" step="0.01" ticks="0.5" />
+<spinner id="spec" default="30.0" min="1.0" max="50.0" label="Specularity" step="0.5" ticks="30.0" />
+<spinner id="fill" default="0.0" min="0.0" max="1.0" label="Fill" type="percent" step="0.01" ticks="0.5" />
+</params>
+<passes><pass target="xDistBuf" /><pass /></passes>
+<shader type="fragment"><![CDATA[
+vec2 packDistance(float v){
+ vec2 packed=fract(vec2(v,v*255.0));
+ packed.x-=packed.y/255.0;
+ return packed;
+}
+float unpackDistance(vec2 v){ return v.x+v.y/255.0; }
+vec4 overGlass(vec4 below,vec4 above){ return above+below*(1.0-above.a); }
+void main(){
+ float scaledRadius=radius*length(mcTexSize(inputImg.size))/1448.1547;
+ int reach=max(1,int(scaledRadius));
+ vec2 texel=1.0/mcTexSize(inputImg.size);
+ if(mcPassIndex==0){
+  float left=16383.0; float right=16383.0;
+  for(int i=-reach;i<reach;i++){
+   float a=mcSampleTex(inputImg.texture,vec2(mcScreenUv.s+float(i)*texel.x,mcScreenUv.t)).a;
+   float d=a<0.003?abs(float(i)):scaledRadius*2.0;
+   if(i<0) left=min(left,d); else right=min(right,d);
+  }
+  gl_FragColor=vec4(packDistance(left/16383.0),packDistance(right/16383.0));
+  return;
+ }
+ vec4 quadrant=vec4(16383.0);
+ for(int i=-reach;i<reach;i++){
+  vec4 stored=mcSampleTex(xDistBuf.texture,vec2(mcScreenUv.s,mcScreenUv.t+float(i)*texel.y));
+  float horizL=unpackDistance(stored.rg)*16383.0;
+  float horizR=unpackDistance(stored.ba)*16383.0;
+  vec2 dists=vec2(length(vec2(horizL,abs(float(i)))),length(vec2(horizR,abs(float(i)))));
+  if(i<0) quadrant.xy=min(quadrant.xy,dists);
+  else quadrant.zw=min(quadrant.zw,dists);
+ }
+ vec4 soft=smoothstep(0.0,1.0,quadrant/max(scaledRadius,1e-5));
+ vec3 normal=(vec3(-1.,-1.,-1.)*soft.x+vec3(1.,-1.,-1.)*soft.y+vec3(-1.,1.,-1.)*soft.z+vec3(1.,1.,-1.)*soft.w)*0.25;
+ vec4 original=mcSampleTex(inputImg.texture,mcScreenUv.st);
+ vec4 bent=mcSampleTex(comp.texture,mcScreenUv.st+normal.xy*refract)*original.a;
+ float rad=angle*0.0174533;
+ vec3 lamp=vec3(cos(rad),-sin(rad),-elevation);
+ float facing=dot(normalize(normal),normalize(lamp));
+ vec4 diffuse=color_d*facing*intensity*(1.0-shine)*original.a;
+ vec4 specular=color_s*pow(max(facing,0.0),spec)*intensity*shine*original.a;
+ vec4 result=overGlass(bent,original*fill);
+ result=overGlass(result,diffuse);
+ result=overGlass(result,specular);
+ gl_FragColor=result;
+}
+]]></shader>
+</effect>

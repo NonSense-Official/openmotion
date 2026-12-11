@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.halftonedotscmyk" name="CMYK Halftone Dots" desc="Breaks the image into cyan, magenta, yellow, and black dots like print." category="drawing" tags="drawing,color,pop,raster" thumb="thumb/cmykhalftone.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <spinner id="amount" default="100" min="0" max="500" label="Amount" step="0.1" />
+        <spinner id="strength" default="0.5" min="0" max="1" label="Strength" step="0.001" ticks="0.5" />
+        <spinner id="blackWeight" default="0.0" min="0" max="1" label="Black" step="0.001" ticks="0.5" type="percent" />
+        <spinner id="angle" default="45.0" min="0.0" max="3600.0" label="Angle" type="angle" step="0.5" ticks="0,45,90,135,180,225,270,315,360" snap="45,90,135" />
+        <spinner id="phase" default="0.5" min="-1000" max="1000.0" label="Phase" step="0.01" ticks="-3,-2,-1.5,-1,-0.5,0,0.5,1,1.5,2,3" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        vec2 rotate(vec2 point, float rad) {
+            float c = cos(rad);
+            float s = sin(rad);
+            return vec2(point.x * c - point.y * s, point.x * s + point.y * c);
+        }
+        float toCellEdge(float measured) {
+            float remainder = fract(measured);
+            return step(0.5, remainder) - remainder;
+        }
+        float layerPoint(float angleValue, vec4 choice) {
+            float rad = angleValue * 0.0174533;
+            float ratio = mcScreenPx.y / mcScreenPx.x;
+            vec2 grid = rotate((mcScreenUv - mcLayerCenterUv) * vec2(1.0, ratio), -rad);
+            float shiftY = toCellEdge(grid.y * amount);
+            float intervalRow = step(1.0, mod(grid.y * amount + 0.5, 2.0)) * phase;
+            float shiftX = toCellEdge(grid.x * amount + intervalRow);
+            vec2 centerCell = grid + vec2(shiftX, shiftY) / amount;
+            vec2 sampleUv = rotate(centerCell, rad) / vec2(1.0, ratio) + mcLayerCenterUv;
+            vec4 sampleValue = mcSampleTex(inputImg.texture, sampleUv);
+            float black = min(1.0 - sampleValue.r, min(1.0 - sampleValue.g, 1.0 - sampleValue.b)) * blackWeight;
+            vec3 cmy = black >= 1.0 ? vec3(0.0)
+                     : ((vec3(1.0) - sampleValue.rgb) - black) / (1.0 - black);
+            float level = dot(vec4(cmy, black), choice);
+            float distanceValue = length(vec2(abs(shiftX), abs(shiftY)));
+            float remainderRadius = max(0.0, strength * 2.0 - distanceValue);
+            return smoothstep(0.4, 0.6, remainderRadius * level) * sampleValue.a;
+        }
+        void main() {
+            float c = layerPoint(angle + 15.0, vec4(1.0, 0.0, 0.0, 0.0));
+            float m = layerPoint(angle + 75.0, vec4(0.0, 1.0, 0.0, 0.0));
+            float y = layerPoint(angle, vec4(0.0, 0.0, 1.0, 0.0));
+            float k = layerPoint(angle + 45.0, vec4(0.0, 0.0, 0.0, 1.0));
+            float alpha = mcSampleTex(inputImg.texture, mcScreenUv).a;
+            gl_FragColor = vec4(1.0 - c - k, 1.0 - m - k, 1.0 - y - k, 1.0) * alpha;
+        }
+    ]]></shader>
+</effect>

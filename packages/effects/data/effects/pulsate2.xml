@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.pulsate2" name="Pulse Size" desc="Grows and shrinks the layer following a pulsing wave." auto-transform="true" category="transform" tags="transform,auto,parenting" thumb="thumb/pulsate.webp">
+    <params>
+        <spinner id="freq" default="2.0" min="0.0" max="16.0" label="Frequency" type="hz" />
+        <spinner id="minsize" default="0.9" min="0" max="1" label="Shrink" originValue="1" />
+        <spinner id="maxsize" default="1.1" min="1" max="2" label="Grow" originValue="1" />
+        <spinner id="phase" default="0" min="0" max="2" label="Starting Phase" />
+        <selector id="type" default="0" style="radio" label="Wave" >
+            <choice label="Sine" value="0" />
+            <choice label="Triangle" value="1" />
+        </selector>
+    </params>
+    <script lang="js"><![CDATA[
+        function animate(env, el, p) {
+            const rotation = p.freq + p.phase;
+            const wave = p.type == 0
+                ? Math.sin(rotation * 3.14159)
+                : MC.triangle(rotation / 2.0);
+            const position = (wave + 1.0) * 0.5;
+            const scale = p.minsize + (p.maxsize - p.minsize) * position;
+            el.transform.scale.x *= scale;
+            el.transform.scale.y *= scale;
+            return el;
+        }
+]]></script>
+</effect>

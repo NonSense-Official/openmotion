@@ -1,0 +1,210 @@
+"use strict";
+
+// MotionCraft addon system: user-made addons are installed from zip,
+// their manifest is validated, and their capabilities are registered
+// with the UI. The main server stays generic and knows nothing about
+// addon internals; the addon handler does the work and the UI only
+// draws buttons from the manifest.
+
+const fs = require("node:fs");
+const path = require("node:path");
+const zlib = require("node:zlib");
+const { ADDON_DIR, MB } = require("./config.cjs");
+
+const MAX_ZIP_BYTES = 10 * MB;
+const MAX_ENTRIES = 200;
+const MAX_TOTAL_BYTES = 50 * MB;
+const MAX_FILE_BYTES = 20 * MB;
+const ALLOWED_EXTENSIONS = new Set([".cjs", ".js", ".json", ".md", ".txt"]);
+const ID_PATTERN = /^[a-z0-9][a-z0-9-]{2,63}$/;
+
+function isLocalRequest(req) {
+  const address = req.socket?.remoteAddress || "";
+  return address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
+}
+
+function isValidText(value, maxLength) {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
+}
+
+function validateManifest(manifest) {
+  if (!manifest || typeof manifest !== "object") throw new Error("Invalid addon manifest");
+  if (!ID_PATTERN.test(manifest.id || "")) throw new Error("Addon manifest: invalid id");
+  if (!isValidText(manifest.name, 80)) throw new Error("Addon manifest: name is required");
+  if (!isValidText(manifest.version, 32)) throw new Error("Addon manifest: version is required");
+  if (!ID_PATTERN.test(manifest.category || "")) throw new Error("Addon manifest: invalid category");
+  if (manifest.description !== undefined && !isValidText(manifest.description, 300)) {
+    throw new Error("Addon manifest: invalid description");
+  }
+  const entry = String(manifest.entry || "");
+  if (!entry.endsWith(".cjs") || entry.includes("..") || path.isAbsolute(entry)) {
+    throw new Error("Addon manifest: entry must be a .cjs file inside the addon");
+  }
+  if (!Array.isArray(manifest.capabilities) || !manifest.capabilities.length
+      || manifest.capabilities.length > 8) {
+    throw new Error("Addon manifest: capabilities must contain 1 to 8 entries");
+  }
+  for (const capability of manifest.capabilities) {
+    if (capability?.type !== "import-link") {
+      throw new Error("Addon manifest: only import-link capabilities are supported");
+    }
+    if (!ID_PATTERN.test(capability.id || "")) throw new Error("Addon manifest: invalid capability id");
+    if (!isValidText(capability.label, 80)) throw new Error("Addon manifest: capability label is required");
+    if (!isValidText(capability.placeholder, 120)) throw new Error("Addon manifest: capability placeholder is required");
+    if (!isValidText(capability.buttonLabel, 32)) throw new Error("Addon manifest: capability buttonLabel is required");
+  }
+  return manifest;
+}
+
+function publicManifest(manifest) {
+  return {
+    id: manifest.id,
+    name: manifest.name,
+    version: manifest.version,
+    category: manifest.category,
+    description: manifest.description || "",
+    capabilities: manifest.capabilities.map((k) => ({
+      type: k.type, id: k.id, label: k.label,
+      placeholder: k.placeholder, buttonLabel: k.buttonLabel,
+    })),
+  };
+}
+
+function extractAddonZip(buf) {
+  if (buf.length > MAX_ZIP_BYTES) throw new Error("Addon zip too large, limit is 10 MB");
+  let endOffset = -1;
+  for (let i = buf.length - 22; i >= 0; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { endOffset = i; break; }
+  }
+  if (endOffset === -1) throw new Error("Addon file is not a valid ZIP");
+  const entryCount = buf.readUInt16LE(endOffset + 10);
+  if (entryCount > MAX_ENTRIES) throw new Error("Addon zip contains too many files");
+  let p = buf.readUInt32LE(endOffset + 16);
+  const files = {};
+  let total = 0;
+  for (let e = 0; e < entryCount; e++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error("Addon zip is corrupt");
+    const method = buf.readUInt16LE(p + 10);
+    const compressedSize = buf.readUInt32LE(p + 20);
+    const nameLength = buf.readUInt16LE(p + 28);
+    const extraLength = buf.readUInt16LE(p + 30);
+    const commentLength = buf.readUInt16LE(p + 32);
+    const localOffset = buf.readUInt32LE(p + 42);
+    const name = buf.toString("utf8", p + 46, p + 46 + nameLength);
+    p += 46 + nameLength + extraLength + commentLength;
+    if (!name || name.endsWith("/")) continue;
+    if (name.includes("\\") || name.startsWith("/") || name.split("/").includes("..")) {
+      throw new Error(`Addon zip: unsafe file name (${name})`);
+    }
+    if (!ALLOWED_EXTENSIONS.has(path.extname(name).toLowerCase())) {
+      throw new Error(`Addon zip: file type not allowed (${name})`);
+    }
+    const localNameLength = buf.readUInt16LE(localOffset + 26);
+    const localExtraLength = buf.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    const compressed = buf.subarray(dataStart, dataStart + compressedSize);
+    let content;
+    if (method === 0) content = Buffer.from(compressed);
+    else if (method === 8) content = zlib.inflateRawSync(compressed);
+    else throw new Error("Addon zip: unsupported compression method");
+    if (content.length > MAX_FILE_BYTES) throw new Error(`Addon zip: file too large (${name})`);
+    total += content.length;
+    if (total > MAX_TOTAL_BYTES) throw new Error("Addon zip: total content too large");
+    files[name] = content;
+  }
+  return files;
+}
+
+function addonFolder(id) {
+  if (!ID_PATTERN.test(id || "")) throw new Error("Invalid addon id");
+  return path.join(ADDON_DIR, id);
+}
+
+function clearRequireCache(folder) {
+  for (const key of Object.keys(require.cache)) {
+    if (key.startsWith(folder + path.sep)) delete require.cache[key];
+  }
+}
+
+function installAddon(buf) {
+  const files = extractAddonZip(buf);
+  if (!files["manifest.json"]) throw new Error("Addon zip does not contain manifest.json at its root");
+  let manifest;
+  try { manifest = JSON.parse(files["manifest.json"].toString("utf8")); }
+  catch { throw new Error("Addon manifest.json is not valid JSON"); }
+  validateManifest(manifest);
+  if (!files[manifest.entry]) throw new Error(`Addon zip does not contain entry ${manifest.entry}`);
+
+  fs.mkdirSync(ADDON_DIR, { recursive: true });
+  const destination = addonFolder(manifest.id);
+  const staging = `${destination}.tmp-${process.pid}-${Date.now()}`;
+  fs.mkdirSync(staging, { recursive: true });
+  try {
+    for (const [name, content] of Object.entries(files)) {
+      const filePath = path.join(staging, name);
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      fs.writeFileSync(filePath, content);
+    }
+    clearRequireCache(destination);
+    fs.rmSync(destination, { recursive: true, force: true });
+    fs.renameSync(staging, destination);
+  } catch (e) {
+    fs.rmSync(staging, { recursive: true, force: true });
+    throw e;
+  }
+  return publicManifest(manifest);
+}
+
+function readInstalledManifest(id) {
+  const filePath = path.join(addonFolder(id), "manifest.json");
+  if (!fs.existsSync(filePath)) return null;
+  try { return validateManifest(JSON.parse(fs.readFileSync(filePath, "utf8"))); }
+  catch { return null; }
+}
+
+function listAddons() {
+  if (!fs.existsSync(ADDON_DIR)) return [];
+  return fs.readdirSync(ADDON_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && ID_PATTERN.test(entry.name))
+    .map((entry) => readInstalledManifest(entry.name))
+    .filter(Boolean)
+    .map(publicManifest);
+}
+
+function uninstallAddon(id) {
+  const folder = addonFolder(id);
+  if (!fs.existsSync(folder)) throw new Error("Addon is not installed");
+  clearRequireCache(folder);
+  fs.rmSync(folder, { recursive: true, force: true });
+  return { id, removed: true };
+}
+
+function getAddonHandler(id) {
+  const manifest = readInstalledManifest(id);
+  if (!manifest) throw new Error("Addon is not installed");
+  const handler = require(path.join(addonFolder(id), manifest.entry));
+  if (!handler || typeof handler.importLink !== "function") {
+    throw new Error("Addon handler does not provide importLink");
+  }
+  return handler;
+}
+
+async function importViaAddon(id, url, project) {
+  if (!url) throw new Error("Import link is empty");
+  const result = await getAddonHandler(id).importLink({ url, project: project || null });
+  if (!result || typeof result.xml !== "string" || !result.xml) {
+    throw new Error("Addon did not return scene XML");
+  }
+  return result;
+}
+
+async function mediaViaAddon(id, pid, name) {
+  const handler = getAddonHandler(id);
+  if (typeof handler.media !== "function") throw new Error("Addon does not provide media");
+  return handler.media({ pid, name: name });
+}
+
+module.exports = {
+  MAX_ZIP_BYTES, isLocalRequest, installAddon, listAddons, uninstallAddon,
+  importViaAddon, mediaViaAddon,
+};

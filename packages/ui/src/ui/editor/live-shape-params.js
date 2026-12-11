@@ -1,0 +1,153 @@
+import { mcInternal } from '../shared/ui-store.js';
+
+const playheadSeconds = () => (mcInternal.playheadTimeMs || 0) / 1000;
+
+export function refreshCanvas() {
+  mcInternal.isDirty = true;
+  if (mcInternal.renderEngine && mcInternal.renderEngine.renderAt) {
+    mcInternal.renderEngine.renderAt(mcInternal.playheadTimeMs);
+  }
+}
+
+function isSizeAxis(paramId) {
+  return paramId === 'size.x' || paramId === 'sizeX' || paramId === 'size.y' || paramId === 'sizeY';
+}
+
+function sizeAxisIndex(paramId) {
+  return paramId === 'size.y' || paramId === 'sizeY' ? 1 : 0;
+}
+
+function ensureSize(layer) {
+  if (!layer.size) layer.size = { value: [100, 100], kfs: [] };
+  if (!Array.isArray(layer.size.value)) layer.size.value = [100, 100];
+  return layer.size;
+}
+
+function ensureCorner(layer) {
+  if (!layer.cornerRadiusKeyable) {
+    layer.cornerRadiusKeyable = {
+      value: [layer.cornerRadius !== undefined ? layer.cornerRadius : 25],
+      kfs: []
+    };
+  }
+  return layer.cornerRadiusKeyable;
+}
+
+function storedEntry(layer, paramId) {
+  return layer.shapeProps ? layer.shapeProps[paramId] : undefined;
+}
+
+function entryChannel(entry) {
+  return entry ? entry.channel || entry : null;
+}
+
+function ensureStoredChannel(layer, paramId, fallback = 100) {
+  if (!layer.shapeProps) layer.shapeProps = {};
+  if (!layer.shapeProps[paramId]) {
+    layer.shapeProps[paramId] = { channel: { value: [fallback], kfs: [] } };
+  }
+  return entryChannel(layer.shapeProps[paramId]);
+}
+
+function channelFor(layer, paramId) {
+  if (paramId.startsWith('size')) return ensureSize(layer);
+  if (paramId === 'cornerRadius') return ensureCorner(layer);
+  return ensureStoredChannel(layer, paramId);
+}
+
+function existingChannel(layer, paramId) {
+  if (paramId.startsWith('size')) return layer.size || null;
+  if (paramId === 'cornerRadius') return layer.cornerRadiusKeyable || null;
+  return entryChannel(storedEntry(layer, paramId));
+}
+
+function recordKeyframe(channel, value) {
+  if (!channel || !channel.kfs || !channel.kfs.length) return;
+  const time = playheadSeconds();
+  const found = channel.kfs.find((frame) => Math.abs(frame.t - time) < 0.001);
+  if (found) {
+    found.v = value.slice();
+  } else {
+    channel.kfs.push({ t: time, v: value.slice() });
+    channel.kfs.sort((a, b) => a.t - b.t);
+  }
+}
+
+export function readParam(layer, paramId, fallback) {
+  if (!layer) return fallback;
+  if (isSizeAxis(paramId)) {
+    const index = sizeAxisIndex(paramId);
+    if (layer.size && layer.size.value && layer.size.value[index] !== undefined) return layer.size.value[index];
+    return Array.isArray(fallback) ? fallback[index] : fallback;
+  }
+  if (paramId === 'size') return layer.size && layer.size.value ? layer.size.value : fallback;
+  if (paramId === 'cornerRadius') return layer.cornerRadius !== undefined ? layer.cornerRadius : fallback;
+
+  const entry = storedEntry(layer, paramId);
+  if (entry) {
+    if (entry.channel && Array.isArray(entry.channel.value)) return entry.channel.value[0];
+    if (Array.isArray(entry.value)) return entry.value[0];
+    if (typeof entry === 'number') return entry;
+  }
+  return fallback;
+}
+
+export function writeParam(layer, paramId, value) {
+  if (!layer) return;
+
+  if (isSizeAxis(paramId)) {
+    const size = ensureSize(layer);
+    size.value[sizeAxisIndex(paramId)] = value;
+    recordKeyframe(size, size.value);
+  } else if (paramId === 'cornerRadius') {
+    layer.cornerRadius = value;
+    const corner = ensureCorner(layer);
+    corner.value = [value];
+    recordKeyframe(corner, corner.value);
+  } else {
+    const existed = Boolean(storedEntry(layer, paramId));
+    const channel = ensureStoredChannel(layer, paramId, value);
+    if (existed) {
+      channel.value = [value];
+      recordKeyframe(channel, channel.value);
+    }
+  }
+
+  delete layer.mt;
+  delete layer.cachedLayerSize;
+  delete layer.cachedSizeFrame;
+  refreshCanvas();
+}
+
+export function keyableFor(layer, paramId) {
+  if (!layer) return null;
+  return channelFor(layer, paramId);
+}
+
+export function hasKeyframeHere(layer, paramId) {
+  if (!layer) return false;
+  const channel = existingChannel(layer, paramId);
+  if (!channel || !channel.kfs) return false;
+  const time = playheadSeconds();
+  return channel.kfs.some((frame) => Math.abs(frame.t - time) < 0.001);
+}
+
+export function toggleKeyframe(layer, paramId) {
+  if (!layer) return;
+  const channel = channelFor(layer, paramId);
+  if (!channel.kfs) channel.kfs = [];
+
+  const time = playheadSeconds();
+  const index = channel.kfs.findIndex((frame) => Math.abs(frame.t - time) < 0.001);
+  if (index >= 0) {
+    channel.kfs.splice(index, 1);
+  } else {
+    let value;
+    if (paramId.startsWith('size')) value = channel.value.slice();
+    else if (paramId === 'cornerRadius') value = [layer.cornerRadius || 25];
+    else value = channel.value ? channel.value.slice() : [100];
+    channel.kfs.push({ t: time, v: value });
+    channel.kfs.sort((a, b) => a.t - b.t);
+  }
+  refreshCanvas();
+}

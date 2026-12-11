@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.radialshadow2" name="Radial Shadow" desc="Pulls the layer shadow away from the light point in all directions." category="color" tags="color,pop,raster" thumb="thumb/radialshadow.webp" overdraw="true" max-overdraw="0.1">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <point id="light" default="0,-100" label="Light" />
+        <spinner id="size" default="0.25" min="0.0" max="1.0" step="0.001" label="Size" />
+        <color id="color" default="#FF000000" label="Color" alpha="true" />
+        <spinner id="alpha" default="0.1" min="0" max="1" step="0.001" label="Alpha" type="percent" />
+        <spinner id="solidity" default="1" min="0" max="1" step="0.001" label="Solidity" type="percent" />
+        <spinner id="fill" default="1.0" min="0.0" max="1.0" label="Fill" type="percent" step="0.001" ticks="0.5" />
+        <spinner id="fade" default="0" min="0" max="1" step="0.001" label="Fade" type="percent" />
+        <selector id="fadeType" default="0" style="radio" label="Fade Type" >
+            <choice label="Exact" value="0" />
+            <choice label="Solid" value="1" />
+        </selector>
+        <slider id="quality" default="150.0" min="10.0" max="800.0" step="1" label="Quality" ticks="150" />
+    </params>
+    <shader type="fragment"><![CDATA[
+        vec4 markLight(vec4 result, vec2 direction, vec4 colorValue, float radius, float strong) {
+            vec2 v = vec2(direction.x * mcScreenPx.x / mcScreenPx.y, direction.y);
+            float remainder = max(0.0, radius - length(v)) / radius;
+            return mix(result, colorValue, strong * smoothstep(0.0, 0.05, remainder - result.a));
+        }
+        void main() {
+            vec2 centerLight = mcLayerCenterUv + vec2(light.x, -light.y) / 1000.0;
+            vec2 direction = mcScreenUv - centerLight;
+            vec2 stepValue = normalize(direction) * min(size, length(direction));
+            int count = int(quality);
+            float highest = 0.0;
+            float stack = 0.0;
+            int nearest = count;
+            vec4 base = mcSampleTex(inputImg.texture, mcScreenUv.st);
+            int i = 1;
+            while (i < count) {
+                vec2 coordinate = mcScreenUv.st - stepValue * (float(i) / float(count - 1));
+                vec2 inside = step(vec2(0.0), coordinate) * step(coordinate, vec2(1.0));
+                float a = mcSampleTex(inputImg.texture, coordinate).a * inside.x * inside.y;
+                highest = max(highest, a);
+                if (a > 0.5) nearest = min(nearest, i);
+                float contribution = a * solidity * 0.25;
+                stack = 1.0 - (1.0 - stack) * (1.0 - contribution);
+                i++;
+            }
+            float saturation = mix(stack, highest, solidity);
+            float distanceValue = fadeType == 0
+                ? float(nearest) / float(count)
+                : clamp(dot(mcScreenUv - mcLayerCenterUv, stepValue) / dot(stepValue, stepValue), 0.0, 1.0);
+            vec4 shadow = color * alpha * (1.0 - distanceValue * fade) * saturation;
+            vec4 result = mix(shadow, base, base.a * fill);
+            if (mcGuidesVisible) {
+                result = markLight(result, direction, vec4(0.0, 0.0, 0.0, 1.0), 0.0197, 0.5);
+                result = markLight(result, direction, vec4(1.0), 0.0195, 1.0);
+            }
+            gl_FragColor = result;
+        }
+]]></shader>
+</effect>

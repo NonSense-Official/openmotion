@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.vignette" name="Vignette" desc="Darkens the image corners toward a chosen colour, or makes the corners transparent." category="matte" tags="matte,classic,frame,raster" thumb="thumb/vignette.png">
+  <params>
+    <texture id="inputImg" srcType="content" />
+    <spinner id="scale" default="0.95" min="0.001" max="2.0" step="0.001" label="Size" ticks="0.5,1.0" type="percent" />
+    <spinner id="roundness" default="1.5" min="0.0" max="9.9" step="0.01" label="Roundness" ticks="1.0,2.0" type="percent" />
+    <spinner id="feather" default="0.5" min="0.001" max="1.0" step="0.001" label="Feather" />
+    <spinner id="strength" default="0.8" min="0.0" max="1.0" step="0.005" label="Strength" />
+    <spinner id="tint" default="0.2" min="0.0" max="1.0" step="0.01" label="Tint" type="percent" />
+    <color id="overlaycolor" default="#FF000000" label="Color" alpha="false" />
+    <switch id="punchout" default="false" label="Punch Out" />
+  </params>
+  <shader type="fragment"><![CDATA[
+    void main() {
+      vec2 fromCenter = (mcLayerUv - 0.5) * 2.0 / (scale + feather * 0.25);
+      vec2 powered = pow(abs(fromCenter), vec2(roundness + 1.0));
+      float angle = smoothstep(1.0 - feather, 1.0, powered.x + powered.y);
+      vec4 origin = mcSampleTex(inputImg.texture, mcScreenUv);
+      vec3 dark = mix(origin.rgb * origin.rgb, overlaycolor.rgb * origin.a, tint);
+      vec4 edge = punchout ? vec4(0.0) : vec4(dark, origin.a);
+      gl_FragColor = mix(origin, edge, angle * strength);
+    }
+  ]]></shader>
+</effect>

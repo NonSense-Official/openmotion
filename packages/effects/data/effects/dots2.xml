@@ -1,0 +1,69 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.dots2" name="Dots" desc="Scatters random two-colour dots over the layer; they can be offset, densified, and blended with the original image." category="procedural" tags="particle,procedural,random,raster" thumb="thumb/dots4.webp">
+<params>
+<texture id="inputImg" srcType="content" />
+<spinner id="scale" default="1.0" min="0.01" max="100.0" step="0.01" label="Scale" />
+<spinner id="phase" default="0.0" min="-99.0" max="99.0" step="0.005" label="Phase" />
+<spinner id="radius" default="0.2" min="0.0" max="2.0" step="0.005" label="Radius" ticks="0.5,1.0" />
+<spinner id="feather" default="0.1" min="0.0" max="1.0" step="0.005" label="Feather" />
+<color id="color" default="#FFFFFFFF" label="Color 1" alpha="false" />
+<color id="color2" default="#FF000000" label="Color 2" alpha="false" />
+<slider id="density" default="12" min="1" max="13" label="Density" step="1" type="integer" ticks="1,2,3,4,5,6,7,8,9,10,11,12,13" />
+<point id="position" label="Offset" />
+<spinner id="fill" default="1.0" min="0.0" max="1.0" step="0.0025" type="percent" label="Fill" />
+<spinner id="alpha" default="1.0" min="0.0" max="1.0" step="0.0025" label="Alpha" type="percent" />
+<selector id="blendMode" style="dropdown" label="Blending Mode">
+<choice label="Normal" value="0" />
+<choice label="Multiply" value="1" />
+<choice label="Screen" value="2" />
+</selector>
+<spinner id="seed" default="0.0" min="0.0" max="5.0" step="0.01" label="Seed" />
+<spinner id="slack" default="1.0" min="0.0" max="1.0" step="0.01" label="Slack"  type="percent" />
+</params>
+<shader type="fragment" precision="high"><![CDATA[
+float hashCell(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*24634.6345); }
+float softNoise(vec2 p){
+ vec2 cell=floor(p); vec2 f=fract(p); vec2 w=f*f*(3.0-2.0*f);
+ float tl=hashCell(cell); float tr=hashCell(cell+vec2(1.,0.));
+ float bl=hashCell(cell+vec2(0.,1.)); float br=hashCell(cell+vec2(1.,1.));
+ return mix(mix(tl,tr,w.x),mix(bl,br,w.x),w.y);
+}
+vec2 jitterPoint(vec2 p){ return vec2(softNoise(p),softNoise(p+vec2(317.7,911.3))); }
+void main(){
+ vec4 base=mcSampleTex(inputImg.texture,mcScreenUv);
+ vec2 plane=mcLayerUv.st; plane.x*=mcLayerPx.x/mcLayerPx.y;
+ plane=(plane-vec2(0.5)-position*vec2(1.0,-1.0)/1000.0)/(scale*0.07);
+ vec2 home=floor(plane); vec2 inside=fract(plane);
+ float best=1e3; vec2 owner=vec2(0.); float slot=0.;
+ int layers=int(max(1.0,density-10.0)); float keep=min(1.0,density/11.0);
+ float turn=phase*6.2831853;
+ for(int dy=-1;dy<=1;dy++) for(int dx=-1;dx<=1;dx++){
+  vec2 around=vec2(float(dx),float(dy));
+  for(int k=0;k<layers;k++){
+   float fk=float(k);
+   vec2 seedPt=jitterPoint(home+around+vec2(197.31,451.77)*fk+vec2(89.4,173.9)*seed);
+   vec2 dotAt=vec2(0.5)+0.5*sin(turn+6.2831853*seedPt)*max(0.00001,slack);
+   float d=length(around+dotAt-inside);
+   vec2 tileId=home+around;
+   float gate=hashCell(tileId+vec2(fk,-fk)+vec2(271.9,83.7)*(seed+0.1));
+   if(d<best && gate<=keep){ best=d; owner=tileId; slot=fk; }
+  }
+ }
+ float pick=hashCell(owner+vec2(slot,-slot)+vec2(359.2,641.8)*seed);
+ float cover=smoothstep(1.0-radius,1.0-radius*(1.0-feather),1.0-best);
+ vec4 under=base*fill;
+ vec4 dotCol=mix(color,color2,pick)*cover*base.a;
+ vec4 mixed;
+ if(blendMode==1){
+  vec3 m=(base.rgb/max(base.a,1e-5))*(dotCol.rgb/max(dotCol.a,1e-5));
+  mixed=clamp(vec4(m,1.0)*dotCol.a*base.a,0.0,1.0);
+  mixed=clamp(mixed+under*(1.0-mixed.a),0.0,1.0);
+ }else if(blendMode==2){
+  vec3 s=1.0-(1.0-base.rgb/max(base.a,1e-5))*(1.0-dotCol.rgb/max(dotCol.a,1e-5));
+  mixed=clamp(vec4(s,1.0)*dotCol.a*base.a,0.0,1.0);
+  mixed=clamp(mixed+under*(1.0-mixed.a),0.0,1.0);
+ }else mixed=dotCol+under*(1.0-dotCol.a);
+ gl_FragColor=mix(under,mixed,alpha);
+}
+]]></shader>
+</effect>

@@ -1,0 +1,7 @@
+{
+  "name": "@motioncraft/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MotionCraft web editor: pages, partials, and browser entry points.",
+  "scripts": {}
+}

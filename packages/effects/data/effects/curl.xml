@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.curl" name="Curl" desc="Rolls the layer around an invisible cylinder from the chosen side." category="distort" tags="warp,bend,raster" thumb="thumb/curl.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <spinner id="offset" default="0.5" min="-.5" max="1.5" label="Offset" step="0.001" ticks="0., 0.5, 1." />
+        <spinner id="radius" default="1.0" min="0.0" max="50." label="Radius" step="0.001" ticks="0., 0.5, 1." />
+        <selector id="curlFrom" default="1" style="radio" label="Curl From">
+            <choice label="Left" value="0" />
+            <choice label="Right" value="1" />
+        </selector>
+        <selector id="curlDirection" default="0" style="radio" label="Direction">
+            <choice label="Up" value="0" />
+            <choice label="Down" value="1" />
+        </selector>
+        <spinner id="stretch" default="1.0" min=".01" max="50.0" label="Stretch" step="0.001" snap="1" ticks="1" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        vec2 toScreen(vec2 layerPoint) {
+            return (vec4(layerPoint, 0.0, 1.0) * mcLayerToScreenMat).xy;
+        }
+        void main() {
+            const float TAU = 6.2831853072;
+            vec2 point = mcLayerUv;
+            bool rollingDown = curlDirection == 1;
+            bool anchoredLeft = curlFrom == 0;
+            vec2 hub = vec2(offset, rollingDown ? -radius : 1.0 + radius);
+            vec2 spoke = point - hub;
+            float aspect = mcLayerPx.x / mcLayerPx.y;
+            spoke.x *= aspect;
+            float spokeLen = length(spoke);
+            float turn = 0.5 - atan(spoke.x, spoke.y) / TAU;
+            float wrapLength = TAU * radius / aspect * stretch;
+            vec2 unrolled = point;
+            bool replace = false;
+            if (rollingDown) {
+                float edgeY = hub.y + radius;
+                float arc = mod(turn - 0.5, 1.0) * wrapLength;
+                if (anchoredLeft) {
+                    unrolled = vec2(hub.x - arc, edgeY + spokeLen - radius);
+                    replace = point.x < hub.x || point.y < edgeY;
+                } else {
+                    unrolled = vec2(hub.x + wrapLength - arc, edgeY + spokeLen - radius);
+                    replace = point.x > hub.x || point.y < edgeY;
+                }
+            } else {
+                float edgeY = hub.y - radius;
+                float arc = turn * wrapLength;
+                if (anchoredLeft) {
+                    unrolled = vec2(hub.x - wrapLength + arc, edgeY - spokeLen + radius);
+                    replace = point.x < hub.x || point.y > edgeY;
+                } else {
+                    unrolled = vec2(hub.x + arc, edgeY - spokeLen + radius);
+                    replace = point.x > hub.x || point.y > edgeY;
+                }
+            }
+            if (replace) point = unrolled;
+            float keep = step(0.0, point.x) * step(point.x, 1.0)
+                       * step(0.0, point.y) * step(point.y, 1.0)
+                       * step(radius, spokeLen);
+            vec4 image = mcSampleTex(inputImg.texture, toScreen(point)) * keep;
+            float rim = smoothstep(1.0 - 2.0 / mcLayerPx.y, 1.0,
+                                   1.0 - abs(radius - spokeLen));
+            float guideMix = mcGuidesVisible ? rim * 0.5 : 0.0;
+            gl_FragColor = mix(image, vec4(0.2, 0.6, 0.9, 1.0), guideMix);
+        }
+    ]]></shader>
+</effect>

@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.flicker2" name="Flicker" desc="Makes layer brightness flicker randomly like an unstable lamp, based on time or position." category="opacity" tags="opacity,visibility,auto,glitch" thumb="thumb/flicker.webp">
+<params>
+<spinner id="freq" default="7" min="0.05" max="10.0" label="Frequency" type="hz" />
+<spinner id="mag" default="0.75" min="0" max="1" label="Strength" />
+<spinner id="seed" default="0" min="0" max="10" label="Seed" />
+<selector id="basis" default="0" style="radio" label="Basis" >
+<choice label="Time" value="0" />
+<choice label="Position" value="1" />
+</selector>
+</params>
+<script lang="js"><![CDATA[
+function animate(env,el,p){
+ var waves;
+ if(p.basis==0){
+  var t=p.freq/4.0;
+  waves=[MC.simplexNoise(t,0,p.seed),MC.simplexNoise(0,t*2,p.seed),MC.simplexNoise(t*4+234.34,t*4+547.931,p.seed)];
+ }else{
+  var x=el.transform.location.x*p.freq/500.0;
+  var y=el.transform.location.y*p.freq/500.0;
+  waves=[MC.simplexNoise(x,y,p.seed),MC.simplexNoise(x*2,y*2,p.seed+7468.329),MC.simplexNoise(x*4,y*4,p.seed+3668.789)];
+ }
+ var half=p.mag/2;
+ var gain=((1-half)+half*waves[0]/2)*((1-half)+half*waves[1])*((1-half)+half*waves[2]);
+ el.alpha*=gain;
+ return el;
+}
+]]></script>
+</effect>

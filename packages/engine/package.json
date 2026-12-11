@@ -1,0 +1,7 @@
+{
+  "name": "@motioncraft/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MotionCraft core runtime: media, audio, layers, rendering, export.",
+  "scripts": {}
+}

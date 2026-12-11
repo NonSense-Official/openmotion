@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.test2" name="@string/name" desc="Legacy test file that stacks a sample image over the layer content." deprecated="true">
+  <strings>
+    <locale lang="en">
+      <string name="name">Test2-PNG</string>
+      <string name="desc">Sample image test, not for use in finished work.</string>
+      <string name="strength">Strength</string>
+      <string name="color">Color</string>
+    </locale>
+  </strings>
+  <params>
+    <texture id="content" srcType="content" />
+    <texture id="inputImg" src="testimg.webp" />
+  </params>
+  <shader type="fragment"><![CDATA[
+    void main() {
+      vec2 pixel = vec2(mcScreenUv.x, 1.0 - mcScreenUv.y) * mcScreenPx;
+      vec2 positionSample = (pixel - mcLayerCenterPx) / mcLayerPx;
+      vec4 sampleValue = mcSampleTex(inputImg.texture, positionSample);
+      gl_FragColor = sampleValue * mcSampleTex(content.texture, mcScreenUv);
+    }
+  ]]></shader>
+</effect>

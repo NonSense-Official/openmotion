@@ -1,0 +1,252 @@
+import { mcInternal } from '../shared/ui-store.js';
+import { EASING_GROUPS, readEasingValue } from './curve-editor-easing.js';
+import {
+  editor, elementById, playheadSeconds, internalFunction, redrawPreview, logEdit,
+  animatedProperty, segmentAtPlayhead, writeEasing
+} from './curve-editor-model.js';
+import { paintCurve, syncGroupControls, syncPanel, adoptPreset } from './curve-editor-canvas.js';
+
+function bindClick(id, handler) {
+  const node = elementById(id);
+  if (node) node.addEventListener('click', handler);
+  return node;
+}
+
+function movePlayheadTo(seconds) {
+  mcInternal.playheadTimeMs = Math.round(seconds * 1000);
+  if (mcInternal.seek) mcInternal.seek(mcInternal.playheadTimeMs);
+  else redrawPreview();
+  syncPanel();
+}
+
+export function createCurveEditorControls(context) {
+  const { closeAnimationCurvePanel } = context;
+
+  function initAnimationCurveEditor() {
+    const canvas = elementById('mc-curve-canvas');
+    if (!canvas) return;
+    let snapshotBeforeDrag = null;
+
+    const pointerPlotPosition = (event) => {
+      const bounds = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      const inset = 36 * ratio;
+      return {
+        ratio,
+        inset,
+        width: canvas.width - inset * 2,
+        height: canvas.height - inset * 2,
+        x: (event.clientX - bounds.left) * ratio,
+        y: (event.clientY - bounds.top) * ratio,
+      };
+    };
+
+    canvas.addEventListener('pointerdown', (event) => {
+      const property = animatedProperty();
+      if (!property || !property.kfs || property.kfs.length < 2) return;
+      const pointer = pointerPlotPosition(event);
+      const handlePosition = (handle) => ({
+        x: pointer.inset + handle.x * pointer.width,
+        y: pointer.inset + (1 - handle.y) * pointer.height,
+      });
+      const first = handlePosition(editor.firstHandle);
+      const second = handlePosition(editor.secondHandle);
+      const firstDistance = Math.hypot(pointer.x - first.x, pointer.y - first.y);
+      const secondDistance = Math.hypot(pointer.x - second.x, pointer.y - second.y);
+      const reach = 32 * pointer.ratio;
+      if (firstDistance <= reach && firstDistance <= secondDistance) editor.draggingHandle = 1;
+      else if (secondDistance <= reach) editor.draggingHandle = 2;
+      else return;
+      snapshotBeforeDrag = mcInternal.sceneSnapshot ? mcInternal.sceneSnapshot() : null;
+      canvas.setPointerCapture(event.pointerId);
+      paintCurve();
+    });
+
+    canvas.addEventListener('pointermove', (event) => {
+      if (!editor.draggingHandle) return;
+      const pointer = pointerPlotPosition(event);
+      const u = Math.max(0, Math.min(1, (pointer.x - pointer.inset) / pointer.width));
+      const v = Math.max(-0.5, Math.min(1.5, 1 - (pointer.y - pointer.inset) / pointer.height));
+      const handle = editor.draggingHandle === 1 ? editor.firstHandle : editor.secondHandle;
+      handle.x = Number(u.toFixed(4));
+      handle.y = Number(v.toFixed(4));
+      editor.group = 'bezier';
+      editor.easingValue = `cubicBezier ${editor.firstHandle.x} ${editor.firstHandle.y} ${editor.secondHandle.x} ${editor.secondHandle.y}`;
+      const property = animatedProperty();
+      const segment = segmentAtPlayhead(property);
+      if (property && segment) {
+        const parse = internalFunction('parseEasingExpression');
+        segment.end.e = editor.easingValue;
+        segment.end.easing = parse ? parse(editor.easingValue) : null;
+        mcInternal.isDirty = true;
+        redrawPreview();
+      }
+      syncGroupControls();
+      paintCurve();
+    });
+
+    const endDrag = () => {
+      if (!editor.draggingHandle) return;
+      editor.draggingHandle = 0;
+      if (snapshotBeforeDrag && mcInternal.pushUndo) mcInternal.pushUndo(snapshotBeforeDrag);
+      snapshotBeforeDrag = null;
+      paintCurve();
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    document.querySelectorAll('.mc-curve-preset-btn').forEach((button) => {
+      button.addEventListener('click', () => {
+        const index = parseInt(button.dataset.idx, 10) || 0;
+        const preset = (EASING_GROUPS[editor.group] || EASING_GROUPS.bezier)[index];
+        if (!preset) return;
+        editor.presetIndex = index;
+        adoptPreset(preset);
+      });
+    });
+
+    document.querySelectorAll('.mc-curve-cat-btn').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (!EASING_GROUPS[button.dataset.cat]) return;
+        editor.group = button.dataset.cat;
+        adoptPreset(EASING_GROUPS[editor.group][0]);
+      });
+    });
+
+    bindClick('mc-curve-btn-reverse', () => {
+      const property = animatedProperty();
+      if (!property || !property.kfs || property.kfs.length < 2) return;
+      if (editor.easingValue.startsWith('cubicBezier') || editor.easingValue === 'linear' || editor.group === 'bezier') {
+        const mirroredFirst = {
+          x: Number((1 - editor.secondHandle.x).toFixed(4)),
+          y: Number((1 - editor.secondHandle.y).toFixed(4)),
+        };
+        const mirroredSecond = {
+          x: Number((1 - editor.firstHandle.x).toFixed(4)),
+          y: Number((1 - editor.firstHandle.y).toFixed(4)),
+        };
+        editor.firstHandle = mirroredFirst;
+        editor.secondHandle = mirroredSecond;
+        editor.easingValue = `cubicBezier ${mirroredFirst.x} ${mirroredFirst.y} ${mirroredSecond.x} ${mirroredSecond.y}`;
+      } else if (editor.easingValue.startsWith('reverse ')) {
+        editor.easingValue = editor.easingValue.replace(/^reverse\s+/, '');
+      } else {
+        editor.easingValue = `reverse ${editor.easingValue}`;
+      }
+      writeEasing(property, editor.easingValue);
+      syncGroupControls();
+      paintCurve();
+      logEdit('[EDIT] Curve reversed');
+    });
+
+    const overflowButton = elementById('mc-curve-btn-overflow');
+    const overflowMenu = elementById('mc-curve-overflow-menu');
+    if (overflowButton && overflowMenu) {
+      overflowButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        overflowMenu.style.display = overflowMenu.style.display === 'none' ? 'flex' : 'none';
+      });
+      document.addEventListener('pointerdown', (event) => {
+        if (!overflowMenu.contains(event.target) && event.target !== overflowButton && !overflowButton.contains(event.target)) {
+          overflowMenu.style.display = 'none';
+        }
+      });
+    }
+    const hideOverflow = () => { if (overflowMenu) overflowMenu.style.display = 'none'; };
+
+    bindClick('mc-curve-menu-copy', () => {
+      editor.clipboardValue = editor.easingValue;
+      hideOverflow();
+      logEdit('[EDIT] Curve copied');
+    });
+
+    bindClick('mc-curve-menu-paste', () => {
+      hideOverflow();
+      if (!editor.clipboardValue) {
+        logEdit('[EDIT] No copied curve');
+        return;
+      }
+      editor.easingValue = editor.clipboardValue;
+      const handles = readEasingValue(editor.easingValue);
+      editor.firstHandle = { ...handles.first };
+      editor.secondHandle = { ...handles.second };
+      writeEasing(animatedProperty(), editor.easingValue);
+      syncGroupControls();
+      paintCurve();
+      logEdit('[EDIT] Curve pasted');
+    });
+
+    bindClick('mc-curve-menu-paste-all', () => {
+      hideOverflow();
+      writeEasing(animatedProperty(), editor.clipboardValue || editor.easingValue, true);
+      syncGroupControls();
+      paintCurve();
+      logEdit('[EDIT] Curve pasted to every keyframe');
+    });
+
+    bindClick('mc-curve-btn-kf', () => {
+      const property = animatedProperty();
+      if (!property) return;
+      const now = playheadSeconds();
+      const existingIndex = property.kfs
+        ? property.kfs.findIndex((frame) => Math.abs(Number(frame.t) - now) < 0.002)
+        : -1;
+      if (existingIndex >= 0) {
+        if (mcInternal.removeKeyframeAtPlayhead && typeof editor.property === 'string') mcInternal.removeKeyframeAtPlayhead(editor.property);
+        else property.kfs.splice(existingIndex, 1);
+      } else if (mcInternal.insertKeyframe && typeof editor.property === 'string') {
+        mcInternal.insertKeyframe(editor.property);
+      } else if (property.kfs) {
+        const value = Array.isArray(property.value) ? property.value.slice() : [Number(property.value) || 0];
+        property.kfs.push({ t: now, v: value, e: editor.easingValue, easing: null });
+        property.kfs.sort((a, b) => a.t - b.t);
+      }
+      mcInternal.isDirty = true;
+      redrawPreview();
+      syncPanel();
+    });
+
+    bindClick('mc-curve-btn-add-kf-prompt', () => {
+      const property = animatedProperty();
+      if (!property) return;
+      property.kfs = property.kfs || [];
+      const value = Array.isArray(property.value) ? property.value.slice() : [Number(property.value) || 0];
+      if (property.kfs.length === 0) {
+        property.kfs.push({ t: 0, v: value.slice(), e: null, easing: null });
+        property.kfs.push({ t: 1, v: value.slice(), e: editor.easingValue, easing: null });
+      } else if (property.kfs.length === 1) {
+        const firstTime = property.kfs[0].t;
+        const sceneSeconds = mcInternal.activeScene ? mcInternal.activeScene.totalTime / 1000 : 2;
+        const secondTime = firstTime >= 1 ? 0 : Math.min(firstTime + 1, sceneSeconds);
+        property.kfs.push({ t: secondTime, v: value.slice(), e: editor.easingValue, easing: null });
+        property.kfs.sort((a, b) => a.t - b.t);
+      }
+      mcInternal.isDirty = true;
+      redrawPreview();
+      syncPanel();
+    });
+
+    bindClick('mc-curve-btn-prev', () => {
+      const segment = segmentAtPlayhead(animatedProperty());
+      if (!segment) return;
+      const earlier = [...segment.frames].reverse().find((frame) => frame.t < playheadSeconds() - 0.01);
+      movePlayheadTo(earlier ? earlier.t : segment.frames[0].t);
+    });
+
+    bindClick('mc-curve-btn-next', () => {
+      const segment = segmentAtPlayhead(animatedProperty());
+      if (!segment) return;
+      const later = segment.frames.find((frame) => frame.t > playheadSeconds() + 0.01);
+      movePlayheadTo(later ? later.t : segment.frames[segment.frames.length - 1].t);
+    });
+
+    bindClick('mc-curve-btn-back', () => closeAnimationCurvePanel());
+
+    window.addEventListener('resize', () => {
+      const panel = elementById('mc-animcurve-panel');
+      if (panel && panel.classList.contains('open')) paintCurve();
+    });
+  }
+
+  return { initAnimationCurveEditor };
+}

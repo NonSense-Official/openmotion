@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.lumastamper" name="Luma Stamper" desc="Stamps the chosen colour following image brightness, after the brightness range is clipped and its gamma curve adjusted." category="matte" tags="raster,compositing,mask,matte,key" thumb="thumb/glowscan.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <color id="color" default="#FFFF5566" label="Color" alpha="false" />
+        <spinner id="clipLow" default="0.00" min="0.0" max="1" label="Clip Low" />
+        <spinner id="clipHigh" default="0.00" min="0.0" max="1" label="Clip High" />
+        <spinner id="gamma" default="1.0" min="0.01" max="9.99" label="Gamma" logscale="2.351" snap="1.0" ticks="0.5,1.0,2.0" step="0.005" />
+        <switch id="invert" default="false" label="Invert" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        float brightFrom(vec4 px) {
+            vec3 pure = px.rgb / max(px.a, 0.000001);
+            return pure.r * 0.2126 + pure.g * 0.7152 + pure.b * 0.0722;
+        }
+        void main() {
+            vec4 source = mcSampleTex(inputImg.texture, mcScreenUv);
+            float top = max(1.0 - clipHigh, clipLow + 0.0001);
+            float weight = clamp((brightFrom(source) - clipLow) / (top - clipLow), 0.0, 1.0);
+            weight = pow(weight, 1.0 / gamma);
+            weight = invert ? 1.0 - weight : weight;
+            gl_FragColor = color * (weight * source.a);
+        }
+    ]]></shader>
+</effect>

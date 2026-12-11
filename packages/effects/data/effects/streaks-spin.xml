@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.streaks-spin" name="Spin Streaks" desc="Rotates colour trails around the centre point, suited to a spinning impression on the layer." category="blur" tags="blur,raster" thumb="thumb/spin-streaks.webp" overdraw="true" max-overdraw="0.1" experimental="false">
+  <params>
+    <texture id="inputImg" srcType="content" />
+    <point id="centerPoint" label="Center" />
+    <spinner id="angle" default="5" min="0.0" max="60.0" label="Sweep" step="0.1" type="angle" />
+    <spinner id="alpha" label="Alpha" default="1.0" min="0.0" max="1.0" type="percent" />
+    <spinner id="bias" label="Bias" default="0.0" min="-1.0" max="1.0" type="percent" ticks="0" snap="0" />
+    <selector id="rmode" default="1" style="radio" label="R" >
+      <choice label="Min" value="0" />
+      <choice label="Max" value="1" />
+      <choice label="Avg" value="3" />
+      <choice label="Off" value="2" />
+    </selector>
+    <selector id="gmode" default="1" style="radio" label="G" >
+      <choice label="Min" value="0" />
+      <choice label="Max" value="1" />
+      <choice label="Avg" value="3" />
+      <choice label="Off" value="2" />
+    </selector>
+    <selector id="bmode" default="1" style="radio" label="B" >
+      <choice label="Min" value="0" />
+      <choice label="Max" value="1" />
+      <choice label="Avg" value="3" />
+      <choice label="Off" value="2" />
+    </selector>
+    <selector id="amode" default="1" style="radio" label="A" >
+      <choice label="Min" value="0" />
+      <choice label="Max" value="1" />
+      <choice label="Avg" value="3" />
+      <choice label="Off" value="2" />
+    </selector>
+  </params>
+  <shader type="fragment"><![CDATA[
+    float merge(float current, float sampleValue, int mode) {
+      if (mode == 0) return min(current, sampleValue);
+      if (mode == 1) return max(current, sampleValue);
+      if (mode == 3) return current + sampleValue;
+      return current;
+    }
+    vec2 rotate(vec2 v, float a) {
+      float s = sin(a); float c = cos(a);
+      return vec2(v.x * c + v.y * s, -v.x * s + v.y * c);
+    }
+    void main() {
+      vec2 size = mcTexSize(inputImg.size);
+      vec2 relativeCenter = vec2(0.5 + centerPoint.x / 500.0, 0.5 - centerPoint.y / 500.0);
+      vec2 center = (vec4(relativeCenter, 0.0, 1.0) * mcLayerToScreenMat).xy;
+      vec2 radius = mcScreenUv.st - center;
+      radius.y *= size.y / size.x;
+      float arc = 6.283185 * length(radius) * angle / 360.0;
+      float sweep = angle * 0.0174533;
+      float start = -(sweep * 0.5 + sweep * bias * 0.5);
+      int count = int(clamp(arc * size.x, 1.01, 100.01));
+      vec4 origin = mcSampleTex(inputImg.texture, mcScreenUv.st);
+      vec4 result = origin;
+      if (result.a > 0.0) result.rgb /= result.a;
+      for (int i = 1; i < count; i++) {
+        float a = start + sweep * float(i) / float(count);
+        vec2 shift = rotate(radius, a);
+        shift.y *= size.x / size.y;
+        vec4 sampleValue = mcSampleTex(inputImg.texture, center + shift);
+        result = vec4(merge(result.r, sampleValue.r, rmode), merge(result.g, sampleValue.g, gmode),
+                     merge(result.b, sampleValue.b, bmode), merge(result.a, sampleValue.a, amode));
+      }
+      result /= vec4(rmode == 3 ? float(count) : 1.0, gmode == 3 ? float(count) : 1.0,
+                    bmode == 3 ? float(count) : 1.0, amode == 3 ? float(count) : 1.0);
+      result.rgb *= result.a;
+      gl_FragColor = mix(origin, result, alpha);
+    }
+  ]]></shader>
+</effect>

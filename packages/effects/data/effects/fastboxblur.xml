@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.fastboxblur" name="Fast Box Blur" desc="Legacy fast box blur that downscales the image first, then averages it horizontally and vertically in turn." category="blur" thumb="thumb/fastboxblur2.webp" deprecated="true" overdraw="true" max-overdraw="0.1" >
+<params>
+<texture id="inputImg" srcType="content" />
+<texture id="ds1" srcType="buffer" downsample="2" />
+<texture id="ds2" srcType="buffer" downsample="4" />
+<texture id="hblur" srcType="buffer" downsample="4" />
+<spinner id="strength" default="0.15" min="0.0" max="2.0" label="Strength" step="0.005" />
+<slider id="iter" default="3" min="1" max="5" label="Iterations" type="integer" step="1" />
+<tip text="More iterations give better quality, but slower preview performance. We recommend 3 iterations." />
+</params>
+<iterations param="iter" />
+<passes><pass target="ds1" /><pass target="ds2" /><pass target="hblur" /><pass /></passes>
+<shader type="fragment"><![CDATA[
+vec4 lineAverage(sampler2D tex,vec2 uv,vec2 dir,float reach,vec2 texSize){
+ float steps=clamp(length(dir/max(1.0/ texSize,vec2(1e-6))),2.01,100.01);
+ int n=int(steps);
+ vec4 sum=mcSampleTex(tex,uv);
+ for(int i=1;i<n;i++){
+  vec2 off=dir*(float(i)/float(n-1));
+  sum+=mcSampleTex(tex,uv+off)+mcSampleTex(tex,uv-off);
+ }
+ return sum/float(n*2-1);
+}
+void main(){
+ if(strength<=0.005){ gl_FragColor=mcSampleTex(inputImg.texture,mcScreenUv); return; }
+ float reach=strength*0.25/iter;
+ if(mcPassIndex==0) gl_FragColor=mcSampleTex(inputImg.texture,mcScreenUv);
+ else if(mcPassIndex==1) gl_FragColor=mcSampleTex(ds1.texture,mcScreenUv);
+ else if(mcPassIndex==2) gl_FragColor=lineAverage(ds2.texture,mcScreenUv.st,vec2(reach,0.0),reach,vec2(ds2.size));
+ else gl_FragColor=lineAverage(hblur.texture,mcScreenUv.st,vec2(0.0,-reach),reach,vec2(hblur.size));
+}
+]]></shader>
+</effect>

@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.rgbsep" name="RGB Split" desc="Separates the red, green, and blue channels in opposite directions." category="color" tags="color,pop,channel,retro,raster" thumb="thumb/chsplit2.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <spinner id="strength" default="0.15" min="-8.0" max="8.0" step="0.01" label="Strength" ticks="0" />
+        <spinner id="angle" default="0.0" min="0.0" max="3600.0" label="Angle" type="angle" step="0.5" ticks="0,45,90,135,180,225,270,315,360" snap="45,90,135" />
+        <selector id="centerChannel" default="1" style="radio" label="Center" >
+            <choice label="R" value="0" />
+            <choice label="G" value="1" />
+            <choice label="B" value="2" />
+        </selector>
+        <selector id="mode" default="2" style="radio" label="Mode" >
+            <choice label="Light" value="2" />
+            <choice label="Dark" value="3" />
+            <choice label="Mask" value="0" />
+            <choice label="Luma" value="1" />
+        </selector>
+    </params>
+    <shader type="fragment"><![CDATA[
+        vec2 toScreen(vec2 uvLayer) {
+            return (vec4(uvLayer, 0.0, 1.0) * mcLayerToScreenMat).xy;
+        }
+        void main() {
+            float radian = angle * 0.0174533;
+            vec2 shift = vec2(cos(radian), -sin(radian)) * strength / 8.0;
+            vec4 bottom = mcSampleTex(inputImg.texture, toScreen(mcLayerUv - shift));
+            vec4 top = mcSampleTex(inputImg.texture, toScreen(mcLayerUv + shift));
+            vec4 center = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec3 channel;
+            if (centerChannel == 0) channel = vec3(center.r, bottom.g, top.b);
+            else if (centerChannel == 1) channel = vec3(bottom.r, center.g, top.b);
+            else channel = vec3(bottom.r, top.g, center.b);
+            vec4 separated = vec4(channel, 1.0);
+            if (mode == 0) {
+                gl_FragColor = separated * center.a;
+            } else if (mode == 1) {
+                vec4 averageChannel = vec4(channel, channel.r + channel.g + channel.b) / 3.0;
+                float light = dot(center.rgb, vec3(0.2126, 0.7152, 0.0722));
+                vec4 layerLight = vec4(vec3(light), light);
+                gl_FragColor = layerLight + averageChannel * (1.0 - layerLight.a);
+            } else if (mode == 2) {
+                gl_FragColor = vec4(channel, center.a);
+            } else {
+                float averageAlpha = (bottom.a + center.a + top.a) / 3.0;
+                gl_FragColor = separated * averageAlpha;
+            }
+        }
+]]></shader>
+</effect>

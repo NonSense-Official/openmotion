@@ -1,0 +1,151 @@
+import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
+
+export function initRuntimeProjectOpen(ctx) {
+  const escapeMarkup = (...args) => ctx.escapeMarkup(...args);
+  const storedProjectPassword = (...args) => ctx.storedProjectPassword(...args);
+  const showLandingScreen = (...args) => ctx.showLandingScreen(...args);
+
+  function restoreUploadedMedia(uploads) {
+    (uploads || []).forEach((upload) => {
+      if (!upload.uri || !upload.name || !upload.url) return;
+      runtime.mediaByName.set(upload.name, { name: upload.name, src: upload.url });
+      runtime.sampleEntries.push(runtime.mediaByName.get(upload.name));
+      if (!runtime.sampleNames.includes(upload.name)) {
+        runtime.sampleNames.push(upload.name);
+      }
+      runtime.mediaChoiceByUri.set(upload.uri, upload.name);
+    });
+  }
+
+  function rewriteUploadedAudioSources(uploads) {
+    const audioUploads = (uploads || []).filter((upload) => upload.kind === 'audio' && upload.url);
+    if (!audioUploads.length || !runtime.activeScene) return false;
+    runtime.walkSceneTree(runtime.activeScene, (scene) => {
+      (scene.layers || []).forEach((layer) => {
+        const upload = audioUploads.find((candidate) => candidate.layerId === layer.id);
+        if (upload) layer.src = upload.url;
+      });
+      (scene.audio || []).forEach((entry) => {
+        const upload = audioUploads.find((candidate) => candidate.layerId === entry.id);
+        if (upload) entry.src = upload.url;
+      });
+    });
+    return true;
+  }
+
+  async function loadProjectScene(metadata) {
+    const projectId = ctx.currentProjectId;
+    const password = storedProjectPassword();
+    try {
+      const headers = {};
+      if (password) headers['x-mc-pass'] = password;
+      const response = await fetch('/api/project/' + projectId + '/scene', { headers });
+      if (response.status === 401) {
+        sessionStorage.removeItem('mc_pass_' + projectId);
+        showPasswordDialog(metadata, () => loadProjectScene(metadata));
+        return;
+      }
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+
+      const sceneMarkupText = await response.text();
+      const uploads = metadata.uploads || [];
+      ctx.uploadedFiles = uploads;
+      await window.MC.loadPreset(
+        new File([sceneMarkupText], (metadata.name || 'project') + '.xml', { type: 'text/xml' }),
+      );
+      restoreUploadedMedia(uploads);
+      if (runtime.renderEngine) {
+        runtime.renderEngine.setImages(runtime.buildImageMediaMap());
+        runtime.isDirty = true;
+        runtime.renderEngine.renderAt(runtime.playheadTimeMs);
+      }
+      if (runtime.activeScene && metadata && metadata.name) {
+        runtime.activeScene.title = metadata.name;
+      }
+      const titleInput = document.getElementById('mc-project-title');
+      if (titleInput) {
+        titleInput.value =
+          (runtime.activeScene && runtime.activeScene.title) || metadata.name || projectId;
+      }
+      if (rewriteUploadedAudioSources(uploads)) await runtime.prepareScene();
+      runtime.appendLogMessage('[PROJECT] open: ' + (metadata.name || projectId));
+      const landing = document.getElementById('mc-landing');
+      if (landing) landing.remove();
+      const passwordBackdrop = document.getElementById('mc-pass-back');
+      if (passwordBackdrop) passwordBackdrop.remove();
+    } catch (error) {
+      runtime.appendLogMessage('[PROJECT] failed to load: ' + error.message);
+    }
+  }
+
+  function showPasswordDialog(metadata, onUnlocked) {
+    if (document.getElementById('mc-pass-back')) return;
+    const backdrop = document.createElement('div');
+    backdrop.id = 'mc-pass-back';
+    backdrop.style.cssText =
+      'position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+    backdrop.innerHTML =
+      `<div class="mc-dialog" style="max-width:360px"><h2>Project locked</h2>` +
+      `<div class="mc-field"><label>Password for "${escapeMarkup(
+        (metadata && metadata.name) || ctx.currentProjectId,
+      )}"</label><div class="mc-row">` +
+      '<input type="password" id="mc-pass-input" placeholder="Password" /></div></div>' +
+      '<button class="mc-btn primary" type="button" id="mc-pass-ok">Open</button></div>';
+    document.body.appendChild(backdrop);
+
+    const passwordInput = backdrop.querySelector('#mc-pass-input');
+    const submitPassword = async () => {
+      const enteredPassword = passwordInput.value;
+      if (!enteredPassword) return;
+      try {
+        const response = await fetch('/api/project/' + ctx.currentProjectId + '/unlock', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ password: enteredPassword }),
+        });
+        if (response.ok) {
+          sessionStorage.setItem('mc_pass_' + ctx.currentProjectId, enteredPassword);
+          onUnlocked();
+        } else {
+          passwordInput.value = '';
+          passwordInput.placeholder = 'Password wrong';
+        }
+      } catch (error) {
+        runtime.appendLogMessage('[ACCOUNT] ' + error.message);
+      }
+    };
+    backdrop.querySelector('#mc-pass-ok').addEventListener('click', submitPassword);
+    passwordInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') submitPassword();
+    });
+    setTimeout(() => passwordInput.focus(), 60);
+  }
+
+  async function openProjectById(projectId) {
+    ctx.currentProjectId = projectId;
+    let metadata;
+    try {
+      const response = await fetch('/api/project/' + projectId);
+      if (response.status === 404) {
+        runtime.appendLogMessage('[PROJECT] not found: ' + projectId);
+        showLandingScreen();
+        return;
+      }
+      metadata = await response.json();
+    } catch (error) {
+      runtime.appendLogMessage('[PROJECT] server did not respond: ' + error.message);
+      showLandingScreen();
+      return;
+    }
+    if (metadata.hasPassword && !sessionStorage.getItem('mc_pass_' + projectId)) {
+      showPasswordDialog(metadata, () => loadProjectScene(metadata));
+      return;
+    }
+    await loadProjectScene(metadata);
+  }
+
+  return {
+    restoreUploadedMedia,
+    openProjectById,
+  };
+}

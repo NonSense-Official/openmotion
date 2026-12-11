@@ -1,0 +1,64 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.internal.shadow" name="@string/name" desc="Internal helper for building a soft shadow offset from the layer shape." internal="true">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <texture id="downImg" srcType="buffer" downsample="2" />
+        <texture id="hblur" srcType="buffer" downsample="2"/>
+        <spinner id="sigma" default="1.0" min="0.0" max="10.0" label="sigma" step="0.005" />
+        <slider id="sdx" default="5.0" min="-50.0" max="50.0" label="@string/offsx" />
+        <slider id="sdy" default="5.0" min="-50.0" max="50.0" label="@string/offsy" />
+        <color id="color" default="#FFFFFFAA" label="Color" alpha="true" />
+        <spinner id="alpha" default="1.0" min="0.0" max="1.0" step="0.01" label="Alpha" type="percent" />
+    </params>
+    <passes>
+        <pass target="downImg" />
+        <pass target="hblur" />
+        <pass />
+    </passes>
+    <shader type="fragment" precision="high"><![CDATA[
+        bool inside(vec2 uv) {
+            return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
+        }
+        float weightGauss(float distanceValue, float distribution) {
+            float power = distanceValue * distanceValue / (2.0 * distribution * distribution);
+            return exp(-power) / (sqrt(6.2831853) * distribution);
+        }
+        vec4 blurAligned(sampler2D textureValue, vec2 step, vec2 uv, float scale) {
+            if (sigma <= 0.0) {
+                return inside(uv) ? mcSampleTex(textureValue, uv) : vec4(0.0);
+            }
+            float distribution = sigma * scale;
+            float limit = 2.14596602 * distribution;
+            float weightCenter = weightGauss(0.0, distribution);
+            vec4 accumulated = inside(uv) ? mcSampleTex(textureValue, uv) * weightCenter : vec4(0.0);
+            float totalWeight = weightCenter;
+            for (float i = 1.0; i <= limit; i += 2.0) {
+                float weightA = weightGauss(i, distribution);
+                float weightB = weightGauss(i + 1.0, distribution);
+                float weightPair = weightA + weightB;
+                float distanceMerge = (i * weightA + (i + 1.0) * weightB) / weightPair;
+                totalWeight += 2.0 * weightPair;
+                vec2 left = uv - step * distanceMerge;
+                vec2 right = uv + step * distanceMerge;
+                if (inside(left)) accumulated += mcSampleTex(textureValue, left) * weightPair;
+                if (inside(right)) accumulated += mcSampleTex(textureValue, right) * weightPair;
+            }
+            return accumulated / totalWeight;
+        }
+        void main() {
+            if (mcPassIndex == 0) {
+                gl_FragColor = mcSampleTex(inputImg.texture, mcScreenUv.st);
+            } else if (mcPassIndex == 1) {
+                vec2 step = vec2(1.0 / mcProjectPx.x, 0.0);
+                vec2 uv = vec2(mcScreenUv.s - sdx * step.x, mcScreenUv.t);
+                gl_FragColor = blurAligned(downImg.texture, step, uv, 0.5);
+            } else {
+                vec2 step = vec2(0.0, 1.0 / mcProjectPx.y);
+                vec2 uv = vec2(mcScreenUv.s, mcScreenUv.t + sdy * step.y);
+                vec4 shadow = blurAligned(hblur.texture, step, uv, 0.5);
+                vec4 original = mcSampleTex(inputImg.texture, mcScreenUv.st);
+                gl_FragColor = original + color * shadow.a * alpha * (1.0 - original.a);
+            }
+        }
+    ]]></shader>
+</effect>

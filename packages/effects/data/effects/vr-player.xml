@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.vrplayer" name="360º Viewer" desc="Shows a full surrounding image as seen from inside a sphere, following the chosen viewing direction." category="distort" tags="distort,360,vr,raster" thumb="thumb/vrviewer.webp" overdraw="false" experimental="false" deprecated="false">
+  <params>
+    <texture id="inputImg" srcType="content" />
+    <orient id="orient" label="Orientation" invert="true" />
+    <xyz id="rotate" label="Rotation" type="rotate" />
+    <spinner id="dist" default="1.0" min="0.2" max="2.0" step="0.01" label="Distance" />
+    <selector id="aspectRatio" default="0" style="radio" label="">
+      <choice label="16:9" value="0" />
+      <choice label="4:3" value="1" />
+      <choice label="1:1" value="2" />
+      <choice label="4:5" value="4" />
+      <choice label="9:16" value="5" />
+    </selector>
+    <spinner id="scale" default="1.0" min="0.1" max="2.0" step="0.01" label="Scale" />
+  </params>
+  <shader type="fragment" precision="high"><![CDATA[
+    mat4 rotateAxis(vec3 axis, float angle) {
+      float s = sin(angle);
+      float c = cos(angle);
+      float remainder = 1.0 - c;
+      return mat4(
+        axis.x * axis.x * remainder + c,
+        axis.y * axis.x * remainder - s * axis.z,
+        axis.z * axis.x * remainder + s * axis.y, 0.0,
+        axis.x * axis.y * remainder + s * axis.z,
+        axis.y * axis.y * remainder + c,
+        axis.z * axis.y * remainder - s * axis.x, 0.0,
+        axis.x * axis.z * remainder - s * axis.y,
+        axis.y * axis.z * remainder + s * axis.x,
+        axis.z * axis.z * remainder + c, 0.0,
+        0.0, 0.0, 0.0, 1.0);
+    }
+    vec2 aspectSize() {
+      if (aspectRatio == 0) return vec2(16.0, 9.0);
+      if (aspectRatio == 1) return vec2(4.0, 3.0);
+      if (aspectRatio == 2) return vec2(1.0, 1.0);
+      if (aspectRatio == 3) return vec2(3.0, 4.0);
+      if (aspectRatio == 4) return vec2(4.0, 5.0);
+      return vec2(9.0, 16.0);
+    }
+    void main() {
+      vec2 p = (vec2(1.0 - mcLayerUv.x, mcLayerUv.y) - 0.5) / scale + 0.5;
+      vec2 screen = p * 2.0 - 1.0;
+      float pi = 3.14159265358979323846;
+      float degreesToRadians = 0.01745329251994329576923690768489;
+      vec2 angleView = vec2(tan(0.5 * 120.0 * degreesToRadians),
+                               tan(0.5 * 60.0 * degreesToRadians));
+      vec3 directionCamera = normalize(vec3(screen * angleView, 1.0 / dist));
+      vec3 radian = rotate * 0.0174533;
+      mat4 combined = orient *
+        rotateAxis(vec3(0.0, 0.0, 1.0), radian.z) *
+        rotateAxis(vec3(1.0, 0.0, 0.0), radian.x) *
+        rotateAxis(vec3(0.0, 1.0, 0.0), radian.y);
+      vec3 rotated = (vec4(directionCamera, 0.0) * combined).xyz;
+      vec2 ratio = aspectSize();
+      float widthInput = mcLayerPx.x;
+      float heightInput = mcLayerPx.x;
+      float heightFit = ratio.y * widthInput / ratio.x;
+      float widthFit = ratio.x * heightInput / ratio.y;
+      vec2 limit = heightFit >= heightInput
+        ? vec2(widthFit, heightInput)
+        : vec2(widthInput, heightFit);
+      limit /= mcLayerPx;
+      vec2 source = vec2(atan(rotated.z, rotated.x) + pi,
+                         acos(-rotated.y)) / vec2(2.0 * pi, pi);
+      source = clamp(source, 1.0 / mcLayerPx, 1.0 - 1.0 / mcLayerPx);
+      float inside = step(-limit.x, screen.x) * step(screen.x, limit.x) *
+                      step(-limit.y, screen.y) * step(screen.y, limit.y);
+      vec2 position = (vec4(source, 0.0, 1.0) * mcLayerToScreenMat).xy;
+      gl_FragColor = mcSampleTex(inputImg.texture, position) * inside;
+    }
+  ]]></shader>
+</effect>

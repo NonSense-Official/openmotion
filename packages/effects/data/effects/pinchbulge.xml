@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.pinchbulge" name="Pinch/Bulge" desc="Legacy radial pinch and bulge around the layer centre point." category="distort" tags="distort,fun,raster" thumb="thumb/pinchbulge2.webp" deprecated="true">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <point id="centerPoint" label="Center" />
+        <spinner id="strength" default="-0.9" min="-1" max="1" label="Strength" step="0.01" ticks="-0.5,0,0.5"/>
+        <spinner id="radius" default="0.3" min="0.0" max="2.5" label="Radius" step="0.005" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        void main() {
+            float ratio = mcScreenPx.x / mcScreenPx.y;
+            vec2 center = mcLayerCenterUv + centerPoint * vec2(0.001, -0.001);
+            vec2 vector = (mcScreenUv - center) * vec2(ratio, 1.0);
+            float distanceValue = length(vector);
+            if (distanceValue < radius) {
+                float p = distanceValue / radius;
+                float scale = strength > 0.0
+                    ? 1.0 + (smoothstep(0.0, radius / distanceValue, p) - 1.0) * strength * 0.75
+                    : 1.0 + (pow(p, 1.0 + strength * 0.75) * radius / distanceValue - 1.0) * (1.0 - p);
+                vector *= scale;
+            }
+            gl_FragColor = mcSampleTex(inputImg.texture,
+                center + vector / vec2(ratio, 1.0));
+        }
+    ]]></shader>
+</effect>

@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.pinchbulgeinside" name="Inner Pinch/Bulge" desc="Pinch or bulge inside the layer boundary only, softening at its edge, optionally with a gaussian curve." category="distort" tags="distort,raster" thumb="thumb/innerbulge.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <point id="centerPoint" label="Center" />
+        <spinner id="strength" default="0.5" min="-1" max="1" label="Strength" step="0.01" ticks="-0.5,0,0.5"/>
+        <spinner id="radius" default="0.3" min="0.0" max="2.5" label="Radius" step="0.005" />
+        <spinner id="feather" default="0.1" min="0.0" max="1.0" label="Feather" step="0.005" />
+        <switch id="gaussian" label="Gaussian" default="false" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        float curveGauss(float bottom, float top, float value) {
+            float p = clamp((value - bottom) / (top - bottom), 0.0, 1.0) - 1.0;
+            return exp(-(p * p) / 0.125);
+        }
+        void main() {
+            float ratio = mcLayerPx.x / mcLayerPx.y;
+            vec2 center = centerPoint * vec2(0.001, -0.001);
+            vec2 point = (mcLayerUv - 0.5) * vec2(ratio, 1.0) - center;
+            float distanceValue = length(point);
+            vec2 result = point;
+            if (distanceValue < radius) {
+                float p = distanceValue / radius;
+                float factor;
+                if (strength > 0.0) {
+                    float curve = gaussian ? curveGauss(0.0, radius / distanceValue, p)
+                                              : smoothstep(0.0, radius / distanceValue, p);
+                    factor = mix(1.0, curve, strength * 0.75);
+                } else {
+                    factor = mix(1.0, pow(p, 1.0 + strength * 0.75) * radius / distanceValue, 1.0 - p);
+                }
+                vec2 dampingEdge = smoothstep(vec2(0.0), vec2(feather), mcLayerUv)
+                                 * smoothstep(vec2(1.0), vec2(1.0 - feather), mcLayerUv);
+                float inside = step(0.0, mcLayerUv.x) * step(mcLayerUv.x, 1.0)
+                              * step(0.0, mcLayerUv.y) * step(mcLayerUv.y, 1.0);
+                result = mix(point, point * factor, dampingEdge.x * dampingEdge.y * inside);
+            }
+            vec2 layer = (result + center) / vec2(ratio, 1.0) + 0.5;
+            gl_FragColor = mcSampleTex(inputImg.texture,
+                (vec4(layer, 0.0, 1.0) * mcLayerToScreenMat).xy);
+        }
+    ]]></shader>
+</effect>

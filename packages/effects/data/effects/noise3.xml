@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.noise3" name="Noise" desc="Adds random grain to the layer, in one colour or three separate channels, with frozen pattern and extreme value options." category="procedural" tags="auto,glitch,classic,raster" thumb="thumb/noise.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <spinner id="amount" default="0.25" min="0.0" max="1.0" step="0.005" label="Strength" />
+        <switch id="mono" default="false" label="Monochrome" />
+        <switch id="freeze" default="false" label="Freeze" />
+        <switch id="extremes" default="false" label="Extremes" />
+        <point id="position" label="Offset" />
+        <slider id="overshoot" default="2.0" min="0.5" max="2.0" label="Overshoot" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        float hashPoint(vec2 p) {
+            return fract(sin(mod(dot(p, vec2(719.310, 178.233)), 3.14)) * 33758.5453);
+        }
+        void main() {
+            vec4 original = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec2 cell = floor(vec2(mcScreenUv.x, 1.0 - mcScreenUv.y) * mcScreenPx
+                             - mcLayerCenterPx - position) / mcLayerPx;
+            float t = freeze ? 1.0 : mcTimeSec;
+            vec3 raw = mono
+                ? vec3(hashPoint(cell * (mod(t, 2.8) + 2.7)))
+                : vec3(hashPoint(cell * (mod(t, 4.7) + 2.87)),
+                       hashPoint(cell * (mod(t, 2.8) + 1.55)),
+                       hashPoint(cell * (mod(t, 3.25) + 6.271)));
+            if (extremes) raw = step(0.5, raw);
+            vec3 multiplier = raw * (amount * overshoot) + (1.0 - amount);
+            gl_FragColor = original * vec4(multiplier, 1.0);
+        }
+    ]]></shader>
+</effect>

@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.oscillate2" name="Oscillate" desc="Swings the layer back and forth along a chosen angle direction, with a sine or triangle wave." auto-transform="true" category="transform" tags="transform,auto,shake" deprecated="true" thumb="thumb/oscillate.webp">
+    <params>
+        <spinner id="angle" default="45" min="-3600.0" max="3600.0" step="0.1" label="Angle" type="angle" />
+        <spinner id="freq" default="2.0" min="0.0" max="16.0" step="0.01" label="Frequency" type="hz" />
+        <spinner id="mag" default="25" min="1" max="500" step="0.1" label="Magnitude" />
+        <selector id="type" default="0" style="radio" label="Wave">
+            <choice label="Sine" value="0" />
+            <choice label="Triangle" value="1" />
+        </selector>
+        <spinner id="phase" default="0.0" min="0.0" max="1000.0" label="Phase" step="0.01" ticks="1,2,3,4,5" />
+    </params>
+    <script lang="js"><![CDATA[
+        function animate(env, el, p) {
+            const rotation = p.freq + p.phase * 2.0;
+            const wave = p.type === 0
+                ? Math.sin(rotation * 3.14159)
+                : MC.triangle(rotation / 2.0 + p.phase);
+            const direction = p.angle * Math.PI / 180;
+            el.transform.location.x += Math.sin(direction) * p.mag * wave;
+            el.transform.location.y += Math.cos(direction) * p.mag * wave;
+            return el;
+        }
+    ]]></script>
+</effect>

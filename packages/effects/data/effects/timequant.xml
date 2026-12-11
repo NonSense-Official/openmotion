@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.timequant" name="Time Quantization" desc="Makes motion change in coarse steps, a set number per second." tags="time" affinity="animation!" thumb="thumb/timequant.webp">
+  <params>
+    <spinner id="stepsPerSecond" default="5" min="1" max="120" step="1" label="Steps/sec" />
+  </params>
+</effect>

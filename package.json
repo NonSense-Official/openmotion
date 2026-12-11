@@ -1,21 +1,16 @@
 {
-  "name": "motioncraft-alpha",
+  "name": "motioncraft",
   "version": "0.1.0",
-  "description": "MotionCraft - MotionCraft engine and UI port for Web/Desktop",
-  "type": "module",
-  "main": "server.cjs",
-  "scripts": {
-    "start": "node server.cjs",
-    "dev": "node server.cjs",
-    "preview": "node server.cjs"
-  },
-  "keywords": [
-    "motioncraft",
-    "motioncraft-motion",
-    "motion-graphics",
-    "webgl",
-    "video-editor"
+  "private": true,
+  "description": "MotionCraft, a web-based motion editor.",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*",
+    "addon/preset/*"
   ],
-  "author": "",
-  "license": "ISC"
+  "scripts": {
+    "start": "node services/server/server.cjs",
+    "test": "node tests/boot-check.mjs"
+  }
 }

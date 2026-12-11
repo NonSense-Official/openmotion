@@ -1,0 +1,255 @@
+import { uiState } from '../shared/ui-store.js';
+import { byId, make, iconImage } from './mobile-events-dom.js';
+
+export function createPlaybarCopyPaste(engine, sceneLayers) {
+  let copyPastePopup = null;
+
+  function currentLayer() {
+    const debugId = engine.renderEngine?.debugSelectedLayerId;
+    return uiState.currentSelectedLayer
+      || engine.currentLayer?.()
+      || (debugId && sceneLayers().find((layer) => layer.id === debugId))
+      || null;
+  }
+
+  function closeCopyPastePopup() {
+    copyPastePopup?.remove();
+    copyPastePopup = null;
+    document.removeEventListener('pointerdown', dismissCopyPasteOnOutside);
+  }
+
+  function dismissCopyPasteOnOutside(event) {
+    if (!copyPastePopup) return;
+    const trigger = byId('mc-btn-copypaste');
+    if (copyPastePopup.contains(event.target) || trigger?.contains(event.target)) return;
+    closeCopyPastePopup();
+  }
+
+  function copyPasteEntry({ id, file, alt, label, enabled, arrow, run }) {
+    const button = make('button', `mc-copypaste-item${enabled ? '' : ' disabled'}`);
+    button.type = 'button';
+    button.id = id;
+    const iconBox = make('span', 'mc-copypaste-item-icon');
+    iconBox.appendChild(iconImage(file, alt));
+    button.append(iconBox, make('span', 'mc-copypaste-item-label', label));
+    if (arrow) button.appendChild(make('span', 'mc-copypaste-item-arrow', '›'));
+    if (enabled && run) {
+      button.addEventListener('click', () => {
+        run();
+        closeCopyPastePopup();
+      });
+    }
+    return button;
+  }
+
+  function pasteStyleView() {
+    const chosen = {
+      colorFill: true,
+      borderShadow: true,
+      blendingOpacity: true,
+      moveTransform: true,
+      text: true,
+      effects: true,
+      speed: true,
+    };
+    const names = {
+      colorFill: 'Color & Fill',
+      borderShadow: 'Border & Shadow',
+      blendingOpacity: 'Blending & Opacity',
+      moveTransform: 'Move & Transform',
+      text: 'Text',
+      effects: 'Effects',
+      speed: 'Speed',
+    };
+    const rows = [
+      [
+        ['mc-ps-btn-color', 'colorFill', 'mc_colorfill.svg', 'Color & Fill', 'Color & Fill'],
+        ['mc-ps-btn-border', 'borderShadow', 'mc_bordersh.svg', 'Border & Shadow', 'Border & Shadow'],
+        ['mc-ps-btn-blend', 'blendingOpacity', 'mc_blendop.svg', 'Blending & Opacity', 'Blending & Opacity'],
+      ],
+      [
+        ['mc-ps-btn-transform', 'moveTransform', 'mc_movetransform.svg', 'Move & Transform', 'Move & Transform'],
+        ['mc-ps-btn-text', 'text', 'mc_edit_text.svg', 'Edit Text', 'Text'],
+        ['mc-ps-btn-effects', 'effects', 'mc_effects.svg', 'Effects', 'Effects'],
+        ['mc-ps-btn-speed', 'speed', 'mc_speed.svg', 'Speed', 'Speed'],
+      ],
+    ];
+
+    const view = make('div', 'mc-copypaste-view');
+    view.id = 'mc-copypaste-subview';
+    view.style.display = 'none';
+
+    const header = make('div', 'mc-pastestyle-header');
+    const back = make('button', 'mc-pastestyle-back');
+    back.type = 'button';
+    back.id = 'mc-pastestyle-back';
+    back.title = 'Back';
+    back.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+    const heading = make('span', 'mc-pastestyle-title', 'Paste Style');
+    heading.id = 'mc-pastestyle-title';
+    header.append(back, heading);
+
+    const grid = make('div', 'mc-pastestyle-grid');
+    for (const rowSpec of rows) {
+      const row = make('div', 'mc-pastestyle-row');
+      for (const [id, property, file, alt, label] of rowSpec) {
+        const button = make('button', 'mc-pastestyle-btn active');
+        button.type = 'button';
+        button.id = id;
+        button.dataset.prop = property;
+        button.title = property === 'text' ? 'Edit Text' : label;
+        button.append(iconImage(file, alt), make('span', '', label));
+        button.addEventListener('click', () => {
+          chosen[property] = !chosen[property];
+          button.classList.toggle('active', chosen[property]);
+          heading.textContent = `${names[property] || 'Options'} ${chosen[property] ? 'Enabled' : 'Disabled'}`;
+          heading.style.color = chosen[property] ? '#e5e5e5' : '#a3a3a3';
+          setTimeout(() => {
+            heading.textContent = 'Paste Style';
+            heading.style.color = '#ffffff';
+          }, 1000);
+        });
+        row.appendChild(button);
+      }
+      grid.appendChild(row);
+    }
+
+    const footer = make('div', 'mc-pastestyle-footer');
+    const cancel = make('button', 'mc-pastestyle-btn-cancel', 'Cancel');
+    cancel.type = 'button';
+    cancel.id = 'mc-ps-btn-cancel';
+    cancel.addEventListener('click', closeCopyPastePopup);
+    const confirm = make('button', 'mc-pastestyle-btn-paste', 'Paste');
+    confirm.type = 'button';
+    confirm.id = 'mc-ps-btn-paste';
+    confirm.addEventListener('click', () => {
+      engine.applyClipboardStyle?.(chosen);
+      closeCopyPastePopup();
+    });
+    footer.append(cancel, confirm);
+
+    view.append(header, grid, footer);
+    return { view, back };
+  }
+
+  function openCopyPastePopup(trigger) {
+    if (copyPastePopup) {
+      closeCopyPastePopup();
+      return;
+    }
+
+    const layer = currentLayer();
+    const layers = sceneLayers();
+    const multiIds = engine.selectedLayerIds?.size ? engine.selectedIdList() : [];
+    const selectedCount = multiIds.length || (layer ? 1 : 0);
+    const allSelected = layers.length > 0 && selectedCount >= layers.length;
+    const clipboardLayers = window.mcClipboardLayers || [];
+    const hasClipboardLayers = clipboardLayers.length > 0;
+    const hasClipboardStyle = Boolean(window.__mcClipboardStyle);
+    const hasSelection = selectedCount > 0;
+    const countLabel = (verb, count) => `${verb} ${count > 1 ? count : 1} Layer`;
+
+    const stylePanel = pasteStyleView();
+    const menuView = make('div', 'mc-copypaste-view');
+    menuView.id = 'mc-copypaste-menu-view';
+    const list = make('div', 'mc-copypaste-list');
+    list.id = 'mc-copypaste-items';
+
+    const pasteStyleEntry = copyPasteEntry({
+      id: 'mc-cp-pastestyle',
+      file: 'mc_paste_style.svg',
+      alt: 'Paste Style',
+      label: 'Paste Style',
+      enabled: hasClipboardStyle && hasSelection,
+      arrow: true,
+      run: null,
+    });
+    if (hasClipboardStyle && hasSelection) {
+      pasteStyleEntry.addEventListener('click', () => {
+        menuView.style.display = 'none';
+        stylePanel.view.style.display = 'block';
+      });
+    }
+    stylePanel.back.addEventListener('click', () => {
+      stylePanel.view.style.display = 'none';
+      menuView.style.display = 'block';
+    });
+
+    list.append(
+      copyPasteEntry({
+        id: 'mc-cp-selectall',
+        file: allSelected ? 'mc_layer_clearselection.svg' : 'mc_layer_allmultiselect.svg',
+        alt: 'Select',
+        label: allSelected ? 'Deselect All' : 'Select All Layers',
+        enabled: true,
+        run: () => (allSelected ? engine.clearSelection?.() : engine.selectEveryLayer?.()),
+      }),
+      copyPasteEntry({
+        id: 'mc-cp-duplicate',
+        file: 'mc_copy_layer.svg',
+        alt: 'Duplicate',
+        label: countLabel('Duplikat', selectedCount),
+        enabled: hasSelection,
+        run: () => engine.duplicateLayers?.(layer),
+      }),
+      copyPasteEntry({
+        id: 'mc-cp-copystyle',
+        file: 'mc_copy_style_layer.svg',
+        alt: 'Copy Style',
+        label: 'Copy Layer Style',
+        enabled: hasSelection,
+        run: () => engine.captureLayerStyle?.(layer),
+      }),
+      copyPasteEntry({
+        id: 'mc-cp-copylayer',
+        file: 'mc_copy_layer.svg',
+        alt: 'Copy Layer',
+        label: countLabel('Copy', selectedCount),
+        enabled: hasSelection,
+        run: () => engine.copyLayersToClipboard?.(),
+      }),
+      copyPasteEntry({
+        id: 'mc-cp-pastelayer',
+        file: 'mc_paste_layer.svg',
+        alt: 'Paste Layer',
+        label: countLabel('Paste', clipboardLayers.length),
+        enabled: hasClipboardLayers,
+        run: () => engine.pasteLayersFromClipboard?.(),
+      }),
+      pasteStyleEntry,
+    );
+    menuView.appendChild(list);
+
+    const popup = make('div', 'mc-copypaste-popup');
+    popup.id = 'mc-copypaste-popup';
+    popup.append(menuView, stylePanel.view);
+    document.body.appendChild(popup);
+    copyPastePopup = popup;
+
+    const rect = trigger.getBoundingClientRect();
+    popup.style.left = `${Math.max(8, Math.min(window.innerWidth - 270, rect.left + rect.width / 2 - 130))}px`;
+    if (rect.bottom + 270 < window.innerHeight) {
+      popup.style.top = `${rect.bottom + 6}px`;
+      popup.style.bottom = 'auto';
+    } else {
+      popup.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+      popup.style.top = 'auto';
+    }
+
+    setTimeout(() => document.addEventListener('pointerdown', dismissCopyPasteOnOutside), 20);
+  }
+
+  function bindCopyPaste() {
+    const trigger = byId('mc-btn-copypaste');
+    trigger?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openCopyPastePopup(trigger);
+    });
+  }
+
+  return {
+    bindCopyPaste,
+    closeCopyPastePopup,
+    getActiveCopyPastePopup: () => copyPastePopup
+  };
+}

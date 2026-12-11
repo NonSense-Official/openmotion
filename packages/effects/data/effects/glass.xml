@@ -1,0 +1,65 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effect.glass" name="@string/name" desc="Legacy version that turns the layer into glass refracting the background, with sheen on its surface." category="distort" thumb="thumb/glass.webp" deprecated="true">
+<strings><locale lang="en">
+<string name="name">Glass</string>
+<string name="desc">Turns the layer into glass that refracts the background and adds glossy sheen.</string>
+<string name="radius">Radius</string>
+</locale></strings>
+<params>
+<texture id="inputImg" srcType="content" />
+<texture id="comp" srcType="comp" />
+<texture id="xDistBuf" srcType="buffer" />
+<slider id="radius" default="50.0" min="0.0" max="200.0" label="Radius" logscale="2.5" />
+<slider id="angle_d" default="45.0" min="0.0" max="360.0" label="Diffuse Angle" type="integer" ticks="0,45,90,135,180,225,270,315" />
+<slider id="angle_s" default="45.0" min="0.0" max="360.0" label="Specular Angle" type="integer" ticks="0,45,90,135,180,225,270,315" />
+<color id="color_d" default="#FFFFFFFF" label="Diffuse Color" alpha="false" />
+<color id="color_s" default="#FFFFFFFF" label="Specular Color" alpha="false" />
+<slider id="intensity_d" default="0.1" min="0.0" max="1.0" label="Diffuse Intensity" />
+<slider id="intensity_s" default="0.9" min="0.0" max="1.0" label="Specular Intensity" />
+<slider id="elevation_d" default="1.0" min="0.0" max="5.0" label="Diffuse Elevation" />
+<slider id="elevation_s" default="2.5" min="0.0" max="5.0" label="Specular Elevation" />
+<slider id="spec" default="30.0" min="1.0" max="50.0" label="Specular Coefficient" />
+<slider id="refract" default="0.2" min="0.0" max="2.0" label="Refraction" />
+<slider id="fill" default="0.0" min="0.0" max="1.0" label="Fill" type="percent" />
+</params>
+<passes><pass target="xDistBuf" /><pass /></passes>
+<shader type="fragment"><![CDATA[
+vec2 storeDist(float v){
+ vec2 p=fract(vec2(1.0,255.0)*v);
+ return vec2(p.x-p.y/255.0,p.y);
+}
+float readDist(vec2 p){ return dot(p,vec2(1.0,0.00392157)); }
+vec4 stack(vec4 below,vec4 above){ return above+below*(1.0-above.a); }
+void main(){
+ int reach=max(1,int(radius));
+ vec2 texel=1.0/mcTexSize(inputImg.size);
+ if(mcPassIndex==0){
+  vec2 nearest=vec2(16383.0);
+  for(int i=-reach;i<reach;i++){
+   float a=mcSampleTex(inputImg.texture,vec2(mcScreenUv.s+float(i)*texel.x,mcScreenUv.t)).a;
+   float d=a<0.003?abs(float(i)):radius*2.0;
+   if(i<0) nearest.x=min(nearest.x,d); else nearest.y=min(nearest.y,d);
+  }
+  gl_FragColor=vec4(storeDist(nearest.x/16383.0),storeDist(nearest.y/16383.0));
+  return;
+ }
+ vec4 corners=vec4(16383.0);
+ for(int i=-reach;i<reach;i++){
+  vec4 stored=mcSampleTex(xDistBuf.texture,vec2(mcScreenUv.s,mcScreenUv.t+float(i)*texel.y));
+  vec2 pair=vec2(length(vec2(readDist(stored.rg)*16383.0,abs(float(i)))),
+                 length(vec2(readDist(stored.ba)*16383.0,abs(float(i)))));
+  if(i<0) corners.xy=min(corners.xy,pair); else corners.zw=min(corners.zw,pair);
+ }
+ vec4 soft=smoothstep(0.0,1.0,corners/max(radius,1e-5));
+ vec3 normal=(vec3(-1.,-1.,-1.)*soft.x+vec3(1.,-1.,-1.)*soft.y+vec3(-1.,1.,-1.)*soft.z+vec3(1.,1.,-1.)*soft.w)/4.0;
+ vec4 original=mcSampleTex(inputImg.texture,mcScreenUv.st);
+ vec4 bent=mcSampleTex(comp.texture,mcScreenUv.st+normal.xy*refract)*original.a;
+ vec3 lampD=vec3(cos(angle_d*0.0174533),-sin(angle_d*0.0174533),-elevation_d);
+ vec3 lampS=vec3(cos(angle_s*0.0174533),-sin(angle_s*0.0174533),-elevation_s);
+ vec3 unitNormal=normalize(normal);
+ vec4 diffuse=color_d*dot(unitNormal,normalize(lampD))*intensity_d*original.a;
+ vec4 specular=color_s*pow(max(dot(unitNormal,normalize(lampS)),0.0),spec)*intensity_s*original.a;
+ gl_FragColor=stack(stack(stack(bent,original*fill),diffuse),specular);
+}
+]]></shader>
+</effect>

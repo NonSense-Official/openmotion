@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.lift" name="Copy Background" desc="Copies the image behind the layer into this layer so later effects can process it." thumb="thumb/liftfx.webp" tags="compositing,utility,raster">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <texture id="comp" srcType="comp" />
+        <tip text="This effect copies the pixels behind this layer into the current layer. Use this together with other effects to apply them to the background. For example, to use Box Blur after applying Copy Background to blur the background." />
+        <spinner id="fill" default="0.0" min="0.0" max="1.0" label="Fill" type="percent" step="0.01" ticks="0.5" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        void main() {
+            vec4 fillLayer = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 background = mcSampleTex(comp.texture, mcScreenUv) * fillLayer.a;
+            gl_FragColor = background * (1.0 - fill) + fillLayer * fill;
+        }
+    ]]></shader>
+</effect>

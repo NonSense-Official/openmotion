@@ -1,0 +1,119 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.pagecurl" name="Page Curl" desc="Rolls the layer corner like a paper page, complete with back side, fold sheen, and its shadow." category="3d" tags="raster,3d" thumb="thumb/glowscan.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <texture id="blurBuf" srcType="buffer" />
+        <spinner id="progress" default=".4" min="0.0" max="2" label="Progress" step="0.01" type="percent" snap="1.0" ticks="1.0" />
+        <spinner id="radius" default=".1" min="0.0" max="10" label="Radius" step="0.001" />
+        <spinner id="angle" default="38.0" min="-3600.0" max="3600.0" label="Angle" type="angle" ticks="0,45,90,135,180,225,270,315,360" step="0.5" />
+        <spinner id="alpha" default="1.00" min="0.0" max="1" label="Alpha" type="percent" />
+        <spinner id="strength" default="0.1" min="0.0" max="2.0" step="0.01" label="Blur" />
+        <section text="Back of Layer" />
+        <color id="backColor" default="#FF888888" label="Color" alpha="false" />
+        <spinner id="backAlpha" default="1.00" min="0.0" max="1" label="Alpha" type="percent" />
+        <selector id="backBlendMode" default="1" style="dropdown" label="Blending Mode">
+            <choice label="Normal" value="0" />
+            <choice label="Multiply" value="1" />
+            <choice label="Screen" value="2" />
+        </selector>
+        <section text="Shine" />
+        <color id="shineColor" default="#FFFFFFFF" label="Color" alpha="false" />
+        <spinner id="shineAlpha" default="1.00" min="0.0" max="1" label="Alpha" type="percent" />
+        <spinner id="shineSpec" default="30.0" min="1.0" max="150.0" label="Specularity" step="0.5" ticks="30.0" />
+        <selector id="shineBlendMode" default="2" style="dropdown" label="Blending Mode">
+            <choice label="Normal" value="0" />
+            <choice label="Multiply" value="1" />
+            <choice label="Screen" value="2" />
+        </selector>
+        <section text="Drop Shadow" />
+        <color id="dropShadowColor" default="#FF000000" label="Color" alpha="false" />
+        <spinner id="dropShadowAlpha" default="0.80" min="0.0" max="1" label="Alpha" type="percent" />
+        <switch id="softDropShadow" label="Soft Edges" default="true" />
+        <section text="Front Shadow" />
+        <color id="frontShadowColor" default="#FFFFFFFF" label="Color" alpha="false" />
+        <spinner id="frontShadowAlpha" default="1.00" min="0.0" max="1" label="Alpha" type="percent" />
+        <selector id="frontShadowBlendMode" default="2" style="dropdown" label="Blending Mode">
+            <choice label="Normal" value="0" />
+            <choice label="Multiply" value="1" />
+            <choice label="Screen" value="2" />
+        </selector>
+    </params>
+    <passes>
+        <pass target="blurBuf" effect="com.motioncraft.effects.gaussianblur"/>
+        <pass />
+    </passes>
+    <shader type="fragment" precision="high"><![CDATA[
+        const float PI = 3.141592;
+        vec2 toScreen(vec2 point) {
+            return (vec4(point, 0.0, 1.0) * mcLayerToScreenMat).xy;
+        }
+        vec4 stack(vec4 bottom, vec4 top) { return top + bottom * (1.0 - top.a); }
+        vec2 roll(float t, float tip, float center, bool onlyFront) {
+            if (t < center - radius) return vec2(t, 1.0);
+            if (t > center + radius) return vec2(-1.0);
+            float a = asin((t - center) / radius);
+            vec2 back = vec2(center + (PI - a) * radius, cos(PI - a));
+            if (!onlyFront && back.x < tip) return back;
+            if (t < center) return vec2(t, 1.0);
+            vec2 front = vec2(center + a * radius, cos(a));
+            return front.x < tip ? front : vec2(-1.0);
+        }
+        vec4 mixColor(vec4 baseValue, vec4 color, int mode, float weight) {
+            vec4 layer = color * weight;
+            if (mode == 1 || mode == 2) {
+                vec3 x = baseValue.rgb / max(baseValue.a, 0.00001);
+                vec3 y = color.rgb / max(color.a, 0.00001);
+                vec3 result = mode == 1 ? x * y : 1.0 - (1.0 - x) * (1.0 - y);
+                layer = vec4(result, 1.0) * color.a * weight;
+            }
+            return stack(baseValue, layer);
+        }
+        void main() {
+            float a = radians(angle);
+            float h = sqrt(tan(PI / 4.0 - abs(mod(a, PI / 2.0) - PI / 4.0)) + 1.0);
+            float center = 1.0 - (1.0 - (1.0 - progress) * h) * (1.0 + radius);
+            vec2 direction = vec2(cos(a), sin(a));
+            vec2 inverse = step(direction, vec2(0.0));
+            vec2 uv = inverse + mcLayerUv * (1.0 - inverse * 2.0);
+            vec2 axis = abs(direction);
+            float t = dot(uv, axis);
+            vec2 remainder = abs((vec2(1.0) - uv) / axis);
+            float tip = t + min(remainder.x, remainder.y);
+            vec2 curl = roll(t, tip, center, false);
+            vec2 curlFront = roll(t, tip, center, true);
+            vec2 pointBack = inverse + (uv + axis * (curl.x - t)) * (1.0 - inverse * 2.0);
+            vec2 pointFront = inverse + (uv + axis * (curlFront.x - t)) * (1.0 - inverse * 2.0);
+            vec4 original = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 dim = mcSampleTex(blurBuf.texture, mcScreenUv);
+            vec4 colorFront = mcSampleTex(inputImg.texture, toScreen(pointFront));
+            vec4 colorCurl = mcSampleTex(inputImg.texture, toScreen(pointBack));
+            vec4 front = mixColor(colorFront,
+                frontShadowColor * frontShadowAlpha * colorFront.a,
+                frontShadowBlendMode, saturate(1.0 - curlFront.y));
+            float inside = step(uv.x, 1.0) * step(uv.y, 1.0);
+            vec4 result;
+            if (curl.y > 0.0) {
+                result = front;
+            } else {
+                vec4 base = stack(front, mix(original * (1.0 - dim.a) + dim, colorCurl, alpha));
+                result = mixColor(base, backColor * backAlpha * colorCurl.a,
+                                    backBlendMode, inside);
+                result = mixColor(result, shineColor * shineAlpha * colorCurl.a,
+                                    shineBlendMode, pow(-curl.y, shineSpec) * inside);
+            }
+            float shadow = smoothstep(0.0, radius * 2.0, t - center);
+            if (softDropShadow) {
+                float soft = saturate((1.0 - shadow) * 2.0)
+                             * (1.0 - pow(length(mcLayerUv - 0.5) * 2.0, 2.0));
+                vec4 colorShadow = dropShadowColor * dropShadowAlpha * soft
+                                   * smoothstep(0.5, 1.0, dim.a) * original.a;
+                gl_FragColor = (curl.x > 0.0 ? stack(colorShadow, result)
+                                               : colorShadow) * inside;
+            } else {
+                vec4 colorShadow = dropShadowColor * dropShadowAlpha
+                                   * saturate((1.0 - shadow) * 2.0) * original.a;
+                gl_FragColor = (curl.x > 0.0 ? result : colorShadow) * inside;
+            }
+        }
+    ]]></shader>
+</effect>

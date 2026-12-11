@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.internal.border-center" name="@string/name" desc="Internal helper for an edge line spanning both sides of the shape boundary." internal="true">
+    <strings>
+        <locale lang="en">
+            <string name="name">[INTERNAL] Border</string>
+            <string name="desc">[INTERNAL] Border</string>
+            <string name="radius">Radius</string>
+        </locale>
+    </strings>
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <texture id="xDistBuf" srcType="buffer" />
+        <slider   id="b0size" default="5.0" min="0.0" max="200.0" label="Inner Size" logscale="2.5" />
+        <color    id="b0color" default="#FFFFFFFF" label="Inner Color" alpha="true" />
+    </params>
+    <passes>
+        <pass target="xDistBuf" />
+        <pass />
+    </passes>
+    <shader type="fragment"><![CDATA[
+        const float DISTANCE_MAX = 16383.0;
+        vec2 packDistance(float distanceValue) {
+            vec2 packed = fract(vec2(1.0, 255.0) * (distanceValue / DISTANCE_MAX));
+            packed.x -= packed.y / 255.0;
+            return packed;
+        }
+        float openDistance(vec2 packed) {
+            return dot(packed, vec2(1.0, 1.0 / 255.0)) * DISTANCE_MAX;
+        }
+        void main() {
+            int range = max(1, int(b0size));
+            vec2 size = mcTexSize(inputImg.size);
+            vec2 step = vec2(1.0, size.x / size.y) / 2048.0;
+            if (mcPassIndex == 0) {
+                vec2 nearest = vec2(DISTANCE_MAX);
+                for (int i = -range; i < range; i++) {
+                    float alpha = mcSampleTex(inputImg.texture,
+                        vec2(mcScreenUv.s + float(i) * step.x, mcScreenUv.t)).a;
+                    float far = abs(float(i));
+                    if (alpha > 0.0) nearest.x = min(nearest.x, far);
+                    else nearest.x = min(nearest.x, b0size * 2.0);
+                    if (alpha < 0.003) nearest.y = min(nearest.y, far);
+                    else nearest.y = min(nearest.y, b0size * 2.0);
+                }
+                gl_FragColor = vec4(packDistance(nearest.x), packDistance(nearest.y));
+            } else {
+                vec2 nearest = vec2(DISTANCE_MAX);
+                for (int i = -range; i < range; i++) {
+                    vec4 stored = mcSampleTex(xDistBuf.texture,
+                        vec2(mcScreenUv.s, mcScreenUv.t + float(i) * step.y));
+                    vec2 distanceX = vec2(openDistance(stored.rg), openDistance(stored.ba));
+                    vec2 distanceValue = sqrt(distanceX * distanceX + float(i * i));
+                    nearest = min(nearest, distanceValue);
+                }
+                float distanceLimit = max(nearest.x, nearest.y);
+                vec4 result = mcSampleTex(inputImg.texture, mcScreenUv.st);
+                if (b0size > 0.003) {
+                    float fade = smoothstep(1.0 - 1.5 / b0size, 1.0, distanceLimit / b0size);
+                    vec4 line = mix(b0color, vec4(0.0), fade);
+                    result = line + result * (1.0 - line.a);
+                }
+                gl_FragColor = result;
+            }
+        }
+    ]]></shader>
+</effect>

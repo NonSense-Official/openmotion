@@ -1,0 +1,9 @@
+{
+  "name": "@motioncraft/addon-preset-alightlink",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Community addon with support for XML from shared preset links, including alight.link. Not part of the main MotionCraft codebase.",
+  "scripts": {
+    "start": "node server.cjs"
+  }
+}

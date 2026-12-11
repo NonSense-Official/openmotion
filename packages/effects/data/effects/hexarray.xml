@@ -1,0 +1,136 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.hexarray" name="Hexagon Array" desc="Arranges a pattern of coloured hexagons that can follow the layer colour." category="procedural" tags="procedural,geometric,retro" thumb="thumb/hexarray.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <point id="position" label="Offset" />
+        <spinner id="size" default="10.0" min="0.5" max="200.0" label="Size" step="0.1" ticks="10" />
+        <spinner id="stretch" default="1.0" min="0.01" max="10.0" label="Stretch" step="0.01" ticks="1" />
+        <selector id="colorMode" style="dropdown" default="1" label="Coloring">
+            <choice label="Layer" value="0" />
+            <choice label="Solid" value="1" />
+            <choice label="Stripes" value="2" />
+            <choice label="Tricolor" value="3" />
+            <choice label="Cube" value="4" />
+            <choice label="Triangles" value="5" />
+            <choice label="Pentagonal" value="6" />
+        </selector>
+        <color id="color1" default="#FF0000FF" label="Color 1" alpha="true" />
+        <color id="color2" default="#FFFF0000" label="Color 2" alpha="true" />
+        <color id="color3" default="#FF00FF00" label="Color 3" alpha="true" />
+        <spinner id="alpha" default="1.0" min="0.0" max="1.0" step="0.01" label="Alpha" type="percent" />
+        <selector id="blendMode" style="dropdown" label="Blending Mode">
+            <choice label="Normal" value="0" />
+            <choice label="Multiply" value="1" />
+            <choice label="Screen" value="2" />
+            <choice label="Overlay" value="5" />
+            <choice label="Overflow" value="3" />
+            <choice label="Punch Out" value="4" />
+        </selector>
+        <switch id="alphaScale" default="false" label="Scale Using Layer Alpha" />
+        <switch id="copyAlpha" default="false" label="Copy Layer Alpha" />
+        <spinner id="lineWidth" default="0.1" min="0.0" max="1.0" step="0.005" label="Line Width" />
+        <spinner id="feather" default="0.05" min="0.0" max="1.0" label="Feather" />
+        <spinner id="angle" default="0.0" min="0.0" max="3600.0" label="Angle" type="angle" ticks="0,45,90,135,180,225,270,315,360" step="0.5" />
+        <switch id="screenSpace" default="false" label="Screen Space" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        const vec2 RATIO_HEX = vec2(1.0, 1.73);
+        const float PI = 3.14159;
+        vec2 rotateRight(vec2 point, float rad) {
+            float c = cos(rad);
+            float s = sin(rad);
+            return vec2(point.x * c + point.y * s, -point.x * s + point.y * c);
+        }
+        vec2 fromCenterTile(vec2 point) {
+            vec2 candidateA = fract(point / RATIO_HEX) * RATIO_HEX - RATIO_HEX * 0.5;
+            vec2 candidateB = fract((point - RATIO_HEX * 0.5) / RATIO_HEX) * RATIO_HEX
+                        - RATIO_HEX * 0.5;
+            return length(candidateA) < length(candidateB) ? candidateA : candidateB;
+        }
+        vec4 colorTile(vec2 marker, float angleInner, vec4 colorCenter) {
+            if (colorMode == 0) return colorCenter;
+            vec4 color = color1;
+            if (colorMode == 2) {
+                float row = step(0.865, mod(marker.y, 1.73));
+                color = mix(color1, color2, row);
+            } else if (colorMode == 3) {
+                float row = step(0.865, mod(marker.y, 1.73));
+                color = mix(color1, color2,
+                            step(0.33, mod(marker.x + row * 1.66, 3.0)));
+                color = mix(color3, color,
+                            step(0.33, mod(marker.x + 1.16 + row * 1.66, 3.0)));
+            } else if (colorMode == 4) {
+                float edge = PI / 240.0;
+                color = mix(color1, color3,
+                            smoothstep(PI * 2.0 / 3.0 - edge, PI * 2.0 / 3.0 + edge,
+                                       angleInner + PI));
+                color = mix(color, color2,
+                            smoothstep(PI / 3.0 - edge, PI / 3.0 + edge, angleInner));
+            } else if (colorMode == 5) {
+                float part = floor((angleInner + PI) * 3.0 / PI);
+                if (part == 1.0 || part >= 5.0) color = color2;
+                else if (part == 3.0) color = color3;
+            } else if (colorMode == 6) {
+                float part = floor((angleInner + PI) * 6.0 / PI);
+                if (part >= 1.0 && part < 5.0) color = color2;
+                else if (part >= 5.0 && part < 9.0) color = color3;
+            }
+            color.rgb *= color.a;
+            return color;
+        }
+        void main() {
+            vec4 fill = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec2 point = screenSpace ? mcScreenUv - 0.5 : mcLayerUv - 0.5;
+            point.x *= screenSpace ? mcScreenPx.x / mcScreenPx.y
+                                   : mcLayerPx.x / mcLayerPx.y;
+            vec2 scale = vec2(size * 0.01, size * 0.01 * stretch);
+            float angleGrid = angle * 0.0174533;
+            vec2 positionValue = rotateRight(position * vec2(0.002, -0.002), -angleGrid);
+            point = rotateRight(point / scale, angleGrid);
+            vec2 remainderPosition = mod(positionValue, RATIO_HEX * 2.0);
+            point -= remainderPosition;
+            vec2 fromCenter = fromCenterTile(point);
+            vec2 marker = point - fromCenter - (positionValue - remainderPosition) + 1000.0;
+            vec2 centerTile = rotateRight(point - fromCenter + remainderPosition, -angleGrid) * scale;
+            centerTile.x /= mcLayerPx.x / mcLayerPx.y;
+            centerTile += 0.5;
+            vec2 centerScreen = (vec4(centerTile, 0.0, 1.0) * mcLayerToScreenMat).xy;
+            vec4 colorCenter = mcSampleTex(inputImg.texture, centerScreen);
+            float width = lineWidth;
+            if (alphaScale) width = max(1.0 - colorCenter.a, lineWidth);
+            else if (blendMode == 3) width = max(1.0 - step(0.001, colorCenter.a), lineWidth);
+            float threshold = (width - 0.5) * (1.0 + feather) + 0.5;
+            float distanceEdge = 1.0 - 2.0 * max(
+                dot(abs(fromCenter), normalize(RATIO_HEX)), abs(fromCenter.x));
+            float display = smoothstep(threshold - feather * 0.5,
+                                      threshold + feather * 0.5, distanceEdge);
+            vec4 color = colorTile(marker, atan(fromCenter.x, fromCenter.y), colorCenter);
+            color *= display;
+            if (copyAlpha) color *= colorCenter.a;
+            color *= alpha;
+            vec3 colorFill = fill.rgb / fill.a;
+            vec4 result = vec4(0.0);
+            if (blendMode == 0) {
+                vec4 front = color * fill.a;
+                result = front + fill * (1.0 - front.a);
+            } else if (blendMode == 1) {
+                vec4 multiplier = color + vec4(1.0) * (1.0 - color.a);
+                result = vec4(colorFill * multiplier.rgb, 1.0) * fill.a;
+            } else if (blendMode == 2) {
+                result = vec4(1.0 - (1.0 - colorFill) * (1.0 - color.rgb), 1.0) * fill.a;
+            } else if (blendMode == 3) {
+                result = color;
+            } else if (blendMode == 4) {
+                result = fill * (1.0 - display);
+            } else if (blendMode == 5) {
+                vec3 top = color.rgb / color.a;
+                vec3 t = smoothstep(0.5, 0.5, colorFill);
+                vec3 mixture = t * (1.0 - (1.0 - 2.0 * (colorFill - 0.5)) * (1.0 - top))
+                              + (1.0 - t) * (2.0 * colorFill * top);
+                vec4 layer = vec4(mixture, 1.0) * color.a * fill.a;
+                result = fill * (1.0 - layer.a) + layer;
+            }
+            gl_FragColor = result;
+        }
+    ]]></shader>
+</effect>

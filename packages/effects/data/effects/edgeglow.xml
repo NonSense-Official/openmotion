@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.edgeglow" name="Edge Glow" desc="Finds the image edges and spreads them into soft coloured light around the lines." tags="drawing,edge,neon" thumb="thumb/glow.png" category="drawing" experimental="false">
+<params>
+<texture id="inputImg" srcType="content" />
+<texture id="edge" srcType="buffer" />
+<texture id="hblur" srcType="buffer" />
+<spinner id="smoothing" default="5." min="1." max="10." step="0.01" label="Smoothing" />
+<spinner id="threshold" default="0.7" min="0." max="1." step="0.01" label="Threshold" />
+<switch id="invert" default="false" label="Invert" />
+<spinner id="strength" default="0.1" min="0.0" max="2.0" step="0.01" label="Blur" />
+<spinner id="spread" default="1.5" min="0.0" max="3.0" step="0.01" label="Spread" />
+<color id="fillColor" default="#FF0088FF" label="Color" alpha="false" />
+<slider id="blend" default="0.00" min="0.0" max="2" label="Blend" type="percent" ticks="1" snap="1" />
+<spinner id="gamma" default="1.0" min="0.01" max="9.99" label="Gamma" logscale="2.351" snap="1.0" ticks="0.5,1.0,2.0" step="0.005" />
+<spinner id="brightness" default="0.0" min="-1.0" max="1.0" label="Brightness" ticks="0.0" snap="0.0" step="0.01" type="relative-percent" />
+<color id="tintColor" default="#FF000000" label="Tint Color" alpha="false" />
+<spinner id="tint" default="0.0" min="0.0" max="1.0" step="0.01" label="Tint" type="percent" />
+</params>
+<passes>
+<pass target="edge" effect="com.motioncraft.effects.findedges-edgeglow" />
+<pass target="hblur" effect="com.motioncraft.effects.gaussianblur" src="edge" />
+<pass />
+</passes>
+<shader type="fragment" precision="high"><![CDATA[
+vec3 liftBrightness(vec3 c,float amount){
+ float grey=dot(c,vec3(0.299,0.587,0.114));
+ return saturate(c+vec3(amount)*(0.35+0.65*grey));
+}
+void main(){
+ vec4 halo=mcSampleTex(hblur.texture,mcScreenUv.st);
+ vec4 base=mcSampleTex(inputImg.texture,mcScreenUv.st);
+ vec3 haloRgb=halo.rgb/max(halo.a,1e-5);
+ vec3 baseRgb=base.rgb/max(base.a,1e-5);
+ haloRgb=pow(max(haloRgb,vec3(0.0)),vec3(max(0.0001,3.0-spread)));
+ baseRgb=pow(max(baseRgb,vec3(0.0)),vec3(1.0/gamma));
+ baseRgb=liftBrightness(baseRgb,brightness);
+ float lum=dot(haloRgb,vec3(0.2126,0.7152,0.0722));
+ vec4 tintedBase=mix(vec4(baseRgb,1.0)*base.a,vec4(baseRgb,1.0)*base.a*tintColor,tint);
+ vec4 haloPremul=vec4(haloRgb*halo.a,halo.a);
+ float toFill=max(saturate(blend)*(1.0-lum),blend-1.0);
+ gl_FragColor=tintedBase+mix(haloPremul,fillColor*lum,toFill);
+}
+]]></shader>
+</effect>

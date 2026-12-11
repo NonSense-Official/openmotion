@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.outlinebasic" name="@string/name" desc="Adds a red line around the layer shape based on the nearest distance to its alpha." deprecated="true">
+    <strings>
+        <locale lang="en">
+            <string name="name">Outline</string>
+            <string name="desc">Outline</string>
+            <string name="radius">Radius</string>
+        </locale>
+    </strings>
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <texture id="hdist" srcType="buffer" />
+        <slider id="radius" default="5.0" min="0.0" max="100.0" label="@string/radius" />
+    </params>
+    <passes>
+        <pass target="hdist" />
+        <pass />
+    </passes>
+    <shader type="fragment"><![CDATA[
+        void main() {
+            vec2 size = mcTexSize(inputImg.size);
+            int limit = max(1, int(radius));
+            if (mcPassIndex == 0) {
+                float nearest = radius * 2.0;
+                for (int i = limit - 1; i >= -limit; i--) {
+                    float a = mcSampleTex(inputImg.texture,
+                        mcScreenUv + vec2(float(i) / size.x, 0.0)).a;
+                    nearest = min(nearest, a > 0.0 ? abs(float(i)) : radius * 2.0);
+                }
+                gl_FragColor = vec4(nearest / radius);
+                return;
+            }
+            float distanceValue = 2.0;
+            for (int i = limit - 1; i >= -limit; i--) {
+                float horizontal = mcSampleTex(hdist.texture,
+                    mcScreenUv + vec2(0.0, float(i) / size.y)).r;
+                distanceValue = min(distanceValue, length(vec2(horizontal, abs(float(i)) / radius)));
+            }
+            vec4 original = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec4 line = distanceValue <= 0.95 ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0);
+            gl_FragColor = original + line * (1.0 - original.a);
+        }
+    ]]></shader>
+</effect>

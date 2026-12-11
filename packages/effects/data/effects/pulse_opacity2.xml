@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.pulseopacity2" name="Pulse Opacity" desc="Makes layer opacity rise and fall like a pulse of light." category="opacity" tags="opacity,visibility,auto" thumb="thumb/pulseopacity.webp">
+    <params>
+        <spinner id="freq" default="2.0" min="0.1" max="16.0" label="Frequency" type="hz" />
+        <spinner id="strength" default="1" min="0" max="1" label="Strength" type="percent" />
+        <spinner id="phase" default="0" min="0" max="2" label="Starting Phase" />
+        <selector id="type" default="0" style="radio" label="Wave" >
+            <choice label="Sine" value="0" />
+            <choice label="Triangle" value="1" />
+        </selector>
+    </params>
+    <script lang="js"><![CDATA[
+        function animate(env, el, p) {
+            const point = p.freq + p.phase;
+            const raw = p.type == 0
+                ? Math.sin(point * 3.14159)
+                : MC.triangle(point / 2.0);
+            const normalized = (raw + 1.0) * 0.5;
+            el.alpha *= 1.0 - p.strength * (1.0 - normalized);
+            return el;
+        }
+]]></script>
+</effect>

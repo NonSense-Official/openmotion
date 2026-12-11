@@ -1,0 +1,199 @@
+"use strict";
+
+// Routes other than the project API: project page, shape/effect XML
+// from the index, preset list, XML from links, the addon system (list,
+// install from zip, uninstall, import and media via installed addons),
+// and static files. Legacy URLs are mapped to the new package layout
+// so the editor does not change.
+
+const fs = require("node:fs");
+const path = require("node:path");
+const {
+  ROOT_DIR, WEB_DIR, EFFECTS_DATA_DIR, ASSETS_DIR, CONTENT_TYPES,
+} = require("./config.cjs");
+const { sendJson, sendFile, readBody, readJson } = require("./helpers.cjs");
+const { xmlFromLink } = require("./link.cjs");
+const {
+  MAX_ZIP_BYTES, isLocalRequest, installAddon, listAddons, uninstallAddon,
+  importViaAddon, mediaViaAddon,
+} = require("./addon.cjs");
+
+let effectIndex = null;
+function loadEffectIndex() {
+  if (!effectIndex) {
+    try { effectIndex = JSON.parse(fs.readFileSync(path.join(EFFECTS_DATA_DIR, "effect-index.json"), "utf8")); }
+    catch { effectIndex = {}; }
+  }
+  return effectIndex;
+}
+
+function xmlFromIndex(res, folder, file, header, errorCode) {
+  if (file) {
+    const filePath = path.join(EFFECTS_DATA_DIR, folder, file);
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+      return sendFile(res, filePath, "application/xml", "no-store", { [header]: file });
+    }
+  }
+  return sendJson(res, 404, { error: errorCode });
+}
+
+const CATALOG_FILES = new Set([
+  "effect-categories.json", "effect-index.json", "effects-catalog.json",
+  "fonts-catalog.json", "project-presets.json", "shape-catalog.json",
+  "shape-index.json",
+]);
+
+// Map of URL paths to physical package folders.
+function staticFilePath(pathname) {
+  const routes = [
+    ["/partials/", path.join(WEB_DIR, "partials")],
+    ["/src/ui/", path.join(ROOT_DIR, "packages", "ui", "src", "ui")],
+    ["/src/catalog/", path.join(ROOT_DIR, "packages", "effects", "src", "catalog")],
+    ["/src/effects/", path.join(ROOT_DIR, "packages", "effects", "src")],
+    ["/src/io/", path.join(ROOT_DIR, "packages", "engine", "src", "io")],
+    ["/src/core/easing/", path.join(ROOT_DIR, "packages", "format", "src", "core", "easing")],
+    ["/src/core/geometry/", path.join(ROOT_DIR, "packages", "format", "src", "core", "geometry")],
+    ["/src/core/scene/", path.join(ROOT_DIR, "packages", "format", "src", "core", "scene")],
+    ["/src/core/", path.join(ROOT_DIR, "packages", "engine", "src", "core")],
+    ["/src/", path.join(WEB_DIR, "src")],
+    ["/effects/", path.join(EFFECTS_DATA_DIR, "effects")],
+    ["/shapes/", path.join(EFFECTS_DATA_DIR, "shapes")],
+    ["/icons/", path.join(ASSETS_DIR, "icons")],
+    ["/effect-thumb/", path.join(ASSETS_DIR, "effect-thumb")],
+    ["/preset/", path.join(ASSETS_DIR, "preset")],
+  ];
+  for (const [prefix, folder] of routes) {
+    if (pathname.startsWith(prefix)) {
+      const rest = pathname.slice(prefix.length);
+      const filePath = path.resolve(folder, rest);
+      if (filePath !== folder && !filePath.startsWith(folder + path.sep)) return null;
+      return filePath;
+    }
+  }
+  if (pathname === "/index.html" || pathname === "/preview.html") {
+    return path.join(WEB_DIR, pathname.slice(1));
+  }
+  const name = pathname.slice(1);
+  if (CATALOG_FILES.has(name)) return path.join(EFFECTS_DATA_DIR, name);
+  return null;
+}
+
+async function handleRoute(req, res, pathname, query) {
+  if (pathname === "/project" || pathname.startsWith("/project/")) {
+    const rest = pathname.replace(/^\/project(\/[A-Za-z0-9_-]{8,64})?/, "");
+    if (/\.[a-z0-9]+$/i.test(rest)) pathname = rest.startsWith("/") ? rest : "/" + rest;
+    else return sendFile(res, path.join(WEB_DIR, "index.html"), "text/html");
+  }
+
+  if (pathname === "/api/shape-xml") {
+    const id = query.get("id");
+    let file = null;
+    if (id) {
+      try {
+        const index = JSON.parse(fs.readFileSync(path.join(EFFECTS_DATA_DIR, "shape-index.json"), "utf8"));
+        file = index[id] || index[String(id).replace(/^\./, "")];
+      } catch { /* a broken index is treated as not found */ }
+    }
+    return xmlFromIndex(res, "shapes", file, "X-Shape-File", "shape_xml_not_found");
+  }
+
+  if (pathname === "/api/presets") {
+    const folder = path.join(ASSETS_DIR, "preset");
+    const presets = fs.existsSync(folder)
+      ? fs.readdirSync(folder).filter((f) => /\.(xml|xml2)$/i.test(f)) : [];
+    return sendJson(res, 200, { presets });
+  }
+
+  if (pathname === "/preset" || pathname === "/preset/") {
+    const folder = path.join(ASSETS_DIR, "preset");
+    const entries = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
+    const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const links = entries.map((f) => `<li><a href="${encodeURIComponent(f)}">${escapeHtml(f)}</a></li>`).join("");
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Preset MotionCraft</title></head><body><h1>Preset MotionCraft</h1><ul>${links}</ul></body></html>`);
+    return true;
+  }
+
+  if (pathname === "/api/effect-xml") {
+    const id = query.get("id");
+    let file = null;
+    if (id) {
+      const index = loadEffectIndex();
+      file = index[id] || (id.includes(".") ? index[id.split(".").pop()] : null);
+    }
+    return xmlFromIndex(res, "effects", file, "X-Effect-File", "effect_xml_not_found");
+  }
+
+  if (pathname === "/api/project-xml" || pathname === "/api/drive-xml") {
+    try {
+      const result = await xmlFromLink(query.get("url"));
+      return pathname === "/api/project-xml"
+        ? sendJson(res, 200, result)
+        : sendJson(res, 200, { name: result.xmlName, xml: result.xml });
+    } catch (e) {
+      const message = pathname === "/api/project-xml"
+        ? "Failed to load project XML" : "Failed to fetch XML from Google Drive";
+      return sendJson(res, 400, { error: e.message || message });
+    }
+  }
+
+  if (pathname === "/api/addons" && req.method === "GET") {
+    return sendJson(res, 200, { addons: listAddons() });
+  }
+
+  if (pathname === "/api/addons/install" && req.method === "POST") {
+    if (!isLocalRequest(req)) return sendJson(res, 403, { error: "Addons can only be installed from this device" });
+    try {
+      const addon = installAddon(await readBody(req, MAX_ZIP_BYTES));
+      return sendJson(res, 200, { addon, addons: listAddons() });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message || "Failed to install addon" });
+    }
+  }
+
+  if (pathname === "/api/addons/uninstall" && req.method === "POST") {
+    if (!isLocalRequest(req)) return sendJson(res, 403, { error: "Addons can only be uninstalled from this device" });
+    try {
+      const body = await readJson(req, 64 * 1024);
+      uninstallAddon(body.id);
+      return sendJson(res, 200, { addons: listAddons() });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message || "Failed to uninstall addon" });
+    }
+  }
+
+  if (pathname === "/api/addon-import") {
+    try {
+      const result = await importViaAddon(
+        query.get("addon"), query.get("url"), query.get("project"));
+      return sendJson(res, 200, result);
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message || "Addon import failed" });
+    }
+  }
+
+  if (pathname === "/api/addon-media") {
+    try {
+      const { content, contentType } = await mediaViaAddon(
+        query.get("addon"), query.get("pid"), query.get("name"));
+      res.writeHead(200, {
+        "Content-Type": contentType || "application/octet-stream",
+        "Cache-Control": "public, max-age=86400",
+      });
+      res.end(content);
+      return true;
+    } catch (e) {
+      return sendJson(res, 404, { error: e.message || "Addon media not found" });
+    }
+  }
+
+  const filePath = staticFilePath(pathname);
+  if (filePath && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+    const extension = path.extname(filePath).toLowerCase();
+    const contentType = CONTENT_TYPES.get(extension) || "application/octet-stream";
+    return sendFile(res, filePath, contentType);
+  }
+  return sendJson(res, 404, { error: "not_found", path: pathname });
+}
+
+module.exports = { loadEffectIndex, xmlFromIndex, handleRoute, staticFilePath };

@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.rgb-mixer" name="RGB Mixer" desc="Remixes the layer colour channels from three chosen colours." category="color" tags="raster,blur" thumb="thumb/glowscan.webp" experimental="true">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <color id="rmix" default="#FFFF0000" label="Red" alpha="false" />
+        <color id="gmix" default="#FF00FF00" label="Green" alpha="false" />
+        <color id="bmix" default="#FF0000FF" label="Blue" alpha="false" />
+        <spinner id="gamma" default="1.0" min="0.01" max="9.99" label="Gamma" logscale="2.351" snap="1.0" ticks="0.5,1.0,2.0" step="0.005" />
+        <spinner id="offset" default="0.0" min="-0.9" max="0.9" label="Offset" ticks="0.0" snap="0.0" step="0.01" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        void main() {
+            vec4 pixel = mcSampleTex(inputImg.texture, mcScreenUv);
+            vec3 channel = pixel.rgb / max(pixel.a, 0.00001);
+            vec3 mixture = channel.r * rmix.rgb
+                          + channel.g * gmix.rgb
+                          + channel.b * bmix.rgb;
+            vec3 bright = pow(mixture, vec3(1.0 / gamma)) + offset;
+            gl_FragColor = vec4(saturate(bright), 1.0) * pixel.a;
+        }
+]]></shader>
+</effect>

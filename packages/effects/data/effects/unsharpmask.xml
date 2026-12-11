@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.unsharpmask" name="Unsharp Mask" desc="Sharpens image edges by comparing the original image against its blurred version." category="blur" tags="blur,sharpen" thumb="thumb/glow.png" experimental="false">
+  <params>
+    <texture id="inputImg" srcType="content" />
+    <texture id="hblur" srcType="buffer" />
+    <spinner id="strength" default="0.02" min="0.0" max="2.0" step="0.01" label="Strength" />
+    <spinner id="amount" default="0.5" min="0.0" max="2.0" step="0.01" label="Amount" type="percent" />
+    <spinner id="threshold" default="0.5" min="-.5" max="1.0" step="0.001" label="Threshold" type="percent" />
+    <switch id="showMask" default="false" label="Show Mask" />
+  </params>
+  <passes>
+    <pass target="hblur" effect="com.motioncraft.effects.gaussianblur" />
+    <pass />
+  </passes>
+  <shader type="fragment" precision="high"><![CDATA[
+    float bright(vec3 color) {
+      return dot(color, vec3(0.2126, 0.7152, 0.0722));
+    }
+    void main() {
+      vec4 blur = mcSampleTex(hblur.texture, mcScreenUv.st);
+      vec4 origin = mcSampleTex(inputImg.texture, mcScreenUv.st);
+      float difference = abs(bright(blur.rgb) - bright(origin.rgb)) * 4.0;
+      float mask = smoothstep(threshold * 0.75, (threshold + 1.01) / 2.0, difference);
+      vec4 sharp = origin * (1.0 + amount) - blur * amount;
+      gl_FragColor = showMask ? vec4(mask, 0.0, 0.0, 1.0) * origin.a
+                              : mix(origin, sharp, mask);
+    }
+  ]]></shader>
+</effect>

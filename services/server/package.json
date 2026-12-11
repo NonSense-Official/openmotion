@@ -1,0 +1,9 @@
+{
+  "name": "@motioncraft/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MotionCraft server: application files, user projects, generic XML links.",
+  "scripts": {
+    "start": "node server.cjs"
+  }
+}

@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.swirl2" name="Swirl" desc="Legacy image swirl around the centre point with a set reach." category="distort" thumb="thumb/swirl.webp" deprecated="true">
+  <params>
+    <texture id="inputImg" srcType="content" />
+    <point id="centerPoint" label="Center" />
+    <spinner id="strength" default="0.1" min="-0.5" max="0.5" label="Strength" step="0.001" />
+    <spinner id="radius" default="0.3" min="0.0" max="0.8" label="Radius" step="0.01" />
+  </params>
+  <shader type="fragment" precision="high"><![CDATA[
+    vec2 swirl(vec2 v) {
+      float distanceValue = length(v);
+      if (distanceValue >= radius) return v;
+      float near = 1.0 - distanceValue / radius;
+      float weight = strength <= 0.5 ? strength / 0.5 : 1.0 - (strength - 0.5) / 0.5;
+      float angle = near * near * weight * 8.0 * 3.14159;
+      float s = sin(angle); float c = cos(angle);
+      return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
+    }
+    void main() {
+      vec2 shiftCenter = centerPoint / 1000.0 * vec2(-1.0, 1.0);
+      vec2 center = mcLayerCenterUv - shiftCenter;
+      vec2 source = center + swirl(mcScreenUv - center);
+      gl_FragColor = mcSampleTex(inputImg.texture, source);
+    }
+  ]]></shader>
+</effect>

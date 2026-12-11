@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.electricedges" name="Electric Edges" desc="Surrounds the layer shape with vibrating, glowing electric lines, complete with a mask and optional contour lines." category="drawing" tags="drawing,edge,neon" thumb="thumb/glowscan.webp">
+<params>
+<texture id="inputImg" srcType="content" />
+<texture id="blurBuf" srcType="buffer" />
+<texture id="comp" srcType="comp" />
+<float id="strength" value="0.42" />
+<spinner id="distance" default="0.3" min="0.0" max="1.0" step="0.001" label="Distance" />
+<spinner id="thickness" default="0.8" min="0.0" max="1.0" step="0.001" label="Thickness" />
+<spinner id="complexity" default="2." min="0.0" max="20.0" step="0.01" label="Detail" />
+<spinner id="disort" default="0.5" min="-1.0" max="1.0" step="0.01" label="Distortion" />
+<color id="color1" default="#FFFF77FF" label="Color" alpha="true" />
+<color id="color2" default="#FFDDBBAA" label="Glow Color" alpha="true" />
+<spinner id="alpha" default="1.0" min="0.0" max="1.0" step="0.01" label="Alpha" type="percent" />
+<spinner id="glowAlpha" default=".5" min="0.0" max="1.0" step="0.01" label="Glow" type="percent" />
+<spinner id="seed" default="0.0" min="0.0" max="5.0" step="0.01" label="Seed" />
+<spinner id="evolution" default="0" min="-999" max="999" step="0.01" label="Evolution" />
+<spinner id="fill" default="1.0" min="0.0" max="1.0" step="0.01" label="Fill" type="percent" />
+<section text="Mask" />
+<spinner id="maskStrength" default="0.0" min="0.0" max="1.0" step="0.01" label="Strength" />
+<spinner id="maskEvolution" default="0.0" min="-50" max="50" label="Evolution" step="0.01" snap="1" ticks="1" />
+<spinner id="maskScale" default="1.0" min="0.01" max="50.0" label="Scale" step="0.01" snap="1" ticks="1" />
+<spinner id="maskSeed" default="0.0" min="0.0" max="5.0" step="0.01" label="Seed" />
+<color id="maskColor" default="#FFEEDD55" label="Color" alpha="true" />
+<section text="Contours" />
+<switch id="renderContours" label="Render Contours" default="false" />
+<spinner id="contourCount" default="20.0" min="0.0" max="200.0" step="0.1" label="Count" />
+<spinner id="contourOffset" default="0.0" min="-999.0" max="999.0" step="0.001" label="Phase" />
+<spinner id="contourAngle" default="0.0" min="-3600.0" max="3600.0" step="0.1" label="Angle" type="angle" />
+</params>
+<passes>
+<pass target="blurBuf" effect="com.motioncraft.effects.gaussianblur"/>
+<pass />
+</passes>
+<shader type="fragment" precision="high"><![CDATA[
+float sparkHash(vec2 p){ return fract(sin(dot(p,vec2(127.3,311.9)))*43758.19); }
+float sparkNoise(vec2 p){
+ vec2 c=floor(p); vec2 f=fract(p); vec2 w=f*f*(3.0-2.0*f);
+ return mix(mix(sparkHash(c),sparkHash(c+vec2(1.,0.)),w.x),mix(sparkHash(c+vec2(0.,1.)),sparkHash(c+vec2(1.,1.)),w.x),w.y);
+}
+vec2 sparkField(vec2 p){ return vec2(sparkNoise(p),sparkNoise(p+vec2(271.4,593.2))); }
+float maskTurbulence(vec2 p,float evol){
+ float total=0.0; float amp=0.5; vec2 q=p+vec2(evol*0.37,evol*0.61);
+ for(int i=0;i<3;i++){ total+=amp*abs(sparkNoise(q)*2.0-1.0); q=q*2.03+vec2(13.7,7.9); amp*=0.5; }
+ return total;
+}
+mat2 spin(float a){ float s=sin(a); float c=cos(a); return mat2(c,s,-s,c); }
+void main(){
+ vec2 plane=mcLayerUv-vec2(0.5); plane.x*=mcLayerPx.x/mcLayerPx.y;
+ vec2 drift=vec2(3.0)*evolution+vec2(47.31,101.77)*seed;
+ vec2 wobble=abs(abs(sparkField(drift+plane*spin(0.1)*2.0*complexity)-sparkField(drift+plane*spin(0.3)*4.0*complexity))-abs(sparkField(drift+plane*spin(1.42)*8.0*complexity)-sparkField(drift+plane*spin(2.534)*16.0*complexity)));
+ vec4 base=mcSampleTex(inputImg.texture,mcScreenUv);
+ vec2 px=vec2(1.0)/mcScreenPx;
+ float midA=mcSampleTex(blurBuf.texture,mcScreenUv).a;
+ float upA=mcSampleTex(blurBuf.texture,mcScreenUv+px*vec2(0.,-4.)).a;
+ float leftA=mcSampleTex(blurBuf.texture,mcScreenUv+px*vec2(-4.,0.)).a;
+ vec4 compColor=mcSampleTex(comp.texture,mcScreenUv.st);
+ vec2 outward=normalize(vec2(midA-leftA,midA-upA)+vec2(1e-6));
+ vec4 blurred=mcSampleTex(blurBuf.texture,mcScreenUv+outward*length(wobble)*(disort*0.055));
+ float turb=maskTurbulence((plane-vec2(0.5))/maskScale+vec2(0.5),maskEvolution+73.19*maskSeed);
+ float band=0.02;
+ float visible=smoothstep(maskStrength-(band+0.2),maskStrength-(band+0.1),turb);
+ float suppress=smoothstep(maskStrength-(band+0.1),maskStrength-band,turb);
+ float tintMix=smoothstep(maskStrength-band,maskStrength-0.001,turb);
+ float field=blurred.a;
+ float level=1.0-(distance*0.4+0.5);
+ float edgeGate=smoothstep(0.01,0.12,field)*smoothstep(1.0,0.999,field);
+ float core=pow(max(0.0,1.0-abs(field-level)),(1.0-thickness*0.9*suppress)*30.0)*edgeGate;
+ float halo=pow(max(0.0,1.0-abs(field-level)),(1.0-thickness*0.9*suppress)*25.0)*edgeGate;
+ if(renderContours){
+  vec2 rp=plane; rp.y+=midA*0.1;
+  rp*=spin(length(wobble*disort*1.1)*0.2+contourAngle*0.0174533);
+  rp.y+=midA*0.1;
+  float lines=saturate(sin((rp.y+contourOffset+wobble.y*disort*0.015)*contourCount))*smoothstep(0.1,0.2,midA);
+  core+=pow(lines,(1.0-thickness*0.9*suppress)*30.0);
+  halo+=pow(lines,(1.0-thickness*0.9*suppress)*25.0);
+ }
+ vec4 inner=vec4(pow(vec3(core),1.0/color1.rgb),core)*alpha;
+ vec4 outer=vec4(pow(vec3(halo),1.0/color2.rgb),halo)*glowAlpha;
+ vec4 spark=saturate(inner+outer);
+ spark*=mix(maskColor,vec4(1.0),tintMix)*visible;
+ gl_FragColor=base*fill*(1.0-spark.a)+spark;
+}
+]]></shader>
+</effect>

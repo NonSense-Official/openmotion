@@ -1,0 +1,54 @@
+import { uiState } from '../shared/ui-store.js';
+import {
+  renderBlendingOpacity,
+  renderColorFill,
+  renderBorderShadow,
+  renderAudioVolume,
+  renderMoveTransform,
+  renderCameraOptions,
+  renderSpeedControl,
+  renderEffects
+} from '../inspector/inspector.js';
+import { openLiveShape, openEditPoints } from '../editor/live-shape.js';
+import { openTextEditor } from '../editor/text-editor.js';
+import { on } from './mobile-events-dom.js';
+
+export function createLayerInspectorGrid(engine, getSubpanel) {
+  const selected = () => uiState.currentSelectedLayer;
+
+  function bindInspectorGrid() {
+    const subpanel = getSubpanel();
+    const panels = [
+      ['mc-btn-speed', 'Speed & Retiming', renderSpeedControl],
+      ['mc-btn-audio', 'Volume & Audio', renderAudioVolume],
+      ['mc-btn-bordershadow', 'Border & Shadow', renderBorderShadow],
+      ['mc-btn-movetransform', 'Move & Transform', renderMoveTransform],
+      ['mc-btn-effects', 'Effect', renderEffects],
+      ['mc-btn-colorfill', 'Color & Fill', renderColorFill],
+      ['mc-btn-blendopacity', 'Blending & Opacity', renderBlendingOpacity],
+    ];
+    for (const [id, title, render] of panels) {
+      on(id, 'click', () => subpanel.open(title, render));
+    }
+
+    on('mc-btn-trim-left', 'click', () => engine.trimLayerSide?.('l', selected()));
+    on('mc-btn-split', 'click', () => engine.splitLayersAtPlayhead?.(selected()));
+    on('mc-btn-trim-right', 'click', () => engine.trimLayerSide?.('r', selected()));
+
+    on('mc-btn-camera', 'click', () => {
+      if (selected()) subpanel.open('Camera Options', renderCameraOptions);
+    });
+
+    on('mc-btn-editcontext', 'click', () => {
+      const layer = selected();
+      if (!layer) return;
+      if (layer.tag === 'camera') subpanel.open('Camera Options', renderCameraOptions);
+      else if (engine.isGroup?.(layer)) engine.enterGroup?.(layer);
+      else if (layer.tag === 'text') openTextEditor(layer);
+      else if (layer.path || layer.points || layer.tag === 'drawing' || layer.tag === 'vector') openEditPoints(layer);
+      else openLiveShape(layer);
+    });
+  }
+
+  return { bindInspectorGrid };
+}

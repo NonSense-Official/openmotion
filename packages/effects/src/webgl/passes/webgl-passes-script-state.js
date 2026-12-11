@@ -1,0 +1,227 @@
+import { makeTextState } from '../../script/script-runner.js';
+import {
+  evaluateChannelInto,
+  evaluateScalarChannel,
+  shouldRunEffectCategory,
+} from '../../../core/geometry/geometry.js';
+
+export const scriptStateMethods = {
+  evaluateLayerTransform(layer, progress, layerTimeSec) {
+    let state = layer.scriptState;
+    if (!state) {
+      const element = makeTextState('');
+      state = layer.scriptState = {
+        element,
+        location: element.transform.location,
+        scale: element.transform.scale,
+        env: {
+          time: 0,
+          duration: 0,
+          frame: 0,
+          fps: 30,
+          absTime: 0,
+          inTime: 0,
+          velocity: { x: 0, y: 0 },
+          scaleVelocity: 0,
+          angularVelocity: 0,
+        },
+        velocity: { x: 0, y: 0, scale: 0, angle: 0 },
+        scratch: [0, 0, 0, 0],
+        size: [0, 0],
+        pivot: { x: 0, y: 0 },
+        skew: { x: 0, y: 0 },
+      };
+    }
+    const element = state.element;
+    const scratch = state.scratch;
+    if (element.transform.location !== state.location) {
+      element.transform.location = state.location;
+    }
+    if (element.transform.scale !== state.scale) {
+      element.transform.scale = state.scale;
+    }
+    if (element.transform.pivot !== state.pivot) {
+      element.transform.pivot = state.pivot;
+    }
+    if (element.transform.skew !== state.skew) {
+      element.transform.skew = state.skew;
+    }
+
+    evaluateChannelInto(layer.transform.location, progress, scratch);
+    state.location.x = scratch[0];
+    state.location.y = scratch[1];
+    state.location.z = scratch[2];
+    evaluateChannelInto(layer.transform.scale, progress, scratch);
+    state.scale.x = scratch[0];
+    state.scale.y = scratch[1];
+    if (layer.transform.pivot) {
+      evaluateChannelInto(layer.transform.pivot, progress, scratch);
+      state.pivot.x = scratch[0];
+      state.pivot.y = scratch[1];
+    } else {
+      state.pivot.x = 0;
+      state.pivot.y = 0;
+    }
+    if (layer.transform.skew) {
+      evaluateChannelInto(layer.transform.skew, progress, scratch);
+      state.skew.x = scratch[0];
+      state.skew.y = scratch[1];
+    } else {
+      state.skew.x = 0;
+      state.skew.y = 0;
+    }
+    element.alpha = evaluateScalarChannel(layer.transform.opacity, progress);
+    element.transform.angle = evaluateScalarChannel(layer.transform.rotation, progress);
+    if (layer.size) {
+      evaluateChannelInto(layer.size, progress, state.size);
+      layer.evaluatedSize = state.size;
+    } else {
+      layer.evaluatedSize = null;
+    }
+    layer.sizeEvaluatedFrame = this.frameCounter;
+    if (element.shaderGroups) element.shaderGroups = null;
+
+    for (const effect of layer.effects) {
+      const programEntry = this.programs.get(effect.id);
+      if (!programEntry || !programEntry.animator) continue;
+      if (this.experimentalProfile && !shouldRunEffectCategory(programEntry.definition, this.experimentalProfile)) continue;
+      try {
+        const params = this.buildScriptParamValues(programEntry, effect, progress, layerTimeSec);
+        const env = state.env;
+        const fps = (this.scene && this.scene.fps) || 30;
+        env.time = progress;
+        env.duration = (layer.endTime - layer.startTime) / 1000;
+        env.frame = Math.round(layerTimeSec * fps);
+        env.fps = fps;
+        env.absTime = layerTimeSec;
+        env.inTime = 0;
+        const sceneWidth = (this.scene && this.scene.width) || 1;
+        const sceneHeight = (this.scene && this.scene.height) || 1;
+        env.velocity.x = state.velocity.x / sceneWidth;
+        env.velocity.y = state.velocity.y / sceneHeight;
+        env.scaleVelocity = state.velocity.scale;
+        env.angularVelocity = state.velocity.angle;
+
+        const angleBeforeScript = element.transform.angle;
+        programEntry.animator.animate(env, element, params);
+        if (effect.hasRpmParam === undefined) {
+          effect.hasRpmParam = effect.params.some((param) => param.id === 'rpm');
+        }
+        if (effect.hasRpmParam && element.transform.angle !== angleBeforeScript) {
+          const rpm = this.readEffectParamValue(programEntry, effect, 'rpm', progress);
+          element.transform.angle = angleBeforeScript + rpm * layerTimeSec;
+        }
+        effect.shaderGroupNames = Array.isArray(element.shaderGroups)
+          ? element.shaderGroups.map(String)
+          : null;
+        element.shaderGroups = null;
+      } catch (error) {
+        if (!layer.scriptErrorLogged) {
+          layer.scriptErrorLogged = true;
+          this.log('[SCENE] Script ' + effect.id + ' failed: ' + error.message);
+        }
+      }
+    }
+    this.updateLayerVelocity(layer, state, element.transform.angle, layerTimeSec);
+    element.velocity = state.velocity;
+    return element;
+  },
+
+  updateLayerVelocity(layer, state, angle, layerTimeSec) {
+    const velocity = state.velocity;
+    const previous = layer.velocityHistory || (layer.velocityHistory = {
+      timeMs: NaN,
+      locationX: 0,
+      locationY: 0,
+      scaleX: 0,
+      angle: 0,
+    });
+    const absoluteMs = layer.startTime + layerTimeSec * 1000;
+    const frameMs = 1000 / ((this.scene && this.scene.fps) || 30);
+    const elapsedMs = absoluteMs - previous.timeMs;
+    const withinWindow = previous.timeMs === previous.timeMs
+      && elapsedMs >= frameMs * 0.25
+      && elapsedMs <= frameMs * 4;
+    if (withinWindow) {
+      velocity.x = state.location.x - previous.locationX;
+      velocity.y = state.location.y - previous.locationY;
+      velocity.scale = state.scale.x - previous.scaleX;
+      velocity.angle = angle - previous.angle;
+    } else {
+      velocity.x = 0;
+      velocity.y = 0;
+      velocity.scale = 0;
+      velocity.angle = 0;
+    }
+    previous.timeMs = absoluteMs;
+    previous.locationX = state.location.x;
+    previous.locationY = state.location.y;
+    previous.scaleX = state.scale.x;
+    previous.angle = angle;
+  },
+
+  readEffectParamValue(programEntry, effect, paramId, progress) {
+    for (const item of this.getParamBindings(effect, programEntry).items) {
+      if (item.id !== paramId || item.type === 'texture') continue;
+      if (item.channel) {
+        return evaluateChannelInto(item.channel, progress, this.channelValueScratch)[0] || 0;
+      }
+      return item.fallback;
+    }
+    return 0;
+  },
+
+  buildScriptParamValues(programEntry, effect, progress, layerTimeSec) {
+    const items = this.getParamBindings(effect, programEntry).items;
+    const values = effect.scriptParamValues || (effect.scriptParamValues = {});
+    const scratch = this.channelValueScratch;
+    if (programEntry.scriptUsesEnvTime === undefined) {
+      const scriptCode = programEntry.definition
+        && programEntry.definition.script
+        && programEntry.definition.script.code
+        ? programEntry.definition.script.code
+        : '';
+      programEntry.scriptUsesEnvTime = /env\s*\.\s*(time|absTime|duration)/.test(scriptCode);
+    }
+    const scaleHzByTime = !programEntry.scriptUsesEnvTime;
+
+    for (const item of items) {
+      if (item.type === 'texture' || item.type === 'tip') continue;
+      const evaluated = item.channel
+        ? evaluateChannelInto(item.channel, progress, scratch)
+        : item.fallback;
+      const existing = values[item.id];
+      if (item.type === 'point') {
+        const point = existing && typeof existing === 'object'
+          ? existing
+          : (values[item.id] = { x: 0, y: 0 });
+        point.x = evaluated[0];
+        point.y = evaluated[1];
+      } else if (item.type === 'xyz') {
+        const point = existing && typeof existing === 'object' && existing.z !== undefined
+          ? existing
+          : (values[item.id] = { x: 0, y: 0, z: 0 });
+        point.x = evaluated[0];
+        point.y = evaluated[1];
+        point.z = evaluated[2];
+      } else if (item.type === 'color') {
+        const color = existing && typeof existing === 'object'
+          ? existing
+          : (values[item.id] = { r: 0, g: 0, b: 0, a: 1 });
+        color.r = evaluated[0];
+        color.g = evaluated[1];
+        color.b = evaluated[2];
+        color.a = evaluated[3] === undefined ? 1 : evaluated[3];
+      } else if (item.type === 'switch') {
+        values[item.id] = Boolean(evaluated[0]);
+      } else {
+        let scalar = Array.isArray(evaluated) ? evaluated[0] : evaluated;
+        if (item.valueType === 'hz' && scaleHzByTime && typeof layerTimeSec === 'number') {
+          scalar = scalar * layerTimeSec;
+        }
+        values[item.id] = scalar;
+      }
+    }
+    return values;
+  },
+};

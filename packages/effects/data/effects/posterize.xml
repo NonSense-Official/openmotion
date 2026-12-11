@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.posterize" name="Posterize" desc="Compresses colour gradation into a few flat levels like a poster print." category="color" tags="color,retro,pop,raster" thumb="thumb/posterize.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <spinner id="stepCount" default="10.0" min="2.0" max="255.0" step="1" label="Steps" />
+        <spinner id="offset" default="0" min="-1" max="1" step="0.001" label="Offset" />
+    </params>
+    <shader type="fragment" precision="high"><![CDATA[
+        vec3 toLevel(vec3 color) {
+            float shift = offset + 0.05;
+            return (floor(color * stepCount + shift) - shift) / stepCount;
+        }
+        void main() {
+            vec4 origin = mcSampleTex(inputImg.texture, mcScreenUv);
+            gl_FragColor = vec4(toLevel(origin.rgb), origin.a);
+        }
+    ]]></shader>
+</effect>

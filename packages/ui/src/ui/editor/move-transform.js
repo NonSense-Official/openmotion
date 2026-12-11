@@ -1,0 +1,248 @@
+import { getInternalState } from '../../core/state/state.js';
+import { injectMoveTransformStyles } from './move-transform-styles.js';
+import { createGizmoController } from './move-transform-gizmo.js';
+import { buildPanel } from './move-transform-panel.js';
+import { createTransformModel } from './move-transform-model.js';
+import { createMoveTransformControls } from './move-transform-controls.js';
+import { createMultiSelectBar } from './move-transform-multi.js';
+
+export function initMoveTransform() {
+  const internal = getInternalState();
+  const view = { tab: 'pos', linkAspect: true };
+
+  injectMoveTransformStyles();
+
+  const stageElement = document.getElementById('stage');
+  let gizmoCanvas = document.getElementById('mcGizmoCanvas');
+  if (!gizmoCanvas && stageElement) {
+    gizmoCanvas = document.createElement('canvas');
+    gizmoCanvas.id = 'mcGizmoCanvas';
+    stageElement.appendChild(gizmoCanvas);
+  }
+
+  let panel = document.getElementById('mcMtPanel');
+  if (!panel) {
+    panel = buildPanel();
+    document.body.appendChild(panel);
+  }
+
+  const hooks = { refreshReadout: () => {}, drawGizmo: () => {} };
+  const model = createTransformModel(internal, view, hooks);
+  const {
+    log,
+    snapshot,
+    playheadSeconds,
+    activeSpec,
+    currentLayer,
+    ensureTransform,
+    activeProperty,
+    activePropertyKey,
+    writeProperty,
+    commitChange
+  } = model;
+
+  const { drawGizmo } = createGizmoController({
+    mcInternal: internal,
+    stageElement: stageElement,
+    gizmoCanvas,
+    getCurrentLayer: currentLayer,
+    getActiveProp: activeProperty,
+    ensureTransform,
+    setTransformPropertyValue: writeProperty,
+    commitTransformChange: commitChange,
+    updateMoveTransformReadouts: () => hooks.refreshReadout(),
+    isAspectRatioLinked: () => view.linkAspect
+  });
+
+  const { refreshCenter, refreshReadout } = createMoveTransformControls({
+    view,
+    snapshot,
+    currentLayer,
+    ensureTransform,
+    writeProperty,
+    commitChange,
+    switchTab: (tab) => switchTab(tab)
+  });
+  hooks.refreshReadout = refreshReadout;
+  hooks.drawGizmo = drawGizmo;
+
+  const { refreshMultiBar } = createMultiSelectBar({
+    internal,
+    log,
+    snapshot,
+    drawGizmo
+  });
+
+  function refreshKeyframeButton() {
+    const button = document.getElementById('mcMtKfBtn');
+    if (!button) return;
+    const property = activeProperty();
+    const time = playheadSeconds();
+    const present = Boolean(property && property.kfs
+      && property.kfs.some((entry) => Math.abs(Number(entry.t) - time) < 0.002));
+    button.classList.toggle('active', present);
+    const image = button.querySelector('img');
+    if (image) image.src = present ? './icons/mc_keyframe_delete_big.svg' : './icons/mc_keyframe_add_big.svg';
+  }
+
+  function switchTab(tab) {
+    if (tab === 'pos' && view.tab === 'pos') view.tab = 'pivot';
+    else if (tab === 'pos' && view.tab === 'pivot') view.tab = 'pos';
+    else view.tab = tab;
+
+    document.querySelectorAll('#mcMtTabs .mc-mt-tab-btn').forEach((button) => {
+      button.classList.toggle('active', button.dataset.tab === (view.tab === 'pivot' ? 'pos' : view.tab));
+      button.classList.toggle('pivot-mode', view.tab === 'pivot' && button.dataset.tab === 'pos');
+    });
+    const label = document.getElementById('mcMtPosLabel');
+    if (label) label.textContent = view.tab === 'pivot' ? 'Anchor' : 'Position';
+    const icon = document.getElementById('mcMtPosIcon');
+    if (icon) icon.src = view.tab === 'pivot' ? './icons/mc_move_pivot.svg' : './icons/mc_move.svg';
+
+    refreshCenter();
+    refreshReadout();
+    refreshKeyframeButton();
+  }
+
+  function openPanel(layer) {
+    const target = layer || currentLayer();
+    if (!target) {
+      log('[EDIT] Choose a layer first');
+      return;
+    }
+    ensureTransform(target);
+    panel.classList.add('on');
+    const propsPanel = document.getElementById('mc-props');
+    if (propsPanel) propsPanel.classList.remove('on');
+    const elementBar = document.getElementById('mc-elembar');
+    if (elementBar) elementBar.classList.remove('on');
+    const hint = document.getElementById('simpleHint');
+    if (hint) hint.remove();
+
+    document.getElementById('mcMtLayerName').textContent = target.label || target.id;
+    refreshCenter();
+    refreshReadout();
+    refreshKeyframeButton();
+    drawGizmo();
+  }
+
+  function closePanel() {
+    panel.classList.remove('on');
+    const elementBar = document.getElementById('mc-elembar');
+    if (elementBar && currentLayer()) elementBar.classList.add('on');
+    drawGizmo();
+  }
+
+  function jumpToKeyframe(direction) {
+    const property = activeProperty();
+    if (!property || !property.kfs || !property.kfs.length) {
+      log('[KEYFRAME] No keyframe on the active property');
+      return;
+    }
+    const now = playheadSeconds();
+    const candidates = property.kfs.filter((entry) => (
+      direction < 0 ? Number(entry.t) < now - 0.005 : Number(entry.t) > now + 0.005
+    ));
+    if (!candidates.length) return;
+    const target = candidates.reduce((best, entry) => (
+      direction < 0
+        ? (Number(entry.t) > Number(best.t) ? entry : best)
+        : (Number(entry.t) < Number(best.t) ? entry : best)
+    ));
+
+    const targetMs = Math.round(Number(target.t) * 1000);
+    if (internal.seek) internal.seek(targetMs);
+    else {
+      internal.playheadTimeMs = targetMs;
+      if (internal.renderEngine && internal.renderEngine.renderAt) internal.renderEngine.renderAt(targetMs);
+    }
+    refreshKeyframeButton();
+    refreshReadout();
+    drawGizmo();
+  }
+
+  function resetActiveProperty() {
+    const layer = currentLayer();
+    if (!layer || !layer.transform) return;
+    const before = snapshot();
+    const spec = activeSpec();
+    writeProperty(layer, spec.field, [...spec.reset]);
+    commitChange(layer, before);
+    refreshCenter();
+    refreshReadout();
+    refreshKeyframeButton();
+    drawGizmo();
+    log('[TRANSFORM] Property reset');
+  }
+
+  document.getElementById('mcMtClose').addEventListener('click', closePanel);
+  document.querySelectorAll('#mcMtTabs .mc-mt-tab-btn').forEach((button) => {
+    button.addEventListener('click', () => switchTab(button.dataset.tab));
+  });
+
+  document.getElementById('mcMtKfBtn').addEventListener('click', () => {
+    const layer = currentLayer();
+    if (!layer || !layer.transform) return;
+    const property = activeProperty();
+    const time = playheadSeconds();
+    const present = property && property.kfs
+      && property.kfs.some((entry) => Math.abs(Number(entry.t) - time) < 0.002);
+    if (present) {
+      if (internal.removeKeyframeAtPlayhead) internal.removeKeyframeAtPlayhead(activePropertyKey());
+    } else if (internal.insertKeyframe) {
+      internal.insertKeyframe(activePropertyKey());
+    }
+    refreshKeyframeButton();
+    drawGizmo();
+  });
+  document.getElementById('mcMtKfPrevBtn').addEventListener('click', () => jumpToKeyframe(-1));
+  document.getElementById('mcMtKfNextBtn').addEventListener('click', () => jumpToKeyframe(1));
+  document.getElementById('mcMtResetBtn').addEventListener('click', resetActiveProperty);
+  document.getElementById('mcMtCurveBtn').addEventListener('click', () => {
+    if (typeof window.openAnimationCurvePanel === 'function') {
+      const layer = currentLayer();
+      const key = activePropertyKey();
+      const transformPanel = document.getElementById('mcMtPanel');
+      if (transformPanel) transformPanel.classList.remove('on');
+      window.openAnimationCurvePanel({
+        prop: key,
+        layer,
+        onBack: () => {
+          if (transformPanel) transformPanel.classList.add('on');
+        }
+      });
+    } else if (internal.openCurveEditor) {
+      internal.openCurveEditor();
+    }
+  });
+
+  window.openMoveTransform = openPanel;
+  window.closeMoveTransform = closePanel;
+  window.drawGizmo = drawGizmo;
+  window.refreshMultiBar = refreshMultiBar;
+
+  const previousSelectionHandler = window.mcOnLayerSelected;
+  window.mcOnLayerSelected = function (layer) {
+    if (typeof previousSelectionHandler === 'function') previousSelectionHandler(layer);
+    if (panel.classList.contains('on')) {
+      if (!layer) closePanel();
+      else {
+        document.getElementById('mcMtLayerName').textContent = layer.label || layer.id;
+        refreshCenter();
+        refreshReadout();
+        refreshKeyframeButton();
+      }
+    }
+    drawGizmo();
+  };
+
+  window.mcOnRender = function () {
+    drawGizmo();
+    if (panel.classList.contains('on')) refreshKeyframeButton();
+  };
+
+  setInterval(() => {
+    if (internal.selectedLayerIds) refreshMultiBar();
+  }, 300);
+  window.addEventListener('resize', drawGizmo);
+}

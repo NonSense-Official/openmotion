@@ -1,0 +1,88 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.energybeam" name="Energy Beam" desc="Draws a glowing energy beam from a start point to an end point, with halo, flicker, and random variation." category="procedural" tags="procedural,neon,raster" thumb="thumb/lightning.webp" experimental="false">
+<params>
+<texture id="inputImg" srcType="content" />
+<point id="start" default="-200,-200" label="Start" />
+<point id="end" default="200,200" label="End" />
+<color id="color1" default="#FFFF77FF" label="Color" alpha="true" />
+<color id="color2" default="#FFDDBBAA" label="Glow Color" alpha="true" />
+<spinner id="spread" default="40.0" min="0.01" max="50.0" step="0.01" label="Spread" />
+<spinner id="alpha" default="1.0" min="0.0" max="1.0" step="0.01" label="Alpha" type="percent" />
+<spinner id="glowAlpha" default=".5" min="0.0" max="1.0" step="0.01" label="Glow" type="percent" />
+<spinner id="haloAlpha" default=".3" min="0.0" max="1.0" step="0.01" label="Halo Strength" type="percent" />
+<spinner id="haloSpread" default="40.0" min="0.01" max="50.0" step="0.01" label="Halo Spread" />
+<color id="color3" default="#FFFF77FF" label="Halo Color" alpha="true" />
+<spinner id="clip" default="1.0" min="0.0" max="1.0" step="0.01" type="percent" label="Length" />
+<spinner id="progress" default="0.5" min="-0.5" max="1.5" step="0.01" label="Progress" ticks="-1.5,0.,0.5,1.0,1.5" type="percent" />
+<spinner id="blur" default="0" min="0" max="2" step="0.01" label="Blur" />
+<selector id="blendMode" style="dropdown" default="2" label="Blending Mode">
+<choice label="Normal" value="0" />
+<choice label="Multiply" value="1" />
+<choice label="Screen" value="2" />
+</selector>
+<section text="Flicker" />
+<spinner id="fstr" default="0.02" min="0.0" max="1.0" step="0.001" label="Strength" type="percent" />
+<spinner id="freq" default="15" min="0.05" max="20.0" step="0.01" label="Frequency" />
+<section text="Variation" />
+<spinner id="vstr" default="0.02" min="0.0" max="1.0" step="0.001" label="Strength" type="percent" />
+<spinner id="vfreq" default="30" min="0.05" max="120.0" step="0.01" label="Frequency" />
+<spinner id="vphase" default="0" min="-999" max="999" step="0.1" label="Phase" />
+<spinner id="randness" default="0" min="0" max="1" step="0.01" label="Randomness" type="percent" />
+<spinner id="evolution" default="0" min="-999" max="999" step="0.01" label="Evolution" />
+</params>
+<shader type="fragment" precision="high"><![CDATA[
+float beamHash(vec2 p){ return fract(sin(dot(p,vec2(91.7,47.3)))*31247.83); }
+float beamNoise(vec2 p){
+ vec2 c=floor(p); vec2 f=fract(p); vec2 w=smoothstep(0.0,1.0,f);
+ return mix(mix(beamHash(c),beamHash(c+vec2(1.,0.)),w.x),mix(beamHash(c+vec2(0.,1.)),beamHash(c+vec2(1.,1.)),w.x),w.y);
+}
+float distanceToSegment(vec2 p,vec2 a,vec2 b){
+ vec2 ab=b-a; float t=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-8),0.0,1.0);
+ return length(p-(a+ab*t));
+}
+vec4 beamAt(vec2 plane,float phase,vec2 origin,vec2 span){
+ float lo=0.5+phase-clip*0.5; float hi=lo+clip;
+ vec2 segA=origin+span*saturate(lo); vec2 segB=origin+span*saturate(hi);
+ float along=dot(plane-origin,span)/max(length(span),1e-6);
+ float d=min(distanceToSegment(plane,segA,segB),0.5)+saturate(-hi)+saturate(lo-1.0);
+ float wave=1.0+sin(along*vfreq*3.14159+vphase)*vstr;
+ if(randness>0.0){
+  float noisy=1.0+(beamNoise(vec2(along*vfreq*2.0+vphase,evolution*13.73))-0.5)*vstr*2.0;
+  wave=mix(wave,noisy,randness);
+ }
+ float coreFall=max(0.0001,51.0-spread);
+ float haloFall=max(0.0001,51.0-haloSpread);
+ float halo=pow((1.0-abs(pow(max(0.0,1.0-d),haloFall)-0.5))*0.5,2.232)*2.5*haloAlpha;
+ float flick=sin(freq*mcTimeSec*3.14159);
+ float glowGain=glowAlpha*(1.0+flick*fstr);
+ float coreGain=1.0+flick*fstr*0.5;
+ float sharp=pow(coreFall,1.5);
+ float coreShape=pow(1.0-clamp(d*wave,0.0001,0.5),sharp);
+ float glowShape=pow(1.0-clamp(d,0.0001,0.5),sharp/5.0);
+ vec3 rgb=pow(vec3(coreShape),1.0/color1.rgb)*coreGain+pow(vec3(glowShape),1.0/color2.rgb)*glowGain+halo*color3.rgb;
+ return clamp(vec4(rgb,1.0)*alpha,0.0,1.0);
+}
+void main(){
+ vec4 base=mcSampleTex(inputImg.texture,mcScreenUv);
+ vec2 plane=mcLayerUv-vec2(0.5); plane.x*=mcLayerPx.x/mcLayerPx.y; plane.y*=-1.0;
+ vec2 origin=start/1000.0; vec2 span=end/1000.0-origin;
+ float phase=(progress-0.5)*2.0;
+ vec4 beam;
+ if(blur<=0.0) beam=beamAt(plane,phase,origin,span);
+ else{
+  beam=vec4(0.0);
+  for(int i=1;i<=20;i++){
+   float off=float(i)*blur*0.01;
+   beam+=saturate(beamAt(plane,phase+off,origin,span));
+   beam+=saturate(beamAt(plane,phase-off,origin,span));
+  }
+  beam/=40.0;
+ }
+ vec4 result;
+ if(blendMode==0){ beam*=base.a; result=beam+base*(1.0-beam.a); }
+ else if(blendMode==1){ vec4 c=beam+vec4(1.0)*(1.0-beam.a); result=vec4((base.rgb/max(base.a,1e-5))*c.rgb,1.0)*base.a; }
+ else result=vec4(1.0-(1.0-base.rgb/max(base.a,1e-5))*(1.0-beam.rgb),1.0)*base.a;
+ gl_FragColor=result;
+}
+]]></shader>
+</effect>

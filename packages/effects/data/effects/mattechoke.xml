@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.mattechoke" name="Matte Choker" category="matte" tags="matte,raster" desc="Legacy alpha edge choker: distance to the nearest empty area decides how much edge is trimmed." thumb="thumb/mattechoke.webp" deprecated="true">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <texture id="xDistBuf" srcType="buffer" />
+        <spinner id="choke" default="5.0" min="0.0" max="200.0" label="Choke" />
+        <spinner id="feather" default="0.0" min="0.0" max="1.0" label="Feather" />
+        <switch id="invert" default="false" label="Invert" />
+    </params>
+    <passes>
+        <pass target="xDistBuf" />
+        <pass />
+    </passes>
+    <shader type="fragment"><![CDATA[
+        vec2 storeDistance(float v) {
+            vec2 fraction = fract(vec2(1.0, 255.0) * v);
+            fraction.x -= fraction.y / 255.0;
+            return fraction;
+        }
+        void main() {
+            vec2 size = mcTexSize(inputImg.size);
+            int limit = max(1, int(choke));
+            if (mcPassIndex == 0) {
+                vec2 nearest = vec2(16383.0);
+                for (int i = limit - 1; i >= -limit; i--) {
+                    float a = mcSampleTex(inputImg.texture, vec2(mcScreenUv.x + float(i) / size.x, mcScreenUv.y)).a;
+                    vec2 candidate = vec2(a > 0.0 ? abs(float(i)) : choke * 2.0,
+                                      a < 0.003 ? abs(float(i)) : choke * 2.0);
+                    nearest = min(nearest, candidate);
+                }
+                gl_FragColor = vec4(storeDistance(nearest.x / 16383.0), storeDistance(nearest.y / 16383.0));
+            } else {
+                float distanceInner = 16383.0;
+                for (int i = limit - 1; i >= -limit; i--) {
+                    vec4 row = mcSampleTex(xDistBuf.texture, vec2(mcScreenUv.x, mcScreenUv.y + float(i) / size.y));
+                    float horizontal = (row.b + row.a / 255.0) * 16383.0;
+                    distanceInner = min(distanceInner, length(vec2(horizontal, float(i))));
+                }
+                float remainder = smoothstep((1.0 - 1.5 / choke) * (1.0 - feather), 1.0, distanceInner / choke);
+                gl_FragColor = mcSampleTex(inputImg.texture, mcScreenUv) * (invert ? 1.0 - remainder : remainder);
+            }
+        }
+    ]]></shader>
+</effect>

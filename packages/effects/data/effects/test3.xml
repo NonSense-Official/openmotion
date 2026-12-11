@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.test3" name="@string/name" desc="Legacy test file that makes layer brightness rise and fall with time." deprecated="true">
+  <strings>
+    <locale lang="en">
+      <string name="name">Test3</string>
+      <string name="desc">Brightness pulse test, not for use in finished work.</string>
+      <string name="strength">Strength</string>
+      <string name="color">Color</string>
+    </locale>
+  </strings>
+  <params>
+    <texture id="inputImg" srcType="content" />
+  </params>
+  <shader type="fragment"><![CDATA[
+    void main() {
+      float pulse = 0.5 + 0.5 * sin(mcTimeSec);
+      gl_FragColor = mcSampleTex(inputImg.texture, mcScreenUv) * pulse;
+    }
+  ]]></shader>
+</effect>

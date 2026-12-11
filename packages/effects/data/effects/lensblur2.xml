@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effect id="com.motioncraft.effects.lensblur2" name="Lens Blur" desc="Blurs the area outside the focus radius as if a camera lens were unsharp at its edges." category="blur" tags="blur,classic,raster" thumb="thumb/lensblur.webp">
+    <params>
+        <texture id="inputImg" srcType="content" />
+        <point id="centerPoint" label="Center" />
+        <spinner id="strength" default="0.15" min="0.0" max="1.0" step="0.005" label="Strength" />
+        <spinner id="radius" default="0.15" min="0.0" max="1.0" step="0.005" label="Radius" />
+    </params>
+    <shader type="fragment"><![CDATA[
+        void main() {
+            vec2 sizePixel = 1.0 / mcTexSize(inputImg.size);
+            vec2 center = vec2(0.5, 0.5) + centerPoint * vec2(0.002, -0.002);
+            vec2 centerScreen = (vec4(center, 0.0, 1.0) * mcLayerToScreenMat).xy;
+            vec2 direction = mcScreenUv.st - centerScreen;
+            float far = length(mcLayerUv.st - center);
+            float range = length(vec2(strength * 0.5) / sizePixel)
+                          * smoothstep(radius, 1.0, far);
+            int count = int(clamp(range, 1.01, 100.01));
+            vec2 step = normalize(direction) * sizePixel * range;
+            vec4 countColor = mcSampleTex(inputImg.texture, mcScreenUv.st);
+            for (int i = 1; i < count; i++) {
+                float position = float(2 * i - (count - 1)) / float(2 * (count - 1));
+                countColor += mcSampleTex(inputImg.texture, mcScreenUv.st - step * position);
+            }
+            gl_FragColor = countColor / float(count);
+        }
+    ]]></shader>
+</effect>
