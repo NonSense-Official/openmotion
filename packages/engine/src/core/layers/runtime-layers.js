@@ -37,5 +37,6 @@ export function initRuntimeLayers() {
     addNullLayer: ctx.addNullLayer,
     addGroupLayer: ctx.addGroupLayer,
     addMediaFileLayer: ctx.addMediaFileLayer,
+    addAudioFileLayer: ctx.addAudioFileLayer,
   });
 }

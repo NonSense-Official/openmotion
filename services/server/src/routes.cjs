@@ -214,7 +214,7 @@ async function handleRoute(req, res, pathname, query) {
   if (filePath && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
     const extension = path.extname(filePath).toLowerCase();
     const contentType = CONTENT_TYPES.get(extension) || "application/octet-stream";
-    return sendFile(res, filePath, contentType);
+    return sendFile(res, filePath, contentType, "no-store", {}, req);
   }
   return sendJson(res, 404, { error: "not_found", path: pathname });
 }

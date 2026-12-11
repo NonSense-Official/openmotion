@@ -44,8 +44,21 @@ function presetSize(aspect, level) {
   return ASPECT_RESOLUTIONS[aspect]?.[level] || { w: 720, h: 1280 };
 }
 
+function paintPreview(sheet, aspect) {
+  const box = sheet.querySelector('#mc-settings-preview-box');
+  const label = sheet.querySelector('#mc-settings-preview-label');
+  if (!box || !label) return;
+  const scene = activeScene();
+  const [w, h] = aspect === 'custom' ? [scene.width, scene.height] : aspect.split(':').map(Number);
+  const scale = Math.min(150 / w, 210 / h);
+  box.style.width = `${Math.round(w * scale)}px`;
+  box.style.height = `${Math.round(h * scale)}px`;
+  label.textContent = aspect === 'custom' ? `${scene.width} × ${scene.height}` : aspect;
+}
+
 function chooseAspect(sheet, parts, aspect) {
   paintAspect(sheet, parts, aspect);
+  paintPreview(sheet, aspect);
   const scene = activeScene();
   if (aspect === 'custom') {
     paintSize(parts, scene.width, scene.height);
@@ -111,6 +124,9 @@ function buildSettingsSheet() {
         <div class="mc-settings-title">Project Settings</div>
         <div class="mc-settings-header-right"></div>
       </div>
+      <div class="mc-settings-body">
+      <div class="mc-settings-preview"><div id="mc-settings-preview-box"></div><span id="mc-settings-preview-label">1:1</span></div>
+      <div class="mc-settings-main">
       <div class="mc-aspect-holder">
         <div class="mc-aspect-card mc-aspect-16-9" data-aspect="16:9"><div class="mc-aspect-box"></div><span>16:9</span></div>
         <div class="mc-aspect-card mc-aspect-9-16" data-aspect="9:16"><div class="mc-aspect-box"></div><span>9:16</span></div>
@@ -175,6 +191,8 @@ function buildSettingsSheet() {
           <div class="mc-setting-label-col"><span class="mc-setting-label">Project Name</span></div>
           <input type="text" id="mc-set-title" class="mc-custom-res-input" style="width:160px;text-align:right;padding:0 10px;" />
         </div>
+      </div>
+      </div>
       </div>
     </div>`;
   document.body.appendChild(sheet);

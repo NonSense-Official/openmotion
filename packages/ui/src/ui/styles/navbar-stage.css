@@ -314,3 +314,9 @@ body.mc-in-multiselect .tl-label { cursor: pointer; }
     border-radius: 6px;
 }
 .mc-info-pill img { width: 14px; height: 14px; }
+
+#mc-navbar-default .mc-icon-btn img,
+#mc-navbar-default .mc-icon-btn svg {
+    filter: brightness(0) invert(1) !important;
+    opacity: 1 !important;
+}

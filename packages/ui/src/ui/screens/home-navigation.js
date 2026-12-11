@@ -15,6 +15,8 @@ export function enterEditor() {
 }
 
 export function leaveEditor() {
+  mcInternal.pause?.();
+  for (const track of window.__MC_AUDIO_BUS || []) track.audioElement?.pause();
   const { home, root } = editorParts();
   if (root) root.style.display = 'none';
   home?.classList.remove('hidden');

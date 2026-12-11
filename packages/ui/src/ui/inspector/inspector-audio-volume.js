@@ -66,6 +66,7 @@ function renderAudioVolume(panel, layer) {
               <span class="mc-gain-value-pct" id="mc-gain-pct-text">${volumePercent}%</span>
             </div>
           </div>
+          ${layer.tag === 'audio' ? '<button type="button" id="mc-vol-btn-replace" class="mc-vol-replace-btn">Replace Audio</button>' : ''}
         </div>
       </div>`;
 
@@ -136,6 +137,51 @@ function renderAudioVolume(panel, layer) {
         title: 'Volume',
         onBack: () => callUiAction('openSubpanel', 'Volume & Audio', renderAudioVolume),
       });
+    });
+
+    panel.querySelector('#mc-vol-btn-replace')?.addEventListener('click', () => {
+      const picker = document.createElement('input');
+      picker.type = 'file';
+      picker.accept = 'audio/*';
+      picker.addEventListener('change', async () => {
+        const file = picker.files?.[0];
+        if (!file) return;
+        const sourceUrl = URL.createObjectURL(file);
+        layer.src = sourceUrl;
+        layer.label = file.name;
+        layer.peaks = null;
+        layer.userTouched = true;
+        const entry = (host.activeScene?.audio || []).find((item) => item.id === layer.id);
+        if (entry) { entry.src = sourceUrl; entry.label = file.name; }
+        host.chosenAudioByLayerId?.set(layer.id, file.name);
+        host.audioUrlByName?.set(file.name, sourceUrl);
+        host.isDirty = true;
+        host.rebuildAudioTracks?.();
+        host.syncAllAudio?.({ force: true });
+        host.renderTimeline?.();
+        const uploaded = await host.uploadProjectFile?.(file);
+        if (uploaded) {
+          host.activeScene.media ??= [];
+          const existingMedia = host.activeScene.media.find((item) => item.filename === uploaded.name);
+          if (existingMedia) {
+            existingMedia.url = uploaded.url;
+            existingMedia.uri = `motioncraft-media:${uploaded.name}`;
+            existingMedia.title = file.name;
+            existingMedia.type = file.type;
+          } else {
+            host.activeScene.media.push({ filename: uploaded.name, title: file.name, uri: `motioncraft-media:${uploaded.name}`, url: uploaded.url, type: file.type });
+          }
+          layer.src = `motioncraft-media:${uploaded.name}`;
+          if (entry) entry.src = layer.src;
+          host.chosenAudioByLayerId?.set(layer.id, uploaded.name);
+          if (uploaded.url) host.audioUrlByName?.set(uploaded.name, uploaded.url);
+          host.rebuildAudioTracks?.();
+          host.syncAllAudio?.({ force: true });
+          host.renderTimeline?.();
+        }
+        host.saveProjectToServer?.();
+      });
+      picker.click();
     });
 
     panel.querySelector('#mc-gain-value-box')?.addEventListener('click', () => {

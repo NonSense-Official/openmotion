@@ -40,8 +40,32 @@ function sendJson(res, statusCode, payload) {
   return true;
 }
 
-function sendFile(res, filePath, contentType, cacheControl = "no-store", extraHeaders = {}) {
-  res.writeHead(200, { "Content-Type": contentType, "Cache-Control": cacheControl, ...extraHeaders });
+function sendFile(res, filePath, contentType, cacheControl = "no-store", extraHeaders = {}, req = null) {
+  const size = fs.statSync(filePath).size;
+  const headers = {
+    "Content-Type": contentType,
+    "Cache-Control": cacheControl,
+    "Accept-Ranges": "bytes",
+    ...extraHeaders,
+  };
+  const range = req?.headers?.range?.match(/^bytes=(\d*)-(\d*)$/);
+  if (range && (range[1] || range[2])) {
+    let start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+    let end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (start > end || start >= size) {
+      res.writeHead(416, { "Content-Range": `bytes */${size}` });
+      res.end();
+      return true;
+    }
+    res.writeHead(206, {
+      ...headers,
+      "Content-Range": `bytes ${start}-${end}/${size}`,
+      "Content-Length": end - start + 1,
+    });
+    fs.createReadStream(filePath, { start, end }).pipe(res);
+    return true;
+  }
+  res.writeHead(200, { ...headers, "Content-Length": size });
   fs.createReadStream(filePath).pipe(res);
   return true;
 }

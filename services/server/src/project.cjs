@@ -201,7 +201,7 @@ async function handleProjectApi(req, res, pathname, query, uid) {
       return sendJson(res, 404, { error: "not_found" });
     }
     const contentType = CONTENT_TYPES.get(path.extname(filePath).toLowerCase()) || "application/octet-stream";
-    return sendFile(res, filePath, contentType, "public, max-age=31536000, immutable");
+    return sendFile(res, filePath, contentType, "public, max-age=31536000, immutable", {}, req);
   }
   return false;
 }

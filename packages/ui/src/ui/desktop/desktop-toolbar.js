@@ -48,7 +48,11 @@ export function initDesktopToolbar() {
       const mediaFiles = files.filter(file => !projectFiles.includes(file));
       (async () => {
         if (projectFiles.length) await live.importProjectFiles(projectFiles);
-        if (mediaFiles.length) await live.importMediaFiles(mediaFiles);
+        for (const file of mediaFiles) {
+          if (/^audio\//.test(file.type) && live.addAudioFileLayer) await live.addAudioFileLayer(file);
+          else if (live.addMediaFileLayer) await live.addMediaFileLayer(file);
+          else await live.importMediaFiles([file]);
+        }
       })().catch(error => live.appendLogMessage("[IMPORT] " + error.message));
     });
   }

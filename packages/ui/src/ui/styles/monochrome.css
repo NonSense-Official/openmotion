@@ -22,7 +22,8 @@
 #mc-mobile-root .mc-tool-btn img,
 #mc-home-root .mc-icon-btn img,
 .mc-nav-btn img, .mc-playbar-btn img {
-    filter: grayscale(100%) contrast(1.05);
+    filter: brightness(0) invert(1);
+    opacity: 1;
 }
 
 canvas, video, .mc-fx-thumb, .mc-fx-thumb img,

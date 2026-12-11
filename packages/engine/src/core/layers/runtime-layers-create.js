@@ -293,6 +293,7 @@ export function initRuntimeLayersCreate(ctx) {
         (runtime.groupStack.length ? ' (inside group)' : ''),
     );
     await refreshMediaKeepingGroup();
+    if (runtime.rebuildAudioTracks) runtime.rebuildAudioTracks();
 
     runtime
       .uploadProjectFile(file)

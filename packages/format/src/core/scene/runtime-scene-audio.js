@@ -191,17 +191,24 @@ export function initRuntimeSceneAudio() {
   }
 
   function resolveMediaUrl(value) {
-    const name = String(value || '').trim();
+    const name = String(value || '').trim().replace(/^motioncraft-media:/, '');
     if (!name) return '';
     if (runtime.audioUrlByName.has(name)) return runtime.audioUrlByName.get(name);
 
-    const media = runtime.lookupMedia(name);
+    const media = runtime.lookupMedia(name)
+      || (runtime.activeScene?.media || []).find((item) => item.filename === name || item.uri === value);
     if (media) {
-      const src = media.src || media.url;
-      if (!runtime.audioUrlByName.has(media.name)) {
-        runtime.audioFileOptions.push({ name: media.name, src });
-        runtime.audioUrlByName.set(media.name, src);
+      const mediaName = media.name || media.filename || media.title || name;
+      let src = media.src || media.url;
+      if (!src && runtime.currentProjectId) {
+        src = `/uploads/${runtime.currentProjectId}/${encodeURIComponent(media.filename || name)}`;
       }
+      if (!src) return '';
+      if (!runtime.audioUrlByName.has(mediaName)) {
+        runtime.audioFileOptions.push({ name: mediaName, src });
+      }
+      runtime.audioUrlByName.set(mediaName, src);
+      runtime.audioUrlByName.set(name, src);
       return src;
     }
     if (/^(blob:|data:|https?:|\.\/|\/)/i.test(name)) return name;

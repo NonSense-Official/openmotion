@@ -179,3 +179,14 @@
     font-weight: 600;
     text-align: center;
 }
+
+.mc-vol-replace-btn {
+    align-self: flex-start;
+    margin: 14px 0 0 8px;
+    padding: 9px 18px;
+    background: #00c98a; color: #04241a;
+    border: 0; border-radius: 999px;
+    font-size: 13px; font-weight: 800;
+    cursor: pointer;
+}
+.mc-vol-replace-btn:active { transform: scale(0.98); }
