@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.089" title="Fast Box Blur" summary="Legacy fast box blur that downscales the image first, then averages it horizontally and vertically in turn." family="blur" previewImage="./icons/icon-066.svg" retired="true" allowsOverdraw="true" maximumOverdraw="0.1">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<media key="ds1" sourceKind="passBuffer" downscaleFactor="2" />
+<media key="ds2" sourceKind="passBuffer" downscaleFactor="4" />
+<media key="hblur" sourceKind="passBuffer" downscaleFactor="4" />
+<numeric key="strength" value="0.15" minimum="0.0" maximum="2.0" label="Effect Power" increment="0.005" />
+<range key="iter" value="3" minimum="1" maximum="5" label="Pass Count" valueKind="wholeNumber" increment="1" />
+<note message="More passes give a better result but a slower preview. Three passes are recommended." />
+</settings>
+<repeat setting="iter" />
+<renderPasses><renderPass writesTo="ds1" /><renderPass writesTo="ds2" /><renderPass writesTo="hblur" /><renderPass /></renderPasses>
+<program programKind="fragment"><![CDATA[
+vec4 lineAverage(sampler2D tex,vec2 uv,vec2 dir,float reach,vec2 texSize){
+ float steps=clamp(length(dir/max(1.0/ texSize,vec2(1e-6))),2.01,100.01);
+ int n=int(steps);
+ vec4 sum=sampleTexture(tex,uv);
+ for(int i=1;i<n;i++){
+  vec2 off=dir*(float(i)/float(n-1));
+  sum+=sampleTexture(tex,uv+off)+sampleTexture(tex,uv-off);
+ }
+ return sum/float(n*2-1);
+}
+void main(){
+ if(strength<=0.005){ gl_FragColor=sampleTexture(inputImg.image,screenUv); return; }
+ float reach=strength*0.25/iter;
+ if(passNumber==0) gl_FragColor=sampleTexture(inputImg.image,screenUv);
+ else if(passNumber==1) gl_FragColor=sampleTexture(ds1.image,screenUv);
+ else if(passNumber==2) gl_FragColor=lineAverage(ds2.image,screenUv.st,vec2(reach,0.0),reach,vec2(ds2.dimensions));
+ else gl_FragColor=lineAverage(hblur.image,screenUv.st,vec2(0.0,-reach),reach,vec2(hblur.dimensions));
+}
+]]></program>
+</effectDefinition>

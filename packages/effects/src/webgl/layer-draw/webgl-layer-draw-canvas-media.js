@@ -45,14 +45,14 @@ export const canvasMediaMethods = {
   },
 
   traceLayerShapePath(ctx, layer, width, height, cornerRadius) {
-    const shapeType = layer.shapeType || '.rect';
+    const shapeType = layer.shapeType || 'motioncraft.shape.13';
     const shapeDefinition = this.shapeDefs.get(shapeType);
     if (shapeDefinition) {
       const durationMs = layer.durationMs || 0;
       const progress = durationMs > 0 ? (layer.localTimeMs || 0) / durationMs : 0;
       let points = null;
       try {
-        points = shapeDefinition.getPath(evaluateShapeParams(shapeDefinition, layer, progress));
+        points = shapeDefinition.buildOutline(evaluateShapeParams(shapeDefinition, layer, progress));
       } catch {
         points = null;
       }
@@ -64,11 +64,11 @@ export const canvasMediaMethods = {
     }
 
     ctx.beginPath();
-    if (shapeType === '.circle' || shapeType === '.ellipse') {
+    if (shapeType === 'motioncraft.shape.04') {
       ctx.ellipse(0, 0, Math.max(0.5, width / 2), Math.max(0.5, height / 2), 0, 0, Math.PI * 2);
       return;
     }
-    if (shapeType === '.pie') {
+    if (shapeType === 'motioncraft.shape.09') {
       const progress = layer.localTimeMs !== undefined ? layer.localTimeMs / Math.max(1, layer.durationMs || 1000) : 0;
       const startDeg = layer.startAngle ? evaluateScalarChannel(layer.startAngle, progress) : 0;
       const endDeg = layer.endAngle ? evaluateScalarChannel(layer.endAngle, progress) : 360;
@@ -85,7 +85,7 @@ export const canvasMediaMethods = {
       ctx.closePath();
       return;
     }
-    if (shapeType === '.roundrect' && cornerRadius > 0.5) {
+    if (shapeType === 'motioncraft.shape.14' && cornerRadius > 0.5) {
       const radius = Math.min(cornerRadius, Math.min(width, height) / 2);
       const left = -width / 2;
       const top = -height / 2;

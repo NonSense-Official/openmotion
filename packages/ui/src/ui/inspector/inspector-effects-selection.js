@@ -73,10 +73,10 @@ export function initLayerSelectionHook() {
 
       if (parts.contextLabel && parts.contextIcon) {
         const contexts = [
-          [Boolean(app.isGroup?.(layer)), 'Edit Group', './icons/mc_groupelements.svg'],
-          [layer.tag === 'text', 'Edit Text', './icons/mc_edit_text.svg'],
-          [Boolean(layer.path || layer.points || layer.tag === 'drawing' || layer.tag === 'vector'), 'Edit Point', './icons/mc_editpoint.svg'],
-          [true, 'Edit Shape', './icons/mc_add_shape.svg'],
+          [Boolean(app.isGroup?.(layer)), 'Edit Group', './icons/icon-080.svg'],
+          [layer.tag === 'text', 'Edit Text', './icons/icon-063.svg'],
+          [Boolean(layer.path || layer.points || layer.tag === 'drawing' || layer.tag === 'vector'), 'Edit Point', './icons/icon-065.svg'],
+          [true, 'Edit Shape', './icons/icon-013.svg'],
         ];
         const [, label, icon] = contexts.find(([matches]) => matches);
         parts.contextLabel.textContent = label;

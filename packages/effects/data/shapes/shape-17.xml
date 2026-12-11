@@ -1,0 +1,36 @@
+<shapeDefinition identifier="motioncraft.shape.17" title="Teardrop">
+  <settings>
+    <numeric key="radius" label="Radial Reach" minimum="0" maximum="2000" increment="1" value="100" />
+    <numeric key="tail" label="Tail Length" minimum="0" maximum="5000" increment="1" value="200" />
+    <numeric key="squeeze" label="Squeeze Amount" minimum="1" maximum="10" increment="0.01" value="2.5" />
+    <numeric key="tailWidth" label="Horizontal Size" minimum="0" maximum="100" increment="0.1" value="0" />
+  </settings>
+  <anchor key="radius" setting="radius" anchorKind="horizontal" marker="gripMarker" />
+  <anchor key="tail" setting="tail" anchorKind="vertical" inverted="y" marker="gripMarker" />
+  <behavior language="javascript"><![CDATA[
+    // Round body below, tip above; squeeze pulls the tip control
+    // points toward the axis, tailWidth flattens the tip.
+    const K = 0.5522847498307936;
+    function tipY(settings) { return (-settings.radius * settings.tail) / 100; }
+    function buildAnchors(settings) {
+      return { radius: [settings.radius, 0], tail: [0, tipY(settings)] };
+    }
+    function buildOutline(settings) {
+      const r = settings.radius, k = r * K, ty = tipY(settings);
+      const cx = r / settings.squeeze, cy = ty / settings.squeeze;
+      const pts = [];
+      if (settings.tailWidth > 0.001) {
+        const half = (r * settings.tailWidth) / 100;
+        pts.push({ p: [-half, ty], in: [-cx, cy] });
+        pts.push({ p: [half, ty], out: [cx, cy] });
+      } else {
+        pts.push({ p: [0, ty], in: [-cx, cy], out: [cx, cy] });
+      }
+      pts.push({ p: [r, 0], in: [r, -k], out: [r, k] });
+      pts.push({ p: [0, r], in: [k, r], out: [-k, r] });
+      pts.push({ p: [-r, 0], in: [-r, k], out: [-r, -k] });
+      pts.push({ closed: true });
+      return pts;
+    }
+  ]]></behavior>
+</shapeDefinition>

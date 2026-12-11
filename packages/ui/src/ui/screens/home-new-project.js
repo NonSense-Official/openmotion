@@ -1,4 +1,4 @@
-import { escapeHtml, calcDimensions } from '../shared/dom-formatting.js';
+import { calcDimensions } from '../shared/dom-formatting.js';
 import { mcInternal } from '../shared/ui-store.js';
 import { enterEditor, freshProjectRoute, syncEditorTitle } from './home-navigation.js';
 
@@ -48,10 +48,10 @@ async function importFromModal(backdrop, button, input) {
   }
 }
 
-function chooseXmlFile(backdrop) {
+function chooseProjectFile(backdrop) {
   const picker = document.createElement('input');
   picker.type = 'file';
-  picker.accept = '.xml,.xml2,text/xml,application/xml';
+  picker.accept = '.json,.xml,.xml2,application/json,text/xml,application/xml';
   picker.addEventListener('change', async () => {
     const file = picker.files[0];
     if (!file) return;
@@ -84,18 +84,28 @@ async function createProject(backdrop) {
   const backgroundHex = backgroundValues[background] || 'ff000000';
   backdrop.classList.remove('open');
 
-  const xml = `<?xml version="1.0" encoding="utf-8"?>
-<scene title="${escapeHtml(title)}" width="${width}" height="${height}" exportWidth="${width}" exportHeight="${height}" bgcolor="${backgroundHex}" totalTime="5000" fps="${frameRate}" modifiedTime="${Date.now()}" schema="1" format="motioncraft/1.0" retime="freeze" retimeAdaptFPS="false"></scene>`;
+  const project = mcInternal.blankProjectDocument({
+    name: title,
+    width,
+    height,
+    fps: frameRate,
+    durationMs: 5000,
+    backgroundHex,
+  });
   const projectId = freshProjectRoute();
   try {
     await fetch(`/api/project/${projectId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: projectId, name: title, xml, width, height, fps: frameRate, uploads: [] }),
+      body: JSON.stringify({ id: projectId, name: title, project, width, height, fps: frameRate, uploads: [] }),
     });
   } catch {}
   if (window.MC?.loadPreset) {
-    await window.MC.loadPreset(new File([xml], `${title}.xml`, { type: 'text/xml' }));
+    await window.MC.loadPreset(new File(
+      [JSON.stringify(project, null, 2)],
+      `${title}.json`,
+      { type: 'application/json' },
+    ));
   }
   enterEditor();
   const titleField = document.getElementById('mc-project-title');
@@ -111,7 +121,7 @@ function buildNewProjectModal() {
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <span style="font-size:16px;font-weight:700;color:#fff;">Create Project</span>
         <button id="mc-new-proj-close" class="mc-sheet-close">
-          <img src="/icons/mc_cancel.svg" alt="Close">
+          <img src="/icons/icon-042.svg" alt="Close">
         </button>
       </div>
       <input type="text" id="mc-new-proj-title" class="mc-new-proj-title-input" value="New Project" placeholder="Project Name">
@@ -152,12 +162,12 @@ function buildNewProjectModal() {
       <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
         <span style="font-size:11px;font-weight:700;color:#8c93a7;text-transform:uppercase;">Or Import a Preset / Link</span>
         <div style="display:flex;gap:6px;">
-          <input type="url" id="mc-modal-motioncraft-link" class="mc-import-input" style="background:#0f1118;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0 10px;height:36px;flex:1;" placeholder="/project/<id> or XML URL">
+          <input type="url" id="mc-modal-motioncraft-link" class="mc-import-input" style="background:#0f1118;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0 10px;height:36px;flex:1;" placeholder="/project/<id> or project URL">
           <button id="mc-modal-btn-import" class="mc-import-btn" style="height:36px;">Open</button>
         </div>
         <button id="mc-modal-btn-file-xml" class="mc-grid-btn" style="flex-direction:row;justify-content:center;height:36px;font-size:11px;padding:4px 8px;">
-          <img src="/icons/mc_export_xml.svg" style="width:16px;height:16px;">
-          <span>Choose XML file (.xml / .xml2)</span>
+          <img src="/icons/icon-078.svg" style="width:16px;height:16px;">
+          <span>Choose project file (.json / .xml)</span>
         </button>
       </div>
     </div>`;
@@ -168,7 +178,7 @@ function buildNewProjectModal() {
   const importButton = backdrop.querySelector('#mc-modal-btn-import');
   const importInput = backdrop.querySelector('#mc-modal-motioncraft-link');
   importButton?.addEventListener('click', () => importFromModal(backdrop, importButton, importInput));
-  backdrop.querySelector('#mc-modal-btn-file-xml')?.addEventListener('click', () => chooseXmlFile(backdrop));
+  backdrop.querySelector('#mc-modal-btn-file-xml')?.addEventListener('click', () => chooseProjectFile(backdrop));
   backdrop.querySelector('#mc-new-proj-btn-submit').addEventListener('click', () => createProject(backdrop));
   return backdrop;
 }

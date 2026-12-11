@@ -9,7 +9,11 @@ const { PROJECTS, DAY_MS } = require("./config.cjs");
 
 const projectFolder = (id) => path.join(PROJECTS, id);
 const metaFile = (id) => path.join(projectFolder(id), "meta.json");
-const sceneFile = (id) => path.join(projectFolder(id), "scene.xml");
+const projectFile = (id) => path.join(projectFolder(id), "project.json");
+// Projects saved before the native format still hold this file. It is
+// only ever read (the client translates it on open) and removed once
+// the project has been saved back in the native format.
+const legacySceneFile = (id) => path.join(projectFolder(id), "scene.xml");
 
 function readMeta(id) {
   try { return JSON.parse(fs.readFileSync(metaFile(id), "utf8")); }
@@ -43,6 +47,6 @@ function cleanExpiredProjects() {
 }
 
 module.exports = {
-  projectFolder, metaFile, sceneFile,
+  projectFolder, metaFile, projectFile, legacySceneFile,
   readMeta, saveMeta, touchMeta, cleanExpiredProjects,
 };

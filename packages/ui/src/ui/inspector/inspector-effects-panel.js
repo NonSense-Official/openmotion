@@ -21,7 +21,7 @@ export function renderEffects(host, layer, selectedEffect = null) {
 
   host.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px;">
     <button id="mc-btn-add-fx" class="mc-btn-add-fx">
-      <img src="./icons/mc_add_mini.svg" style="width:18px;height:18px;filter:brightness(0) invert(1);" alt="+">
+      <img src="./icons/icon-009.svg" style="width:18px;height:18px;filter:brightness(0) invert(1);" alt="+">
       <span>ADD EFFECT</span>
     </button>
     <div id="mc-fx-list-container" class="mc-fx-list"></div>
@@ -39,7 +39,7 @@ export function renderEffects(host, layer, selectedEffect = null) {
     row.innerHTML = `
       <div style="display:flex;align-items:center;gap:10px;flex:1;overflow:hidden;">
         <button class="mc-fx-toggle" style="background:transparent;border:0;cursor:pointer;padding:4px;display:flex;align-items:center;">
-          <img src="./icons/mc_visibility.svg" style="width:18px;height:18px;filter:brightness(0) invert(${isEffectOff(effect) ? '0.4' : '1'});">
+          <img src="./icons/icon-168.svg" style="width:18px;height:18px;filter:brightness(0) invert(${isEffectOff(effect) ? '0.4' : '1'});">
         </button>
         <div style="display:flex;flex-direction:column;gap:2px;overflow:hidden;">
           <span class="mc-fx-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(effect.name || effect.id || `Effect ${index + 1}`)}</span>
@@ -48,7 +48,7 @@ export function renderEffects(host, layer, selectedEffect = null) {
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
         <button class="mc-fx-del" data-idx="${index}" style="background:transparent;border:0;cursor:pointer;padding:4px;">
-          <img src="./icons/mc_delete.svg" alt="Delete">
+          <img src="./icons/icon-049.svg" alt="Delete">
         </button>
       </div>`;
 
@@ -82,7 +82,7 @@ export async function renderEffectInspector(host, layer, effect) {
   const definition = effect._meta || catalog.find((entry) => entry.id === effect.id) || {
     id: effect.id,
     name: effect.name || effect.id.split('.').pop(),
-    params: [],
+    settings: [],
   };
   await ensureEffectLoaded(app, effect.id);
 
@@ -97,10 +97,10 @@ export async function renderEffectInspector(host, layer, effect) {
       </button>
       <div class="mc-fx-inspector-actions">
         <button id="mc-fx-insp-toggle" class="mc-fx-inspector-btn" title="Toggle Effect">
-          <img src="./icons/mc_visibility.svg" style="filter:brightness(0) invert(${isEffectOff(effect) ? '0.4' : '1'});">
+          <img src="./icons/icon-168.svg" style="filter:brightness(0) invert(${isEffectOff(effect) ? '0.4' : '1'});">
         </button>
         <button id="mc-fx-insp-delete" class="mc-fx-inspector-btn" title="Delete Effect">
-          <img src="./icons/mc_delete.svg" alt="Delete">
+          <img src="./icons/icon-049.svg" alt="Delete">
         </button>
       </div>
     </div>
@@ -147,7 +147,7 @@ export async function renderEffectInspector(host, layer, effect) {
   };
 
   const box = host.querySelector('#mc-fx-params-box');
-  const definitions = definition.params || [];
+  const definitions = definition.settings || [];
   if (!definitions.length && !effect.params?.length) {
     box.innerHTML = '<div style="text-align:center;color:#8c93a7;padding:16px;font-size:12px;">This effect has no editable parameters</div>';
     return;

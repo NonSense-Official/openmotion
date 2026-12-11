@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.155" title="Matte Choker" family="matte" keywords="matte,raster" summary="Legacy alpha edge choker: distance to the nearest empty area decides how much edge is trimmed." previewImage="./icons/icon-066.svg" retired="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="xDistBuf" sourceKind="passBuffer" />
+        <numeric key="choke" value="5.0" minimum="0.0" maximum="200.0" label="Edge Tightening" />
+        <numeric key="feather" value="0.0" minimum="0.0" maximum="1.0" label="Edge Softness" />
+        <toggle key="invert" value="false" label="Reverse Output" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="xDistBuf" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        vec2 storeDistance(float v) {
+            vec2 fraction = fract(vec2(1.0, 255.0) * v);
+            fraction.x -= fraction.y / 255.0;
+            return fraction;
+        }
+        void main() {
+            vec2 size = textureSizeOf(inputImg.dimensions);
+            int limit = max(1, int(choke));
+            if (passNumber == 0) {
+                vec2 nearest = vec2(16383.0);
+                for (int i = limit - 1; i >= -limit; i--) {
+                    float a = sampleTexture(inputImg.image, vec2(screenUv.x + float(i) / size.x, screenUv.y)).a;
+                    vec2 candidate = vec2(a > 0.0 ? abs(float(i)) : choke * 2.0,
+                                      a < 0.003 ? abs(float(i)) : choke * 2.0);
+                    nearest = min(nearest, candidate);
+                }
+                gl_FragColor = vec4(storeDistance(nearest.x / 16383.0), storeDistance(nearest.y / 16383.0));
+            } else {
+                float distanceInner = 16383.0;
+                for (int i = limit - 1; i >= -limit; i--) {
+                    vec4 row = sampleTexture(xDistBuf.image, vec2(screenUv.x, screenUv.y + float(i) / size.y));
+                    float horizontal = (row.b + row.a / 255.0) * 16383.0;
+                    distanceInner = min(distanceInner, length(vec2(horizontal, float(i))));
+                }
+                float remainder = smoothstep((1.0 - 1.5 / choke) * (1.0 - feather), 1.0, distanceInner / choke);
+                gl_FragColor = sampleTexture(inputImg.image, screenUv) * (invert ? 1.0 - remainder : remainder);
+            }
+        }
+    ]]></program>
+</effectDefinition>

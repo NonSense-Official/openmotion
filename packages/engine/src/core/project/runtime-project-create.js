@@ -1,15 +1,15 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
 import {
-  MC_RATIOS as aspectRatios,
-  MC_RES as resolutionChoices,
-  MC_FPS as frameRateChoices,
-  MC_BGS as backgroundChoices,
-  mcEven as roundToEven,
-  mcSizeFromRatio as sizeForAspectRatio,
+  ASPECT_RATIOS as aspectRatios,
+  RESOLUTION_HEIGHTS as resolutionChoices,
+  FRAME_RATE_OPTIONS as frameRateChoices,
+  BACKGROUND_OPTIONS as backgroundChoices,
+  evenDimension as roundToEven,
+  sizeForRatio as sizeForAspectRatio,
 } from '../../catalog/shapes/shapes-catalog.js';
 
 export function initRuntimeProjectCreate(ctx) {
-  const blankProjectMarkup = (...args) => ctx.blankProjectMarkup(...args);
+  const blankProjectDocument = (...args) => ctx.blankProjectDocument(...args);
   const makeProjectId = (...args) => ctx.makeProjectId(...args);
   const saveProjectToServer = (...args) => ctx.saveProjectToServer(...args);
 
@@ -237,9 +237,11 @@ export function initRuntimeProjectCreate(ctx) {
         fps: draft.fps,
         backgroundHex: backgroundChoices[draft.backgroundIndex][1],
       };
-      const projectFile = new File([blankProjectMarkup(settings)], settings.name + '.xml', {
-        type: 'text/xml',
-      });
+      const projectFile = new File(
+        [JSON.stringify(blankProjectDocument(settings), null, 2)],
+        settings.name + '.json',
+        { type: 'application/json' },
+      );
       try {
         ctx.currentProjectId = makeProjectId();
         ctx.uploadedFiles = [];

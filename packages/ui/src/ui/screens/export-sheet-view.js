@@ -8,11 +8,11 @@ function buildExportSheet() {
     <div id="mc-export-sheet">
       <div class="mc-sheet-header-export">
         <button id="mc-export-back" class="mc-sheet-back">
-          <img src="./icons/mc_back.svg" alt="Back">
+          <img src="./icons/icon-031.svg" alt="Back">
         </button>
         <div id="mc-export-title" class="mc-sheet-title">Export and Share</div>
         <button id="mc-export-close" class="mc-sheet-close">
-          <img src="./icons/mc_cancel.svg" alt="Cancel">
+          <img src="./icons/icon-042.svg" alt="Cancel">
         </button>
       </div>
       <div class="mc-export-estimates">
@@ -23,13 +23,13 @@ function buildExportSheet() {
         <div class="mc-export-list">
           <div class="mc-export-item active" data-type="video">
             <div class="mc-export-radio"></div>
-            <img class="mc-export-icon" src="./icons/mc_export_video.svg" alt="Video">
+            <img class="mc-export-icon" src="./icons/icon-077.svg" alt="Video">
             <div class="mc-export-info">
               <div class="mc-export-name">Video</div>
               <div class="mc-export-desc" id="mc-video-desc-label">MP4 · 720p HD · 30 fps</div>
             </div>
             <button type="button" id="mc-btn-to-settings" class="mc-export-arrow-btn" aria-label="Video Settings">
-              <img src="./icons/mc_export_arrow_right.svg" alt="Settings">
+              <img src="./icons/icon-071.svg" alt="Settings">
             </button>
           </div>
           <div class="mc-export-quick-options" id="mc-video-quick-options">
@@ -48,13 +48,13 @@ function buildExportSheet() {
               <select id="mc-quick-fps" class="mc-quick-opt-select">
                 <option value="60">60 fps (Full)</option>
                 <option value="30" selected>30 fps (Reduced)</option>
-                <option value="24">24 fps (Rendah)</option>
+                <option value="24">24 fps (Low)</option>
               </select>
             </div>
           </div>
           <div class="mc-export-item" data-type="gif">
             <div class="mc-export-radio"></div>
-            <img class="mc-export-icon" src="./icons/mc_export_gif.svg" alt="GIF">
+            <img class="mc-export-icon" src="./icons/icon-073.svg" alt="GIF">
             <div class="mc-export-info">
               <div class="mc-export-name">Animated GIF</div>
               <div class="mc-export-desc">Looping animation without sound</div>
@@ -62,7 +62,7 @@ function buildExportSheet() {
           </div>
           <div class="mc-export-item" data-type="sequence">
             <div class="mc-export-radio"></div>
-            <img class="mc-export-icon" src="./icons/mc_export_imagesequence.svg" alt="Image Sequence">
+            <img class="mc-export-icon" src="./icons/icon-074.svg" alt="Image Sequence">
             <div class="mc-export-info">
               <div class="mc-export-name">PNG Image Sequence</div>
               <div class="mc-export-desc">All frames in a ZIP package</div>
@@ -70,7 +70,7 @@ function buildExportSheet() {
           </div>
           <div class="mc-export-item" data-type="currentframe">
             <div class="mc-export-radio"></div>
-            <img class="mc-export-icon" src="./icons/mc_export_currentframe.svg" alt="Current Frame">
+            <img class="mc-export-icon" src="./icons/icon-072.svg" alt="Current Frame">
             <div class="mc-export-info">
               <div class="mc-export-name">Current Frame as PNG</div>
               <div class="mc-export-desc">Single image at the playhead</div>
@@ -78,24 +78,24 @@ function buildExportSheet() {
           </div>
           <div class="mc-export-item" data-type="package">
             <div class="mc-export-radio"></div>
-            <img class="mc-export-icon" src="./icons/mc_export_package.svg" alt="Project Package">
+            <img class="mc-export-icon" src="./icons/icon-075.svg" alt="Project Package">
             <div class="mc-export-info">
               <div class="mc-export-name">Project Package</div>
-              <div class="mc-export-desc">Bundle all assets and XML (.mcproject)</div>
+              <div class="mc-export-desc">Bundle all assets and project (.mcproject)</div>
             </div>
           </div>
-          <div class="mc-export-item" data-type="xml">
+          <div class="mc-export-item" data-type="project">
             <div class="mc-export-radio"></div>
-            <img class="mc-export-icon" src="./icons/mc_export_xml.svg" alt="XML">
+            <img class="mc-export-icon" src="./icons/icon-078.svg" alt="Project">
             <div class="mc-export-info">
-              <div class="mc-export-name">MotionCraft Project XML</div>
+              <div class="mc-export-name">MotionCraft Project</div>
               <div class="mc-export-desc">File preset standar MotionCraft</div>
             </div>
           </div>
         </div>
         <div class="mc-template-toggle-row">
           <div class="mc-template-toggle-label">
-            <img src="./icons/mc_export_template.svg" alt="Template">
+            <img src="./icons/icon-076.svg" alt="Template">
             <span>Export as Template</span>
           </div>
           <label class="mc-switch">
@@ -128,7 +128,7 @@ function buildExportSheet() {
             <span id="mc-settings-fps-label" class="mc-settings-val-badge">30 fps</span>
           </div>
           <div class="mc-segmented-group" id="mc-fps-segmented">
-            <button type="button" class="mc-segmented-btn" data-fps="24">Rendah (24)</button>
+            <button type="button" class="mc-segmented-btn" data-fps="24">Low (24)</button>
             <button type="button" class="mc-segmented-btn active" data-fps="30">Reduced (30)</button>
             <button type="button" class="mc-segmented-btn" data-fps="60">Full (60)</button>
           </div>
@@ -138,7 +138,7 @@ function buildExportSheet() {
             <span>Quality</span>
             <span id="mc-settings-quality-label" class="mc-settings-val-badge">8.00 Mbps</span>
           </div>
-          <div class="mc-quality-range-row"><span>Rendah</span><span>Height</span></div>
+          <div class="mc-quality-range-row"><span>Low</span><span>Height</span></div>
           <input type="range" id="mc-settings-quality-slider" class="mc-export-slider" min="0.1" max="2.0" step="0.05" value="0.5">
         </div>
       </div>

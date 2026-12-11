@@ -1,0 +1,69 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.070" title="Dark Glow" summary="Spreads coloured light from the dark areas of the layer into their surroundings." family="color" keywords="color,raster" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.1" trial="false">
+    <settings>
+        <numeric key="strength" value="0.25" minimum="0.0" maximum="2.0" label="Diffusion Amount" increment="0.005" />
+        <numeric key="threshold" value="0.3" minimum="0.0" maximum="1.0" label="Cutoff Level" increment="0.001" />
+        <color key="color" value="#FFFF5566" label="Chosen Colour" allowsAlpha="false" />
+        <range key="blend" value="0.25" minimum="0.0" maximum="1" label="Mix Amount" valueKind="percentage" />
+        <numeric key="alpha" value="0.75" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" />
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="downImg" sourceKind="passBuffer" downscaleFactor="2" />
+        <media key="hblur" sourceKind="passBuffer" downscaleFactor="2" />
+        <media key="vblur" sourceKind="passBuffer" downscaleFactor="2" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="downImg" />
+        <renderPass writesTo="hblur" />
+        <renderPass writesTo="vblur" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float brightnessOf(vec3 rgb) {
+            return dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+        }
+        vec4 darkPartsOnly(vec4 pixel) {
+            if (brightnessOf(pixel.rgb) >= threshold) return vec4(0.0);
+            return mix(pixel, color * pixel.a, blend);
+        }
+        vec4 sampleStage(vec2 uv) {
+            return passNumber == 1 ? sampleTexture(downImg.image, uv)
+                                    : sampleTexture(hblur.image, uv);
+        }
+        vec4 spreadAlong(vec2 stepUv, vec2 uv, float reach) {
+            if (strength <= 0.0) return vec4(0.0);
+            float sigma = reach / 2.14596602;
+            vec4 total = sampleStage(uv);
+            float weightSum = 1.0;
+            for (float k = 1.0; k <= reach; k += 1.0) {
+                float w = exp(-(k * k) / (2.0 * sigma * sigma));
+                vec2 left = clamp(uv - k * stepUv, 0.0, 1.0);
+                vec2 right = clamp(uv + k * stepUv, 0.0, 1.0);
+                total += (sampleStage(left) + sampleStage(right)) * w;
+                weightSum += 2.0 * w;
+            }
+            return total / weightSum;
+        }
+        float blurReach() {
+            return strength * 0.5 * 1.14 / 12.0 * length(previewSizePixels);
+        }
+        void main() {
+            vec2 uv = screenUv;
+            if (passNumber == 0) {
+                gl_FragColor = darkPartsOnly(sampleTexture(inputImg.image, uv));
+            } else if (passNumber == 1) {
+                gl_FragColor = spreadAlong(vec2(1.0 / downImg.dimensions.x, 0.0), uv, blurReach());
+            } else if (passNumber == 2) {
+                vec4 base = sampleTexture(inputImg.image, uv);
+                vec4 glow = strength <= 0.0
+                    ? darkPartsOnly(base)
+                    : spreadAlong(vec2(0.0, 1.0 / hblur.dimensions.y), uv, blurReach());
+                vec3 glowRgb = glow.rgb / max(glow.a, 0.0001);
+                vec3 baseRgb = base.rgb / max(base.a, 0.0001);
+                vec4 veil = vec4(glowRgb * baseRgb, 1.0) * min(base.a, glow.a) * alpha;
+                gl_FragColor = base * (1.0 - veil.a) + veil;
+            } else {
+                gl_FragColor = sampleTexture(vblur.image, uv);
+            }
+        }
+    ]]></program>
+</effectDefinition>

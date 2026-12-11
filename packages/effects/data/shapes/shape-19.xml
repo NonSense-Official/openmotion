@@ -1,0 +1,20 @@
+<shapeDefinition identifier="motioncraft.shape.19" title="Triangle">
+  <settings>
+    <vector2 key="p1" label="Point Number 1" value="-100,100" />
+    <vector2 key="p2" label="Point Number 2" value="0,-100" />
+    <vector2 key="p3" label="Point Number 3" value="100,100" />
+    <toggle key="closed" value="true" label="Close Outline" />
+  </settings>
+  <anchor key="p1" setting="p1" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p2" setting="p2" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p3" setting="p3" anchorKind="plane" marker="hollowDot" />
+  <behavior language="javascript"><![CDATA[
+    const KEYS = ["p1", "p2", "p3"];
+    function buildAnchors(settings) {
+      const h = {}; KEYS.forEach(k => { h[k] = settings[k]; }); return h;
+    }
+    function buildOutline(settings) {
+      return KEYS.map(k => [settings[k].x, settings[k].y]).concat([{ closed: settings.closed }]);
+    }
+  ]]></behavior>
+</shapeDefinition>

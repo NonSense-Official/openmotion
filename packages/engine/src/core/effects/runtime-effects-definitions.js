@@ -16,7 +16,7 @@ export function initRuntimeEffectsDefinitions(ctx) {
 
   async function fetchShapeDefinition(shapeId) {
     const shapeIndex = await loadShapeIndex();
-    const fileName = shapeIndex[shapeId] || shapeIndex[shapeId.replace(/^\./, '')];
+    const fileName = shapeIndex[shapeId];
     if (!fileName) throw new Error(`shape file for ${shapeId} not found`);
     try {
       const response = await fetch(`/api/shape-xml?id=${encodeURIComponent(shapeId)}`);
@@ -43,7 +43,7 @@ export function initRuntimeEffectsDefinitions(ctx) {
       } catch {}
     }
     if (!xmlText) return;
-    const match = /<effect\b[^>]*\bcategory\s*=\s*"([^"]*)"/i.exec(xmlText);
+    const match = /<effectDefinition\b[^>]*\bfamily\s*=\s*"([^"]*)"/i.exec(xmlText);
     definition.category = match ? match[1].trim().toLowerCase() : 'other';
   }
 

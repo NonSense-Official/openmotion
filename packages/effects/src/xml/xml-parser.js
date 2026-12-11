@@ -1,13 +1,13 @@
 import { IDENTITY_MAT4, parseFixedNumberList } from '../../core/geometry/geometry-math.js';
 
 const EMPTY_VALUE_BUILDERS = {
-  switch: () => false,
-  selector: () => 0,
-  point: () => [0, 0],
-  xyz: () => [0, 0, 0],
-  'hue-disc': () => [0, 1, 0],
+  toggle: () => false,
+  choice: () => 0,
+  vector2: () => [0, 0],
+  vector3: () => [0, 0, 0],
+  'color-wheel': () => [0, 1, 0],
   color: () => [1, 1, 1, 1],
-  orient: () => IDENTITY_MAT4.slice()
+  rotation: () => IDENTITY_MAT4.slice()
 };
 
 function decodeHexColor(rawValue) {
@@ -28,18 +28,18 @@ function coerceParamValue(rawValue, paramType) {
     return buildEmpty ? buildEmpty() : 0;
   }
   switch (paramType) {
-    case 'switch':
+    case 'toggle':
       return String(rawValue).toLowerCase() === 'true';
-    case 'selector': {
+    case 'choice': {
       const parsed = parseInt(rawValue, 10);
       return Number.isFinite(parsed) ? parsed : 0;
     }
-    case 'point':
+    case 'vector2':
       return parseFixedNumberList(rawValue, 2);
-    case 'xyz':
-    case 'hue-disc':
+    case 'vector3':
+    case 'color-wheel':
       return parseFixedNumberList(rawValue, 3);
-    case 'orient':
+    case 'rotation':
       return IDENTITY_MAT4.slice();
     case 'color':
       return decodeHexColor(rawValue);
@@ -54,32 +54,54 @@ function numericAttribute(element, name, fallback) {
 }
 
 function readParamChoices(paramElement) {
-  return Array.from(paramElement.querySelectorAll('choice'), (choiceElement) => ({
+  return Array.from(paramElement.querySelectorAll('option'), (choiceElement) => ({
     label: choiceElement.getAttribute('label') || choiceElement.getAttribute('value'),
     value: choiceElement.getAttribute('value')
   }));
 }
 
+function textEntries(documentNode) {
+  const entries = {};
+  for (const entry of documentNode.querySelectorAll('textEntries text')) {
+    entries[entry.getAttribute('key')] = entry.textContent.trim();
+  }
+  return entries;
+}
+
+function resolveTitle(effectElement, documentNode) {
+  const title = effectElement.getAttribute('title') || '';
+  if (title.startsWith('@text/')) {
+    return textEntries(documentNode)[title.slice(6)] || title;
+  }
+  return title;
+}
+
+function resolveLabel(label, entries) {
+  if (label && label.startsWith('@text/')) return entries[label.slice(6)] || label;
+  return label;
+}
+
 function readParams(documentNode) {
-  const paramsElement = documentNode.querySelector('params');
+  const paramsElement = documentNode.querySelector('settings');
   if (!paramsElement) return [];
+  const entries = textEntries(documentNode);
   const params = [];
   for (const paramElement of paramsElement.children) {
     const paramType = paramElement.tagName.toLowerCase();
-    if (paramType === 'section' || paramType === 'tip') continue;
-    const paramId = paramElement.getAttribute('id');
+    if (paramType === 'group' || paramType === 'note') continue;
+    const paramId = paramElement.getAttribute('key');
     if (!paramId) continue;
-    const rawDefault = paramElement.getAttribute('default') ?? paramElement.getAttribute('value');
+    const rawDefault = paramElement.getAttribute('value');
     params.push({
       type: paramType,
       id: paramId,
-      label: paramElement.getAttribute('label') || paramId,
-      srcType: paramElement.getAttribute('srcType') || null,
+      label: resolveLabel(paramElement.getAttribute('label'), entries) || paramId,
+      sourceKind: paramElement.getAttribute('sourceKind') || null,
       defaultValue: coerceParamValue(rawDefault, paramType),
-      min: numericAttribute(paramElement, 'min', null),
-      max: numericAttribute(paramElement, 'max', null),
-      step: numericAttribute(paramElement, 'step', 0.01),
-      valueType: paramElement.getAttribute('type') || null,
+      min: numericAttribute(paramElement, 'minimum', null),
+      max: numericAttribute(paramElement, 'maximum', null),
+      step: numericAttribute(paramElement, 'increment', 0.01),
+      valueType: paramElement.getAttribute('valueKind') || null,
       choices: readParamChoices(paramElement)
     });
   }
@@ -87,51 +109,53 @@ function readParams(documentNode) {
 }
 
 function readPasses(documentNode) {
-  const passesElement = documentNode.querySelector('passes');
+  const passesElement = documentNode.querySelector('renderPasses');
   if (!passesElement) return [];
-  return Array.from(passesElement.querySelectorAll('pass'), (passElement) => ({
-    target: passElement.getAttribute('target') || null
+  return Array.from(passesElement.querySelectorAll('renderPass'), (passElement) => ({
+    target: passElement.getAttribute('writesTo') || null,
+    usesEffect: passElement.getAttribute('usesEffect') || null,
+    readsFrom: passElement.getAttribute('readsFrom') || null
   }));
 }
 
 function readScript(documentNode) {
-  const scriptElements = Array.from(documentNode.querySelectorAll('script'));
+  const scriptElements = Array.from(documentNode.querySelectorAll('behavior'));
   if (!scriptElements.length) return null;
-  let language = 'js';
-  let external = null;
+  let language = 'javascript';
+  let builtIn = null;
   const codeBlocks = [];
   for (const scriptElement of scriptElements) {
-    language = scriptElement.getAttribute('lang') || language;
-    const externalSource = scriptElement.getAttribute('external');
-    if (externalSource) {
-      external = external || externalSource;
+    language = scriptElement.getAttribute('language') || language;
+    const builtInSource = scriptElement.getAttribute('builtIn');
+    if (builtInSource) {
+      builtIn = builtIn || builtInSource;
       continue;
     }
     const code = scriptElement.textContent.trim();
     if (code) codeBlocks.push(code);
   }
   return {
-    lang: language,
-    external,
+    language,
+    builtIn,
     code: codeBlocks.length ? codeBlocks.join('\n\n') : null
   };
 }
 
 function readFragmentShaders(documentNode) {
-  return Array.from(documentNode.querySelectorAll('shader[type="fragment"]'), (shaderElement) => ({
+  return Array.from(documentNode.querySelectorAll('program[programKind="fragment"]'), (shaderElement) => ({
     type: 'fragment',
-    group: shaderElement.getAttribute('group') || '0',
-    precision: shaderElement.getAttribute('precision') || 'mediump',
+    group: shaderElement.getAttribute('variant') || '0',
+    precision: shaderElement.getAttribute('precisionLevel') || 'mediump',
     code: shaderElement.textContent.trim()
   }));
 }
 
 function readVertexShader(documentNode, fragmentShader) {
-  const vertexElement = documentNode.querySelector('shader[type="vertex"]');
+  const vertexElement = documentNode.querySelector('program[programKind="vertex"]');
   if (!vertexElement) return null;
   return {
     type: 'vertex',
-    precision: vertexElement.getAttribute('precision') || (fragmentShader && fragmentShader.precision) || 'mediump',
+    precision: vertexElement.getAttribute('precisionLevel') || (fragmentShader && fragmentShader.precision) || 'mediump',
     code: vertexElement.textContent.trim()
   };
 }
@@ -142,18 +166,18 @@ function parseEffectXml(xmlText, filename = '') {
   if (parserError) {
     throw new Error('XML parsing error in ' + filename + ': ' + parserError.textContent);
   }
-  const effectElement = documentNode.querySelector('effect');
+  const effectElement = documentNode.querySelector('effectDefinition');
   if (!effectElement) {
-    throw new Error('No <effect> root tag found in ' + filename);
+    throw new Error('No <effectDefinition> root tag found in ' + filename);
   }
 
   const fragmentShaders = readFragmentShaders(documentNode);
   const effect = {
-    id: effectElement.getAttribute('id') || '',
-    name: effectElement.getAttribute('name') || '',
-    category: effectElement.getAttribute('category') || '',
-    overdraw: effectElement.getAttribute('overdraw') === 'true',
-    maxOverdraw: numericAttribute(effectElement, 'max-overdraw', 0),
+    id: effectElement.getAttribute('identifier') || '',
+    name: resolveTitle(effectElement, documentNode),
+    category: effectElement.getAttribute('family') || '',
+    overdraw: effectElement.getAttribute('allowsOverdraw') === 'true',
+    maxOverdraw: numericAttribute(effectElement, 'maximumOverdraw', 0),
     filename,
     params: readParams(documentNode),
     passes: readPasses(documentNode),

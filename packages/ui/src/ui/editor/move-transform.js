@@ -82,7 +82,7 @@ export function initMoveTransform() {
       && property.kfs.some((entry) => Math.abs(Number(entry.t) - time) < 0.002));
     button.classList.toggle('active', present);
     const image = button.querySelector('img');
-    if (image) image.src = present ? './icons/mc_keyframe_delete_big.svg' : './icons/mc_keyframe_add_big.svg';
+    if (image) image.src = present ? './icons/icon-085.svg' : './icons/icon-083.svg';
   }
 
   function switchTab(tab) {
@@ -97,7 +97,7 @@ export function initMoveTransform() {
     const label = document.getElementById('mcMtPosLabel');
     if (label) label.textContent = view.tab === 'pivot' ? 'Anchor' : 'Position';
     const icon = document.getElementById('mcMtPosIcon');
-    if (icon) icon.src = view.tab === 'pivot' ? './icons/mc_move_pivot.svg' : './icons/mc_move.svg';
+    if (icon) icon.src = view.tab === 'pivot' ? './icons/icon-097.svg' : './icons/icon-096.svg';
 
     refreshCenter();
     refreshReadout();

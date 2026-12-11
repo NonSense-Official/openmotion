@@ -1,16 +1,16 @@
 const TAB_CHOICES = [
-  { tab: 'pos', title: 'Position / Location (Click again for Anchor / Pivot)', icon: './icons/mc_move.svg', alt: 'Position', label: 'Position', iconId: 'mcMtPosIcon', labelId: 'mcMtPosLabel' },
-  { tab: 'rot', title: 'Rotation', icon: './icons/mc_rotate.svg', alt: 'Rotation', label: 'Rotation' },
-  { tab: 'scale', title: 'Scale', icon: './icons/mc_scale.svg', alt: 'Scale', label: 'Scale' },
-  { tab: 'skew', title: 'Skew', icon: './icons/mc_skew.svg', alt: 'Skew', label: 'Skew' }
+  { tab: 'pos', title: 'Position / Location (Click again for Anchor / Pivot)', icon: './icons/icon-096.svg', alt: 'Position', label: 'Position', iconId: 'mcMtPosIcon', labelId: 'mcMtPosLabel' },
+  { tab: 'rot', title: 'Rotation', icon: './icons/icon-131.svg', alt: 'Rotation', label: 'Rotation' },
+  { tab: 'scale', title: 'Scale', icon: './icons/icon-132.svg', alt: 'Scale', label: 'Scale' },
+  { tab: 'skew', title: 'Skew', icon: './icons/icon-142.svg', alt: 'Skew', label: 'Skew' }
 ];
 
 const RAIL_CHOICES = [
-  { id: 'mcMtKfBtn', title: 'Add / Remove Keyframe', icon: './icons/mc_keyframe_add_big.svg', alt: 'Keyframe', iconId: 'mcMtKfIcon' },
-  { id: 'mcMtKfPrevBtn', title: 'Keyframe Previous', icon: './icons/mc_prev_element.svg', alt: 'Prev' },
-  { id: 'mcMtKfNextBtn', title: 'Next Keyframe', icon: './icons/mc_next_element.svg', alt: 'Next' },
-  { id: 'mcMtCurveBtn', title: 'Animation Curve (Easing)', icon: './icons/mc_anim_curve.svg', alt: 'Curve' },
-  { id: 'mcMtResetBtn', title: 'Reset Transform', icon: './icons/mc_reset_transform.svg', alt: 'Reset' }
+  { id: 'mcMtKfBtn', title: 'Add / Remove Keyframe', icon: './icons/icon-083.svg', alt: 'Keyframe', iconId: 'mcMtKfIcon' },
+  { id: 'mcMtKfPrevBtn', title: 'Keyframe Previous', icon: './icons/icon-116.svg', alt: 'Prev' },
+  { id: 'mcMtKfNextBtn', title: 'Next Keyframe', icon: './icons/icon-100.svg', alt: 'Next' },
+  { id: 'mcMtCurveBtn', title: 'Animation Curve (Easing)', icon: './icons/icon-028.svg', alt: 'Curve' },
+  { id: 'mcMtResetBtn', title: 'Reset Transform', icon: './icons/icon-125.svg', alt: 'Reset' }
 ];
 
 export function node(tag, className, text) {
@@ -139,10 +139,10 @@ function dragWheel(element, onAngle) {
 export function guidePad(icon, guideText, onDelta) {
   const pad = node('div', 'mc-mt-pad');
   const corners = [
-    ['nw', './icons/mc_transform_guide_topleft.svg'],
-    ['ne', './icons/mc_transform_guide_topright.svg'],
-    ['sw', './icons/mc_transform_guide_bottomleft.svg'],
-    ['se', './icons/mc_transform_guide_bottomright.svg']
+    ['nw', './icons/icon-157.svg'],
+    ['ne', './icons/icon-158.svg'],
+    ['sw', './icons/icon-155.svg'],
+    ['se', './icons/icon-156.svg']
   ];
   for (const [position, src] of corners) {
     const corner = node('div', `mc-mt-corner ${position}`);

@@ -12,10 +12,10 @@ function setImportStatus(message, kind) {
 
 async function importFromHome(link, addonId = null) {
   if (!link) {
-    setImportStatus(addonId ? 'Enter a link first.' : 'Enter an XML link, /project/<id>, or Drive link first.', 'error');
+    setImportStatus(addonId ? 'Enter a link first.' : 'Enter a project link, /project/<id>, or Drive link first.', 'error');
     return;
   }
-  setImportStatus('Fetching XML...', 'info');
+  setImportStatus('Fetching project...', 'info');
   try {
     if (!window.MC?.loadPreset) return;
     await loadIntoEditor(link, 'Imported Preset', addonId ? { addon: addonId } : null);
@@ -140,26 +140,26 @@ export function setupHomeScreen() {
     <header class="mc-home-header">
       <div class="mc-home-topbar">
         <button id="mc-home-btn-menu" class="mc-home-btn" title="Menu">
-          <img src="/icons/mc_hamburger_menu.svg" alt="Menu">
+          <img src="/icons/icon-081.svg" alt="Menu">
         </button>
         <div class="mc-home-logo-wrap">
-          <img src="/icons/mc_motioncraft_logo_white.svg" alt="MotionCraft" class="mc-home-logo-svg">
+          <img src="/icons/icon-095.svg" alt="MotionCraft" class="mc-home-logo-svg">
         </div>
         <button id="mc-home-btn-profile" class="mc-home-btn" title="Profile">
-          <img src="/icons/mc_account_nologin_profile.svg" alt="Profile">
+          <img src="/icons/icon-001.svg" alt="Profile">
         </button>
       </div>
       <nav class="mc-home-tabs" id="mc-home-tabs">
         <button class="mc-home-tab" data-tab="tutorial">
-          <img src="/icons/mc_tutorial_button.svg" alt="Tutorial">
+          <img src="/icons/icon-161.svg" alt="Tutorial">
           <span>Tutorial</span>
         </button>
         <button class="mc-home-tab active" data-tab="projects">
-          <img src="/icons/mc_projectlist_projects.svg" alt="Projects">
+          <img src="/icons/icon-122.svg" alt="Projects">
           <span>Projects</span>
         </button>
         <button class="mc-home-tab" data-tab="elements">
-          <img src="/icons/mc_projectlist_elements.svg" alt="Elements">
+          <img src="/icons/icon-121.svg" alt="Elements">
           <span>Elements</span>
         </button>
         <div class="mc-home-tab-indicator" id="mc-home-tab-indicator"></div>
@@ -167,13 +167,13 @@ export function setupHomeScreen() {
     </header>
     <div class="mc-home-import-bar" id="mc-home-import-bar">
       <div class="mc-import-input-wrap">
-        <input type="url" id="mc-home-motioncraft-link" class="mc-import-input" placeholder="Paste an XML link, /project/<id>, or Drive" autocapitalize="off" spellcheck="false">
+        <input type="url" id="mc-home-motioncraft-link" class="mc-import-input" placeholder="Paste a project link, /project/<id>, or Drive" autocapitalize="off" spellcheck="false">
         <button id="mc-home-btn-import-link" class="mc-import-btn">Open</button>
       </div>
       <div id="mc-home-addon-imports"></div>
       <div class="mc-import-actions">
-        <label class="mc-import-file-btn">Choose XML file
-          <input type="file" id="mc-home-import-xml" accept=".xml,.xml2,text/xml,application/xml" hidden>
+        <label class="mc-import-file-btn">Choose project file
+          <input type="file" id="mc-home-import-xml" accept=".json,.xml,.xml2,application/json,text/xml,application/xml" hidden>
         </label>
         <label class="mc-import-file-btn">Install addon (.zip)
           <input type="file" id="mc-home-install-addon" accept=".zip,application/zip" hidden>
@@ -185,7 +185,7 @@ export function setupHomeScreen() {
       <div id="mc-home-project-list" class="mc-project-grid"></div>
     </main>
     <button id="mc-home-fab" class="mc-home-fab" title="Create New Project">
-      <img src="/icons/mc_add_element.svg" alt="Create Project">
+      <img src="/icons/icon-003.svg" alt="Create Project">
     </button>`;
   document.body.appendChild(home);
 

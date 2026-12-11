@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.086" title="Exposure / Gamma" appliesTo="media" summary="Raises or lowers image brightness per stop, curves the midtones, and shifts the black point." family="color" keywords="color,colorGrading,raster" previewImage="./effect-thumb/thumb-021.webp">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<numeric key="exposure" value="0.0" minimum="-2.0" maximum="2.0" label="Light Exposure" marks="-2.0,-1.0,0.0,1.0,2.0" snapPoints="0.0" />
+<numeric key="gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" />
+<numeric key="offset" value="0.0" minimum="-0.9" maximum="0.9" label="Shift Amount" marks="0.0" snapPoints="0.0" increment="0.01" />
+</settings>
+<program programKind="fragment"><![CDATA[
+void main(){
+ vec4 px=sampleTexture(inputImg.image,screenUv);
+ float gain=exp2(exposure);
+ vec3 lifted=max(px.rgb+offset*px.a,vec3(0.0));
+ vec3 bent=pow(lifted,vec3(1.0/gamma));
+ gl_FragColor=vec4(bent*gain,px.a);
+}
+]]></program>
+</effectDefinition>

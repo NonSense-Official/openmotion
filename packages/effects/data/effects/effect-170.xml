@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.170" title="Noise" summary="Adds random grain to the layer, in one colour or three separate channels, with frozen pattern and extreme value options." family="procedural" keywords="auto,glitch,classic,raster" previewImage="./effect-thumb/thumb-044.webp">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <numeric key="amount" value="0.25" minimum="0.0" maximum="1.0" increment="0.005" label="Effect Power" />
+        <toggle key="mono" value="false" label="Single Colour" />
+        <toggle key="freeze" value="false" label="Freeze Motion" />
+        <toggle key="extremes" value="false" label="Extreme Values" />
+        <vector2 key="position" label="Shift Amount" />
+        <range key="overshoot" value="2.0" minimum="0.5" maximum="2.0" label="Overshoot Amount" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float hashPoint(vec2 p) {
+            return fract(sin(mod(dot(p, vec2(719.310, 178.233)), 3.14)) * 33758.5453);
+        }
+        void main() {
+            vec4 original = sampleTexture(inputImg.image, screenUv);
+            vec2 cell = floor(vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels
+                             - layerCenterPixels - position) / layerSizePixels;
+            float t = freeze ? 1.0 : timeSeconds;
+            vec3 raw = mono
+                ? vec3(hashPoint(cell * (mod(t, 2.8) + 2.7)))
+                : vec3(hashPoint(cell * (mod(t, 4.7) + 2.87)),
+                       hashPoint(cell * (mod(t, 2.8) + 1.55)),
+                       hashPoint(cell * (mod(t, 3.25) + 6.271)));
+            if (extremes) raw = step(0.5, raw);
+            vec3 multiplier = raw * (amount * overshoot) + (1.0 - amount);
+            gl_FragColor = original * vec4(multiplier, 1.0);
+        }
+    ]]></program>
+</effectDefinition>

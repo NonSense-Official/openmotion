@@ -25,10 +25,10 @@ function sizeForRatio(ratioKey, resolutionHeight) {
 }
 
 export {
-  aspectRatios as MC_RATIOS,
-  resolutionHeights as MC_RES,
-  frameRateOptions as MC_FPS,
-  backgroundOptions as MC_BGS,
-  evenDimension as mcEven,
-  sizeForRatio as mcSizeFromRatio
+  aspectRatios as ASPECT_RATIOS,
+  resolutionHeights as RESOLUTION_HEIGHTS,
+  frameRateOptions as FRAME_RATE_OPTIONS,
+  backgroundOptions as BACKGROUND_OPTIONS,
+  evenDimension,
+  sizeForRatio
 };

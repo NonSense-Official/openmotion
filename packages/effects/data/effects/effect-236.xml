@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.236" title="Auto-Shake" summary="Shifts the layer smoothly at random following the set angle direction, slack, and depth shake." automaticTransform="true" family="transform" keywords="transform,auto,shake,parenting,camera" previewImage="./icons/icon-066.svg">
+<settings>
+<numeric key="mag" minimum="0" maximum="2000" increment="1" value="50" label="Vector Magnitude" />
+<numeric key="freq" value="2.0" minimum="0.0" maximum="16.0" increment="0.01" label="Repetition Rate" marks="0.5,1,2,3,4,5,6,7,8,9,10" valueKind="hertz" />
+<numeric key="evolution" minimum="0" maximum="2000" increment="0.01" value="0" label="Pattern Evolution" />
+<numeric key="seed" minimum="0" maximum="5" increment="0.01" value="0" label="Random Seed" />
+<numeric key="angle" value="45.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+<numeric key="slack" minimum="0" maximum="1" increment="0.01" value="0.25" label="Slack Amount" valueKind="percentage" />
+<numeric key="zshake" minimum="0" maximum="2000" increment="1" value="0" label="Depth Shake" />
+</settings>
+<behavior language="javascript"><![CDATA[
+function evaluateFrame(frame, layer, settings){
+  const phase=settings.evolution+settings.freq;
+  const radians=settings.angle*Math.PI/180;
+  const along=motioncraftScript.simplexNoise(phase,settings.seed*49235.319798)*settings.mag;
+  const across=motioncraftScript.simplexNoise(phase+7468.329,settings.seed*19337.940385)*settings.mag*settings.slack;
+  const depth=motioncraftScript.simplexNoise(phase+14192.277,settings.seed*71401.168533)*settings.zshake;
+  const cosA=Math.cos(radians), sinA=Math.sin(radians);
+  layer.transform.location.x+=along*cosA-across*sinA;
+  layer.transform.location.y+=along*sinA+across*cosA;
+  layer.transform.location.z+=depth;
+  return layer;
+}
+]]></behavior>
+</effectDefinition>

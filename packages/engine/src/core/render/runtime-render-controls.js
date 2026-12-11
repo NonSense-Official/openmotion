@@ -23,7 +23,7 @@ export function initRuntimeRenderControls(ctx) {
     let label = 'File Jumbo';
     if (factor <= 0.05) label = 'Burik Enteng';
     else if (factor <= 0.1) label = 'Hemat';
-    else if (factor <= 0.2) label = 'Rendah';
+    else if (factor <= 0.2) label = 'Low';
     else if (factor <= 0.35) label = 'Currently';
     else if (factor <= 0.5) label = 'Lumayan';
     else if (factor <= 0.75) label = 'Clear';
@@ -77,7 +77,7 @@ export function initRuntimeRenderControls(ctx) {
         runtime.appendLogMessage('[IMPORT] Please wait for the renderer to finish initializing.');
         return;
       }
-      runtime.importXmlFiles(files).catch((error) => {
+      runtime.importProjectFiles(files).catch((error) => {
         runtime.appendLogMessage(`[IMPORT] ${error.message}`);
       });
     });
@@ -103,9 +103,9 @@ export function initRuntimeRenderControls(ctx) {
     runtime.sharePickEl.addEventListener('change', () => {
       runtime.loadShareLink(runtime.sharePickEl.value);
     });
-    runtime.driveGoEl.addEventListener('click', () => runtime.loadDriveXml());
+    runtime.driveGoEl.addEventListener('click', () => runtime.loadDriveProject());
     runtime.driveUrlEl.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') runtime.loadDriveXml();
+      if (event.key === 'Enter') runtime.loadDriveProject();
     });
     document.getElementById('tl-bm').addEventListener('click', () => runtime.toggleBookmarkAtPlayhead());
     document.getElementById('tl-bm-next').addEventListener('click', () => runtime.jumpKeyframeDirection(1));

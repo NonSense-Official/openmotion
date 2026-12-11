@@ -16,8 +16,8 @@ export function initRuntimePropsFonts(ctx) {
     const customFonts = runtime.renderEngine && runtime.renderEngine.customFonts
       ? Array.from(runtime.renderEngine.customFonts.keys()).filter((font) => !font.includes('/'))
       : [];
-    const windowFonts = typeof window !== 'undefined' && window.MC_FONTS
-      ? window.MC_FONTS.map((font) => font.name)
+    const windowFonts = typeof window !== 'undefined' && window.motioncraftFonts
+      ? window.motioncraftFonts.map((font) => font.name)
       : [];
     return Array.from(new Set([...customFonts, ...windowFonts, ...defaultFonts]));
   }
@@ -50,8 +50,8 @@ export function initRuntimePropsFonts(ctx) {
     const fontName = file.name.replace(/\.[^/.]+$/, '');
     await window.MC.loadFont(fontName, file);
     if (runtime.renderEngine) runtime.renderEngine.customFonts.set(fontName, fontName);
-    if (typeof window !== 'undefined' && window.MC_FONTS) {
-      window.MC_FONTS.unshift({ name: fontName, family: fontName, popular: true });
+    if (typeof window !== 'undefined' && window.motioncraftFonts) {
+      window.motioncraftFonts.unshift({ name: fontName, family: fontName, popular: true });
     }
     ensureGoogleFont(fontName);
     return fontName;

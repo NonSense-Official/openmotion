@@ -1,5 +1,5 @@
 import { sharedRuntimeState } from '../state/runtime-shared.js';
-import { parseSceneXml } from '../geometry/geometry.js';
+import { sceneFromImportedText } from '../native/external-project-import.js';
 import { WebGLRenderEngine, detectExportApis } from '../../effects/webgl/engine/webgl-engine.js';
 
 export function initRuntimeRenderBoot(ctx) {
@@ -141,9 +141,9 @@ export function initRuntimeRenderBoot(ctx) {
 
   async function loadDefaultPreset() {
     createRenderEngine();
-    runtime.loadedSceneXmlText = await (await fetch(runtime.presetXmlUrl)).text();
-    runtime.loadedSceneFilename = baseName(runtime.presetXmlUrl);
-    runtime.activeScene = parseSceneXml(runtime.loadedSceneXmlText, runtime.loadedSceneFilename);
+    runtime.loadedProjectText = await (await fetch(runtime.presetProjectUrl)).text();
+    runtime.loadedProjectFilename = baseName(runtime.presetProjectUrl);
+    runtime.activeScene = sceneFromImportedText(runtime.loadedProjectText, runtime.loadedProjectFilename);
     await runtime.preloadSampleMedia();
     runtime.appendLogMessage(`[MEDIA] ${runtime.sampleNames.length} sample images in preset/: ${runtime.sampleNames.join(', ')}`);
     runtime.renderGallery();

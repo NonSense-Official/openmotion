@@ -22,7 +22,7 @@ export function createMoveTransformControls(context) {
     if (view.tab === 'pos' || view.tab === 'pivot') {
       const pivotMode = view.tab === 'pivot';
       center.appendChild(guidePad(
-        pivotMode ? './icons/mc_move_pivot.svg' : './icons/mc_move.svg',
+        pivotMode ? './icons/icon-097.svg' : './icons/icon-096.svg',
         pivotMode ? 'Drag to move the anchor point (pivot)' : 'Drag anywhere to move the layer',
         (deltaX, deltaY) => {
           const before = snapshot();
@@ -48,7 +48,7 @@ export function createMoveTransformControls(context) {
       }));
     } else if (view.tab === 'scale') {
       center.appendChild(guidePad(
-        './icons/mc_scale.svg',
+        './icons/icon-132.svg',
         'Drag up/right to enlarge, down/left to shrink',
         (deltaX, deltaY) => {
           const before = snapshot();
@@ -65,7 +65,7 @@ export function createMoveTransformControls(context) {
       ));
     } else if (view.tab === 'skew') {
       center.appendChild(guidePad(
-        './icons/mc_skew.svg',
+        './icons/icon-142.svg',
         'Drag horizontally for Skew X, vertically for Skew Y',
         (deltaX, deltaY) => {
           const before = snapshot();

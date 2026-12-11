@@ -2,6 +2,6 @@ import fontCatalogData from '../../../fonts-catalog.json' with { type: 'json' };
 
 const fontCatalog = fontCatalogData;
 
-window.MC_FONTS = fontCatalog;
+window.motioncraftFonts = fontCatalog;
 
-export { fontCatalog as MC_FONTS };
+export { fontCatalog as FONT_CATALOG };

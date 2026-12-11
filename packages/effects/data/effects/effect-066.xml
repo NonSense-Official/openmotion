@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.066" title="Count Up/Down" summary="Shifts and scales the number written in the text." appliesTo="text!" targetKind="text" keywords="text,utility" family="text" previewImage="./icons/icon-066.svg">
+    <settings>
+        <numeric key="offset" value="0" minimum="-100000" maximum="100000" increment="1" label="Add Amount" marks="0" />
+        <numeric key="scale" value="1" minimum="-2" maximum="2" increment=".01" label="Multiply Amount" marks="1" />
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function renderValue(raw, value) {
+            const dotAt = raw.indexOf(".");
+            const places = dotAt < 0 ? 0 : raw.slice(dotAt + 1).split(",").join("").length;
+            if (raw.indexOf(",") < 0) return value.toFixed(places);
+            return new Intl.NumberFormat("en-US", {
+                minimumFractionDigits: places,
+                maximumFractionDigits: places
+            }).format(value);
+        }
+        function evaluateFrame(frame, layer, settings) {
+            if (!layer.text) return layer;
+            let out = "";
+            let i = 0;
+            const src = layer.text;
+            while (i < src.length) {
+                const rest = src.slice(i);
+                const hit = rest.match(/^[-+]?(?:[0-9,]*\.[0-9,]*|[0-9,]+)/);
+                const looksNumeric = hit && /[0-9]/.test(hit[0]);
+                if (looksNumeric) {
+                    const token = hit[0];
+                    const base = parseFloat(token.split(",").join(""));
+                    out += renderValue(token, base * settings.scale + settings.offset);
+                    i += token.length;
+                } else {
+                    out += src[i];
+                    i += 1;
+                }
+            }
+            layer.text = out;
+            return layer;
+        }
+    ]]></behavior>
+</effectDefinition>

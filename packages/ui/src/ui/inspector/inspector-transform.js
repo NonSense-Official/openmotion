@@ -149,22 +149,22 @@ function renderMoveTransform(host, layer) {
     host.innerHTML = `<div class="mc-mt-root">
       <div class="mc-mt-sidebar-left">
         <button type="button" id="mc-mt-btn-back" class="mc-vol-side-btn" title="Back">
-          <img src="./icons/mc_back.svg" alt="Back">
+          <img src="./icons/icon-031.svg" alt="Back">
         </button>
         <button type="button" id="mc-mt-btn-kf" class="mc-vol-side-btn ${marked ? 'active' : ''}" title="${marked ? 'Delete Keyframe' : 'Add Keyframe'}">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="${marked ? '#e5e5e5' : 'none'}" stroke="${marked ? '#e5e5e5' : '#fff'}" stroke-width="2"><path d="M12 2L4 12l8 10 8-10L12 2z"/></svg>
         </button>
         <button type="button" id="mc-mt-btn-curve" class="mc-vol-side-btn" title="Easing Curve">
-          <img src="./icons/mc_anim_curve.svg" alt="Curve">
+          <img src="./icons/icon-028.svg" alt="Curve">
         </button>
         <div style="flex:1;"></div>
       </div>
       <div class="mc-mt-center">${bodies[view.mode](values)}</div>
       <div class="mc-mt-sidebar-right">
-        ${modeButton('move', view.pivot ? 'mc_ic_move_pivot.svg' : 'mc_ic_move.svg', 'Move', view.pivot ? 'Pivot Point Mode (Click for Layer)' : 'Layer Mode (Click for Pivot Point)')}
-        ${modeButton('rotate', 'mc_rotate.svg', 'Rotate', 'Rotation')}
-        ${modeButton('scale', 'mc_scale.svg', 'Scale', 'Scale & Size')}
-        ${modeButton('skew', 'mc_skew.svg', 'Skew', 'Skew (Skew)')}
+        ${modeButton('move', view.pivot ? 'icon-097.svg' : 'icon-096.svg', 'Move', view.pivot ? 'Pivot Point Mode (Click for Layer)' : 'Layer Mode (Click for Pivot Point)')}
+        ${modeButton('rotate', 'icon-131.svg', 'Rotate', 'Rotation')}
+        ${modeButton('scale', 'icon-132.svg', 'Scale', 'Scale & Size')}
+        ${modeButton('skew', 'icon-142.svg', 'Skew', 'Skew (Skew)')}
       </div>
     </div>`;
 

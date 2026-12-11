@@ -69,9 +69,9 @@ function uniformDeclarations(effect, log) {
 
   for (const param of effect.params || []) {
     const uniformName = names.get(param.id) || param.id;
-    if (param.type === 'texture') {
-      lines.push('uniform sampler2D u_' + uniformName + '_texture;');
-      lines.push('uniform vec2 u_' + uniformName + '_size;');
+    if (param.type === 'media') {
+      lines.push('uniform sampler2D ' + uniformName + 'Image;');
+      lines.push('uniform vec2 ' + uniformName + 'Dimensions;');
     } else if (PARAM_GLSL_TYPES[param.type]) {
       lines.push('uniform ' + PARAM_GLSL_TYPES[param.type] + ' ' + uniformName + ';');
     } else if (log) {
@@ -144,7 +144,7 @@ function rewriteBufferSpan(segment, bufferParamIds) {
   while (i < segment.length) {
     const ch = segment[i];
     if (ch === '(') {
-      const firstArg = /^\(\s*u_(\w+)_texture\b/.exec(segment.slice(i));
+      const firstArg = /^\(\s*(\w+)Image\b/.exec(segment.slice(i));
       insidePlainTextureCall.push(Boolean(firstArg) && !bufferParamIds.includes(firstArg[1]));
       output += ch;
       i++;
@@ -153,12 +153,12 @@ function rewriteBufferSpan(segment, bufferParamIds) {
       output += ch;
       i++;
     } else if (
-      segment.startsWith('mcScreenUv', i) &&
+      segment.startsWith('screenUv', i) &&
       !/\w/.test(segment[i - 1] || '') &&
       !/\w/.test(segment[i + 10] || '') &&
       !insidePlainTextureCall.some(Boolean)
     ) {
-      output += 'mcBufferUv';
+      output += 'bufferUv';
       i += 10;
       replaced = true;
     } else {
@@ -173,7 +173,7 @@ function rewriteBufferSamples(code, bufferParamIds) {
   if (!bufferParamIds.length) return { code, used: false };
 
   const samplerPattern = new RegExp(
-    '\\b(?:' + bufferParamIds.map((id) => 'u_' + id + '_texture').join('|') + ')\\b',
+    '\\b(?:' + bufferParamIds.map((id) => id + 'Image').join('|') + ')\\b',
     'g'
   );
   const spans = [];
@@ -202,36 +202,36 @@ function buildFragmentShaderSource(effect, log = console.log, options = {}) {
   let body = effect.shader.code;
 
   for (const param of params) {
-    if (param.type !== 'texture') continue;
+    if (param.type !== 'media') continue;
     body = body
-      .replace(new RegExp('\\b' + param.id + '\\.texture\\b', 'g'), 'u_' + param.id + '_texture')
-      .replace(new RegExp('\\b' + param.id + '\\.size\\b', 'g'), 'u_' + param.id + '_size');
+      .replace(new RegExp('\\b' + param.id + '\\.image\\b', 'g'), param.id + 'Image')
+      .replace(new RegExp('\\b' + param.id + '\\.dimensions\\b', 'g'), param.id + 'Dimensions');
   }
 
   const bufferIds = params
-    .filter((param) => param.type === 'texture' && param.srcType === 'buffer')
+    .filter((param) => param.type === 'media' && param.sourceKind === 'passBuffer')
     .map((param) => param.id);
   const bufferPass = rewriteBufferSamples(body, bufferIds);
   body = bufferPass.code;
 
   let needsCompSampler = false;
   for (const param of params) {
-    if (param.type !== 'texture' || param.srcType !== 'comp') continue;
+    if (param.type !== 'media' || param.sourceKind !== 'composition') continue;
     const callPattern = new RegExp(
-      '\\b(?:mcSampleTex|texture2D|texture)\\s*\\(\\s*(u_' + param.id + '_texture)\\s*,',
+      '\\b(?:sampleTexture|texture2D|texture)\\s*\\(\\s*(' + param.id + 'Image)\\s*,',
       'g'
     );
     if (callPattern.test(body)) {
       callPattern.lastIndex = 0;
-      body = body.replace(callPattern, 'mcSampleComp($1,');
+      body = body.replace(callPattern, 'sampleComposition($1,');
       needsCompSampler = true;
     }
   }
 
-  const inputCallPattern = /\b(?:mcSampleTex|texture2D|texture)\s*\(\s*u_inputImg_texture\s*,/g;
+  const inputCallPattern = /\b(?:sampleTexture|texture2D|texture)\s*\(\s*inputImgImage\s*,/g;
   const needsInputSampler = inputCallPattern.test(body);
   inputCallPattern.lastIndex = 0;
-  if (needsInputSampler) body = body.replace(inputCallPattern, 'mcSampleInput(');
+  if (needsInputSampler) body = body.replace(inputCallPattern, 'sampleLayerInput(');
 
   const sample = samplingFunction(webglVersion);
   const sections = [
@@ -239,18 +239,18 @@ function buildFragmentShaderSource(effect, log = console.log, options = {}) {
     sharedPreamble(webglVersion, 'fragment', resolvePrecision(effect.shader.precision)),
     uniformDeclarations(effect, log),
     bufferPass.used
-      ? '#define mcBufferUv ((mcScreenUv - mcOutputOrigin) / max(mcOutputSize, vec2(0.000001)))'
+      ? '#define bufferUv ((screenUv - outputRegionOrigin) / max(outputRegionSize, vec2(0.000001)))'
       : '',
     needsInputSampler
-      ? 'vec4 mcSampleInput(vec2 screenUv) {\n' +
-        '    vec2 size = max(mcInputSize, vec2(0.000001));\n' +
-        '    vec2 uv = (screenUv - mcInputOrigin) / size;\n' +
+      ? 'vec4 sampleLayerInput(vec2 screenUv) {\n' +
+        '    vec2 size = max(inputRegionSize, vec2(0.000001));\n' +
+        '    vec2 uv = (screenUv - inputRegionOrigin) / size;\n' +
         '    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);\n' +
-        '    return ' + sample + '(u_inputImg_texture, uv);\n}'
+        '    return ' + sample + '(inputImgImage, uv);\n}'
       : '',
     needsCompSampler
-      ? 'vec4 mcSampleComp(sampler2D t, vec2 screenUv) {\n' +
-        '    vec2 uv = (screenUv - mcCompOrigin) / max(mcCompSize, vec2(0.000001));\n' +
+      ? 'vec4 sampleComposition(sampler2D t, vec2 screenUv) {\n' +
+        '    vec2 uv = (screenUv - compositionRegionOrigin) / max(compositionRegionSize, vec2(0.000001));\n' +
         '    return ' + sample + '(t, uv);\n}'
       : '',
     convertEffectSource(body, webglVersion, 'fragment', findNameCollisions(params, [
@@ -278,7 +278,7 @@ function buildVertexShaderSource(effect, log = console.log, options = {}) {
     sharedPreamble(webglVersion, 'vertex', precision),
     attributeDeclarations(webglVersion),
     uniformDeclarations(effect, log),
-    'void mcInitVertex() {\n' +
+    'void initializeVertexOutput() {\n' +
       '    gl_Position = vec4(a_position, 0.0, 1.0);\n' +
       '    v_texCoord = a_texCoord;\n}',
     convertEffectSource(body, webglVersion, 'vertex', findNameCollisions(effect.params, [
@@ -316,14 +316,14 @@ function buildBlitFragmentSource(webglVersion = 1) {
     'precision highp float;',
     '',
     modern ? 'in vec2 v_texCoord;' : 'varying vec2 v_texCoord;',
-    modern ? 'out vec4 mcFragColor;' : '',
+    modern ? 'out vec4 fragmentColorOutput;' : '',
     '',
     'uniform sampler2D u_image;',
     'uniform float u_alpha;',
     '',
     'void main() {',
     '    vec4 color = ' + samplingFunction(webglVersion) + '(u_image, v_texCoord);',
-    '    ' + (modern ? 'mcFragColor' : 'gl_FragColor') + ' = vec4(color.rgb, color.a * u_alpha);',
+    '    ' + (modern ? 'fragmentColorOutput' : 'gl_FragColor') + ' = vec4(color.rgb, color.a * u_alpha);',
     '}'
   ].filter((line, index) => line || index > 0).join('\n') + '\n';
 }

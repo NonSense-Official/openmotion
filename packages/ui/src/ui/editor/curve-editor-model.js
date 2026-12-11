@@ -8,7 +8,7 @@ export const editor = {
   presetIndex: 3,
   firstHandle: { x: 0.42, y: 0 },
   secondHandle: { x: 0.58, y: 1 },
-  easingValue: 'cubicBezier 0.42 0.0 0.58 1.0',
+  easingValue: 'bezier 0.42 0.0 0.58 1.0',
   returnHandler: null,
   draggingHandle: 0,
   clipboardValue: null,

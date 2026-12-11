@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.017" title="Blend/Linear Dodge" hidden="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="comp" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec4 incoming = sampleTexture(inputImg.image, screenUv);
+            vec4 existing = sampleTexture(comp.image, screenUv);
+            vec3 accumulated = existing.rgb * incoming.a;
+            accumulated.r += incoming.r;
+            accumulated.g += incoming.g;
+            accumulated.b += incoming.b;
+            gl_FragColor = vec4(accumulated, incoming.a);
+        }
+]]></program>
+</effectDefinition>

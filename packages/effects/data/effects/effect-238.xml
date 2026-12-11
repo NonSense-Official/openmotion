@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.238" title="Sharpen" summary="Sharpens layer detail by comparing the centre pixel against its four neighbours." family="blur" keywords="blur,raster" previewImage="./effect-thumb/thumb-063.webp">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<numeric key="strength" value="1." minimum="0." maximum="20." increment="0.01" label="Effect Power" />
+<numeric key="radius" value="1." minimum="1." maximum="10." increment="0.1" label="Radial Reach" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+vec4 sampleAt(vec2 offset){return sampleTexture(inputImg.image,screenUv+offset);}
+void main(){
+  vec2 stepUv=radius/textureSizeOf(inputImg.dimensions);
+  vec4 neighbours=sampleAt(vec2(-stepUv.x,0.))+sampleAt(vec2(stepUv.x,0.))
+                 +sampleAt(vec2(0.,stepUv.y))+sampleAt(vec2(0.,-stepUv.y));
+  vec4 centre=sampleAt(vec2(0.));
+  gl_FragColor=centre*(1.+strength*4.)-neighbours*strength;
+}
+]]></program>
+</effectDefinition>

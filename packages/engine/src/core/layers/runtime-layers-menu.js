@@ -1,5 +1,5 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
-import { MC_SHAPES as shapeLabels } from '../../catalog/shapes/shapes-catalog.js';
+import { SHAPE_TITLES as shapeLabels } from '../../catalog/shapes/shapes-catalog.js';
 
 export function initRuntimeLayersMenu(ctx) {
   const replaceLayerMedia = (...args) => ctx.replaceLayerMedia(...args);

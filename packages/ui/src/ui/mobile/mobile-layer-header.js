@@ -46,12 +46,12 @@ export function createLayerHeader(engine, openParentPicker) {
       entries.push(
         {
           label: 'Edit Group Contents',
-          file: 'mc_groupelements.svg',
+          file: 'icon-080.svg',
           run: () => engine.enterGroup?.(layer),
         },
         {
           label: 'Open Group (Ungroup)',
-          file: 'mc_exclude_group.svg',
+          file: 'icon-069.svg',
           run: () => engine.ungroupLayer?.(layer),
         },
       );
@@ -59,12 +59,12 @@ export function createLayerHeader(engine, openParentPicker) {
     entries.push(
       {
         label: 'Duplikat Layer',
-        file: 'mc_layer_copy_paste_menu.svg',
+        file: 'icon-090.svg',
         run: () => engine.duplicateLayers?.(layer),
       },
       {
         label: 'Delete Layer',
-        file: 'mc_delete.svg',
+        file: 'icon-049.svg',
         danger: true,
         run: () => {
           engine.removeLayer?.(layer);

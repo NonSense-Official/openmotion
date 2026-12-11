@@ -1,1 +1,1 @@
-export { MC_FONTS } from './fonts-catalog-data.js';
+export { FONT_CATALOG } from './fonts-catalog-data.js';

@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.149" title="Luma Key" summary="Legacy brightness-based cutout with one main threshold." family="matte" previewImage="./effect-thumb/thumb-038.webp" retired="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <range key="threshold" value="0.5" minimum="0.0" maximum="1.0" label="Cutoff Level" />
+        <range key="feather" value="0.05" minimum="0.01" maximum="0.75" label="Edge Softness" />
+        <toggle key="invert" value="false" label="Reverse Output" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="hblur" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        void main() {
+            vec4 source = sampleTexture(inputImg.image, screenUv);
+            float halfSoft = feather * 0.5;
+            float alpha = smoothstep(threshold - halfSoft,
+                                     threshold + halfSoft,
+                                     length(source.rgb));
+            alpha = invert ? 1.0 - alpha : alpha;
+            gl_FragColor = vec4(source.rgb, 1.0) * alpha;
+        }
+    ]]></program>
+</effectDefinition>

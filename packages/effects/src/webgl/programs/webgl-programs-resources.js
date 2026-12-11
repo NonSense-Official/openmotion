@@ -37,10 +37,10 @@ function videoFragmentShader(isWebGL2) {
     return `#version 300 es
 precision highp float;
 in vec2 v_texCoord;
-out vec4 mcFragColor;
+out vec4 fragmentColorOutput;
 uniform sampler2D u_image;
 void main() {
-    mcFragColor = texture(u_image, v_texCoord);
+    fragmentColorOutput = texture(u_image, v_texCoord);
 }
 `;
   }
@@ -86,12 +86,12 @@ function blitFragmentShader(isWebGL2) {
     return `#version 300 es
 precision highp float;
 in vec2 v_texCoord;
-out vec4 mcFragColor;
+out vec4 fragmentColorOutput;
 uniform sampler2D u_image;
 uniform float u_alpha;
 void main() {
     vec4 c = texture(u_image, v_texCoord);
-    mcFragColor = vec4(c.rgb * u_alpha, c.a * u_alpha);
+    fragmentColorOutput = vec4(c.rgb * u_alpha, c.a * u_alpha);
 }
 `;
   }

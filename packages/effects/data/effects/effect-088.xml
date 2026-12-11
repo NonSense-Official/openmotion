@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.088" title="Fade In/Out" summary="Fades the layer in gradually at the start and out again at the end over the set duration." family="opacity" keywords="opacity,visibility,auto" previewImage="./icons/icon-066.svg">
+<settings>
+<numeric key="inTime" value="0.5" minimum="0.0" maximum="10.0" label="Fade In Time" valueKind="seconds" />
+<numeric key="outTime" value="0.5" minimum="0.0" maximum="10.0" label="Fade Out Time" valueKind="seconds" />
+</settings>
+<behavior language="javascript"><![CDATA[
+function easeInOut(x){
+ var c=Math.max(0,Math.min(1,x));
+ return c*c*(3-2*c);
+}
+function evaluateFrame(frame, layer, settings){
+ var head=settings.inTime/frame.duration;
+ var tail=settings.outTime/frame.duration;
+ var gain=1;
+ if(head>0 && frame.time<head) gain*=easeInOut(frame.time/head);
+ if(tail>0 && frame.time>1-tail) gain*=easeInOut((1-frame.time)/tail);
+ layer.alpha*=gain;
+ return layer;
+}
+]]></behavior>
+</effectDefinition>

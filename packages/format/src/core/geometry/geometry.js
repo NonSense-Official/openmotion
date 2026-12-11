@@ -1,46 +1,38 @@
 export {
-  getChildElementsByTag,
-  serializeXmlNode,
-} from './geometry-scene.js';
-
-export {
-  parseSceneXml,
-  parseSceneElement,
-  parseLayerElement,
-  SUPPORTED_LAYER_TAGS,
-  indexSceneHierarchy,
   findActiveCamera,
   collectActiveAudioLayers,
   attachMediaMetadataToLayers,
-} from './geometry-scene.js';
-
-export {
-  parseTransformElement,
-  parseShadowElement,
-  parseEffectElement,
-  parseGradientElement,
-  parseShapePropertyElement,
-  parseStrokeElement,
-  parseStrokePoints,
-  PROPERTY_COMPONENT_COUNTS,
-} from './geometry-scene.js';
-
-export {
+  indexSceneHierarchy,
   evaluateChannel,
   evaluateChannelInto,
   evaluateScalarChannel,
   evaluateLayerGain,
   computeNormalizedLayerProgress,
   computeDrawingBounds,
-} from './geometry-scene.js';
-
-export {
   parseShapeXml,
   getDefaultShapeParamValue,
   assignShapeParamValue,
   compileShapeScript,
   evaluateShapeParams,
   convertPointsToPathCommands,
+  NATIVE_PROJECT_FORMAT,
+  NATIVE_PROJECT_VERSION,
+  nativeMediaUri,
+  isNativeProject,
+  parseNativeProjectText,
+  sceneToNativeProject,
+  sceneFromNativeProject,
+  blankNativeProject,
+  createRuntimeLayer,
+  createRuntimeScene,
+  importExternalProject,
+  sceneFromImportedText,
+  projectDocumentFromImportedText,
+  normalizeSceneIdentifiers,
+  mapExternalEffectId,
+  mapExternalShapeId,
+  mapExternalEasing,
+  looksLikeExternalProject
 } from './geometry-scene.js';
 
 export {

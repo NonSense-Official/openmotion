@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.254" title="Spot Color" summary="Keeps one chosen colour in colour while other colours on the layer have their saturation muted." family="color" keywords="color,raster" previewImage="./icons/icon-066.svg">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<color key="color" value="#FFFF0000" label="Chosen Colour" allowsAlpha="false" />
+<numeric key="threshold" value=".35" minimum="0.0" maximum="2.0" increment="0.01" label="Cutoff Level" valueKind="percentage" />
+<numeric key="feather" value=".25" minimum="0.0" maximum="2.0" increment="0.01" label="Edge Softness" valueKind="percentage" />
+<numeric key="saturation" value="0.0" minimum="0.0" maximum="1.0" label="Colour Richness" snapPoints="0.0" marks="0.0" increment="0.01" valueKind="percentage" />
+<numeric key="choke" value="5.0" minimum="0.5" maximum="20.0" label="Edge Tightening" snapPoints="0.0" marks="0.0" increment="0.01" />
+</settings>
+<behavior language="javascript"><![CDATA[
+function evaluateFrame(frame, layer, settings){
+  layer.programVariants=[frame.editMode=="eyedropper-drag"&&frame.selected?1:0];
+  return layer;
+}
+]]></behavior>
+<program programKind="fragment" variant="1"><![CDATA[
+void main(){gl_FragColor=sampleTexture(inputImg.image,screenUv);}
+]]></program>
+<program programKind="fragment" variant="0"><![CDATA[
+vec3 toYuv(vec3 rgb){
+  return vec3(dot(rgb,vec3(0.299,0.587,0.114)),
+              dot(rgb,vec3(-0.14713,-0.28886,0.436)),
+              dot(rgb,vec3(0.615,-0.51499,-0.10001)));}
+vec3 fromYuv(vec3 yuv){
+  return vec3(dot(yuv,vec3(1.0,0.0,1.13983)),
+              dot(yuv,vec3(1.0,-0.39465,-0.58060)),
+              dot(yuv,vec3(1.0,2.03211,0.0)));}
+void main(){
+  vec4 tex=sampleTexture(inputImg.image,screenUv);
+  vec3 spot=toYuv(color.rgb), pixel=toYuv(tex.rgb);
+  spot.yz*=choke; pixel.yz*=choke;
+  float low=max(threshold-feather,0.);
+  float high=min(threshold+feather,1.);
+  float keep=smoothstep(high,min(low,high-0.01),length(spot-pixel));
+  vec3 muted=pixel; muted.yz*=saturation/2.0;
+  gl_FragColor=mix(vec4(fromYuv(muted),tex.a),tex,keep);
+}
+]]></program>
+</effectDefinition>

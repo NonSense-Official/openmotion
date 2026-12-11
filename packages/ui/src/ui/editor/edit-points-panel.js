@@ -76,17 +76,17 @@ export function updateEditPointsUI() {
   const strip = byId('mc-ep-outline-scroller');
 
   if (openCloseIcon) {
-    openCloseIcon.src = session.closed ? './icons/mc_path_close.svg' : './icons/mc_path_open.svg';
+    openCloseIcon.src = session.closed ? './icons/icon-110.svg' : './icons/icon-111.svg';
   }
   if (curveIcon && selected) {
     curveIcon.src = selected.type === 'curved'
-      ? './icons/mc_vertex_curved.svg'
-      : './icons/mc_vertex_sharp.svg';
+      ? './icons/icon-162.svg'
+      : './icons/icon-163.svg';
   }
   if (addRemoveIcon) {
     addRemoveIcon.src = session.anchors.length > 3
-      ? './icons/mc_delete_point_filled.svg'
-      : './icons/mc_add_point_filled.svg';
+      ? './icons/icon-051.svg'
+      : './icons/icon-012.svg';
   }
   if (summary) summary.textContent = `Point ${session.selectedIndex + 1} / ${session.anchors.length}`;
   if (!strip) return;

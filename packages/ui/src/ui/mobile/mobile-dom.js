@@ -32,67 +32,67 @@ const barTitle = (id, text) =>
 function projectBar() {
   return `
     <div id="mc-navbar-default">
-      ${barButton('mc-btn-exit', 'Exit to Projects', 'mc_exitproject.svg', 'Exit')}
-      ${barButton('mc-btn-group-up', 'Exit Group', 'mc_back.svg', 'Back', { hidden: true })}
+      ${barButton('mc-btn-exit', 'Exit to Projects', 'icon-070.svg', 'Exit')}
+      ${barButton('mc-btn-group-up', 'Exit Group', 'icon-031.svg', 'Back', { hidden: true })}
       ${titleField('mc-project-title', 'New Project', 'Project Name')}
       <div id="mc-nav-timecode" class="mc-nav-time-chip" title="Tap to add/remove a bookmark">
         <span id="mc-nav-time">00:00.00</span>
         <span id="mc-nav-fps">30 FPS</span>
       </div>
-      ${barButton('mc-btn-settings', 'Project Settings', 'mc_settings.svg', 'Settings')}
-      ${barButton('mc-btn-share', 'Export Video', 'mc_share_alt.svg', 'Share')}
+      ${barButton('mc-btn-settings', 'Project Settings', 'icon-134.svg', 'Settings')}
+      ${barButton('mc-btn-share', 'Export Video', 'icon-140.svg', 'Share')}
     </div>`;
 }
 
 function layerBar() {
   return `
     <div id="mc-navbar-element">
-      ${barButton('mc-btn-elem-back', 'Back', 'mc_back.svg', 'Back')}
+      ${barButton('mc-btn-elem-back', 'Back', 'icon-031.svg', 'Back')}
       ${titleField('mc-elem-title', 'Layer', 'Layer Name')}
-      ${barButton('mc-btn-elem-parent', 'Parenting Layer', 'mc_layer_parent.svg', 'Parent')}
-      ${barButton('mc-btn-elem-delete', 'Delete Layer', 'mc_delete.svg', 'Delete')}
-      ${barButton('mc-btn-elem-overflow', 'Options Layer', 'mc_more_vert.svg', 'More')}
+      ${barButton('mc-btn-elem-parent', 'Parenting Layer', 'icon-091.svg', 'Parent')}
+      ${barButton('mc-btn-elem-delete', 'Delete Layer', 'icon-049.svg', 'Delete')}
+      ${barButton('mc-btn-elem-overflow', 'Options Layer', 'icon-094.svg', 'More')}
     </div>`;
 }
 
 function settingBar() {
   return `
     <div id="mc-navbar-setting" style="display:none;">
-      ${barButton('mc-btn-setting-back', 'Back', 'mc_back.svg', 'Back')}
+      ${barButton('mc-btn-setting-back', 'Back', 'icon-031.svg', 'Back')}
       ${barTitle('mc-setting-title', 'Settings')}
-      ${barButton('mc-btn-setting-overflow', 'Options', 'mc_more_vert.svg', 'More', { hidden: true })}
+      ${barButton('mc-btn-setting-overflow', 'Options', 'icon-094.svg', 'More', { hidden: true })}
     </div>`;
 }
 
 function selectionBar() {
   const actions = [
-    ['mc-btn-sel-group', 'Group Together', 'mc_groupelements.svg', 'Group'],
-    ['mc-btn-sel-mask', 'Group + Masking', 'mc_masking_group.svg', 'Mask'],
-    ['mc-btn-sel-exclude', 'Group + Exclude', 'mc_exclude_group.svg', 'Exclude'],
-    ['mc-btn-sel-del', 'Delete Selected', 'mc_delete.svg', 'Delete'],
-    ['mc-btn-sel-align-toggle', 'Screen Alignment', 'mc_multiselect_cue.svg', 'Align'],
+    ['mc-btn-sel-group', 'Group Together', 'icon-080.svg', 'Group'],
+    ['mc-btn-sel-mask', 'Group + Masking', 'icon-092.svg', 'Mask'],
+    ['mc-btn-sel-exclude', 'Group + Exclude', 'icon-069.svg', 'Exclude'],
+    ['mc-btn-sel-del', 'Delete Selected', 'icon-049.svg', 'Delete'],
+    ['mc-btn-sel-align-toggle', 'Screen Alignment', 'icon-099.svg', 'Align'],
   ].map(([id, title, file, alt]) => barButton(id, title, file, alt)).join('');
 
   const alignActions = [
-    ['mc-btn-align-left-screen', 'Align Left to Screen', 'mc_align_left_screen.svg', 'Align Left', 'left-screen'],
-    ['mc-btn-align-center-h-screen', 'Center Horizontally on Screen', 'mc_align_centerhorizontally_screen.svg', 'Center H', 'center-h-screen'],
-    ['mc-btn-align-right-screen', 'Align Right to Screen', 'mc_align_right_screen.svg', 'Align Right', 'right-screen'],
-    ['mc-btn-align-top-screen', 'Align Top to Screen', 'mc_align_top_screen.svg', 'Align Top', 'top-screen'],
-    ['mc-btn-align-center-v-screen', 'Center Vertically on Screen', 'mc_align_centervertically_screen.svg', 'Center V', 'center-v-screen'],
-    ['mc-btn-align-bottom-screen', 'Align Bottom to Screen', 'mc_align_bottom_screen.svg', 'Align Bottom', 'bottom-screen'],
-    ['mc-btn-align-distrib-v-screen', 'Distribution Vertikal', 'mc_align_distribute_vertically_screen.svg', 'Distribute V', 'distribute-v-screen'],
-    ['mc-btn-align-distrib-h-screen', 'Distribution Horizontal', 'mc_align_distribute_horizontally_screen.svg', 'Distribute H', 'distribute-h-screen'],
+    ['mc-btn-align-left-screen', 'Align Left to Screen', 'icon-023.svg', 'Align Left', 'left-screen'],
+    ['mc-btn-align-center-h-screen', 'Center Horizontally on Screen', 'icon-018.svg', 'Center H', 'center-h-screen'],
+    ['mc-btn-align-right-screen', 'Align Right to Screen', 'icon-025.svg', 'Align Right', 'right-screen'],
+    ['mc-btn-align-top-screen', 'Align Top to Screen', 'icon-027.svg', 'Align Top', 'top-screen'],
+    ['mc-btn-align-center-v-screen', 'Center Vertically on Screen', 'icon-019.svg', 'Center V', 'center-v-screen'],
+    ['mc-btn-align-bottom-screen', 'Align Bottom to Screen', 'icon-017.svg', 'Align Bottom', 'bottom-screen'],
+    ['mc-btn-align-distrib-v-screen', 'Vertical Distribution', 'icon-022.svg', 'Distribute V', 'distribute-v-screen'],
+    ['mc-btn-align-distrib-h-screen', 'Horizontal Distribution', 'icon-020.svg', 'Distribute H', 'distribute-h-screen'],
   ].map(([id, title, file, alt, data]) => barButton(id, title, file, alt, { data })).join('');
 
   return `
     <div id="mc-navbar-select">
-      ${barButton('mc-btn-sel-cancel', 'Cancel Multi-Select', 'mc_cancel.svg', 'Cancel', { className: 'mc-icon-btn mc-sel-cancel-btn' })}
+      ${barButton('mc-btn-sel-cancel', 'Cancel Multi-Select', 'icon-042.svg', 'Cancel', { className: 'mc-icon-btn mc-sel-cancel-btn' })}
       <div id="mc-sel-normal-holder">
         <span id="mc-select-count">1 layer selected</span>
         ${actions}
       </div>
       <div id="mc-sel-screen-align-holder" style="display:none;">
-        ${barButton('mc-btn-sel-align-back', 'Back', 'mc_multiselect_cue.svg', 'Back', {
+        ${barButton('mc-btn-sel-align-back', 'Back', 'icon-099.svg', 'Back', {
           className: 'mc-icon-btn mc-sel-align-back',
           imgStyle: 'transform:rotate(180deg);',
         })}
@@ -104,12 +104,12 @@ function selectionBar() {
 function shapeBar() {
   return `
     <div id="mc-navbar-liveshape">
-      ${barButton('mc-btn-liveshape-back', 'Back', 'mc_back.svg', 'Back')}
+      ${barButton('mc-btn-liveshape-back', 'Back', 'icon-031.svg', 'Back')}
       ${barTitle('mc-liveshape-title', 'Edit Shape')}
-      ${barButton('mc-btn-liveshape-aspect', 'Lock Aspect Ratio', 'mc_shape_aspect_lock.svg', 'Aspect Ratio', {
+      ${barButton('mc-btn-liveshape-aspect', 'Lock Aspect Ratio', 'icon-135.svg', 'Aspect Ratio', {
         className: 'mc-icon-btn active', imgId: 'mc-img-liveshape-aspect',
       })}
-      ${barButton('mc-btn-liveshape-center', 'Resize from Center', 'mc_shape_size_from_center.svg', 'From Center', {
+      ${barButton('mc-btn-liveshape-center', 'Resize from Center', 'icon-137.svg', 'From Center', {
         className: 'mc-icon-btn active', imgId: 'mc-img-liveshape-center',
       })}
     </div>`;
@@ -118,39 +118,39 @@ function shapeBar() {
 function pointBar() {
   return `
     <div id="mc-navbar-editpoints">
-      ${barButton('mc-btn-editpoints-back', 'Back / Done', 'mc_back.svg', 'Back')}
+      ${barButton('mc-btn-editpoints-back', 'Back / Done', 'icon-031.svg', 'Back')}
       ${barTitle('mc-editpoints-title', 'Edit Point')}
-      ${barButton('mc-btn-editpoints-prev', 'Kontur Previous', 'mc_prev_element.svg', 'Prev', { hidden: true })}
-      ${barButton('mc-btn-editpoints-next', 'Next Contour', 'mc_next_element.svg', 'Next', { hidden: true })}
+      ${barButton('mc-btn-editpoints-prev', 'Previous Contour', 'icon-116.svg', 'Prev', { hidden: true })}
+      ${barButton('mc-btn-editpoints-next', 'Next Contour', 'icon-100.svg', 'Next', { hidden: true })}
       <div class="mc-actionbar-segmented">
-        ${barButton('mc-btn-mode-keyframes', 'Point Animation', 'mc_keyframe_add_hollow.svg', 'Keyframe Mode', { className: 'mc-seg-btn' })}
-        ${barButton('mc-btn-mode-points', 'Edit Points', 'mc_point_add.svg', 'Point Mode', { className: 'mc-seg-btn active' })}
+        ${barButton('mc-btn-mode-keyframes', 'Point Animation', 'icon-084.svg', 'Keyframe Mode', { className: 'mc-seg-btn' })}
+        ${barButton('mc-btn-mode-points', 'Edit Points', 'icon-115.svg', 'Point Mode', { className: 'mc-seg-btn active' })}
       </div>
     </div>`;
 }
 
 function drawingBar() {
   const tools = [
-    ['mc-btn-draw-undo', 'Urungkan', 'mc_edit_undo.svg', 'Undo', 'mc-icon-btn'],
-    ['mc-btn-draw-redo', 'Repeat', 'mc_edit_redo.svg', 'Redo', 'mc-icon-btn'],
-    ['mc-btn-draw-done', 'Done', 'mc_selected_layer_checkmark.svg', 'Done', 'mc-icon-btn active'],
+    ['mc-btn-draw-undo', 'Undo', 'icon-064.svg', 'Undo', 'mc-icon-btn'],
+    ['mc-btn-draw-redo', 'Repeat', 'icon-062.svg', 'Redo', 'mc-icon-btn'],
+    ['mc-btn-draw-done', 'Done', 'icon-133.svg', 'Done', 'mc-icon-btn active'],
   ].map(([id, title, file, alt, className]) =>
     barButton(id, title, file, alt, { className })).join('');
 
   return `
     <div id="mc-navbar-drawing">
-      ${barButton('mc-btn-drawing-back', 'Back / Done', 'mc_back.svg', 'Back')}
+      ${barButton('mc-btn-drawing-back', 'Back / Done', 'icon-031.svg', 'Back')}
       ${barTitle('mc-drawing-title', 'Free Drawing')}
       <div class="mc-drawing-actionbar-tools">${tools}</div>
     </div>`;
 }
 
 function textBar() {
-  const dropdown = icon('mc_dropdown_indicator_solid.svg', '▼', 'class="mc-text-dropdown-arrow"');
+  const dropdown = icon('icon-052.svg', '▼', 'class="mc-text-dropdown-arrow"');
   return `
     <div id="mc-navbar-textedit">
       <button id="mc-btn-text-align" class="mc-textstyle-btn mc-textstyle-btn-icon" title="Text Alignment">
-        ${icon('mc_textalign_center.svg', 'Align', 'id="mc-img-text-align"')}
+        ${icon('icon-151.svg', 'Align', 'id="mc-img-text-align"')}
       </button>
       <button id="mc-btn-text-font" class="mc-textstyle-btn mc-textstyle-btn-spinner" title="Options Font">
         <span id="mc-text-font-label">Roboto</span>
@@ -161,12 +161,12 @@ function textBar() {
         ${dropdown}
       </button>
       <button id="mc-btn-text-spacing" class="mc-textstyle-btn mc-textstyle-btn-icon" title="Letter & Line Spacing">
-        ${icon('mc_text_spacing.svg', 'Spacing')}
+        ${icon('icon-150.svg', 'Spacing')}
       </button>
       <button id="mc-btn-text-color" class="mc-textstyle-btn mc-textstyle-btn-color" title="Text Color">
         <span id="mc-text-color-swatch" class="mc-text-color-swatch-circle"></span>
       </button>
-      ${barButton('mc-btn-text-ok', 'Done', 'mc_ok_accept_checkmark.svg', 'OK', {
+      ${barButton('mc-btn-text-ok', 'Done', 'icon-104.svg', 'OK', {
         className: 'mc-icon-btn mc-text-ok-btn',
       })}
     </div>`;
@@ -187,9 +187,9 @@ function topBars() {
 
 function previewStage() {
   const viewButtons = [
-    ['mc-btn-vm-pixel', 'Pratinjau Piksel', 'mc_media_addpopup_view_all.svg', 'Pixel'],
-    ['mc-btn-vm-grid', 'Kisi / Grid', 'mc_preview_mode_grid_off.svg', 'Grid'],
-    ['mc-btn-vm-camera', 'Camera View Active', 'mc_preview_mode_camera_off.svg', 'Camera View'],
+    ['mc-btn-vm-pixel', 'Pixel Preview', 'icon-093.svg', 'Pixel'],
+    ['mc-btn-vm-grid', 'Grid', 'icon-119.svg', 'Grid'],
+    ['mc-btn-vm-camera', 'Camera View Active', 'icon-117.svg', 'Camera View'],
   ].map(([id, title, file, alt]) =>
     barButton(id, title, file, alt, { className: 'mc-viewmode-btn' })).join('');
 
@@ -197,15 +197,15 @@ function previewStage() {
     <main id="mc-preview-stage">
       <div id="mc-canvas-wrapper"></div>
       <div id="mc-canvas-camera-pill" class="mc-canvas-camera-pill" style="display:none;" title="Camera View Active (Click to change)">
-        ${icon('mc_camera_outline.svg', 'Camera')}
+        ${icon('icon-039.svg', 'Camera')}
         <span>Camera</span>
       </div>
       <aside id="mc-viewmode-bar" style="display:none;">
         ${viewButtons}
         <div id="mc-canvas-zoom-holder">
-          ${barButton('mc-btn-vm-zoom-in', 'Enlarge Kanvas', 'mc_viewmode_zoom_in.svg', '+', { className: 'mc-vm-zoom-btn' })}
+          ${barButton('mc-btn-vm-zoom-in', 'Enlarge Canvas', 'icon-166.svg', '+', { className: 'mc-vm-zoom-btn' })}
           <span id="mc-vm-zoom-text">100%</span>
-          ${barButton('mc-btn-vm-zoom-out', 'Shrink Kanvas', 'mc_viewmode_zoom_out.svg', '-', { className: 'mc-vm-zoom-btn' })}
+          ${barButton('mc-btn-vm-zoom-out', 'Shrink Canvas', 'icon-167.svg', '-', { className: 'mc-vm-zoom-btn' })}
         </div>
       </aside>
     </main>`;
@@ -213,14 +213,14 @@ function previewStage() {
 
 function playBar() {
   const controls = [
-    ['mc-btn-undo', 'Urungkan', 'mc_edit_undo.svg', 'Undo', ''],
-    ['mc-btn-redo', 'Repeat', 'mc_edit_redo.svg', 'Redo', ''],
-    ['mc-btn-prevframe', 'Jump Keyframe / Bookmark Previous', 'mc_edit_prevframe.svg', 'Prev Frame', ''],
-    ['mc-btn-play', 'Play', 'mc_play.svg', 'Play', 'mc-play-icon'],
-    ['mc-btn-nextframe', 'Jump to Next Keyframe / Bookmark', 'mc_edit_nextframe.svg', 'Next Frame', ''],
-    ['mc-btn-copypaste', 'Copy / Paste Layer', 'mc_layer_copy_paste_menu.svg', 'Copy Paste', ''],
-    ['mc-btn-bookmark', 'Mark Time (Bookmark)', 'mc_bookmark_add.svg', 'Bookmark', ''],
-    ['mc-btn-previewmode', 'Preview View Panel (ViewMode)', 'mc_viewmode_panel_open.svg', 'ViewMode', 'mc-previewmode-icon'],
+    ['mc-btn-undo', 'Undo', 'icon-064.svg', 'Undo', ''],
+    ['mc-btn-redo', 'Repeat', 'icon-062.svg', 'Redo', ''],
+    ['mc-btn-prevframe', 'Jump Keyframe / Bookmark Previous', 'icon-061.svg', 'Prev Frame', ''],
+    ['mc-btn-play', 'Play', 'icon-114.svg', 'Play', 'mc-play-icon'],
+    ['mc-btn-nextframe', 'Jump to Next Keyframe / Bookmark', 'icon-060.svg', 'Next Frame', ''],
+    ['mc-btn-copypaste', 'Copy / Paste Layer', 'icon-090.svg', 'Copy Paste', ''],
+    ['mc-btn-bookmark', 'Mark Time (Bookmark)', 'icon-033.svg', 'Bookmark', ''],
+    ['mc-btn-previewmode', 'Preview View Panel (ViewMode)', 'icon-165.svg', 'ViewMode', 'mc-previewmode-icon'],
   ].map(([id, title, file, alt, imgId]) =>
     barButton(id, title, file, alt, { className: 'mc-playbar-btn', imgId })).join('');
 
@@ -230,11 +230,11 @@ function playBar() {
       <canvas id="mc-level-meter-view" class="mc-level-meter-canvas" width="600" height="4"></canvas>
       <div id="mc-infobar-overlay">
         <div class="mc-info-pill" id="mc-infobar-time-pill" title="Tap the time to add/remove a bookmark">
-          ${icon('mc_keyframe_pos.svg', 'Time')}
+          ${icon('icon-086.svg', 'Time')}
           <span id="mc-info-time">00:00.00</span>
         </div>
         <div class="mc-info-pill">
-          ${icon('mc_keyframe_sign.svg', 'Offset')}
+          ${icon('icon-087.svg', 'Offset')}
           <span id="mc-info-offset">+0.00s</span>
         </div>
       </div>
@@ -247,14 +247,14 @@ function bottomSection() {
     .join('');
 
   const trimSide = multiButtons([
-    ['mc-btn-multi-trim-left', 'Trim Left (Multi)', 'mc_trimleft.svg', 'Trim Left'],
-    ['mc-btn-multi-split', 'Split at Playhead (Multi)', 'mc_split.svg', 'Split'],
-    ['mc-btn-multi-trim-right', 'Trim Right (Multi)', 'mc_trimright.svg', 'Trim Right'],
+    ['mc-btn-multi-trim-left', 'Trim Left (Multi)', 'icon-159.svg', 'Trim Left'],
+    ['mc-btn-multi-split', 'Split at Playhead (Multi)', 'icon-146.svg', 'Split'],
+    ['mc-btn-multi-trim-right', 'Trim Right (Multi)', 'icon-160.svg', 'Trim Right'],
   ]);
   const alignSide = multiButtons([
-    ['mc-btn-align-left-tl', 'Align Left on Timeline', 'mc_align_left_timeline.svg', 'Align Left Timeline'],
-    ['mc-btn-align-distrib-tl', 'Distribution Timeline', 'mc_align_distribute_timeline.svg', 'Distribute Timeline'],
-    ['mc-btn-align-right-tl', 'Align Right on Timeline', 'mc_align_right_timeline.svg', 'Align Right Timeline'],
+    ['mc-btn-align-left-tl', 'Align Left on Timeline', 'icon-024.svg', 'Align Left Timeline'],
+    ['mc-btn-align-distrib-tl', 'Distribution Timeline', 'icon-021.svg', 'Distribute Timeline'],
+    ['mc-btn-align-right-tl', 'Align Right on Timeline', 'icon-026.svg', 'Align Right Timeline'],
   ]);
 
   return `
@@ -262,10 +262,10 @@ function bottomSection() {
       <div id="mc-timeline-view">
         <div id="mc-timeline-mount" style="flex:1;min-height:0;position:relative;"></div>
         <button id="mc-timeline-overflow-btn" title="Menu Timeline">
-          ${icon('mc_more_vert.svg', 'Menu')}
+          ${icon('icon-094.svg', 'Menu')}
         </button>
         <button id="mc-fab-add" title="Add Layer">
-          ${icon('mc_add_layer_button.svg', 'Add Layer')}
+          ${icon('icon-008.svg', 'Add Layer')}
         </button>
         <div id="mc-select-bottom-bar" class="mc-select-bottom-bar" style="display:none;">
           <div class="mc-sel-bottom-left">${trimSide}</div>
@@ -279,14 +279,14 @@ function bottomSection() {
         <div class="mc-dock-header">
           <div class="mc-dock-tabs">
             <div id="mc-dock-tab-inspector" class="mc-dock-tab active">
-              ${icon('mc_effects.svg', 'Inspector')}
+              ${icon('icon-066.svg', 'Inspector')}
               <span id="mc-dock-tab-title">Inspector</span>
             </div>
             <div id="mc-dock-subpanel-badge" class="mc-dock-badge" style="display:none;"></div>
           </div>
           <div class="mc-dock-actions">
             <button type="button" id="mc-dock-btn-back" class="mc-dock-btn" title="Back to main menu" style="display:none;">
-              ${icon('mc_back.svg', 'Back', 'style="width:12px;height:12px;filter:invert(1);"')}
+              ${icon('icon-031.svg', 'Back', 'style="width:12px;height:12px;filter:invert(1);"')}
               <span>Back</span>
             </button>
             <button type="button" id="mc-dock-btn-close" class="mc-dock-btn" title="Close / Clear Layer Selection" style="display:none;">

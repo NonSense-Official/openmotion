@@ -6,7 +6,7 @@ export function viewMarkup(layer) {
   const fieldOfView = Math.round(layer.fov || 60);
   const zoom = Math.round(layer.cameraZoom || 500);
   const fieldOfViewControl = perspective ? steppedRangeMarkup({
-    label: 'Corner Pandang (FOV)',
+    label: 'Field of View (FOV)',
     readoutId: 'mc-cam-fov-text',
     readout: `${fieldOfView}°`,
     decreaseId: 'mc-cam-fov-dec',
@@ -27,10 +27,10 @@ export function viewMarkup(layer) {
       <div class="mc-camera-mode-card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
           <button type="button" id="mc-camera-perspective-btn" class="mc-perspective-btn" title="Switch Camera Type (Perspective / Parallel)">
-            <img src="./icons/${perspective ? 'ic_camera_perspective.svg' : 'ic_camera_parallel.svg'}" alt="Perspective">
+            <img src="./icons/${perspective ? 'icon-037.svg' : 'icon-039.svg'}" alt="Perspective">
           </button>
           <span class="mc-badge-mode" style="${perspective ? '' : 'background:rgba(140,147,167,0.2);color:#8c93a7;'}">
-            ${perspective ? 'PERSPEKTIF' : 'PARALEL'}
+            ${perspective ? 'PERSPECTIVE' : 'PARALLEL'}
           </span>
         </div>
         <div class="mc-frustum-preview-box">
@@ -58,7 +58,7 @@ export function focusBlurMarkup(layer) {
           min: 10, max: 1000, step: 10, value: Math.round(focus.depthOfField ?? 100),
         })}
         ${steppedRangeMarkup({
-          label: 'Kekuatan Blur', readoutId: 'mc-fb-strength-text',
+          label: 'Blur Strength', readoutId: 'mc-fb-strength-text',
           readout: `${Number(focus.strength ?? 0.5).toFixed(2)}x`,
           decreaseId: 'mc-fb-strength-dec', sliderId: 'mc-fb-strength-slider', increaseId: 'mc-fb-strength-inc',
           min: 0, max: 2, step: 0.05, value: Number(focus.strength ?? 0.5),
@@ -112,7 +112,7 @@ export function fogMarkup(layer) {
       <div class="mc-camera-section-card">
         <div class="mc-switch-header">
           <div>
-            <div style="font-size:13px;font-weight:700;color:#fff;">Fog Atmosferik (Atmospheric Fog)</div>
+            <div style="font-size:13px;font-weight:700;color:#fff;">Atmospheric Fog</div>
             <div style="font-size:10px;color:#8c93a7;margin-top:2px;">Add fog depth based on distance Z</div>
           </div>
           <input type="checkbox" id="fogSwitch" class="mc-cam-switch" ${fog.enabled ? 'checked' : ''}>

@@ -1,34 +1,17 @@
 export {
-  serializeXmlNode,
-  getChildElementsByTag
-} from '../scene/scene-xml-helpers.js';
-
-export {
-  PROPERTY_COMPONENT_COUNTS,
-  parseShadowElement,
   evaluateChannel,
   evaluateChannelInto,
-  evaluateScalarChannel,
-  parseEffectElement,
-  parseShapePropertyElement
+  evaluateScalarChannel
 } from '../scene/scene-channels.js';
 
 export {
-  SUPPORTED_LAYER_TAGS,
-  parseStrokePoints,
-  parseStrokeElement,
-  computeDrawingBounds,
   findActiveCamera,
-  parseTransformElement,
-  parseGradientElement,
   collectActiveAudioLayers,
   evaluateLayerGain,
-  parseLayerElement,
+  computeNormalizedLayerProgress,
+  computeDrawingBounds,
   attachMediaMetadataToLayers,
-  parseSceneElement,
-  indexSceneHierarchy,
-  parseSceneXml,
-  computeNormalizedLayerProgress
+  indexSceneHierarchy
 } from '../scene/scene-layers.js';
 
 export {
@@ -39,3 +22,27 @@ export {
   evaluateShapeParams,
   convertPointsToPathCommands
 } from '../scene/scene-shape.js';
+
+export {
+  NATIVE_PROJECT_FORMAT,
+  NATIVE_PROJECT_VERSION,
+  nativeMediaUri,
+  isNativeProject,
+  parseNativeProjectText,
+  sceneToNativeProject,
+  sceneFromNativeProject,
+  blankNativeProject,
+  createRuntimeLayer,
+  createRuntimeScene
+} from '../native/native-project.js';
+
+export {
+  importExternalProject,
+  sceneFromImportedText,
+  projectDocumentFromImportedText,
+  normalizeSceneIdentifiers,
+  mapExternalEffectId,
+  mapExternalShapeId,
+  mapExternalEasing,
+  looksLikeExternalProject
+} from '../native/external-project-import.js';

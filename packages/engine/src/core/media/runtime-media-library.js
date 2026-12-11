@@ -269,7 +269,7 @@ export function initRuntimeMediaLibrary(ctx) {
       const swapButton = document.createElement("button");
       swapButton.type = "button";
       swapButton.className = "btn swap-btn";
-      swapButton.innerHTML = "<svg class=\"i sm\"><use href=\"#i-loop\"/></svg><span>Ganti media</span>";
+      swapButton.innerHTML = "<svg class=\"i sm\"><use href=\"#i-loop\"/></svg><span>Replace media</span>";
 
       let currentName = ctx.mediaChoiceByUri.get(slot.uri) || ctx.sampleNames[0] || "";
       const onPick = async (name) => {

@@ -17,9 +17,9 @@ function labelButton(param, selected, hasKeyframe) {
   const button = makeElement('button', `mc-ls-prop-label${selected ? ' active' : ''}`);
   button.type = 'button';
   const marker = makeElement('img', `mc-ls-kf-indicator${hasKeyframe ? ' has-kf' : ''}`);
-  marker.src = './icons/mc_keyframe_sign.svg';
+  marker.src = './icons/icon-087.svg';
   marker.alt = 'KF';
-  button.append(marker, makeElement('span', '', param.label || param.id));
+  button.append(marker, makeElement('span', '', param.label || param.key));
   return button;
 }
 
@@ -37,8 +37,8 @@ export function createLiveShapeSettings(context) {
     if (!container || !layer) return;
     container.replaceChildren();
 
-    const params = shapeDefinition(layer).params || [];
-    if (!editor.selectedParam || !params.some((param) => param.id === editor.selectedParam)) {
+    const params = shapeDefinition(layer).settings || [];
+    if (!editor.selectedParam || !params.some((param) => param.key === editor.selectedParam)) {
       editor.selectedParam = params[0] ? params[0].id : 'size';
     }
 
@@ -60,7 +60,7 @@ export function createLiveShapeSettings(context) {
       const activeHasKeyframe = hasKeyframeHere(layer, targetParam());
       if (railKeyframe) railKeyframe.classList.toggle('active', activeHasKeyframe);
       if (railKeyframeImage) {
-        railKeyframeImage.src = activeHasKeyframe ? './icons/mc_delete_keyframe.svg' : './icons/mc_add_keyframe.svg';
+        railKeyframeImage.src = activeHasKeyframe ? './icons/icon-050.svg' : './icons/icon-007.svg';
       }
       container.querySelectorAll('.mc-ls-row').forEach((row) => {
         const selected = row.dataset.paramId === editor.selectedParam;
@@ -105,16 +105,16 @@ export function createLiveShapeSettings(context) {
       railOverflow.onclick = () => log('[SHAPE] Options: Reset Parameter Values');
     }
 
-    const axisParamId = (param, axis) => (param.id === 'size' ? `size.${axis}` : `${param.id}.${axis}`);
+    const axisParamId = (param, axis) => (param.key === 'size' ? `size.${axis}` : `${param.key}.${axis}`);
 
     const buildPointRow = (param, selected) => {
       const row = makeElement('div', `mc-ls-row mc-ls-row-pos${selected ? ' selected' : ''}`);
-      row.dataset.paramId = param.id;
+      row.dataset.paramId = param.key;
 
       const heading = labelButton(
         { ...param, label: param.label || 'Size' },
         selected,
-        hasKeyframeHere(layer, param.id === 'size' ? 'size.x' : param.id)
+        hasKeyframeHere(layer, param.key === 'size' ? 'size.x' : param.key)
       );
       const { wrap, canvas } = spinnerSlot();
 
@@ -123,7 +123,7 @@ export function createLiveShapeSettings(context) {
       for (const axis of ['x', 'y']) {
         const line = makeElement('div', 'mc-pos-axis-row');
         const caption = makeElement('span', 'mc-pos-axis-lbl', `${axis.toUpperCase()}:`);
-        const fallback = param.default ? param.default[axis === 'x' ? 0 : 1] : 100;
+        const fallback = param.value ? param.value[axis === 'x' ? 0 : 1] : 100;
         const current = Math.round(readParam(layer, axisParamId(param, axis), fallback));
         const button = makeElement(
           'div',
@@ -137,7 +137,7 @@ export function createLiveShapeSettings(context) {
       }
 
       const chooseAxis = (axis) => {
-        editor.selectedParam = param.id;
+        editor.selectedParam = param.key;
         editor.selectedAxis = axis;
         axisButtons.x.classList.toggle('selected', axis === 'x');
         axisButtons.y.classList.toggle('selected', axis === 'y');
@@ -183,26 +183,26 @@ export function createLiveShapeSettings(context) {
     };
 
     const buildSpinnerRow = (param, selected) => {
-      const unit = param.unit || (param.isAngle ? '°' : 'px');
-      const current = Math.round(readParam(layer, param.id, param.default !== undefined ? Number(param.default) : 100));
+      const unit = param.unit || (param.degrees ? '°' : 'px');
+      const current = Math.round(readParam(layer, param.key, param.value !== undefined ? Number(param.value) : 100));
 
       const row = makeElement('div', `mc-ls-row mc-ls-row-spinner${selected ? ' selected' : ''}`);
-      row.dataset.paramId = param.id;
-      const heading = labelButton(param, selected, hasKeyframeHere(layer, param.id));
+      row.dataset.paramId = param.key;
+      const heading = labelButton(param, selected, hasKeyframeHere(layer, param.key));
       const { wrap, canvas } = spinnerSlot();
       const valueBox = makeElement('div', 'mc-ls-prop-value', `${current}${unit ? ` ${unit}` : ''}`);
 
-      heading.addEventListener('click', () => select(param.id));
-      row.addEventListener('click', () => select(param.id));
+      heading.addEventListener('click', () => select(param.key));
+      row.addEventListener('click', () => select(param.key));
 
       createValueSpinner(canvas, {
-        min: param.min !== undefined ? Number(param.min) : 0,
-        max: param.max !== undefined ? Number(param.max) : 3600,
-        step: param.step ? Number(param.step) : 1,
-        isAngle: Boolean(param.isAngle),
-        getVal: () => Math.round(readParam(layer, param.id, Number(param.default || 0))),
+        min: param.minimum !== undefined ? Number(param.minimum) : 0,
+        max: param.maximum !== undefined ? Number(param.maximum) : 3600,
+        step: param.increment ? Number(param.increment) : 1,
+        isAngle: Boolean(param.degrees),
+        getVal: () => Math.round(readParam(layer, param.key, Number(param.value || 0))),
         setVal: (value) => {
-          writeParam(layer, param.id, value);
+          writeParam(layer, param.key, value);
           valueBox.textContent = `${value}${unit ? ` ${unit}` : ''}`;
         },
         onChange: syncSelection
@@ -213,30 +213,30 @@ export function createLiveShapeSettings(context) {
     };
 
     const buildSliderRow = (param, selected) => {
-      const current = Math.round(readParam(layer, param.id, param.default ? Number(param.default) : 5));
+      const current = Math.round(readParam(layer, param.key, param.value ? Number(param.value) : 5));
       const row = makeElement('div', `mc-ls-row mc-ls-row-slider${selected ? ' selected' : ''}`);
-      row.dataset.paramId = param.id;
+      row.dataset.paramId = param.key;
 
-      const heading = labelButton(param, selected, hasKeyframeHere(layer, param.id));
+      const heading = labelButton(param, selected, hasKeyframeHere(layer, param.key));
       const sliderWrap = makeElement('div', 'mc-ls-slider-wrap');
       const slider = makeElement('input', 'mc-ls-slider');
       slider.type = 'range';
-      slider.min = param.min !== undefined ? Number(param.min) : 3;
-      slider.max = param.max !== undefined ? Number(param.max) : 32;
-      slider.step = param.step || 1;
+      slider.min = param.minimum !== undefined ? Number(param.minimum) : 3;
+      slider.max = param.maximum !== undefined ? Number(param.maximum) : 32;
+      slider.step = param.increment || 1;
       slider.value = current;
       sliderWrap.appendChild(slider);
       const valueBox = makeElement('div', 'mc-ls-prop-value', String(current));
 
-      heading.addEventListener('click', () => select(param.id));
+      heading.addEventListener('click', () => select(param.key));
       row.addEventListener('click', (event) => {
-        if (event.target !== slider) select(param.id);
+        if (event.target !== slider) select(param.key);
       });
       slider.addEventListener('input', () => {
-        editor.selectedParam = param.id;
+        editor.selectedParam = param.key;
         const value = Number(slider.value);
         valueBox.textContent = value;
-        writeParam(layer, param.id, value);
+        writeParam(layer, param.key, value);
         syncSelection();
       });
 
@@ -245,17 +245,17 @@ export function createLiveShapeSettings(context) {
     };
 
     const buildSwitchRow = (param, selected) => {
-      const checked = Boolean(readParam(layer, param.id, param.default === 'true' || param.default === true));
+      const checked = Boolean(readParam(layer, param.key, param.value === 'true' || param.value === true));
       const row = makeElement('div', `mc-ls-row mc-ls-row-switch${selected ? ' selected' : ''}`);
-      row.dataset.paramId = param.id;
+      row.dataset.paramId = param.key;
 
       const heading = makeElement('div', `mc-ls-prop-label${selected ? ' active' : ''}`);
-      heading.appendChild(makeElement('span', '', param.label || param.id));
+      heading.appendChild(makeElement('span', '', param.label || param.key));
       const switchWrap = makeElement('div', 'mc-ls-switch-wrap');
       const input = makeElement('input', 'mc-ls-switch');
       input.type = 'checkbox';
       input.checked = checked;
-      input.addEventListener('change', () => writeParam(layer, param.id, input.checked));
+      input.addEventListener('change', () => writeParam(layer, param.key, input.checked));
       switchWrap.appendChild(input);
 
       row.append(heading, switchWrap);
@@ -263,11 +263,11 @@ export function createLiveShapeSettings(context) {
     };
 
     for (const param of params) {
-      const selected = param.id === editor.selectedParam;
-      if (param.tag === 'point' || param.type === 'size') container.appendChild(buildPointRow(param, selected));
-      else if (param.tag === 'spinner' || param.isAngle) container.appendChild(buildSpinnerRow(param, selected));
-      else if (param.tag === 'slider' || param.type === 'integer') container.appendChild(buildSliderRow(param, selected));
-      else if (param.tag === 'switch') container.appendChild(buildSwitchRow(param, selected));
+      const selected = param.key === editor.selectedParam;
+      if (param.kind === 'vector2' || param.valueKind === 'dimensions') container.appendChild(buildPointRow(param, selected));
+      else if (param.kind === 'numeric' || param.degrees) container.appendChild(buildSpinnerRow(param, selected));
+      else if (param.kind === 'range' || param.valueKind === 'wholeNumber') container.appendChild(buildSliderRow(param, selected));
+      else if (param.kind === 'toggle') container.appendChild(buildSwitchRow(param, selected));
     }
 
     syncSelection();

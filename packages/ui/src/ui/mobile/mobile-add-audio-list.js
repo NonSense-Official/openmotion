@@ -11,7 +11,7 @@ const SAMPLE_TRACKS = [
 function addButton(title) {
   const button = element('button', 'mc-audio-card-add-btn');
   button.title = title;
-  button.appendChild(image('./icons/mc_add_element.svg', '+'));
+  button.appendChild(image('./icons/icon-003.svg', '+'));
   return button;
 }
 
@@ -30,7 +30,7 @@ export function renderAddAudio(area) {
   fileInput.accept = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg';
   fileInput.style.display = 'none';
   const uploadThumb = element('div', 'mc-audio-card-thumb upload');
-  uploadThumb.appendChild(image('./icons/mc_add_audio.svg', 'Upload'));
+  uploadThumb.appendChild(image('./icons/icon-002.svg', 'Upload'));
   const chooseButton = addButton('Choose Audio File');
   chooseButton.id = 'mc-btn-choose-file';
   uploadCard.append(
@@ -66,7 +66,7 @@ export function renderAddAudio(area) {
     name.title = track.name;
     const previewButton = element('button', 'mc-audio-preview-btn');
     previewButton.title = 'Listen';
-    previewButton.appendChild(image('./icons/mc_play.svg', 'Play'));
+    previewButton.appendChild(image('./icons/icon-114.svg', 'Play'));
     const insertButton = addButton('Add to Timeline');
 
     card.append(thumb, name, element('div', 'mc-audio-card-dur', track.durationLabel), previewButton, insertButton);
@@ -91,7 +91,7 @@ export function renderAddAudio(area) {
       preview.card = card;
       card.classList.add('is-playing');
       const icon = previewButton.querySelector('img');
-      if (icon) icon.src = './icons/mc_cue_collapse.svg';
+      if (icon) icon.src = './icons/icon-046.svg';
       audio.addEventListener('ended', stopAudioPreview);
       audio.addEventListener('error', stopAudioPreview);
       audio.play().catch(stopAudioPreview);

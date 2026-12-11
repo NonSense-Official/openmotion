@@ -1,8 +1,8 @@
 import {
-  EFFECT_PARAM_GLSL_TYPES,
   IDENTITY_MAT4,
   evaluateChannelInto,
 } from '../../../core/geometry/geometry.js';
+import { PARAM_GLSL_TYPES } from '../../shader/shader-types.js';
 
 export const compositorUniformMethods = {
   uploadCanvasToTarget(source, target) {
@@ -36,43 +36,43 @@ export const compositorUniformMethods = {
     const setFloat = (location, value) => { if (location) gl.uniform1f(location, value); };
     const setInt = (location, value) => { if (location) gl.uniform1i(location, value); };
 
-    setVec2(uniforms.mcLayerPx, layerWidth, layerHeight);
-    setVec2(uniforms.mcScreenPx, screenWidth, screenHeight);
-    setVec2(uniforms.mcLayerCenterPx,
+    setVec2(uniforms.layerSizePixels, layerWidth, layerHeight);
+    setVec2(uniforms.screenSizePixels, screenWidth, screenHeight);
+    setVec2(uniforms.layerCenterPixels,
       box ? box.centerPx[0] : screenWidth / 2,
       box ? box.centerPx[1] : screenHeight / 2);
-    setVec2(uniforms.mcLayerCenterUv,
+    setVec2(uniforms.layerCenterUv,
       box ? box.centerNorm[0] : 0.5,
       box ? box.centerNorm[1] : 0.5);
-    setVec2(uniforms.mcLayerSizeUv,
+    setVec2(uniforms.layerSizeUv,
       box ? box.sizeNorm[0] : 1,
       box ? box.sizeNorm[1] : 1);
-    setVec2(uniforms.mcLayerPivotUv, 0, 0);
-    setVec2(uniforms.mcPreviewPx, screenWidth, screenHeight);
-    setVec2(uniforms.mcProjectPx, screenWidth, screenHeight);
-    setInt(uniforms.mcPassIndex, passIndex);
-    setFloat(uniforms.mcTimeSec, timeSec);
-    setFloat(uniforms.mcAngularVel, velocity ? velocity.angle : 0);
-    setVec2(uniforms.mcLinearVel,
+    setVec2(uniforms.pivotUv, 0, 0);
+    setVec2(uniforms.previewSizePixels, screenWidth, screenHeight);
+    setVec2(uniforms.projectSizePixels, screenWidth, screenHeight);
+    setInt(uniforms.passNumber, passIndex);
+    setFloat(uniforms.timeSeconds, timeSec);
+    setFloat(uniforms.angularVelocity, velocity ? velocity.angle : 0);
+    setVec2(uniforms.linearVelocity,
       velocity ? velocity.x * velocityScale : 0,
       velocity ? velocity.y * velocityScale : 0);
-    setFloat(uniforms.mcScaleVel, velocity ? velocity.scale : 0);
-    setInt(uniforms.mcGuidesVisible, 0);
-    if (uniforms.mcLayerToScreenMat) {
-      gl.uniformMatrix4fv(uniforms.mcLayerToScreenMat, false, box ? box.toScreen : IDENTITY_MAT4);
+    setFloat(uniforms.scaleVelocity, velocity ? velocity.scale : 0);
+    setInt(uniforms.guidesVisible, 0);
+    if (uniforms.layerToScreenMatrix) {
+      gl.uniformMatrix4fv(uniforms.layerToScreenMatrix, false, box ? box.toScreen : IDENTITY_MAT4);
     }
-    if (uniforms.mcScreenToLayerMat) {
-      gl.uniformMatrix4fv(uniforms.mcScreenToLayerMat, false, box ? box.toLayer : IDENTITY_MAT4);
+    if (uniforms.screenToLayerMatrix) {
+      gl.uniformMatrix4fv(uniforms.screenToLayerMatrix, false, box ? box.toLayer : IDENTITY_MAT4);
     }
 
     const output = outputRegion || this.compRegion;
     const input = inputRegion || this.compRegion;
-    setVec2(uniforms.mcCompOrigin, this.compRegion.origin[0], this.compRegion.origin[1]);
-    setVec2(uniforms.mcCompSize, this.compRegion.size[0], this.compRegion.size[1]);
-    setVec2(uniforms.mcOutputOrigin, output.origin[0], output.origin[1]);
-    setVec2(uniforms.mcOutputSize, output.size[0], output.size[1]);
-    setVec2(uniforms.mcInputOrigin, input.origin[0], input.origin[1]);
-    setVec2(uniforms.mcInputSize, input.size[0], input.size[1]);
+    setVec2(uniforms.compositionRegionOrigin, this.compRegion.origin[0], this.compRegion.origin[1]);
+    setVec2(uniforms.compositionRegionSize, this.compRegion.size[0], this.compRegion.size[1]);
+    setVec2(uniforms.outputRegionOrigin, output.origin[0], output.origin[1]);
+    setVec2(uniforms.outputRegionSize, output.size[0], output.size[1]);
+    setVec2(uniforms.inputRegionOrigin, input.origin[0], input.origin[1]);
+    setVec2(uniforms.inputRegionSize, input.size[0], input.size[1]);
   },
 
   getParamBindings(layer, entry) {
@@ -83,20 +83,20 @@ export const compositorUniformMethods = {
     const items = entry.definition.params.map((param) => {
       const uniformName = entry.uniformNames.get(param.id) || param.id;
       const bound = layer.params.find((candidate) => candidate.id === param.id);
-      if (param.type === 'texture') {
+      if (param.type === 'media') {
         return {
           id: param.id,
-          type: 'texture',
-          comp: param.srcType === 'comp',
-          buffer: param.srcType === 'buffer',
-          uniform: entry.uniforms['u_' + uniformName + '_texture'] || null,
-          sizeUniform: entry.uniforms['u_' + uniformName + '_size'] || null,
+          type: 'media',
+          comp: param.sourceKind === 'composition',
+          buffer: param.sourceKind === 'passBuffer',
+          uniform: entry.uniforms[uniformName + 'Image'] || null,
+          sizeUniform: entry.uniforms[uniformName + 'Dimensions'] || null,
         };
       }
       return {
         id: param.id,
         type: param.type,
-        kind: EFFECT_PARAM_GLSL_TYPES[param.type] || null,
+        kind: PARAM_GLSL_TYPES[param.type] || null,
         valueType: param.valueType,
         uniformLocation: entry.uniforms[uniformName] || null,
         channel: bound ? bound.channel : null,
@@ -116,7 +116,7 @@ export const compositorUniformMethods = {
     let textureUnit = 0;
 
     for (const item of items) {
-      if (item.type === 'texture') {
+      if (item.type === 'media') {
         let texture;
         if (item.buffer && sources.passBuffers && sources.passBuffers.has(item.id)) {
           texture = sources.passBuffers.get(item.id);

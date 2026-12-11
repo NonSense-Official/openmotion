@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.259" title="Starfield" summary="Procedural fractal star space inside the layer shape, with adjustable brightness and dark matter." family="procedural" keywords="procedural,random,raster" previewImage="./effect-thumb/thumb-069.webp">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<vector2 key="offset" label="Shift Amount" />
+<numeric key="zoom" value="0.3" minimum="0.01" maximum="9.00" label="Size Factor" increment="0.01" />
+<numeric key="brightness" value="0.0015" minimum="0.0001" maximum="0.300" label="Lightness" increment="0.0001" displayMultiplier="10" />
+<numeric key="darkmatter" value="0.300" minimum="0.001" increment="0.001" maximum="2.00" label="Dark Matter Amount" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+void main(){
+  vec4 tex=sampleTexture(inputImg.image,screenUv);
+  if(tex.a<=0.0001) discard;
+  vec2 uv=((vec2(screenUv.x,1.0-screenUv.y)*screenSizePixels)-layerCenterPixels)/layerSizePixels;
+  uv.y*=layerSizePixels.y/layerSizePixels.x;
+  mat2 yaw=turn(.5+1.0/screenSizePixels.x);
+  mat2 pitch=turn(.8+1.0/screenSizePixels.y);
+  vec3 dir=vec3(uv*zoom,1.); dir.xz*=yaw; dir.xy*=pitch;
+  vec3 origin=vec3(1.,.5,0.5)+vec3(-offset/1000.,-2.);
+  origin.xz*=yaw; origin.xy*=pitch;
+  vec3 volume=vec3(0.);
+  float fade=1.;
+  for(int r=0;r<16;r++){
+    float stepPos=0.1+float(r)*0.1;
+    vec3 p=origin+stepPos*dir*.5;
+    p=abs(vec3(0.850)-mod(p,vec3(1.700)));
+    float previous=0.,density=0.;
+    for(int i=0;i<14;i++){
+      p=abs(p)/dot(p,p)-0.53;
+      float len=length(p);
+      density+=abs(len-previous);
+      previous=len;
+    }
+    float dark=max(0.,darkmatter-density*density*.001);
+    density=density*density*density;
+    if(r>6) fade*=1.-dark;
+    volume+=fade*(1.+vec3(stepPos,stepPos*stepPos,pow(stepPos,4.))*density*brightness);
+    fade*=0.730;
+  }
+  gl_FragColor=vec4(mix(vec3(0.,volume.g,length(volume)),volume,0.450)*.01,1.);
+}
+]]></program>
+</effectDefinition>

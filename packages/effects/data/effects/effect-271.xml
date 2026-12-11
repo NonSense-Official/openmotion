@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.271" title="Swing" summary="Swings the layer angle back and forth between two limit angles following a chosen wave." automaticTransform="true" family="transform" keywords="transform,auto,shake,parenting,camera" previewImage="./effect-thumb/thumb-073.webp">
+  <settings>
+    <numeric key="freq" value="2.0" minimum="0.1" maximum="16.0" increment="0.01" marks="1,2,4,8" label="Repetition Rate" valueKind="hertz" />
+    <numeric key="a1" value="-30" minimum="-180.0" maximum="180.0" increment="0.1" label="First Tilt Angle" valueKind="degrees" snapPoints="-135,-90,-45,0,45,90,135" marks="-180,-135,-90,-45,0,45,90,135,180" origin="0" />
+    <numeric key="a2" value="30" minimum="-180.0" maximum="180.0" increment="0.1" label="Second Tilt Angle" valueKind="degrees" snapPoints="-135,-90,-45,0,45,90,135" marks="-180,-135,-90,-45,0,45,90,135,180" origin="0" />
+    <numeric key="phase" value="0" minimum="0" maximum="2" increment="0.01" marks="1" label="Cycle Offset" />
+    <choice key="type" value="0" presentation="inlineOptions" label="Wave Amount">
+      <option label="Sine Curve" value="0" />
+      <option label="Triangle Wave" value="1" />
+    </choice>
+  </settings>
+  <behavior language="javascript"><![CDATA[
+    function evaluateFrame(frame, layer, settings) {
+      const positionWave = settings.freq + settings.phase;
+      const swing = settings.type == 0
+        ? Math.sin(positionWave * 3.14159)
+        : motioncraftScript.triangle(positionWave / 2.0);
+      const mixture = (swing + 1.0) / 2.0;
+      layer.transform.angle += settings.a1 + (settings.a2 - settings.a1) * mixture;
+      return layer;
+    }
+  ]]></behavior>
+</effectDefinition>

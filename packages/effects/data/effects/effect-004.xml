@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.004" title="Blend/Color Dodge" hidden="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="comp" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float dodgeChannel(float beneath, float overlay) {
+            float gap = 1.0 - overlay;
+            return beneath / gap;
+        }
+        void main() {
+            vec4 incoming = sampleTexture(inputImg.image, screenUv);
+            vec4 backdrop = sampleTexture(comp.image, screenUv);
+            vec3 scaledBackdrop = backdrop.rgb * incoming.a;
+            vec3 brightened = vec3(
+                dodgeChannel(scaledBackdrop.r, incoming.r),
+                dodgeChannel(scaledBackdrop.g, incoming.g),
+                dodgeChannel(scaledBackdrop.b, incoming.b));
+            gl_FragColor = vec4(brightened, incoming.a);
+        }
+]]></program>
+</effectDefinition>

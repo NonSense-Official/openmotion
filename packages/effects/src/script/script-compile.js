@@ -10,20 +10,20 @@ function compileScriptEffect(effect, log) {
     simplexNoise: simplexNoise3D
   };
   const label = effect.filename || effect.id;
-  let animate;
+  let evaluateFrame;
   try {
     const factory = new Function(
-      'MC',
-      effect.script.code + "\n;return typeof animate === 'function' ? animate : null;"
+      'motioncraftScript',
+      effect.script.code + "\n;return typeof evaluateFrame === 'function' ? evaluateFrame : null;"
     );
-    animate = factory(host);
+    evaluateFrame = factory(host);
   } catch (error) {
     throw new Error('Script error (' + label + '): ' + error.message);
   }
-  if (typeof animate !== 'function') {
-    throw new Error('Script in ' + label + ' must define animate(env, el, p).');
+  if (typeof evaluateFrame !== 'function') {
+    throw new Error('Script in ' + label + ' must define evaluateFrame(frame, layer, settings).');
   }
-  return { animate };
+  return { evaluateFrame };
 }
 
 export { compileScriptEffect };

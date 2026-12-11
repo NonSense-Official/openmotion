@@ -12,18 +12,18 @@
           <div class="card">
             <div class="card-head">
               <svg class="i"><use href="#i-file"/></svg>
-              <h2>Preset XML</h2>
+              <h2>Preset project</h2>
             </div>
             <label class="drop">
               <svg class="i"><use href="#i-upload"/></svg>
-              <span class="drop-title" id="xmlBtnTxt">Select .xml file</span>
+              <span class="drop-title" id="xmlBtnTxt">Select project file</span>
               <span class="drop-sub">You can select 2 files at once (preset + group/cc). Files can also be dragged onto this screen.</span>
-              <input accept=".xml,text/xml,application/xml" hidden id="impXml" multiple type="file">
+              <input accept=".json,.xml,.xml2,application/json,text/xml,application/xml" hidden id="impXml" multiple type="file">
             </label>
             <label class="field" id="impPickRow" style="display:none">Preset to play
               <select id="impPick"></select>
             </label>
-            <div class="status-box" id="impState">select an .xml file to start</div>
+            <div class="status-box" id="impState">select a project file to start</div>
             <button class="btn sm" id="impReset" type="button">
               <svg class="i sm"><use href="#i-restart"/></svg>Back to sample preset
             </button>
@@ -34,26 +34,26 @@
               <h2>Load from MotionCraft link</h2>
             </div>
             <div class="url-row">
-              <input aria-label="Link MotionCraft" autocapitalize="off" id="urlShare" inputmode="url" placeholder="https://example.com/scene.xml or /project/..." spellcheck="false" type="url">
+              <input aria-label="Link MotionCraft" autocapitalize="off" id="urlShare" inputmode="url" placeholder="https://example.com/project.json or /project/..." spellcheck="false" type="url">
               <button class="btn" id="urlShareGo" type="button">Load</button>
             </div>
-            <label class="field" id="urlSharePickRow" style="display:none">Project XML from Package
+            <label class="field" id="urlSharePickRow" style="display:none">Project from package
               <select id="urlSharePick"></select>
             </label>
-            <div class="status-box" id="urlShareState">no XML yet</div>
-            <div class="hint">Links containing scene XML load directly. Other links need an installed import addon.</div>
+            <div class="status-box" id="urlShareState">no project yet</div>
+            <div class="hint">Links containing a MotionCraft project or external scene XML load directly. Other links need an installed import addon.</div>
           </div>
           <div class="card">
             <div class="card-head">
               <svg class="i"><use href="#i-download"/></svg>
-              <h2>Load XML from Google Drive</h2>
+              <h2>Load project from Google Drive</h2>
             </div>
             <div class="url-row">
               <input aria-label="Link Google Drive" autocapitalize="off" id="urlDrive" inputmode="url" placeholder="https://drive.google.com/file/d/ID/view?usp=drivesdk" spellcheck="false" type="url">
               <button class="btn" id="urlDriveGo" type="button">Load</button>
             </div>
-            <div class="status-box" id="urlDriveState">no XML yet</div>
-            <div class="hint">For <b>.xml</b> files shared on Drive with "Anyone with the link" access. Preset media files (photo/video/audio) still have to be added yourself.</div>
+            <div class="status-box" id="urlDriveState">no project yet</div>
+            <div class="hint">For project files shared on Drive with "Anyone with the link" access. Preset media files (photo/video/audio) still have to be added yourself.</div>
           </div>
         </section>
         <section class="pane" id="pane-media">
@@ -124,7 +124,7 @@
               <svg class="i"><use href="#i-music"/></svg>
               <h2>Scene audio tracks</h2>
             </div>
-            <div class="hint">Audio tracks from the XML. Select an audio file for each slot or upload a new one.</div>
+            <div class="hint">Audio tracks from the project. Select an audio file for each slot or upload a new one.</div>
             <div class="stack" id="audioRows">
               <div class="empty">Loading audio...</div>
             </div>

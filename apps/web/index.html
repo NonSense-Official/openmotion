@@ -151,9 +151,9 @@
         </button>
       </div>
       <div class="top-actions">
-        <button class="btn ghost" id="hdrOpen" title="Open preset XML file" type="button">
+        <button class="btn ghost" id="hdrOpen" title="Open preset project file" type="button">
           <svg class="i"><use href="#i-file"/></svg>
-          <span class="hide-sm">Open XML</span>
+          <span class="hide-sm">Open project</span>
         </button>
         <a class="btn ghost" href="preview.html" title="Effect preview">
           <svg class="i"><use href="#i-zap"/></svg>
@@ -180,7 +180,7 @@
       <button aria-label="Zoom preview in or out" class="stage-btn" id="stageBtnSize" title="Zoom preview in / out" type="button">
         <svg class="i sm"><use href="#i-expand"/></svg>
       </button>
-      <div id="dropHint">Drop files here (XML, photo, video, audio)</div>
+      <div id="dropHint">Drop files here (project, photo, video, audio)</div>
       <div id="debugOverlay" style="display:none; position:absolute; top:8px; left:8px; z-index:10; background:rgba(0,0,0,0.85); border:1px solid rgba(31,200,238,0.5); border-radius:8px; padding:8px; max-width:280px; max-height:85%; overflow-y:auto; font-family:monospace; font-size:11px; color:#fff; backdrop-filter:blur(4px);">
         <div style="font-weight:bold; color:var(--accent); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
           <span>🔍 Inspector Debug Engine</span>
@@ -230,7 +230,7 @@
       <section class="s-start" hidden id="sp-start">
         <div class="s-start-title">Enter a MotionCraft link</div>
         <div class="s-start-row">
-          <input aria-label="Link MotionCraft" autocapitalize="off" id="sMotionCraftInput" inputmode="url" placeholder="/project/<id> or XML link" spellcheck="false" type="url">
+          <input aria-label="Link MotionCraft" autocapitalize="off" id="sMotionCraftInput" inputmode="url" placeholder="/project/<id> or project link" spellcheck="false" type="url">
           <button class="btn primary sm" id="sMotionCraftLoad" type="button">Open</button>
         </div>
         <div class="s-start-error" hidden id="sMotionCraftError"></div>

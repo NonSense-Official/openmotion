@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.008" title="Blend/Darker Color" hidden="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="comp" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float weightedScore(vec3 colour) {
+            vec3 scaled = colour * vec3(0.2126, 0.7152, 0.0722);
+            return dot(scaled, scaled);
+        }
+        void main() {
+            vec4 overlayPixel = sampleTexture(inputImg.image, screenUv);
+            vec4 basePixel = sampleTexture(comp.image, screenUv);
+            vec3 baseColour = basePixel.rgb * overlayPixel.a;
+            bool overlayIsBrighter =
+                weightedScore(overlayPixel.rgb) > weightedScore(baseColour);
+            vec3 winner = overlayIsBrighter ? baseColour : overlayPixel.rgb;
+            gl_FragColor = vec4(winner, overlayPixel.a);
+        }
+]]></program>
+</effectDefinition>

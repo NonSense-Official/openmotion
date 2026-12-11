@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.043" title="Block Dissolve" summary="Fades the layer out tile by tile in a seeded random order." keywords="block,opacity,visibility,random,raster" family="opacity" previewImage="./icons/icon-066.svg" retired="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <numeric key="amount" value="0.75" minimum="0.0" maximum="1.0" increment="0.005" label="Effect Power" />
+        <numeric key="size" value="10" minimum="1" maximum="500" increment="1" label="Dimensions" />
+        <numeric key="stretch" value="0.0" minimum="-2000" maximum="2000" label="Elongation" increment="0.1" marks="0" />
+        <numeric key="seed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
+        <numeric key="fade" value="0" minimum="0" maximum="0.5" increment="0.01" label="Fade Amount" />
+        <vector2 key="offset" label="Shift Amount" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float tileNoise(vec2 cell) {
+            float phase = mod(cell.x * 719.310 + cell.y * 178.233, 3.14);
+            return fract(sin(phase) * 33758.5453);
+        }
+
+        void main() {
+            vec4 source = sampleTexture(inputImg.image, screenUv);
+            vec2 flipped = vec2(screenUv.x, 1.0 - screenUv.y);
+            vec2 grid = floor(flipped * screenSizePixels - layerCenterPixels) / layerSizePixels;
+            grid.x *= layerSizePixels.x / layerSizePixels.y;
+            grid = (grid - offset / 1000.0) * (min(layerSizePixels.x, layerSizePixels.y) / size);
+            if (stretch < 0.0) {
+                grid.x /= 1.0 - stretch;
+            } else {
+                grid.y /= 1.0 + stretch;
+            }
+
+            float seedScale = mod(seed * 3197.3791, 2.8) + 2.7;
+            float roll = tileNoise(floor(grid) * seedScale);
+            float softness = max(fade, 0.00001);
+            float pivot = 0.5 + (amount - 0.5) * (1.0 + 2.0 * softness);
+            float kept = smoothstep(pivot - softness, pivot + softness, roll);
+            gl_FragColor = source * kept;
+        }
+]]></program>
+</effectDefinition>

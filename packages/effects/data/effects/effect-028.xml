@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.028" title="Blink" summary="Hides the layer for part of every cycle so it appears to blink." family="opacity" previewImage="./effect-thumb/thumb-004.webp" keywords="opacity,visibility,auto">
+    <settings>
+        <numeric key="freq" value="2.0" minimum="0.1" maximum="16.0" label="Repetition Rate" valueKind="hertz" />
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            var cyclePosition = settings.freq - Math.floor(settings.freq);
+            if (cyclePosition > 0.5) {
+                layer.alpha = 0.0;
+            }
+            return layer;
+        }
+]]></behavior>
+</effectDefinition>

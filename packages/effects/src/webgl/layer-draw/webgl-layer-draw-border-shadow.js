@@ -12,9 +12,9 @@ export const borderShadowPassMethods = {
     if (this.borderShadowProgram !== undefined) return this.borderShadowProgram;
     const isWebGL2 = this.webglVersion >= 2;
     const header = isWebGL2
-      ? '#version 300 es\nprecision highp float;\nin vec2 v_texCoord;\nout vec4 mcFragColor;\n'
+      ? '#version 300 es\nprecision highp float;\nin vec2 v_texCoord;\nout vec4 fragmentColorOutput;\n'
       : 'precision highp float;\nvarying vec2 v_texCoord;\n';
-    const outputName = isWebGL2 ? 'mcFragColor' : 'gl_FragColor';
+    const outputName = isWebGL2 ? 'fragmentColorOutput' : 'gl_FragColor';
     const sampleName = isWebGL2 ? 'texture' : 'texture2D';
     const fragmentSource = header + `
 uniform sampler2D u_image;

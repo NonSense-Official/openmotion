@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.114" title="Grid" summary="Legacy version that draws a line grid over the layer, for projects already using it." family="procedural" keywords="procedural,pattern,raster" previewImage="./effect-thumb/thumb-027.webp" retired="true">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<vector2 key="position" label="Shift Amount" />
+<numeric key="spacing" value=".1" minimum=".01" maximum="2.0" label="Gap Size" increment="0.001" marks="10" />
+<numeric key="width" value="0.005" minimum="0.0" maximum="2.0" label="Horizontal Size" increment="0.001" marks="0.5" />
+<color key="color" value="#FF2D1EF6" label="Chosen Colour" allowsAlpha="false" />
+<toggle key="punchout" value="false" label="Cut Out" />
+<numeric key="smoothing" value="0.05" minimum="0.0" maximum="1.0" label="Softening" />
+<toggle key="screenSpace" value="false" label="Screen Coordinates" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float axisLine(float coord,float lineWidth,float softness){
+ float phase=fract(coord/spacing);
+ float ridge=1.0-abs(phase-0.5)*2.0;
+ return smoothstep(1.0-lineWidth-softness,1.0-lineWidth+softness,ridge);
+}
+void main(){
+ vec4 base=sampleTexture(inputImg.image,screenUv);
+ vec2 plane=screenSpace?screenUv:layerUv;
+ plane.x*=screenSpace?screenSizePixels.x/screenSizePixels.y:layerSizePixels.x/layerSizePixels.y;
+ plane=vec2(plane.x,1.0-plane.y)-vec2(0.5)-position/1000.0;
+ float lineWidth=clamp(width/spacing,0.0,1.0);
+ float softness=lineWidth*smoothing;
+ softness=mix(softness,max(softness,lineWidth*0.5),smoothstep(0.012,0.01,width));
+ softness=mix(softness,max(softness,lineWidth),smoothstep(0.006,0.005,width));
+ float cover=max(axisLine(plane.x,lineWidth,softness),axisLine(plane.y,lineWidth,softness));
+ if(punchout){ gl_FragColor=base*(1.0-cover); return; }
+ vec4 line=color*cover*base.a;
+ gl_FragColor=line+base*(1.0-line.a);
+}
+]]></program>
+</effectDefinition>

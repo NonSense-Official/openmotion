@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.079" title="Dots" summary="Legacy version that scatters random two-colour dots over the layer, kept for projects already using it." family="procedural" keywords="particle,procedural,random,raster" previewImage="./effect-thumb/thumb-018.webp" retired="true">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<numeric key="scale" value="16.0" minimum="1.0" maximum="200.0" increment="0.25" label="Size Factor" />
+<numeric key="phase" value="0.0" minimum="-99.0" maximum="99.0" increment="0.005" label="Cycle Offset" />
+<numeric key="radius" value="0.2" minimum="0.0" maximum="1.0" increment="0.005" label="Radial Reach" />
+<numeric key="feather" value="0.1" minimum="0.0" maximum="1.0" increment="0.005" label="Edge Softness" />
+<color key="color" value="#FFFFFFFF" label="Colour Slot 1" allowsAlpha="false" />
+<color key="color2" value="#FF000000" label="Colour Slot 2" allowsAlpha="false" />
+<range key="density" value="2" minimum="1" maximum="3" label="Thickness" increment="1" valueKind="wholeNumber" marks="1,2,3,4,5,6,7,8,9" />
+<vector2 key="position" label="Placement" />
+<numeric key="fill" value="0.0" minimum="0.0" maximum="1.0" increment="0.0025" valueKind="percentage" label="Filled Output" />
+<numeric key="seed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float cellHash(vec2 p){ return fract(sin(dot(p,vec2(73.7,157.3)))*19341.17); }
+float blendedNoise(vec2 p){
+ vec2 c=floor(p); vec2 f=fract(p); vec2 w=f*f*(3.0-2.0*f);
+ return mix(mix(cellHash(c),cellHash(c+vec2(1.,0.)),w.x),mix(cellHash(c+vec2(0.,1.)),cellHash(c+vec2(1.,1.)),w.x),w.y);
+}
+vec2 pointInCell(vec2 p){ return vec2(blendedNoise(p),blendedNoise(p+vec2(419.1,263.7))); }
+void main(){
+ vec4 base=sampleTexture(inputImg.image,screenUv);
+ vec2 plane=layerUv.st; plane.x*=layerSizePixels.x/layerSizePixels.y;
+ plane=(plane-vec2(0.5)-position/1200.0)*scale;
+ vec2 home=floor(plane); vec2 inside=fract(plane);
+ float nearest=1000.0; vec2 owner=vec2(0.); float slot=0.;
+ float turn=phase*6.2831853;
+ for(int dy=-1;dy<=1;dy++) for(int dx=-1;dx<=1;dx++){
+  vec2 around=vec2(float(dx),float(dy));
+  for(int k=0;k<int(density);k++){
+   vec2 raw=pointInCell(home+around+vec2(211.9,337.3)*float(k)+vec2(67.1,149.9)*seed);
+   vec2 dotAt=vec2(0.5)+0.5*sin(turn+6.2831853*raw);
+   float d=length(around+dotAt-inside);
+   if(d<nearest){ nearest=d; owner=home+around; slot=float(k); }
+  }
+ }
+ float pick=cellHash(owner+vec2(slot,-slot)+vec2(503.3,127.7)*seed);
+ float cover=smoothstep(1.0-radius,1.0-radius*(1.0-feather),1.0-nearest);
+ vec4 under=base*fill;
+ vec4 dotCol=mix(color,color2,pick)*cover*base.a;
+ gl_FragColor=dotCol+under*(1.0-dotCol.a);
+}
+]]></program>
+</effectDefinition>

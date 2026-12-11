@@ -65,13 +65,18 @@ async function runStillFrameExport() {
   link.click();
 }
 
-function serializedScene() {
-  return engine()?.serializeActiveScene ? engine().serializeActiveScene() : '';
+function serializedProject() {
+  return engine()?.serializeActiveProject ? engine().serializeActiveProject() : null;
 }
 
-function runXmlExport() {
-  const xml = serializedScene();
-  if (xml) saveBlob(new Blob([xml], { type: 'application/xml' }), `${sceneTitle('motioncraft_preset')}.xml`);
+function runProjectExport() {
+  const project = serializedProject();
+  if (project) {
+    saveBlob(
+      new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }),
+      `${sceneTitle('motioncraft_preset')}.json`,
+    );
+  }
 }
 
 function runPackageExport(asTemplate) {
@@ -79,7 +84,7 @@ function runPackageExport(asTemplate) {
     name: sceneTitle('Template MotionCraft'),
     isTemplate: Boolean(asTemplate),
     exportedAt: new Date().toISOString(),
-    xml: serializedScene(),
+    project: serializedProject(),
     media: engine()?.activeScene?.media || [],
   };
   const extension = asTemplate ? '.mctemplate' : '.mcproject';
@@ -96,7 +101,7 @@ export async function dispatchExport(sheet) {
   if (chosen === 'video') await runVideoExport();
   else if (chosen === 'sequence') await runSequenceExport();
   else if (chosen === 'currentframe') await runStillFrameExport();
-  else if (chosen === 'xml') runXmlExport();
+  else if (chosen === 'xml' || chosen === 'project') runProjectExport();
   else if (chosen === 'package' || asTemplate) runPackageExport(asTemplate);
   else if (chosen === 'gif') alert('GIF format will be handled in a later build.');
 }

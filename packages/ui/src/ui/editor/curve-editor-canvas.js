@@ -71,7 +71,7 @@ export function paintCurve() {
     plotX(1), plotY(1),
   );
   const evaluate = internalFunction('resolveEasingFunction');
-  if (editor.group === 'bezier' || editor.easingValue.startsWith('cubicBezier') || editor.easingValue === 'linear' || !evaluate) {
+  if (editor.group === 'bezier' || editor.easingValue.startsWith('bezier') || editor.easingValue === 'linear' || !evaluate) {
     bezierPath();
   } else {
     const easingFunction = evaluate(editor.easingValue);
@@ -142,7 +142,7 @@ export function syncPanel() {
   const keyframeIcon = elementById('mc-curve-img-kf');
   if (!property || !property.kfs || property.kfs.length < 2) {
     if (warning) warning.style.display = 'flex';
-    if (keyframeIcon) keyframeIcon.src = './icons/mc_add_keyframe.svg';
+    if (keyframeIcon) keyframeIcon.src = './icons/icon-007.svg';
     paintCurve();
     return;
   }
@@ -150,7 +150,7 @@ export function syncPanel() {
   const now = playheadSeconds();
   const onKeyframe = property.kfs.some((frame) => Math.abs(Number(frame.t) - now) < 0.002);
   if (keyframeIcon) {
-    keyframeIcon.src = onKeyframe ? './icons/mc_delete_keyframe.svg' : './icons/mc_add_keyframe.svg';
+    keyframeIcon.src = onKeyframe ? './icons/icon-050.svg' : './icons/icon-007.svg';
   }
   const segment = segmentAtPlayhead(property);
   if (segment) {

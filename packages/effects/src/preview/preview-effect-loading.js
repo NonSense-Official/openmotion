@@ -28,7 +28,7 @@ function prepareScriptEffect(renderer, effect) {
   );
   renderer.mode = 'script';
   renderer.lastScriptText = null;
-  renderer.scriptSampleText = /el\.text/.test(effect.script.code) ? 'Sample 1234.5' : '';
+  renderer.scriptSampleText = /layer\.text/.test(effect.script.code) ? 'Sample 1234.5' : '';
   renderer.log('[SCRIPT] Property animator effect: alpha/position/scale/rotation applied to the image.');
   if (renderer.scriptSampleText) {
     renderer.log('[SCRIPT] This effect changes the layer text; sample text used: ' +
@@ -44,9 +44,9 @@ export function loadPreviewEffect(renderer, effect) {
     scriptAnimator = prepareShaderEffect(renderer, effect);
   } else if (effect.script && effect.script.code) {
     scriptAnimator = prepareScriptEffect(renderer, effect);
-  } else if (effect.script && effect.script.external) {
+  } else if (effect.script && effect.script.builtIn) {
     throw new Error('Effect ' + effect.id + ' uses a built-in script (' +
-      effect.script.external + ') that runs native in MotionCraft, so it cannot be previewed on the web yet.');
+      effect.script.builtIn + ') that runs native in MotionCraft, so it cannot be previewed on the web yet.');
   } else {
     throw new Error('Effect ' + effect.id +
       ' is implemented native in MotionCraft (not a shader/script), so it cannot be previewed on the web yet.');

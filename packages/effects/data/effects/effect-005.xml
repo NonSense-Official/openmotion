@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.005" title="Blend/Color Multiply" hidden="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="comp" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec4 foreground = sampleTexture(inputImg.image, screenUv);
+            vec4 behind = sampleTexture(comp.image, screenUv);
+            vec4 flattened = mix(vec4(1.0), behind, behind.a);
+            gl_FragColor = foreground * flattened;
+        }
+]]></program>
+</effectDefinition>

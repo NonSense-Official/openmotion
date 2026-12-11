@@ -1,0 +1,68 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.241" title="Smooth Bevel" summary="Gives the layer shape a smooth lit bevelled edge with separate diffuse light and sheen." previewImage="./icons/icon-066.svg" family="drawing" keywords="edge,drawing,raster">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<media key="xDistBuf" sourceKind="passBuffer" />
+<range key="radius" value="44.0" minimum="0.0" maximum="200.0" label="Radial Reach" logarithmicScale="2.5" />
+<range key="angle_d" value="45.0" minimum="0.0" maximum="360.0" label="Diffuse Light Tilt" valueKind="wholeNumber" marks="0,45,90,135,180,225,270,315" />
+<range key="angle_s" value="45.0" minimum="0.0" maximum="360.0" label="Specular Highlight Tilt" valueKind="wholeNumber" marks="0,45,90,135,180,225,270,315" />
+<color key="color_d" value="#FFFFFFFF" label="Diffuse Light Colour" allowsAlpha="false" />
+<color key="color_s" value="#FFFFFFFF" label="Specular Highlight Colour" allowsAlpha="false" />
+<range key="intensity_d" value="0.5" minimum="0.0" maximum="1.0" label="Diffuse Light Force" />
+<range key="intensity_s" value="1.0" minimum="0.0" maximum="1.0" label="Specular Highlight Force" />
+<range key="elevation_d" value="0.0" minimum="0.0" maximum="5.0" label="Diffuse Light Height Angle" />
+<range key="elevation_s" value="2.2" minimum="0.0" maximum="5.0" label="Specular Highlight Height Angle" />
+<range key="spec" value="35.0" minimum="1.0" maximum="50.0" label="Specular Coefficient Value" />
+</settings>
+<renderPasses>x
+<renderPass writesTo="xDistBuf" />
+<renderPass />
+</renderPasses>
+<program programKind="fragment"><![CDATA[
+vec2 packDistance(float v){
+  highp vec2 enc=fract(vec2(1.0,255.0)*v);
+  enc.x-=enc.y/255.0;
+  return enc;
+}
+float unpackDistance(vec2 v){return dot(v,vec2(1.0,1.0/255.0))*16383.0;}
+void main(){
+  vec2 imgSize=textureSizeOf(inputImg.dimensions);
+  float scaledRadius=radius*length(imgSize)/length(vec2(1024,1024));
+  int reach=max(1,int(scaledRadius));
+  vec2 texel=1.0/imgSize;
+  if(passNumber==0){
+    vec2 nearest=vec2(16383.0);
+    for(int i=-reach;i<0;i++){
+      float a=sampleTexture(inputImg.image,vec2(screenUv.s+float(i)*texel.x,screenUv.t)).a;
+      nearest.x=min(nearest.x,a<0.003?abs(float(i)):scaledRadius*2.0);
+    }
+    for(int i=0;i<reach;i++){
+      float a=sampleTexture(inputImg.image,vec2(screenUv.s+float(i)*texel.x,screenUv.t)).a;
+      nearest.y=min(nearest.y,a<0.003?abs(float(i)):scaledRadius*2.0);
+    }
+    gl_FragColor=vec4(packDistance(nearest.x/16383.0),packDistance(nearest.y/16383.0));
+    return;
+  }
+  vec4 quadrant=vec4(16383.0);
+  for(int i=-reach;i<reach;i++){
+    vec4 packed=sampleTexture(xDistBuf.image,vec2(screenUv.s,screenUv.t+float(i)*texel.y));
+    vec2 horizontal=vec2(unpackDistance(packed.rg),unpackDistance(packed.ba));
+    vec2 diagonal=vec2(length(vec2(horizontal.x,abs(float(i)))),length(vec2(horizontal.y,abs(float(i)))));
+    if(i<0) quadrant.zw=min(quadrant.zw,diagonal);
+    else quadrant.xy=min(quadrant.xy,diagonal);
+  }
+  vec4 shaped=smoothstep(0.0,1.0,quadrant/scaledRadius);
+  vec3 slope=(vec3(-1.,1.,-1.)*shaped.x+vec3(1.,1.,-1.)*shaped.y
+             +vec3(-1.,-1.,-1.)*shaped.z+vec3(1.,-1.,-1.)*shaped.w)/4.0;
+  vec3 normal=normalize(slope);
+  float diffuseAngle=angle_d*0.0174533, specularAngle=angle_s*0.0174533;
+  vec3 diffuseLight=vec3(cos(diffuseAngle),-sin(diffuseAngle),-elevation_d);
+  vec3 specularLight=vec3(cos(specularAngle),-sin(specularAngle),-elevation_s);
+  vec4 original=sampleTexture(inputImg.image,screenUv.st);
+  vec4 diffuse=color_d*dot(normal,normalize(diffuseLight))*intensity_d*original.a;
+  vec4 specular=color_s*pow(dot(normal,normalize(specularLight)),spec)*intensity_s*original.a;
+  vec4 result=diffuse+original*(1.0-diffuse.a);
+  gl_FragColor=specular+result*(1.0-specular.a);
+}
+]]></program>
+</effectDefinition>

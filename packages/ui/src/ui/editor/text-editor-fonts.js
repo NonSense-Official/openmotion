@@ -1,5 +1,5 @@
 import { mcInternal } from '../shared/ui-store.js';
-import { MC_FONTS } from '../../catalog/fonts/fonts-catalog.js';
+import { FONT_CATALOG } from '../../catalog/fonts/fonts-catalog.js';
 import { editing, byId, markChanged, setText, ensureGoogleFont, closeTextPopups } from './text-editor-state.js';
 
 function fontChoiceNode(font, className, previewClass, nameClass, previewText, onPick) {
@@ -23,7 +23,7 @@ export function buildQuickFontList() {
   const host = byId('mc-text-minifont-list');
   if (!host) return;
   host.innerHTML = '';
-  MC_FONTS.slice(0, 12).forEach((font) => {
+  FONT_CATALOG.slice(0, 12).forEach((font) => {
     host.appendChild(fontChoiceNode(
       font,
       'mc-mini-font-item',
@@ -43,7 +43,7 @@ export function buildFontBrowser(filterText = '') {
   if (!grid) return;
   grid.innerHTML = '';
   const query = filterText.toLowerCase().trim();
-  MC_FONTS
+  FONT_CATALOG
     .filter((font) => !query || font.name.toLowerCase().includes(query))
     .forEach((font) => {
       grid.appendChild(fontChoiceNode(
@@ -83,7 +83,7 @@ export function importFontFile(file, modal) {
         if (!mcInternal.renderEngine.customFonts) mcInternal.renderEngine.customFonts = new Map();
         mcInternal.renderEngine.customFonts.set(fontName, fontName);
       }
-      MC_FONTS.unshift({ name: fontName, family: fontName, popular: true });
+      FONT_CATALOG.unshift({ name: fontName, family: fontName, popular: true });
       chooseFont(fontName);
       if (modal) modal.classList.remove('open');
     } catch (error) {

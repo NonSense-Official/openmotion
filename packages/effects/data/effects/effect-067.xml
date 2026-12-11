@@ -1,0 +1,97 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.067" title="Cube" summary="Wraps the layer onto the surface of a three-dimensional block that can be rotated and lit." family="3d" previewImage="./effect-thumb/thumb-013.webp" allowsOverdraw="true" keywords="3d,shape,lighting,raster" maximumOverdraw="0.2" trial="false" retired="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <rotation key="orient" label="Facing" />
+        <numeric key="width" value="1.0" minimum="0.01" maximum="10" label="Horizontal Size" increment="0.001" marks="1" />
+        <numeric key="height" value="1.0" minimum="0.01" maximum="10" label="Vertical Size" increment="0.001" marks="1" />
+        <numeric key="depth" value="1.0" minimum="0.01" maximum="10" label="Depth Amount" increment="0.001" marks="1" />
+        <numeric key="crop" value="1" minimum="0.01" maximum="2.0" label="Trim Amount" increment="0.001" marks="1.0" />
+        <numeric key="zdist" value="0" minimum="0" maximum="10.0" label="Distance Amount" increment="0.001" marks="1.0" />
+        <group heading="Lighting Source" />
+        <toggle key="enableLight" value="true" label="Turn On Lighting" activates="lightIntensity,lightColor,light,lightDepth" />
+        <numeric key="lightIntensity" value="0.3" minimum="0" maximum="1" increment="0.001" label="Force Level" valueKind="percentage" initiallyEnabled="false" />
+        <color key="lightColor" value="#FFFFFFFF" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+        <numeric key="light" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" initiallyEnabled="false" />
+        <numeric key="lightDepth" value="-0.1" minimum="-5" maximum="5" label="Height Angle" increment="0.01" marks="0" initiallyEnabled="false" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        mat4 rigidInverse(mat4 m) {
+            return mat4(m[0][0], m[1][0], m[2][0], 0.0,
+                        m[0][1], m[1][1], m[2][1], 0.0,
+                        m[0][2], m[1][2], m[2][2], 0.0,
+                        -dot(m[0].xyz, m[3].xyz),
+                        -dot(m[1].xyz, m[3].xyz),
+                        -dot(m[2].xyz, m[3].xyz), 1.0);
+        }
+        // Slab test in box space. Returns hit distance, or -1 on a miss;
+        // faceNormal receives the object-space normal of the entry face.
+        float slabHit(vec3 origin, vec3 dir, vec3 halfSize, out vec3 faceNormal) {
+            vec3 inv = 1.0 / dir;
+            vec3 nearT = (-halfSize - origin) * inv;
+            vec3 farT = (halfSize - origin) * inv;
+            vec3 lo = min(nearT, farT);
+            vec3 hi = max(nearT, farT);
+            float enter = max(max(lo.x, lo.y), lo.z);
+            float exitT = min(min(hi.x, hi.y), hi.z);
+            faceNormal = vec3(0.0);
+            if (enter > exitT || exitT < 0.0) return -1.0;
+            if (enter == lo.x) faceNormal = vec3(-sign(dir.x), 0.0, 0.0);
+            else if (enter == lo.y) faceNormal = vec3(0.0, -sign(dir.y), 0.0);
+            else faceNormal = vec3(0.0, 0.0, -sign(dir.z));
+            return enter;
+        }
+        vec3 faceTexture(vec3 localPos, vec3 localNormal, vec3 halfSize) {
+            vec2 uv;
+            if (abs(localNormal.x) > 0.5) uv = localPos.yz / halfSize.yz;
+            else if (abs(localNormal.y) > 0.5) uv = localPos.zx / halfSize.zx;
+            else uv = localPos.xy / halfSize.xy;
+            uv = mod(crop * 0.5 * uv + 0.5, 1.0);
+            vec2 screenUv = (vec4(uv, 0.0, 1.0) * layerToScreenMatrix).xy;
+            return sampleTexture(inputImg.image, screenUv).xyz;
+        }
+        void main() {
+            vec2 plane = layerUv - 0.5;
+            plane.x *= layerSizePixels.x / layerSizePixels.y;
+            vec3 eye = vec3(0.0, 0.0, 2.0);
+            vec3 viewDir = normalize(vec3(plane.x, plane.y, -2.0));
+            mat4 shift = mat4(1.0, 0.0, 0.0, 0.0,
+                              0.0, 1.0, 0.0, 0.0,
+                              0.0, 0.0, 1.0, 0.0,
+                              0.0, 0.0, -zdist, 1.0);
+            mat4 toWorld = shift * orient;
+            mat4 toLocal = rigidInverse(toWorld);
+            vec3 halfSize = vec3(width, height, depth) * 0.5;
+            vec3 localEye = (toLocal * vec4(eye, 1.0)).xyz;
+            vec3 localDir = (toLocal * vec4(viewDir, 0.0)).xyz;
+            vec3 localNormal;
+            float dist = slabHit(localEye, localDir, halfSize, localNormal);
+            if (dist <= 0.0) {
+                gl_FragColor = vec4(0.0);
+                return;
+            }
+            vec3 worldNormal = normalize((toWorld * vec4(localNormal, 0.0)).xyz);
+            vec3 hitPoint = eye + viewDir * dist;
+            vec3 localPoint = (toLocal * vec4(hitPoint, 1.0)).xyz;
+            vec3 albedo = faceTexture(localPoint, localNormal, halfSize);
+            albedo = albedo * albedo * 1.5;
+            if (!enableLight) {
+                gl_FragColor = vec4(albedo, 1.0);
+                return;
+            }
+            float ang = light * 0.0174533;
+            vec3 lampDir = normalize(vec3(cos(ang), -sin(ang), lightDepth));
+            vec3 shadowOrigin = (toLocal * vec4(hitPoint + 0.01 * worldNormal, 1.0)).xyz;
+            vec3 shadowDir = (toLocal * vec4(lampDir, 0.0)).xyz;
+            vec3 ignored;
+            float blocked = slabHit(shadowOrigin, shadowDir, halfSize, ignored);
+            float diffuse = clamp(dot(worldNormal, lampDir), 0.0, 1.0);
+            if (blocked > 0.0) diffuse = 0.0;
+            float ambient = 0.6 + 0.4 * worldNormal.y;
+            vec3 lit = lightColor.rgb * lightIntensity * (ambient * 3.0 + 1.5 * diffuse);
+            vec3 shaded = lit * albedo;
+            shaded = mix(shaded, vec3(0.9), 1.0 - exp(-0.003 * dist * dist));
+            gl_FragColor = vec4(sqrt(shaded), 1.0);
+        }
+    ]]></program>
+</effectDefinition>

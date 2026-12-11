@@ -10,7 +10,7 @@ const SHAPE_CHOICES = [
   ['roundrect', 'Rounded Rectangle', '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/></svg>'],
   ['star', 'Star', '<svg viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9"/></svg>'],
   ['polygon', 'Triangle', '<svg viewBox="0 0 24 24"><polygon points="12,3 22,21 2,21"/></svg>'],
-  ['heart', 'Hati', '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'],
+  ['heart', 'Heart', '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'],
   ['custom_draw', 'Vector Drawing', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/></svg>']
 ];
 
@@ -34,10 +34,10 @@ export function renderAddShapes() {
 }
 
 const OBJECT_CHOICES = [
-  { id: 'addCameraObject', dataId: 'mc-add-camera-btn', title: 'Camera', icon: './icons/mc_camera_outline.svg', alt: 'Camera' },
-  { id: 'addNullObject', dataId: 'mc-add-null-btn', title: 'Null Object', icon: './icons/mc_null.svg', alt: 'Null' },
-  { id: 'addEmptyGroup', dataId: 'mc-add-group-btn', title: 'Empty Group', icon: './icons/mc_empty_group.svg', alt: 'Group' },
-  { id: 'addElementsProjects', dataId: 'mc-add-elements-btn', title: 'Elements', icon: './icons/mc_add_elements.svg', alt: 'Elements' }
+  { id: 'addCameraObject', dataId: 'mc-add-camera-btn', title: 'Camera', icon: './icons/icon-039.svg', alt: 'Camera' },
+  { id: 'addNullObject', dataId: 'mc-add-null-btn', title: 'Null Object', icon: './icons/icon-103.svg', alt: 'Null' },
+  { id: 'addEmptyGroup', dataId: 'mc-add-group-btn', title: 'Empty Group', icon: './icons/icon-067.svg', alt: 'Group' },
+  { id: 'addElementsProjects', dataId: 'mc-add-elements-btn', title: 'Elements', icon: './icons/icon-004.svg', alt: 'Elements' }
 ];
 
 function wireObjectButton(primaryId, fallbackId, action) {
@@ -95,7 +95,7 @@ export function addShapeLayer(shapeType) {
   const internal = host();
   if (!internal || !internal.activeScene) return;
   const snapshot = sceneSnapshot(internal);
-  const storedType = shapeType === 'circle' ? '.circle' : shapeType === 'star' ? '.star' : '.rect';
+  const storedType = shapeType === 'circle' ? 'motioncraft.shape.04' : shapeType === 'star' ? 'motioncraft.shape.16' : 'motioncraft.shape.13';
 
   publishLayer(internal, {
     id: `shape_${Date.now().toString(36)}`,

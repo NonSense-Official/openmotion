@@ -1,0 +1,113 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.172" title="Omino Diffusion+" summary="Spreads colour error along a chosen direction while forcing colours to a limited palette, like old print dithering." family="procedural" keywords="channel,glitch,noise,distortion" previewImage="./effect-thumb/thumb-047.webp" trial="false" allowsOverdraw="true" maximumOverdraw="0.1">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <numeric key="angle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+        <numeric key="strength" value="1.0" minimum="0.01" maximum="1.0" label="Effect Power" increment="0.01" />
+        <numeric key="steps" value="35.0" minimum="1.0" maximum="200.0" label="Step Count" increment="1." />
+        <numeric key="errorWeight" value=".75" minimum="0.0" maximum="10.0" label="Error Weighting" increment="0.001" snapPoints="1" marks="1" />
+        <numeric key="errorFalloff" value="0." minimum="0.0" maximum="1.0" label="Weight Falloff Curve" increment="0.01" valueKind="percentage" />
+        <choice key="palette" value="2" presentation="dropDownList" label="Colour Palette">
+            <option label="Black and White" value="0" />
+            <option label="RGB Posterize, Two Levels" value="1" />
+            <option label="RGB Posterize, Three Levels" value="2" />
+            <option label="RGB Posterize, Four Levels" value="3" />
+            <option label="Grey, Three Levels" value="4" />
+            <option label="Grey, Four Levels" value="5" />
+            <option label="CGA Green/Red/Yellow" value="6" />
+            <option label="CGA Cyan/Magenta/White" value="7" />
+            <option label="CGA Blue/Cyan/Magenta/White" value="8" />
+            <option label="Saturate Then Posterize" value="9" />
+            <option label="Custom Two Colours" value="12" activates="color1,color2" />
+            <option label="Custom Three Colours" value="13" activates="color1,color2,color3" />
+            <option label="Custom Four Colours" value="14" activates="color1,color2,color3,color4" />
+            <option label="Custom Five Colours" value="15" activates="color1,color2,color3,color4,color5" />
+            <option label="Custom Six Colours" value="16" activates="color1,color2,color3,color4,color5,color6" />
+        </choice>
+        <numeric key="alpha" value="1" minimum="0" maximum="1" increment="0.01" label="Opacity" />
+        <choice key="blendMode" value="0" presentation="dropDownList" label="Mixing Method">
+            <option label="Standard" value="0" />
+            <option label="Multiply Amount" value="1" />
+            <option label="Screen Blend" value="2" />
+        </choice>
+        <group heading="Custom Colour Palette" />
+        <color key="color1" value="#FF000000" label="Colour Slot 1" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color2" value="#FF5555FF" label="Colour Slot 2" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color3" value="#FF55FF55" label="Colour Slot 3" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color4" value="#FF55FFFF" label="Colour Slot 4" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color5" value="#FFFF5555" label="Colour Slot 5" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color6" value="#FFFF55FF" label="Colour Slot 6" allowsAlpha="false" initiallyEnabled="false" />
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        float bright(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+        vec3 increase(vec3 c, float shift, float scale) {
+            return floor((c + shift) * scale) / scale;
+        }
+        vec3 nearestSpecial(vec3 base, int count) {
+            vec3 list[6];
+            list[0] = color1.rgb; list[1] = color2.rgb; list[2] = color3.rgb;
+            list[3] = color4.rgb; list[4] = color5.rgb; list[5] = color6.rgb;
+            vec3 best = list[0];
+            float distanceBest = 100.0;
+            for (int i = 0; i < 6; i++) {
+                if (i >= count) break;
+                vec3 difference = abs(base - list[i]);
+                float distanceValue = difference.r + difference.g + difference.b;
+                if (distanceValue < distanceBest) { distanceBest = distanceValue; best = list[i]; }
+            }
+            return best;
+        }
+        vec3 mapValue(vec3 base) {
+            if (palette == 0) return vec3(step(0.5, bright(base)));
+            if (palette == 1) return floor(base * 2.0);
+            if (palette == 2) return increase(base, 0.25, 2.0);
+            if (palette == 3) return increase(base, 0.1666667, 3.0);
+            if (palette == 4) return vec3(floor((bright(base) + 0.25) * 2.0) / 2.0);
+            if (palette == 5) return vec3(floor((bright(base) + 0.1666667) * 3.0) / 3.0);
+            if (palette == 6) { vec3 c = floor(base * 2.0); c.b = 0.0; return c; }
+            if (palette == 7) {
+                vec3 c = floor(base * 2.0);
+                c.b = (c.r > 0.1 || c.g > 0.1) ? 1.0 : 0.0;
+                return c;
+            }
+            if (palette == 8) { vec3 c = floor(base * 2.0); c.b = 1.0; return c; }
+            if (palette == 9) {
+                vec3 yuv = vec3(dot(base, vec3(0.299, 0.587, 0.114)),
+                                dot(base, vec3(-0.14713, -0.28886, 0.436)),
+                                dot(base, vec3(0.615, -0.51499, -0.10001)));
+                yuv.gb = (yuv.gb - 0.5) * 2.0 + 0.5;
+                yuv.r = floor((yuv.r + 0.166667) * 3.0) / 3.0;
+                return vec3(yuv.x + 1.13983 * yuv.z,
+                            yuv.x - 0.39465 * yuv.y - 0.58060 * yuv.z,
+                            yuv.x + 2.03211 * yuv.y);
+            }
+            if (palette == 11) return color1.rgb;
+            return nearestSpecial(base, palette - 10);
+        }
+        void main() {
+            float a = radians(180.0 - angle);
+            vec2 direction = vec2(cos(a), -sin(a));
+            vec2 stepValue = direction * strength / steps;
+            vec3 error = vec3(0.0);
+            vec4 result = vec4(0.0);
+            for (float i = steps; i >= 0.0; i -= 1.0) {
+                vec4 sampleValue = sampleTexture(inputImg.image, screenUv + stepValue * i);
+                vec3 base = saturate((sampleValue.a < 0.001 ? vec3(0.0)
+                                                         : sampleValue.rgb / sampleValue.a) + error);
+                vec3 match = mapValue(base);
+                result = vec4(match, 1.0) * sampleValue.a;
+                float pct = i / steps;
+                error = (base - match) * errorWeight * mix(1.0, pct * pct, errorFalloff);
+            }
+            vec4 original = sampleTexture(inputImg.image, screenUv);
+            vec4 combined = result;
+            if (blendMode == 1 || blendMode == 2) {
+                vec3 x = original.rgb / max(original.a, 0.00001);
+                vec3 y = result.rgb / max(result.a, 0.00001);
+                vec3 mixValue = blendMode == 1 ? x * y : 1.0 - (1.0 - x) * (1.0 - y);
+                combined = vec4(mixValue, 1.0) * original.a;
+            }
+            gl_FragColor = mix(original, combined, alpha);
+        }
+    ]]></program>
+</effectDefinition>

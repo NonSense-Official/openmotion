@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.194" title="Pulse Opacity" summary="Makes layer opacity rise and fall like a pulse of light." family="opacity" keywords="opacity,visibility,auto" previewImage="./icons/icon-066.svg">
+    <settings>
+        <numeric key="freq" value="2.0" minimum="0.1" maximum="16.0" label="Repetition Rate" valueKind="hertz" />
+        <numeric key="strength" value="1" minimum="0" maximum="1" label="Effect Power" valueKind="percentage" />
+        <numeric key="phase" value="0" minimum="0" maximum="2" label="Starting Cycle Offset" />
+        <choice key="type" value="0" presentation="inlineOptions" label="Wave Amount">
+            <option label="Sine Curve" value="0" />
+            <option label="Triangle Wave" value="1" />
+        </choice>
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            const point = settings.freq + settings.phase;
+            const raw = settings.type == 0
+                ? Math.sin(point * 3.14159)
+                : motioncraftScript.triangle(point / 2.0);
+            const normalized = (raw + 1.0) * 0.5;
+            layer.alpha *= 1.0 - settings.strength * (1.0 - normalized);
+            return layer;
+        }
+]]></behavior>
+</effectDefinition>

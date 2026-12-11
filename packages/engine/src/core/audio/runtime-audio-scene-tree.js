@@ -113,7 +113,7 @@ export function initRuntimeAudioSceneTree(ctx) {
     const eyeButton = document.createElement("button");
     eyeButton.type = "button";
     eyeButton.className = "st-eye" + (hidden ? "" : " on");
-    eyeButton.title = hidden ? "Tampilkan layer" : "Sembunyikan layer";
+    eyeButton.title = hidden ? "Show layer" : "Hide layer";
     eyeButton.innerHTML = hidden ? state.iconMarkup.eyeOff : state.iconMarkup.eye;
     eyeButton.addEventListener("click", (event) => {
       event.stopPropagation();

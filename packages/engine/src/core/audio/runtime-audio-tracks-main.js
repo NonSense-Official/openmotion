@@ -84,7 +84,7 @@ export function initRuntimeAudioTracksMain(ctx, drag) {
       const eyeButton = document.createElement("button");
       eyeButton.type = "button";
       eyeButton.className = "tl-eye" + (hidden ? " off" : "");
-      eyeButton.setAttribute("aria-label", hidden ? "Tampilkan layer" : "Sembunyikan layer");
+      eyeButton.setAttribute("aria-label", hidden ? "Show layer" : "Hide layer");
       eyeButton.innerHTML = hidden ? state.iconMarkup.eyeOff : state.iconMarkup.eye;
       eyeButton.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -111,7 +111,7 @@ export function initRuntimeAudioTracksMain(ctx, drag) {
       thumb.className = "tl-thumb";
       thumb.title = "View layer contents at this position";
       if (layer.tag === "audio") {
-        thumb.innerHTML = `<img src="./icons/mc_audio.svg" style="width:18px;height:18px;filter:brightness(0) invert(1) drop-shadow(0 0 2px rgba(255,255,255,0.45));" alt="Audio">`;
+        thumb.innerHTML = `<img src="./icons/icon-029.svg" style="width:18px;height:18px;filter:brightness(0) invert(1) drop-shadow(0 0 2px rgba(255,255,255,0.45));" alt="Audio">`;
       } else {
         const canvas = document.createElement("canvas");
         canvas.width = THUMB_WIDTH_PX;

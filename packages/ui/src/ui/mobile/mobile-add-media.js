@@ -52,7 +52,7 @@ export function renderAddMedia(area) {
       picture.style.cssText = 'width:100%;height:100%;object-fit:cover;';
       thumb.appendChild(picture);
     } else {
-      const fallback = image(video ? './icons/mc_export_video.svg' : './icons/mc_add_imagevideo.svg');
+      const fallback = image(video ? './icons/icon-077.svg' : './icons/icon-006.svg');
       fallback.style.cssText = 'width:32px;height:32px;opacity:0.7;';
       thumb.appendChild(fallback);
     }
@@ -61,17 +61,34 @@ export function renderAddMedia(area) {
     name.title = item.title || item.filename;
     const addButton = element('button', 'mc-media-card-add-btn');
     addButton.title = 'Add to Timeline';
-    addButton.appendChild(image('./icons/mc_add_element.svg', '+'));
+    addButton.appendChild(image('./icons/icon-003.svg', '+'));
 
     card.append(thumb, name, element('div', 'mc-media-card-sub', video ? 'Video' : 'Photo'), addButton);
     card.addEventListener('click', async () => {
       const meta = internal.currentSceneDimensions ? internal.currentSceneDimensions() : { w: 720, h: 1280, total: 5000 };
-      const uri = item.uri || `mc:user:${Date.now()}`;
+      const uri = item.uri || `motioncraft-media:user-${Date.now()}`;
       const side = Math.round(Math.min(meta.width, meta.height) * 0.7);
       const start = internal.playheadTimeMs || 0;
-      const markup = `<shape id="${generateLayerId()}" label="${item.filename}" startTime="${start}" endTime="${start + 3000}" fillType="media" fillImage="${uri}" mediaFillMode="${video ? 'fit' : 'fill'}" s=".rect"><property name="size" type="vec2" value="${side},${side}" /><transform><location value="${Math.round(meta.width / 2)},${Math.round(meta.height / 2)},0" /><scale value="1,1" /><rotation value="0" /></transform></shape>`;
-      if (internal.layerFromMarkup && internal.appendLayerToScene) {
-        const layer = internal.layerFromMarkup(markup);
+      if (internal.createLayer && internal.appendLayerToScene) {
+        const size = { value: [side, side], kfs: [] };
+        const layer = internal.createLayer({
+          tag: 'shape',
+          id: generateLayerId(),
+          label: item.filename,
+          startTime: start,
+          endTime: start + 3000,
+          fillType: 'media',
+          fillImage: uri,
+          mediaScaleMode: video ? 'fit' : 'fill',
+          shapeType: 'motioncraft.shape.13',
+          size,
+          shapeProps: { size: { dataType: 'vector2', channel: size } },
+          transform: internal.centeredTransform(
+            Math.round(meta.width / 2),
+            Math.round(meta.height / 2),
+            1,
+          ),
+        });
         if (layer) await internal.appendLayerToScene(layer, item.filename);
       }
       closeAddPopup();

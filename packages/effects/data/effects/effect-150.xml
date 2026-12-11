@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.150" title="Luma Key" summary="Uses image brightness and darkness to decide which parts become transparent." family="matte" keywords="matte,mask,key,compositing,glitch,raster" previewImage="./effect-thumb/thumb-038.webp" retired="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <numeric key="lowThreshold" value="0" minimum="0" maximum="1" increment="0.001" label="Lower Level" />
+        <numeric key="highThreshold" value="1" minimum="0" maximum="1" increment="0.001" label="Upper Level" />
+        <range key="feather" value="0.05" minimum="0" maximum="1" increment="0.001" label="Edge Softness" />
+        <toggle key="invert" value="false" label="Reverse Output" />
+        <toggle key="weighted" value="true" label="Weighted RGB Mix" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="hblur" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        vec2 edge(float threshold) {
+            float start = clamp(threshold - feather * 0.5, 0.0, 1.0);
+            return vec2(start, clamp(start + feather, 0.0, 1.0));
+        }
+        void main() {
+            vec4 source = sampleTexture(inputImg.image, screenUv);
+            vec3 weight = weighted ? vec3(0.2126, 0.7152, 0.0722)
+                                  : vec3(0.3333, 0.3334, 0.3333);
+            float bright = length(source.rgb * weight);
+            vec2 bottom = edge(lowThreshold);
+            vec2 top = edge(highThreshold);
+            float passBottom = smoothstep(bottom.x, bottom.y, bright);
+            float passTop = 1.0 - smoothstep(top.x, top.y, bright);
+            float alpha = min(passBottom, passTop);
+            gl_FragColor = source * (invert ? 1.0 - alpha : alpha);
+        }
+    ]]></program>
+</effectDefinition>

@@ -1,0 +1,114 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.133" title="@text/title" summary="Internal helper for eight edge line layers stacked in sequence." hidden="true">
+    <textEntries>
+        <language code="en">
+            <text key="title">[INTERNAL] Border</text>
+            <text key="summary">[INTERNAL] Border</text>
+            <text key="radius">Radial Reach</text>
+        </language>
+    </textEntries>
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="xDistBuf" sourceKind="passBuffer" />
+        <range key="maxsize" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <range key="b0size" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <color key="b0color" value="#FFFFFFFF" label="Inner Colour" allowsAlpha="true" />
+        <choice key="b0direction" value="1" presentation="inlineOptions" label="Heading"> <option label="Fade Out" value="1" />  <option label="Fade In" value="-1" /> <option label="Middle" value="0" /> </choice>
+        <range key="b1size" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <color key="b1color" value="#FFFFFFFF" label="Inner Colour" allowsAlpha="true" />
+        <choice key="b1direction" value="1" presentation="inlineOptions" label="Heading"> <option label="Fade Out" value="1" />  <option label="Fade In" value="-1" /> <option label="Middle" value="0" /> </choice>
+        <range key="b2size" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <color key="b2color" value="#FFFFFFFF" label="Inner Colour" allowsAlpha="true" />
+        <choice key="b2direction" value="1" presentation="inlineOptions" label="Heading"> <option label="Fade Out" value="1" />  <option label="Fade In" value="-1" /> <option label="Middle" value="0" /> </choice>
+        <range key="b3size" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <color key="b3color" value="#FFFFFFFF" label="Inner Colour" allowsAlpha="true" />
+        <choice key="b3direction" value="1" presentation="inlineOptions" label="Heading"> <option label="Fade Out" value="1" />  <option label="Fade In" value="-1" /> <option label="Middle" value="0" /> </choice>
+        <range key="b4size" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <color key="b4color" value="#FFFFFFFF" label="Inner Colour" allowsAlpha="true" />
+        <choice key="b4direction" value="1" presentation="inlineOptions" label="Heading"> <option label="Fade Out" value="1" />  <option label="Fade In" value="-1" /> <option label="Middle" value="0" /> </choice>
+        <range key="b5size" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <color key="b5color" value="#FFFFFFFF" label="Inner Colour" allowsAlpha="true" />
+        <choice key="b5direction" value="1" presentation="inlineOptions" label="Heading"> <option label="Fade Out" value="1" />  <option label="Fade In" value="-1" /> <option label="Middle" value="0" /> </choice>
+        <range key="b6size" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <color key="b6color" value="#FFFFFFFF" label="Inner Colour" allowsAlpha="true" />
+        <choice key="b6direction" value="1" presentation="inlineOptions" label="Heading"> <option label="Fade Out" value="1" />  <option label="Fade In" value="-1" /> <option label="Middle" value="0" /> </choice>
+        <range key="b7size" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <color key="b7color" value="#FFFFFFFF" label="Inner Colour" allowsAlpha="true" />
+        <choice key="b7direction" value="1" presentation="inlineOptions" label="Heading"> <option label="Fade Out" value="1" />  <option label="Fade In" value="-1" /> <option label="Middle" value="0" /> </choice>
+        <range key="b8size" value="5.0" minimum="0.0" maximum="200.0" label="Inner Dimensions" logarithmicScale="2.5" />
+        <color key="b8color" value="#FFFFFFFF" label="Inner Colour" allowsAlpha="true" />
+        <choice key="b8direction" value="1" presentation="inlineOptions" label="Heading"> <option label="Fade Out" value="1" />  <option label="Fade In" value="-1" /> <option label="Middle" value="0" /> </choice>
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="xDistBuf" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        const float DISTANCE_MAX = 16383.0;
+        vec2 packDistance(float distanceValue) {
+            vec2 packed = fract(vec2(1.0, 255.0) * (distanceValue / DISTANCE_MAX));
+            packed.x -= packed.y / 255.0;
+            return packed;
+        }
+        vec4 stackLine(vec4 result, int direction, float sizeLine, vec4 color,
+                         vec2 distanceValue, float originalAlpha) {
+            if (sizeLine <= 0.003) return result;
+            float distanceUsed;
+            float multiplier;
+            if (direction == -1) {
+                distanceUsed = distanceValue.y;
+                multiplier = originalAlpha;
+            } else if (direction == 0) {
+                distanceUsed = max(distanceValue.x, distanceValue.y);
+                multiplier = 1.0;
+            } else if (direction == 1) {
+                distanceUsed = distanceValue.x;
+                multiplier = 1.0 - originalAlpha;
+            } else {
+                return result;
+            }
+            float fade = smoothstep(1.0 - 1.5 / sizeLine, 1.0,
+                                     distanceUsed / sizeLine);
+            vec4 line = mix(color, vec4(0.0), fade) * multiplier;
+            if (direction == 1) return result + line * (1.0 - result.a);
+            return line + result * (1.0 - line.a);
+        }
+        void main() {
+            int range = max(1, int(maxsize));
+            vec2 step = 1.0 / textureSizeOf(inputImg.dimensions);
+            if (passNumber == 0) {
+                vec2 nearest = vec2(DISTANCE_MAX);
+                for (int i = -range; i < range; i++) {
+                    float alpha = sampleTexture(inputImg.image,
+                        vec2(screenUv.s + float(i) * step.x, screenUv.t)).a;
+                    float far = abs(float(i));
+                    nearest = min(nearest, vec2(
+                        alpha > 0.0 ? far : maxsize * 2.0,
+                        alpha < 0.003 ? far : maxsize * 2.0));
+                }
+                gl_FragColor = vec4(packDistance(nearest.x), packDistance(nearest.y));
+            } else {
+                vec2 nearest = vec2(DISTANCE_MAX);
+                for (int i = -range; i < range; i++) {
+                    vec4 stored = sampleTexture(xDistBuf.image,
+                        vec2(screenUv.s, screenUv.t + float(i) * step.y));
+                    vec2 distanceX = vec2(
+                        dot(stored.rg, vec2(1.0, 1.0 / 255.0)),
+                        dot(stored.ba, vec2(1.0, 1.0 / 255.0))) * DISTANCE_MAX;
+                    nearest = min(nearest, sqrt(distanceX * distanceX + float(i * i)));
+                }
+                vec4 original = sampleTexture(inputImg.image, screenUv.st);
+                vec4 result = original;
+                result = stackLine(result, b0direction, b0size, b0color, nearest, original.a);
+                result = stackLine(result, b1direction, b1size, b1color, nearest, original.a);
+                result = stackLine(result, b2direction, b2size, b2color, nearest, original.a);
+                result = stackLine(result, b3direction, b3size, b3color, nearest, original.a);
+                result = stackLine(result, b4direction, b4size, b4color, nearest, original.a);
+                result = stackLine(result, b5direction, b5size, b5color, nearest, original.a);
+                result = stackLine(result, b6direction, b6size, b6color, nearest, original.a);
+                result = stackLine(result, b7direction, b7size, b7color, nearest, original.a);
+                gl_FragColor = result;
+            }
+        }
+    ]]></program>
+</effectDefinition>

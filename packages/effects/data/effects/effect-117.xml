@@ -1,0 +1,447 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.117" title="Grunge" summary="Applies dirty, rough texture to the layer edge or fill with eight optional layers." family="procedural" keywords="texture,lighting,raster" previewImage="./effect-thumb/thumb-029.webp" trial="false">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="blurBuf" sourceKind="passBuffer" />
+        <media key="grunge_a" sourceKind="imageFile" source="resource/grunge_a.webp" />
+        <media key="grunge_b" sourceKind="imageFile" source="resource/grunge_b.webp" />
+        <numeric key="strength" value="0.35" minimum="0.0" maximum="2.0" increment="0.01" label="Edge Dimensions" />
+        <group heading="Texture Slot 1" hintKind="editFirst" />
+        <toggle key="t1active" value="true" label="Texture Slot 1" activates="t1region" />
+        <choice key="t1region" value="1" presentation="inlineOptions" initiallyEnabled="false">
+            <option label="Edge Output" value="1" activates="t1grain,t1scale,t1angle,t1offset,t1gamma,t1contrast,t1alpha,t1color,t1burn,t1invert,t1light,t1lightAngle,t1blendMode,t1choke,t1spread" />
+            <option label="Middle Point" value="2" activates="t1grain,t1scale,t1angle,t1offset,t1gamma,t1contrast,t1alpha,t1color,t1burn,t1invert,t1light,t1lightAngle,t1blendMode,t1choke,t1spread" />
+            <option label="Filled Output" value="3" activates="t1grain,t1scale,t1angle,t1offset,t1gamma,t1contrast,t1alpha,t1color,t1burn,t1invert,t1light,t1lightAngle,t1blendMode" />
+            <option label="Halo Glow" value="4" activates="t1grain,t1scale,t1angle,t1offset,t1gamma,t1contrast,t1alpha,t1color,t1burn,t1invert,t1light,t1lightAngle,t1choke,t1spread" />
+        </choice>
+        <range key="t1grain" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
+        <numeric key="t1scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
+        <numeric key="t1angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <vector2 key="t1offset" label="Shift Amount" initiallyEnabled="false" />
+        <numeric key="t1gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" initiallyEnabled="false" />
+        <numeric key="t1contrast" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" initiallyEnabled="false" />
+        <numeric key="t1alpha" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" initiallyEnabled="false" />
+        <color key="t1color" value="#FFFF5566" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+        <numeric key="t1burn" value="0.50" minimum="-1.0" maximum="1" label="Dodge and Burn" initiallyEnabled="false" />
+        <numeric key="t1spread" value="0.00" minimum="0.0" maximum="1" label="Dispersion" initiallyEnabled="false" />
+        <numeric key="t1choke" value="0.00" minimum="0.0" maximum="1" label="Edge Tightening" initiallyEnabled="false" />
+        <toggle key="t1invert" value="false" label="Reverse Grain" initiallyEnabled="false" />
+        <toggle key="t1light" value="false" label="Directional Surface Shading" initiallyEnabled="false" />
+        <numeric key="t1lightAngle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Surface Shading Tilt" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <choice key="t1blendMode" value="1" presentation="dropDownList" label="Mixing Method" initiallyEnabled="false">
+            <option label="Standard" value="0" />
+            <option label="Multiply Amount" value="1" />
+            <option label="Screen Blend" value="2" />
+            <option label="Cut Out" value="3" />
+            <option label="Copy the Original" value="4" />
+        </choice>
+        <group heading="Texture Slot 2" />
+        <toggle key="t2active" value="true" label="Texture Slot 2" activates="t2region" />
+        <choice key="t2region" value="2" presentation="inlineOptions" initiallyEnabled="false">
+            <option label="Edge Output" value="1" activates="t2grain,t2scale,t2angle,t2offset,t2gamma,t2contrast,t2alpha,t2color,t2burn,t2invert,t2light,t2lightAngle,t2blendMode,t2choke,t2spread" />
+            <option label="Middle Point" value="2" activates="t2grain,t2scale,t2angle,t2offset,t2gamma,t2contrast,t2alpha,t2color,t2burn,t2invert,t2light,t2lightAngle,t2blendMode,t2choke,t2spread" />
+            <option label="Filled Output" value="3" activates="t2grain,t2scale,t2angle,t2offset,t2gamma,t2contrast,t2alpha,t2color,t2burn,t2invert,t2light,t2lightAngle,t2blendMode" />
+            <option label="Halo Glow" value="4" activates="t2grain,t2scale,t2angle,t2offset,t2gamma,t2contrast,t2alpha,t2color,t2burn,t2invert,t2light,t2lightAngle,t2choke,t2spread" />
+        </choice>
+        <range key="t2grain" value="3" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
+        <numeric key="t2scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" />
+        <numeric key="t2angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <vector2 key="t2offset" label="Shift Amount" initiallyEnabled="false" />
+        <numeric key="t2gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" initiallyEnabled="false" />
+        <numeric key="t2contrast" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" initiallyEnabled="false" />
+        <numeric key="t2alpha" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" initiallyEnabled="false" />
+        <color key="t2color" value="#FFFF6633" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+        <numeric key="t2burn" value="-.50" minimum="-1.0" maximum="1" label="Dodge and Burn" initiallyEnabled="false" />
+        <numeric key="t2spread" value="0.00" minimum="0.0" maximum="1" label="Dispersion" initiallyEnabled="false" />
+        <numeric key="t2choke" value="0.00" minimum="0.0" maximum="1" label="Edge Tightening" initiallyEnabled="false" />
+        <toggle key="t2invert" value="false" label="Reverse Grain" initiallyEnabled="false" />
+        <toggle key="t2light" value="false" label="Directional Surface Shading" initiallyEnabled="false" />
+        <numeric key="t2lightAngle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Surface Shading Tilt" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <choice key="t2blendMode" value="2" presentation="dropDownList" label="Mixing Method" initiallyEnabled="false">
+            <option label="Standard" value="0" />
+            <option label="Multiply Amount" value="1" />
+            <option label="Screen Blend" value="2" />
+            <option label="Cut Out" value="3" />
+            <option label="Copy the Original" value="4" />
+        </choice>
+        <group heading="Texture Slot 3" />
+        <toggle key="t3active" value="false" label="Texture Slot 3" activates="t3region" />
+        <choice key="t3region" value="3" presentation="inlineOptions" initiallyEnabled="false">
+            <option label="Edge Output" value="1" activates="t3grain,t3scale,t3angle,t3offset,t3gamma,t3contrast,t3alpha,t3color,t3burn,t3invert,t3light,t3lightAngle,t3blendMode,t3choke,t3spread" />
+            <option label="Middle Point" value="2" activates="t3grain,t3scale,t3angle,t3offset,t3gamma,t3contrast,t3alpha,t3color,t3burn,t3invert,t3light,t3lightAngle,t3blendMode,t3choke,t3spread" />
+            <option label="Filled Output" value="3" activates="t3grain,t3scale,t3angle,t3offset,t3gamma,t3contrast,t3alpha,t3color,t3burn,t3invert,t3light,t3lightAngle,t3blendMode" />
+            <option label="Halo Glow" value="4" activates="t3grain,t3scale,t3angle,t3offset,t3gamma,t3contrast,t3alpha,t3color,t3burn,t3invert,t3light,t3lightAngle,t3choke,t3spread" />
+        </choice>
+        <range key="t3grain" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
+        <numeric key="t3scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
+        <numeric key="t3angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <vector2 key="t3offset" label="Shift Amount" initiallyEnabled="false" />
+        <numeric key="t3gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" initiallyEnabled="false" />
+        <numeric key="t3contrast" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" initiallyEnabled="false" />
+        <numeric key="t3alpha" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" initiallyEnabled="false" />
+        <color key="t3color" value="#FFFF5566" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+        <numeric key="t3burn" value="0.00" minimum="-1.0" maximum="1" label="Dodge and Burn" initiallyEnabled="false" />
+        <numeric key="t3spread" value="0.00" minimum="0.0" maximum="1" label="Dispersion" initiallyEnabled="false" />
+        <numeric key="t3choke" value="0.00" minimum="0.0" maximum="1" label="Edge Tightening" initiallyEnabled="false" />
+        <toggle key="t3invert" value="false" label="Reverse Grain" initiallyEnabled="false" />
+        <toggle key="t3light" value="false" label="Directional Surface Shading" initiallyEnabled="false" />
+        <numeric key="t3lightAngle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Surface Shading Tilt" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <choice key="t3blendMode" value="1" presentation="dropDownList" label="Mixing Method" initiallyEnabled="false">
+            <option label="Standard" value="0" />
+            <option label="Multiply Amount" value="1" />
+            <option label="Screen Blend" value="2" />
+            <option label="Cut Out" value="3" />
+            <option label="Copy the Original" value="4" />
+        </choice>
+        <group heading="Texture Slot 4" />
+        <toggle key="t4active" value="false" label="Texture Slot 4" activates="t4region" />
+        <choice key="t4region" value="3" presentation="inlineOptions" initiallyEnabled="false">
+            <option label="Edge Output" value="1" activates="t4grain,t4scale,t4angle,t4offset,t4gamma,t4contrast,t4alpha,t4color,t4burn,t4invert,t4light,t4lightAngle,t4blendMode,t4choke,t4spread" />
+            <option label="Middle Point" value="2" activates="t4grain,t4scale,t4angle,t4offset,t4gamma,t4contrast,t4alpha,t4color,t4burn,t4invert,t4light,t4lightAngle,t4blendMode,t4choke,t4spread" />
+            <option label="Filled Output" value="3" activates="t4grain,t4scale,t4angle,t4offset,t4gamma,t4contrast,t4alpha,t4color,t4burn,t4invert,t4light,t4lightAngle,t4blendMode" />
+            <option label="Halo Glow" value="4" activates="t4grain,t4scale,t4angle,t4offset,t4gamma,t4contrast,t4alpha,t4color,t4burn,t4invert,t4light,t4lightAngle,t4choke,t4spread" />
+        </choice>
+        <range key="t4grain" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
+        <numeric key="t4scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
+        <numeric key="t4angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <vector2 key="t4offset" label="Shift Amount" initiallyEnabled="false" />
+        <numeric key="t4gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" initiallyEnabled="false" />
+        <numeric key="t4contrast" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" initiallyEnabled="false" />
+        <numeric key="t4alpha" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" initiallyEnabled="false" />
+        <color key="t4color" value="#FFFF5566" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+        <numeric key="t4burn" value="0.00" minimum="-1.0" maximum="1" label="Dodge and Burn" initiallyEnabled="false" />
+        <numeric key="t4spread" value="0.00" minimum="0.0" maximum="1" label="Dispersion" initiallyEnabled="false" />
+        <numeric key="t4choke" value="0.00" minimum="0.0" maximum="1" label="Edge Tightening" initiallyEnabled="false" />
+        <toggle key="t4invert" value="false" label="Reverse Grain" initiallyEnabled="false" />
+        <toggle key="t4light" value="false" label="Directional Surface Shading" initiallyEnabled="false" />
+        <numeric key="t4lightAngle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Surface Shading Tilt" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <choice key="t4blendMode" value="1" presentation="dropDownList" label="Mixing Method" initiallyEnabled="false">
+            <option label="Standard" value="0" />
+            <option label="Multiply Amount" value="1" />
+            <option label="Screen Blend" value="2" />
+            <option label="Cut Out" value="3" />
+            <option label="Copy the Original" value="4" />
+        </choice>
+        <group heading="Texture Slot 5" />
+        <toggle key="t5active" value="false" label="Texture Slot 5" activates="t5region" initiallyEnabled="false" />
+        <choice key="t5region" value="3" presentation="inlineOptions" initiallyEnabled="false">
+            <option label="Edge Output" value="1" activates="t5grain,t5scale,t5angle,t5offset,t5gamma,t5contrast,t5alpha,t5color,t5burn,t5invert,t5light,t5lightAngle,t5blendMode,t5choke,t5spread" />
+            <option label="Middle Point" value="2" activates="t5grain,t5scale,t5angle,t5offset,t5gamma,t5contrast,t5alpha,t5color,t5burn,t5invert,t5light,t5lightAngle,t5blendMode,t5choke,t5spread" />
+            <option label="Filled Output" value="3" activates="t5grain,t5scale,t5angle,t5offset,t5gamma,t5contrast,t5alpha,t5color,t5burn,t5invert,t5light,t5lightAngle,t5blendMode" />
+            <option label="Halo Glow" value="4" activates="t5grain,t5scale,t5angle,t5offset,t5gamma,t5contrast,t5alpha,t5color,t5burn,t5invert,t5light,t5lightAngle,t5choke,t5spread" />
+        </choice>
+        <range key="t5grain" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
+        <numeric key="t5scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
+        <numeric key="t5angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <vector2 key="t5offset" label="Shift Amount" initiallyEnabled="false" />
+        <numeric key="t5gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" initiallyEnabled="false" />
+        <numeric key="t5contrast" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" initiallyEnabled="false" />
+        <numeric key="t5alpha" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" initiallyEnabled="false" />
+        <color key="t5color" value="#FFFF5566" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+        <numeric key="t5burn" value="0.00" minimum="-1.0" maximum="1" label="Dodge and Burn" initiallyEnabled="false" />
+        <numeric key="t5spread" value="0.00" minimum="0.0" maximum="1" label="Dispersion" initiallyEnabled="false" />
+        <numeric key="t5choke" value="0.00" minimum="0.0" maximum="1" label="Edge Tightening" initiallyEnabled="false" />
+        <toggle key="t5invert" value="false" label="Reverse Grain" initiallyEnabled="false" />
+        <toggle key="t5light" value="false" label="Directional Surface Shading" initiallyEnabled="false" />
+        <numeric key="t5lightAngle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Surface Shading Tilt" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <choice key="t5blendMode" value="1" presentation="dropDownList" label="Mixing Method" initiallyEnabled="false">
+            <option label="Standard" value="0" />
+            <option label="Multiply Amount" value="1" />
+            <option label="Screen Blend" value="2" />
+            <option label="Cut Out" value="3" />
+            <option label="Copy the Original" value="4" />
+        </choice>
+        <group heading="Texture Slot 6" />
+        <toggle key="t6active" value="false" label="Texture Slot 6" activates="t6region" />
+        <choice key="t6region" value="3" presentation="inlineOptions" initiallyEnabled="false">
+            <option label="Edge Output" value="1" activates="t6grain,t6scale,t6angle,t6offset,t6gamma,t6contrast,t6alpha,t6color,t6burn,t6invert,t6light,t6lightAngle,t6blendMode,t6choke,t6spread" />
+            <option label="Middle Point" value="2" activates="t6grain,t6scale,t6angle,t6offset,t6gamma,t6contrast,t6alpha,t6color,t6burn,t6invert,t6light,t6lightAngle,t6blendMode,t6choke,t6spread" />
+            <option label="Filled Output" value="3" activates="t6grain,t6scale,t6angle,t6offset,t6gamma,t6contrast,t6alpha,t6color,t6burn,t6invert,t6light,t6lightAngle,t6blendMode" />
+            <option label="Halo Glow" value="4" activates="t6grain,t6scale,t6angle,t6offset,t6gamma,t6contrast,t6alpha,t6color,t6burn,t6invert,t6light,t6lightAngle,t6choke,t6spread" />
+        </choice>
+        <range key="t6grain" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
+        <numeric key="t6scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
+        <numeric key="t6angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <vector2 key="t6offset" label="Shift Amount" initiallyEnabled="false" />
+        <numeric key="t6gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" initiallyEnabled="false" />
+        <numeric key="t6contrast" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" initiallyEnabled="false" />
+        <numeric key="t6alpha" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" initiallyEnabled="false" />
+        <color key="t6color" value="#FFFF5566" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+        <numeric key="t6burn" value="0.00" minimum="-1.0" maximum="1" label="Dodge and Burn" initiallyEnabled="false" />
+        <numeric key="t6spread" value="0.00" minimum="0.0" maximum="1" label="Dispersion" initiallyEnabled="false" />
+        <numeric key="t6choke" value="0.00" minimum="0.0" maximum="1" label="Edge Tightening" initiallyEnabled="false" />
+        <toggle key="t6invert" value="false" label="Reverse Grain" initiallyEnabled="false" />
+        <toggle key="t6light" value="false" label="Directional Surface Shading" initiallyEnabled="false" />
+        <numeric key="t6lightAngle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Surface Shading Tilt" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <choice key="t6blendMode" value="1" presentation="dropDownList" label="Mixing Method" initiallyEnabled="false">
+            <option label="Standard" value="0" />
+            <option label="Multiply Amount" value="1" />
+            <option label="Screen Blend" value="2" />
+            <option label="Cut Out" value="3" />
+            <option label="Copy the Original" value="4" />
+        </choice>
+        <group heading="Texture Slot 7" />
+        <toggle key="t7active" value="false" label="Texture Slot 7" activates="t7region" />
+        <choice key="t7region" value="3" presentation="inlineOptions" initiallyEnabled="false">
+            <option label="Edge Output" value="1" activates="t7grain,t7scale,t7angle,t7offset,t7gamma,t7contrast,t7alpha,t7color,t7burn,t7invert,t7light,t7lightAngle,t7blendMode,t7choke,t7spread" />
+            <option label="Middle Point" value="2" activates="t7grain,t7scale,t7angle,t7offset,t7gamma,t7contrast,t7alpha,t7color,t7burn,t7invert,t7light,t7lightAngle,t7blendMode,t7choke,t7spread" />
+            <option label="Filled Output" value="3" activates="t7grain,t7scale,t7angle,t7offset,t7gamma,t7contrast,t7alpha,t7color,t7burn,t7invert,t7light,t7lightAngle,t7blendMode" />
+            <option label="Halo Glow" value="4" activates="t7grain,t7scale,t7angle,t7offset,t7gamma,t7contrast,t7alpha,t7color,t7burn,t7invert,t7light,t7lightAngle,t7choke,t7spread" />
+        </choice>
+        <range key="t7grain" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
+        <numeric key="t7scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
+        <numeric key="t7angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <vector2 key="t7offset" label="Shift Amount" initiallyEnabled="false" />
+        <numeric key="t7gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" initiallyEnabled="false" />
+        <numeric key="t7contrast" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" initiallyEnabled="false" />
+        <numeric key="t7alpha" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" initiallyEnabled="false" />
+        <color key="t7color" value="#FFFF5566" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+        <numeric key="t7burn" value="0.00" minimum="-1.0" maximum="1" label="Dodge and Burn" initiallyEnabled="false" />
+        <numeric key="t7spread" value="0.00" minimum="0.0" maximum="1" label="Dispersion" initiallyEnabled="false" />
+        <numeric key="t7choke" value="0.00" minimum="0.0" maximum="1" label="Edge Tightening" initiallyEnabled="false" />
+        <toggle key="t7invert" value="false" label="Reverse Grain" initiallyEnabled="false" />
+        <toggle key="t7light" value="false" label="Directional Surface Shading" initiallyEnabled="false" />
+        <numeric key="t7lightAngle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Surface Shading Tilt" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <choice key="t7blendMode" value="1" presentation="dropDownList" label="Mixing Method" initiallyEnabled="false">
+            <option label="Standard" value="0" />
+            <option label="Multiply Amount" value="1" />
+            <option label="Screen Blend" value="2" />
+            <option label="Cut Out" value="3" />
+            <option label="Copy the Original" value="4" />
+        </choice>
+        <group heading="Texture Slot 8" />
+        <toggle key="t8active" value="false" label="Texture Slot 8" activates="t8region" />
+        <choice key="t8region" value="3" presentation="inlineOptions" initiallyEnabled="false">
+            <option label="Edge Output" value="1" activates="t8grain,t8scale,t8angle,t8offset,t8gamma,t8contrast,t8alpha,t8color,t8burn,t8invert,t8light,t8lightAngle,t8blendMode,t8choke,t8spread" />
+            <option label="Middle Point" value="2" activates="t8grain,t8scale,t8angle,t8offset,t8gamma,t8contrast,t8alpha,t8color,t8burn,t8invert,t8light,t8lightAngle,t8blendMode,t8choke,t8spread" />
+            <option label="Filled Output" value="3" activates="t8grain,t8scale,t8angle,t8offset,t8gamma,t8contrast,t8alpha,t8color,t8burn,t8invert,t8light,t8lightAngle,t8blendMode" />
+            <option label="Halo Glow" value="4" activates="t8grain,t8scale,t8angle,t8offset,t8gamma,t8contrast,t8alpha,t8color,t8burn,t8invert,t8light,t8lightAngle,t8choke,t8spread" />
+        </choice>
+        <range key="t8grain" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
+        <numeric key="t8scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
+        <numeric key="t8angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <vector2 key="t8offset" label="Shift Amount" initiallyEnabled="false" />
+        <numeric key="t8gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" initiallyEnabled="false" />
+        <numeric key="t8contrast" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" initiallyEnabled="false" />
+        <numeric key="t8alpha" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" initiallyEnabled="false" />
+        <color key="t8color" value="#FFFF5566" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
+        <numeric key="t8burn" value="0.00" minimum="-1.0" maximum="1" label="Dodge and Burn" initiallyEnabled="false" />
+        <numeric key="t8spread" value="0.00" minimum="0.0" maximum="1" label="Dispersion" initiallyEnabled="false" />
+        <numeric key="t8choke" value="0.00" minimum="0.0" maximum="1" label="Edge Tightening" initiallyEnabled="false" />
+        <toggle key="t8invert" value="false" label="Reverse Grain" initiallyEnabled="false" />
+        <toggle key="t8light" value="false" label="Directional Surface Shading" initiallyEnabled="false" />
+        <numeric key="t8lightAngle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Surface Shading Tilt" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" initiallyEnabled="false" />
+        <choice key="t8blendMode" value="1" presentation="dropDownList" label="Mixing Method" initiallyEnabled="false">
+            <option label="Standard" value="0" />
+            <option label="Multiply Amount" value="1" />
+            <option label="Screen Blend" value="2" />
+            <option label="Cut Out" value="3" />
+            <option label="Copy the Original" value="4" />
+        </choice>
+        <group heading="First Displacement" />
+        <toggle key="d1active" value="false" label="First Displacement" activates="d1region,d1offset,d1fromctr,d1grain,d1scale,d1angle,d1toffset,d1gamma,d1contrast" />
+        <choice key="d1region" value="2" presentation="inlineOptions">
+            <option label="Edge Output" value="1" />
+            <option label="Middle Point" value="2" />
+            <option label="Filled Output" value="3" />
+        </choice>
+        <vector2 key="d1offset" label="Shift Amount" />
+        <toggle key="d1fromctr" value="true" label="From the Middle" />
+        <range key="d1grain" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" />
+        <numeric key="d1scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" />
+        <numeric key="d1angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />
+        <vector2 key="d1toffset" label="Texture Shift" />
+        <numeric key="d1gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" />
+        <numeric key="d1contrast" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" />
+        <group heading="Second Displacement" />
+        <toggle key="d2active" value="false" label="Second Displacement" activates="d2region,d2offset,d2fromctr,d2grain,d2scale,d2angle,d2toffset,d2gamma,d2contrast" />
+        <choice key="d2region" value="2" presentation="inlineOptions">
+            <option label="Edge Output" value="1" />
+            <option label="Middle Point" value="2" />
+            <option label="Filled Output" value="3" />
+        </choice>
+        <vector2 key="d2offset" label="Shift Amount" />
+        <toggle key="d2fromctr" value="true" label="From the Middle" />
+        <range key="d2grain" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" />
+        <numeric key="d2scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" />
+        <numeric key="d2angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />
+        <vector2 key="d2toffset" label="Texture Shift" />
+        <numeric key="d2gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" />
+        <numeric key="d2contrast" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" />
+        <group heading="Solid Colour Overlay" />
+        <toggle key="c1active" value="false" label="Solid Colour Overlay" activates="fillColor,fillColorBlend" />
+        <color key="fillColor" value="#FF777777" label="Chosen Colour" allowsAlpha="false" />
+        <range key="fillColorBlend" value="0" minimum="0" maximum="1" label="Level" increment="0.01" valueKind="percentage" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="blurBuf" usesEffect="motioncraft.effect.104" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec2 rotate(vec2 point, float rad) {
+            float c = cos(rad);
+            float s = sin(rad);
+            return vec2(point.x * c - point.y * s, point.x * s + point.y * c);
+        }
+        vec4 stackOnTop(vec4 bottom, vec4 top) {
+            return bottom * (1.0 - top.a) + top;
+        }
+        float clamp01(float value) {
+            return clamp(value, 0.0, 1.0);
+        }
+        float weave(vec2 uv) {
+            vec2 measured = uv * 16.0;
+            vec2 cell = floor(measured);
+            vec2 remainder = fract(measured);
+            vec2 order = mod(cell.x + cell.y, 2.0) == 0.0 ? remainder.yx : remainder;
+            float primary = pow(sin(order.x * 3.14159), 6.0);
+            float cross = clamp(pow(sin(order.y * 3.14159), 6.0), 0.0, 1.0);
+            return primary + cross * pow(1.0 - primary, 10.0);
+        }
+        float valueGrain(vec2 uv, int typeValue, float gamma, float contrast,
+                         float scale, float angle, vec2 offset, bool inverse) {
+            vec2 point = rotate(uv - 0.5, angle * 0.0174533) / scale + 0.5;
+            point -= offset * vec2(0.002, -0.002);
+            point = fract(point);
+            float value;
+            if (typeValue == 1) value = texture2D(grunge_a.image, point).r;
+            else if (typeValue == 2) value = texture2D(grunge_a.image, point).g;
+            else if (typeValue == 3) value = texture2D(grunge_a.image, point).b;
+            else if (typeValue == 4) value = texture2D(grunge_b.image, point).r;
+            else if (typeValue == 5) value = texture2D(grunge_b.image, point).g;
+            else if (typeValue == 6) value = texture2D(grunge_b.image, point).b;
+            else if (typeValue == 7) {
+                vec3 color = texture2D(grunge_a.image, point).rgb;
+                value = (color.r + color.g + color.b) / 3.0;
+            } else if (typeValue == 8) {
+                vec3 color = texture2D(grunge_b.image, point).rgb;
+                value = (color.r + color.g + color.b) / 3.0;
+            } else if (typeValue == 9) {
+                vec2 color = texture2D(grunge_b.image, point).rb;
+                value = (color.x + color.y) * 0.5;
+            } else if (typeValue == 10) {
+                value = weave(point);
+            } else if (typeValue == 11) {
+                float pattern = clamp01(weave(point));
+                value = pattern * abs(pattern - texture2D(grunge_b.image, point).b);
+            } else if (typeValue == 12) {
+                value = sin(point.y * 94.2477) * 0.5 + 0.5;
+            } else if (typeValue == 13) {
+                value = min(sin(point.y * 94.2477), sin(point.x * 94.2477)) * 0.5 + 0.5;
+            } else if (typeValue == 14) {
+                value = sin(point.y * 94.2477) * sin(point.x * 94.2477) * 0.5 + 0.5;
+            } else if (typeValue == 15) {
+                value = point.y;
+            } else if (typeValue == 16) {
+                value = 1.0;
+            } else {
+                value = 0.5;
+            }
+            value = clamp01((value - 0.5) * (1.0 + contrast) + 0.5);
+            value = pow(value, 1.0 / gamma);
+            return inverse ? 1.0 - value : value;
+        }
+        float weightRegionShift(int region, float alphaBlur) {
+            if (region == 1) return 1.0 - clamp01((alphaBlur - 0.5) * 2.0);
+            if (region == 2) return clamp01((alphaBlur - 0.5) * 2.0);
+            if (region == 3) return 1.0;
+            return 0.0;
+        }
+        vec2 addOffset(vec2 offset, vec4 colorBlur, vec2 direction, bool fromCenter,
+                           int region, vec2 uv, int typeValue, float gamma,
+                           float contrast, float scale, float angle, vec2 offsetTexture) {
+            float weight = weightRegionShift(region, colorBlur.a);
+            float grain = valueGrain(uv, typeValue, gamma, contrast, scale, angle,
+                                     offsetTexture, false);
+            if (fromCenter) grain = (grain - 0.5) * 2.0;
+            return offset + direction * vec2(0.0005, -0.0005) * grain * weight;
+        }
+        vec4 layerGrain(vec4 base, vec4 original, vec4 colorBlur, vec4 color,
+                        float alpha, int modeMix, int region, float spread,
+                        float chokeRaw, float burn, vec2 uv, int typeValue,
+                        float gamma, float contrast, float scale, float angle,
+                        vec2 offset, bool inverse, bool light, float angleLight) {
+            float choke = clamp(chokeRaw, 0.0, 0.999);
+            float weight;
+            float mask;
+            if (region == 1) {
+                mask = base.a;
+                weight = 1.0 - clamp01((colorBlur.a - 0.5) * 2.0);
+            } else if (region == 2) {
+                mask = base.a;
+                weight = clamp01((colorBlur.a - 0.5) * 2.0);
+            } else if (region == 3) {
+                mask = base.a;
+                weight = 1.0;
+            } else if (region == 4) {
+                mask = 1.0 - base.a;
+                weight = clamp01(colorBlur.a * 2.0 - base.a);
+            } else {
+                mask = 0.0;
+                weight = 0.0;
+            }
+            weight = clamp01((weight - choke)
+                    / (max(1.0 - spread, choke + 0.0001) - choke));
+            float grain;
+            if (light) {
+                vec2 directionLight = rotate(vec2(0.002, 0.0), angleLight * 0.0174533);
+                float front = valueGrain(uv + directionLight, typeValue, gamma, contrast,
+                                         scale, angle, offset, inverse);
+                float back = valueGrain(uv - directionLight, typeValue, gamma, contrast,
+                                            scale, angle, offset, inverse);
+                grain = clamp01((front - back) * 5.0);
+            } else {
+                grain = valueGrain(uv, typeValue, gamma, contrast, scale, angle,
+                                   offset, inverse);
+            }
+            vec4 layer = color;
+            if (burn < 0.0) {
+                vec3 bright = 1.0 - (1.0 - layer.rgb) * (0.5 - layer.rgb * 0.5);
+                layer.rgb = mix(layer.rgb, bright, -burn * grain * grain);
+            } else {
+                layer.rgb = mix(layer.rgb, layer.rgb * layer.rgb * 0.25,
+                                  burn * grain * grain);
+            }
+            layer *= alpha * weight * grain;
+            if (region == 4) return stackOnTop(base, layer * mask);
+            if (modeMix == 1 || modeMix == 2) {
+                vec3 colorBase = base.rgb / max(base.a, 0.00001);
+                vec3 colorLayer = layer.rgb / max(layer.a, 0.00001);
+                vec3 mixture = modeMix == 1
+                    ? colorBase * colorLayer
+                    : 1.0 - (1.0 - colorBase) * (1.0 - colorLayer);
+                return stackOnTop(base, vec4(mixture, 1.0) * layer.a * base.a);
+            }
+            if (modeMix == 3) return base * (1.0 - layer.a);
+            if (modeMix == 4) return stackOnTop(base, original * (layer.a * mask));
+            return stackOnTop(base, layer * mask);
+        }
+        void main() {
+            vec4 colorBlur = sampleTexture(blurBuf.image, screenUv);
+            vec2 uv = layerUv;
+            uv.x *= layerSizePixels.x / layerSizePixels.y;
+            vec2 offset = vec2(0.0);
+            offset = addOffset(offset, colorBlur, d1offset, d1fromctr,
+                d1region, uv, int(d1grain), d1gamma, d1contrast, d1scale,
+                d1angle, d1toffset);
+            uv += offset;
+            offset = addOffset(offset, colorBlur, d2offset, d2fromctr,
+                d2region, uv, int(d2grain), d2gamma, d2contrast, d2scale,
+                d2angle, d2toffset);
+            uv += offset;
+            offset.x *= screenSizePixels.x / screenSizePixels.y;
+            vec4 fill = sampleTexture(inputImg.image, screenUv + offset);
+            fill = mix(fill, fillColor * fill.a, fillColorBlend);
+            vec4 result = fill;
+            result = layerGrain(result, fill, colorBlur, t1color, t1alpha, t1blendMode, t1active ? t1region : 0, t1spread, t1choke, t1burn, uv, int(t1grain), t1gamma, t1contrast, t1scale, t1angle, t1offset, t1invert, t1light, t1lightAngle);
+            result = layerGrain(result, fill, colorBlur, t2color, t2alpha, t2blendMode, t2active ? t2region : 0, t2spread, t2choke, t2burn, uv, int(t2grain), t2gamma, t2contrast, t2scale, t2angle, t2offset, t2invert, t2light, t2lightAngle);
+            result = layerGrain(result, fill, colorBlur, t3color, t3alpha, t3blendMode, t3active ? t3region : 0, t3spread, t3choke, t3burn, uv, int(t3grain), t3gamma, t3contrast, t3scale, t3angle, t3offset, t3invert, t3light, t3lightAngle);
+            result = layerGrain(result, fill, colorBlur, t4color, t4alpha, t4blendMode, t4active ? t4region : 0, t4spread, t4choke, t4burn, uv, int(t4grain), t4gamma, t4contrast, t4scale, t4angle, t4offset, t4invert, t4light, t4lightAngle);
+            result = layerGrain(result, fill, colorBlur, t5color, t5alpha, t5blendMode, t5active ? t5region : 0, t5spread, t5choke, t5burn, uv, int(t5grain), t5gamma, t5contrast, t5scale, t5angle, t5offset, t5invert, t5light, t5lightAngle);
+            result = layerGrain(result, fill, colorBlur, t6color, t6alpha, t6blendMode, t6active ? t6region : 0, t6spread, t6choke, t6burn, uv, int(t6grain), t6gamma, t6contrast, t6scale, t6angle, t6offset, t6invert, t6light, t6lightAngle);
+            result = layerGrain(result, fill, colorBlur, t7color, t7alpha, t7blendMode, t7active ? t7region : 0, t7spread, t7choke, t7burn, uv, int(t7grain), t7gamma, t7contrast, t7scale, t7angle, t7offset, t7invert, t7light, t7lightAngle);
+            result = layerGrain(result, fill, colorBlur, t8color, t8alpha, t8blendMode, t8active ? t8region : 0, t8spread, t8choke, t8burn, uv, int(t8grain), t8gamma, t8contrast, t8scale, t8angle, t8offset, t8invert, t8light, t8lightAngle);
+            gl_FragColor = result;
+        }
+    ]]></program>
+</effectDefinition>

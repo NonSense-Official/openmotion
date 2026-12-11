@@ -241,12 +241,11 @@ function readCurveExpression(expression) {
   const words = text.split(/\s+/);
   const local = words[0] === 'local';
   const headWord = local ? words[1] : words[0];
-  const reversedElastic = headWord === 'reverse' && words[1] === 'elastic';
   return {
-    type: reversedElastic ? 'elastic' : headWord,
-    params: words.slice(reversedElastic || local ? 2 : 1).map(parseFloat),
+    type: headWord,
+    params: words.slice(local ? 2 : 1).map(parseFloat),
     raw: text,
-    reverse: reversedElastic,
+    reverse: headWord === 'spring-reverse' || headWord === 'bounce-reverse',
     local
   };
 }
@@ -265,25 +264,29 @@ function curveFromExpression(expression) {
     && params.slice(0, count).every((value) => Number.isFinite(value));
   let curve = null;
   switch (type) {
-    case 'cubicBezier':
+    case 'bezier':
       if (enoughNumbers(4)) curve = cubicBezierCurve(params[0], params[1], params[2], params[3]);
       break;
-    case 'elastic':
+    case 'spring':
+    case 'spring-reverse':
       if (enoughNumbers(3)) curve = elasticCurve(params[0], params[1], params[2], params[3], parsed.reverse);
       break;
-    case 'cyclic':
+    case 'cycle':
       if (enoughNumbers(5)) curve = cyclicCurve(params[0], params[1], params[2], params[3], params[4]);
       break;
     case 'bounce':
-      curve = bounceCurve(params[0], params[1]);
+    case 'bounce-reverse': {
+      const forward = bounceCurve(params[0], params[1]);
+      curve = parsed.reverse ? (t) => 1 - forward(1 - t) : forward;
       break;
-    case 'step':
+    }
+    case 'steps':
       curve = steppedCurve(params[0], params[1]);
       break;
-    case 'elasticStep':
+    case 'spring-steps':
       curve = elasticSteppedCurve(params[0], params[1]);
       break;
-    case 'random':
+    case 'noise':
       if (enoughNumbers(2)) {
         curve = randomCurve(params[0], params[1], params[2], params[3], params[4], params[5]);
       }

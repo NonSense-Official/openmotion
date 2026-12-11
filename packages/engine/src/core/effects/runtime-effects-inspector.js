@@ -45,7 +45,7 @@ export function initRuntimeEffectsInspector(ctx) {
       ['Duration', `${((endMs - startMs) / 1000).toFixed(2)}s`],
       ['Blend', layer.blendMode && layer.blendMode !== 'normal' ? layer.blendMode : 'normal'],
     ];
-    if (layer.shapeType && layer.shapeType !== '.rect') {
+    if (layer.shapeType && layer.shapeType !== 'motioncraft.shape.13') {
       rows.push(['Shape', layer.shapeType]);
     }
     if (layer.tag === 'text') {
@@ -136,7 +136,7 @@ export function initRuntimeEffectsInspector(ctx) {
       : '';
 
     const fontButton = info.customFontName
-      ? `<button type="button" class="btn sm primary" data-act="uploadFont" data-font="${escapeHtml(info.customFontName)}">${info.customFontLoaded ? 'Ganti Font' : 'Import Font (.ttf/.otf)'}</button>`
+      ? `<button type="button" class="btn sm primary" data-act="uploadFont" data-font="${escapeHtml(info.customFontName)}">${info.customFontLoaded ? 'Replace Font' : 'Import Font (.ttf/.otf)'}</button>`
       : '';
 
     panel.innerHTML = `
@@ -148,9 +148,9 @@ export function initRuntimeEffectsInspector(ctx) {
         <div class="li-actions">
             ${advanced ? '<button type="button" class="btn sm primary" data-act="addFx">+ Add Effect</button>' : ''}
             <button type="button" class="btn sm" data-act="seek">To start layer</button>
-            <button type="button" class="btn sm" data-act="toggle">${hidden ? 'Tampilkan layer' : 'Sembunyikan layer'}</button>
-            ${info.fillUri ? '<button type="button" class="btn sm" data-act="replaceMedia">Ganti media</button>' : ''}
-            ${advanced ? '<button type="button" class="btn sm" data-act="viewXml">View XML</button>' : ''}
+            <button type="button" class="btn sm" data-act="toggle">${hidden ? 'Show layer' : 'Hide layer'}</button>
+            ${info.fillUri ? '<button type="button" class="btn sm" data-act="replaceMedia">Replace media</button>' : ''}
+            ${advanced ? '<button type="button" class="btn sm" data-act="viewLayer">View layer</button>' : ''}
             ${fontButton}
             ${state.isGroupLayer(layer) ? '<button type="button" class="btn sm" data-act="open">Open group</button>' : ''}
         </div>`;
@@ -186,7 +186,7 @@ export function initRuntimeEffectsInspector(ctx) {
       replaceButton.addEventListener('click', () => {
         const currentName = state.mediaChoiceByUri.get(info.fillUri) || info.fillUri;
         state.openMediaPicker(currentName, (chosenName) => {
-          const newUri = `mc:user:${Date.now()}:${Math.floor(Math.random() * 1e5)}`;
+          const newUri = `motioncraft-media:user-${Date.now()}-${Math.floor(Math.random() * 1e5)}`;
           state.mediaChoiceByUri.set(newUri, chosenName);
           if (!state.activeScene.media) state.activeScene.media = [];
           state.activeScene.media.push({
@@ -208,18 +208,21 @@ export function initRuntimeEffectsInspector(ctx) {
           markDirty();
           log(`[MEDIA] Layer "${layer.label || layer.id}" uses media "${chosenName}" (for this group/layer only).`);
           inspectLayerDetails(layer, layerIndex, timeOffsetMs);
-        }, `Ganti media — ${layer.label || layer.id || 'layer'}`);
+        }, `Replace media — ${layer.label || layer.id || 'layer'}`);
       });
     }
 
-    const viewXmlButton = action('viewXml');
-    if (viewXmlButton) {
-      viewXmlButton.addEventListener('click', () => {
+    const viewLayerButton = action('viewLayer');
+    if (viewLayerButton) {
+      viewLayerButton.addEventListener('click', () => {
         const dialog = document.getElementById('layerXmlDlg');
         const body = document.getElementById('layerXmlBody');
         const title = document.getElementById('layerXmlTitle');
-        if (title) title.textContent = `XML — ${layer.label || layer.id || layer.tag}`;
-        if (body) body.textContent = layer.sourceXml || '(XML source not available)';
+        if (title) title.textContent = `Layer — ${layer.label || layer.id || layer.tag}`;
+        if (body) {
+          const { parentLayer, shapeParamCache, ...serializable } = layer;
+          body.textContent = JSON.stringify(serializable, null, 2);
+        }
         if (dialog && dialog.showModal) dialog.showModal();
       });
     }

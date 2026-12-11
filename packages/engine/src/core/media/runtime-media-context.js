@@ -10,7 +10,7 @@ export function createRuntimeMediaContext() {
 
   ctx.experimentConfig = loadExpConfig();
   ctx.simpleMode = document.documentElement.classList.contains("simple");
-  ctx.presetXmlUrl = "../preset/Sample.xml";
+  ctx.presetProjectUrl = "../preset/Sample.xml";
   ctx.defaultAudioUrl = "../preset/Sample.mp3";
   ctx.presetBaseUrl = "../preset/";
   ctx.pendingAudioUrl = ctx.defaultAudioUrl;
@@ -144,8 +144,8 @@ export function createRuntimeMediaContext() {
   ctx.uploadedSceneFiles = [];
   ctx.uploadedGroupFiles = [];
   ctx.ownedObjectUrls = [];
-  ctx.loadedSceneXmlText = "";
-  ctx.loadedSceneFilename = ctx.presetXmlUrl.split("/").pop();
+  ctx.loadedProjectText = "";
+  ctx.loadedProjectFilename = ctx.presetProjectUrl.split("/").pop();
   ctx.selectedSceneFileIndex = -1;
   ctx.uploadedAudioUrl = null;
 

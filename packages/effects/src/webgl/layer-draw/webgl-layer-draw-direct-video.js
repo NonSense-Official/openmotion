@@ -15,7 +15,7 @@ export const directVideoMethods = {
     const sourceHeight = video.videoHeight;
     if (!(sourceWidth > 0) || !(sourceHeight > 0)) return null;
     if (typeof ctx.getTransform !== 'function') return null;
-    const crop = computeMediaSourceCrop(layer.mediaFillMode, sourceWidth, sourceHeight, width, height);
+    const crop = computeMediaSourceCrop(layer.mediaScaleMode, sourceWidth, sourceHeight, width, height);
     if (!(crop.sw > 0) || !(crop.sh > 0)) return null;
     let transform;
     try {

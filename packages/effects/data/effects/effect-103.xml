@@ -1,0 +1,39 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition definitionVersion="2" identifier="motioncraft.effect.103" title="Fractal Warp" summary="Warps the layer with a fractal displacement map, suited to heat waves or uneven glass." family="distort" keywords="distort,fractal,glitch,raster" previewImage="./icons/icon-066.svg">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<vector2 key="offs" label="Placement" />
+<vector2 key="parr" label="Depth Shift" />
+<numeric key="mag" value="0.2" minimum="-5.0" maximum="5.0" label="Vector Magnitude" snapPoints="0" marks="0" increment="0.005" />
+<numeric key="scale" value="1.0" minimum="0.1" maximum="4.0" label="Fine Detail" increment="0.01" snapPoints="1" marks="1" />
+<numeric key="intensity" value="0.5" minimum="0.25" maximum="0.75" label="Layer Spacing" increment="0.01" snapPoints="0.5" marks="0.5" />
+<toggle key="screenSpace" value="false" label="Screen Coordinates" />
+<range key="octaves" value="6" minimum="1" maximum="9" label="Detail Layers" increment="1" valueKind="wholeNumber" marks="1,2,3,4,5,6,7,8,9" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float rippleHash(vec2 p){ return fract(sin(dot(p,vec2(149.3,71.7)))*29741.13); }
+float rippleNoise(vec2 p){
+ vec2 cell=floor(p); vec2 f=fract(p); vec2 ease=f*f*(3.0-2.0*f);
+ return mix(mix(rippleHash(cell),rippleHash(cell+vec2(1.,0.)),ease.x),
+            mix(rippleHash(cell+vec2(0.,1.)),rippleHash(cell+vec2(1.,1.)),ease.x),ease.y);
+}
+vec2 fractalShift(vec2 p,vec2 drift){
+ vec2 total=vec2(0.0); float amp=0.5; vec2 q=p; vec2 r=p+vec2(25.3,12.9)*3.0*scale;
+ for(int i=0;i<int(octaves);i++){
+  total+=amp*vec2(rippleNoise(q),rippleNoise(r));
+  q=q*2.0+drift; r=r*2.0+drift; amp*=intensity;
+ }
+ return total-vec2(0.5);
+}
+void main(){
+ vec2 field=screenSpace?screenUv:layerUv;
+ field.x*=screenSpace?screenSizePixels.x/screenSizePixels.y:layerSizePixels.x/layerSizePixels.y;
+ field+=offs/1000.0*vec2(-1.0,1.0);
+ vec2 drift=parr/200.0*vec2(-1.0,1.0);
+ vec2 base=(field-vec2(0.5))*3.0*scale+vec2(0.5);
+ vec2 sampleUv=(screenSpace?screenUv:layerUv)+fractalShift(base,drift)*mag;
+ if(!screenSpace) sampleUv=(vec4(sampleUv,0.0,1.0)*layerToScreenMatrix).xy;
+ gl_FragColor=sampleTexture(inputImg.image,sampleUv);
+}
+]]></program>
+</effectDefinition>

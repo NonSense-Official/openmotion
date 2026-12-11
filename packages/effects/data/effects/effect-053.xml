@@ -1,0 +1,53 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.053" title="Clouds" summary="Builds billowing procedural clouds that can be stretched independently on each axis." keywords="random,fractal,procedural,raster" family="procedural" previewImage="./effect-thumb/thumb-010.webp">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <vector2 key="parr" label="Depth Shift" />
+        <vector2 key="offs" label="Shift Amount" />
+        <numeric key="scale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" />
+        <vector2 key="stretch" minimum="0.01,0.01" maximum="10, 10" value="1.0, 1.0" increment="0.01" label="Elongation" />
+        <numeric key="intensity" value="0.5" minimum="0.25" maximum="0.75" label="Force Level" increment="0.01" snapPoints="0.5" marks="0.5" />
+        <numeric key="seed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
+        <color key="color1" value="#FF000000" label="Colour Slot 1" allowsAlpha="true" />
+        <color key="color2" value="#FFFFFFFF" label="Colour Slot 2" allowsAlpha="true" />
+        <range key="octaves" value="6" minimum="1" maximum="9" label="Detail Layers" increment="1" valueKind="wholeNumber" marks="1,2,3,4,5,6,7,8,9" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float gridHash(vec2 corner) {
+            return fract(sin(corner.x * 12.9898 + corner.y * 78.233) * 43758.5453123);
+        }
+
+        float softNoise(vec2 point) {
+            vec2 cell = floor(point);
+            vec2 local = fract(point);
+            vec2 curve = local * local * (3.0 - 2.0 * local);
+            float low = mix(gridHash(cell), gridHash(cell + vec2(1.0, 0.0)), curve.x);
+            float high = mix(gridHash(cell + vec2(0.0, 1.0)),
+                             gridHash(cell + vec2(1.0, 1.0)), curve.x);
+            return mix(low, high, curve.y);
+        }
+
+        float octaveSum(vec2 point, vec2 drift) {
+            float result = 0.0;
+            float amplitude = 0.5;
+            for (int octave = 0; octave < int(octaves); octave++) {
+                result += amplitude * softNoise(point);
+                point = point * 2.0 + drift;
+                amplitude *= intensity;
+            }
+            return result;
+        }
+
+        void main() {
+            vec4 source = sampleTexture(inputImg.image, screenUv);
+            vec2 plane = layerUv;
+            plane.x *= layerSizePixels.x / layerSizePixels.y;
+            plane += vec2(-offs.x, offs.y) / 500.0;
+            plane += mod(vec2(821.921 * seed, 437.317 * seed), vec2(4.365, 7.701));
+            vec2 sampled = (plane - 0.5) * 3.0 / (scale * stretch) + 0.5;
+            float density = octaveSum(sampled, vec2(-parr.x, parr.y) / 100.0);
+            vec4 cloud = mix(color1, color2, density) * source.a;
+            gl_FragColor = cloud + source * (1.0 - cloud.a);
+        }
+]]></program>
+</effectDefinition>

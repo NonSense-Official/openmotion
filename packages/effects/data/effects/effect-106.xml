@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.106" title="Glass" summary="Turns the layer into glass that refracts the background behind it and reflects light sheen." family="distort" keywords="distort,raster" previewImage="./effect-thumb/thumb-025.webp">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<media key="comp" sourceKind="composition" />
+<media key="xDistBuf" sourceKind="passBuffer" />
+<numeric key="radius" value="50.0" minimum="0.0" maximum="200.0" label="Radial Reach" increment="0.1" />
+<group heading="Lighting Source" />
+<numeric key="angle" value="45.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315" increment="0.5" />
+<numeric key="elevation" value="2.5" minimum="0.0" maximum="5.0" label="Height Angle" increment="0.01" marks="0.5,1,1.5,2,2.5,3,3.5,4,4.5" />
+<numeric key="intensity" value="1.0" minimum="0.0" maximum="2.0" label="Force Level" increment="0.01" marks="1" />
+<color key="color_d" value="#FFFFFFFF" label="Chosen Colour" allowsAlpha="false" />
+<color key="color_s" value="#FFFFFFFF" label="Gloss Level" allowsAlpha="false" />
+<group heading="Surface Material" />
+<numeric key="refract" value="0.25" minimum="0.0" maximum="2.0" label="Refraction Amount" increment="0.01" marks="0.25,0.5,0.75,1,1.25,1.5,1.75" />
+<numeric key="shine" value="0.8" minimum="0.0" maximum="1.0" label="Gloss Level" increment="0.01" marks="0.5" />
+<numeric key="spec" value="30.0" minimum="1.0" maximum="50.0" label="Highlight Strength" increment="0.5" marks="30.0" />
+<numeric key="fill" value="0.0" minimum="0.0" maximum="1.0" label="Filled Output" valueKind="percentage" increment="0.01" marks="0.5" />
+</settings>
+<renderPasses><renderPass writesTo="xDistBuf" /><renderPass /></renderPasses>
+<program programKind="fragment"><![CDATA[
+vec2 packDistance(float v){
+ vec2 packed=fract(vec2(v,v*255.0));
+ packed.x-=packed.y/255.0;
+ return packed;
+}
+float unpackDistance(vec2 v){ return v.x+v.y/255.0; }
+vec4 overGlass(vec4 below,vec4 above){ return above+below*(1.0-above.a); }
+void main(){
+ float scaledRadius=radius*length(textureSizeOf(inputImg.dimensions))/1448.1547;
+ int reach=max(1,int(scaledRadius));
+ vec2 texel=1.0/textureSizeOf(inputImg.dimensions);
+ if(passNumber==0){
+  float left=16383.0; float right=16383.0;
+  for(int i=-reach;i<reach;i++){
+   float a=sampleTexture(inputImg.image,vec2(screenUv.s+float(i)*texel.x,screenUv.t)).a;
+   float d=a<0.003?abs(float(i)):scaledRadius*2.0;
+   if(i<0) left=min(left,d); else right=min(right,d);
+  }
+  gl_FragColor=vec4(packDistance(left/16383.0),packDistance(right/16383.0));
+  return;
+ }
+ vec4 quadrant=vec4(16383.0);
+ for(int i=-reach;i<reach;i++){
+  vec4 stored=sampleTexture(xDistBuf.image,vec2(screenUv.s,screenUv.t+float(i)*texel.y));
+  float horizL=unpackDistance(stored.rg)*16383.0;
+  float horizR=unpackDistance(stored.ba)*16383.0;
+  vec2 dists=vec2(length(vec2(horizL,abs(float(i)))),length(vec2(horizR,abs(float(i)))));
+  if(i<0) quadrant.xy=min(quadrant.xy,dists);
+  else quadrant.zw=min(quadrant.zw,dists);
+ }
+ vec4 soft=smoothstep(0.0,1.0,quadrant/max(scaledRadius,1e-5));
+ vec3 normal=(vec3(-1.,-1.,-1.)*soft.x+vec3(1.,-1.,-1.)*soft.y+vec3(-1.,1.,-1.)*soft.z+vec3(1.,1.,-1.)*soft.w)*0.25;
+ vec4 original=sampleTexture(inputImg.image,screenUv.st);
+ vec4 bent=sampleTexture(comp.image,screenUv.st+normal.xy*refract)*original.a;
+ float rad=angle*0.0174533;
+ vec3 lamp=vec3(cos(rad),-sin(rad),-elevation);
+ float facing=dot(normalize(normal),normalize(lamp));
+ vec4 diffuse=color_d*facing*intensity*(1.0-shine)*original.a;
+ vec4 specular=color_s*pow(max(facing,0.0),spec)*intensity*shine*original.a;
+ vec4 result=overGlass(bent,original*fill);
+ result=overGlass(result,diffuse);
+ result=overGlass(result,specular);
+ gl_FragColor=result;
+}
+]]></program>
+</effectDefinition>

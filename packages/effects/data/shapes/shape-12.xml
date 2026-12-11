@@ -1,0 +1,24 @@
+<shapeDefinition identifier="motioncraft.shape.12" title="Quad">
+  <settings>
+    <vector2 key="p1" label="Point Number 1" value="-100,-100" />
+    <vector2 key="p2" label="Point Number 2" value="50,-100" />
+    <vector2 key="p3" label="Point Number 3" value="100,100" />
+    <vector2 key="p4" label="Point Number 4" value="-100,100" />
+    <toggle key="closed" value="true" label="Close Outline" />
+  </settings>
+  <anchor key="p1" setting="p1" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p2" setting="p2" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p3" setting="p3" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p4" setting="p4" anchorKind="plane" marker="hollowDot" />
+  <behavior language="javascript"><![CDATA[
+    const KEYS = ["p1", "p2", "p3", "p4"];
+    function buildAnchors(settings) {
+      const h = {}; for (const k of KEYS) h[k] = settings[k]; return h;
+    }
+    function buildOutline(settings) {
+      const pts = KEYS.map(k => [settings[k].x, settings[k].y]);
+      pts.push({ closed: settings.closed });
+      return pts;
+    }
+  ]]></behavior>
+</shapeDefinition>

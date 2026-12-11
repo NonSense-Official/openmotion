@@ -1,5 +1,5 @@
 export function initRuntimeExportNames() {
-  const legacySchemePattern = /^(?:mc|mcproj|mcres|mcv):/i;
+  const mediaSchemePattern = /^motioncraft-media:/i;
   const videoExtensionPattern = /\.(mp4|webm|mov|m4v|ogv)$/i;
   const imageExtensionPattern = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
   const audioExtensionPattern = /\.(mp3|m4a|aac|wav|ogg|opus)$/i;
@@ -33,7 +33,7 @@ export function initRuntimeExportNames() {
     };
 
     addVariant(trimmed);
-    const withoutScheme = trimmed.replace(legacySchemePattern, '');
+    const withoutScheme = trimmed.replace(mediaSchemePattern, '');
     addVariant(withoutScheme);
     const baseName = withoutScheme.split(/[\\/]/).pop() || withoutScheme;
     addVariant(baseName);

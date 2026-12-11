@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.110" title="Gradient Displacement" summary="Shifts the background following the direction of image brightness change, like textured glass over it." family="distort" previewImage="./icons/icon-066.svg" trial="true" retired="false">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<media key="comp" sourceKind="composition" />
+<numeric key="strength" value="0.1" minimum="-100" maximum="100" increment="0.001" label="Effect Power" marks="0." />
+<numeric key="smoothing" value="1." minimum="0.125" maximum="5." increment="0.01" label="Softening" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float weightedBright(vec4 c){ return length(c.rgb*vec3(0.2126,0.7152,0.0722)); }
+void main(){
+ vec2 stepUv=smoothing*24.0/textureSizeOf(inputImg.dimensions);
+ vec4 left=sampleTexture(inputImg.image,screenUv-vec2(stepUv.x,0.0));
+ vec4 right=sampleTexture(inputImg.image,screenUv+vec2(stepUv.x,0.0));
+ vec4 bottom=sampleTexture(inputImg.image,screenUv-vec2(0.0,stepUv.y));
+ vec4 top=sampleTexture(inputImg.image,screenUv+vec2(0.0,stepUv.y));
+ vec2 slope=vec2(weightedBright(right)-weightedBright(left),weightedBright(top)-weightedBright(bottom))/(2.0*stepUv);
+ vec2 direction=normalize(slope+vec2(1e-8));
+ float coverage=min(min(left.a,right.a),min(top.a,bottom.a));
+ gl_FragColor=sampleTexture(comp.image,screenUv+direction*strength)*coverage;
+}
+]]></program>
+</effectDefinition>

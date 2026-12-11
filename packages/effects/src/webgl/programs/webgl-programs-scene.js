@@ -9,7 +9,7 @@ export const sceneSizingMethods = {
     this.log(
       '[SCENE] Layer size unit: x' +
         this.sizeScale +
-        (this.sizeScale === 2 ? ' (MC stores sizes in 1/2 proxy units)' : '')
+        (this.sizeScale === 2 ? ' (MotionCraft stores sizes in 1/2 proxy units)' : '')
     );
     this.setResolution(this.workHeight);
   },

@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.207" title="Replace Color" summary="Replaces a specific colour on the layer with a new colour smoothly." family="color" keywords="color,raster" previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <color key="oldcolor" value="#FFFF0000" label="Colour to Replace" allowsAlpha="false" />
+        <color key="newcolor" value="#FF0000FF" label="Replacement Colour" allowsAlpha="false" />
+        <numeric key="threshold" value=".25" minimum="0.0" maximum="4.0" increment="0.01" label="Cutoff Level" valueKind="percentage" />
+        <numeric key="feather" value=".25" minimum="0.0" maximum="2.0" increment="0.01" label="Edge Softness" valueKind="percentage" />
+        <numeric key="alpha" value="1.0" minimum="0.0" maximum="1.0" increment="0.01" label="Opacity" valueKind="percentage" />
+        <toggle key="lockLuminance" label="Keep Brightness" value="false" />
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            const selecting = frame.editMode == "eyedropper-drag" && frame.selected;
+            layer.programVariants = selecting ? [1] : [0];
+            return layer;
+        }
+]]></behavior>
+    <program programKind="fragment" variant="1"><![CDATA[
+        void main() {
+            gl_FragColor = sampleTexture(inputImg.image, screenUv);
+        }
+]]></program>
+    <program programKind="fragment" variant="0" precisionLevel="high"><![CDATA[
+        vec3 toYuv(vec3 rgb) {
+            return vec3(dot(rgb, vec3(0.299, 0.587, 0.114)),
+                        dot(rgb, vec3(-0.14713, -0.28886, 0.436)),
+                        dot(rgb, vec3(0.615, -0.51499, -0.10001)));
+        }
+        vec3 fromYuv(vec3 yuv) {
+            return vec3(yuv.x + 1.13983 * yuv.z,
+                        yuv.x - 0.39465 * yuv.y - 0.58060 * yuv.z,
+                        yuv.x + 2.03211 * yuv.y);
+        }
+        void main() {
+            vec4 pixel = sampleTexture(inputImg.image, screenUv);
+            vec3 origin = pixel.rgb / pixel.a;
+            vec3 originYuv = toYuv(origin);
+            vec3 difference = abs(toYuv(oldcolor.rgb) - originYuv);
+            difference *= vec3(0.5, 4.0, 4.0);
+            float distanceValue = length(difference);
+            float soft = max(feather, 0.0005);
+            float top = min(threshold + soft, 4.0);
+            float bottom = max(threshold - soft, 0.0);
+            float match = smoothstep(top, min(bottom, top - 0.0005), distanceValue);
+            vec3 replacement = newcolor.rgb / newcolor.a;
+            if (lockLuminance) {
+                vec3 replacementYuv = toYuv(replacement);
+                replacement = fromYuv(vec3(originYuv.x, replacementYuv.yz));
+            } else {
+                replacement += origin - oldcolor.rgb / oldcolor.a;
+            }
+            vec4 result = vec4(mix(origin, replacement, match), 1.0) * pixel.a;
+            gl_FragColor = mix(pixel, result, newcolor.a * alpha);
+        }
+]]></program>
+</effectDefinition>

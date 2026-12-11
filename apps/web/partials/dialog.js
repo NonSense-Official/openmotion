@@ -1,7 +1,7 @@
 "use strict";
 
 // Markup for all dialogs (settings, lightbox, media picker, audio
-// problems, layer XML) that used to live in index.html. Loaded
+// problems, layer details) that used to live in index.html. Loaded
 // synchronously where the dialogs belong, replacing the #dialogMount
 // placeholder before main.js (a module, runs later) touches the DOM, so
 // the dialogs stay direct children of body with identical id/class.
@@ -144,13 +144,13 @@
   </dialog>
   <dialog aria-labelledby="layerXmlTitle" id="layerXmlDlg">
     <div class="dlg-head">
-      <h2 id="layerXmlTitle">XML Layer</h2>
+      <h2 id="layerXmlTitle">Layer</h2>
       <button aria-label="Close" class="btn ghost icon" data-close type="button">
         <svg class="i"><use href="#i-x"/></svg>
       </button>
     </div>
     <div class="dlg-body">
-      <div class="hint">Original XML source of this layer from the project file.</div>
+      <div class="hint">Layer data from the project.</div>
       <pre id="layerXmlBody" style="white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto;font-size:11px;margin:0"></pre>
     </div>
   </dialog>

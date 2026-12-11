@@ -1,23 +1,32 @@
-const sizeParam = (label = 'Size') => ({ tag: 'point', id: 'size', label, default: [100, 100], type: 'size' });
-const numberParam = (id, label, fallback, extra = {}) => ({
-  tag: 'spinner', id, label, min: 0, max: 2000, default: fallback, step: 1, unit: 'px', ...extra
+const sizeParam = (label = 'Dimensions') => ({ kind: 'vector2', key: 'size', label, value: [100, 100], valueKind: 'dimensions' });
+const numberParam = (key, label, fallback, extra = {}) => ({
+  kind: 'numeric', key, label, minimum: 0, maximum: 2000, value: fallback, increment: 1, unit: 'px', ...extra
 });
-const angleParam = (id, label, fallback) => ({
-  tag: 'spinner', id, label, min: -3600, max: 3600, default: fallback, step: 1, unit: '°', isAngle: true
+const angleParam = (key, label, fallback) => ({
+  kind: 'numeric', key, label, minimum: -3600, maximum: 3600, value: fallback, increment: 1, unit: '°', degrees: true
 });
-const countParam = (id, label, fallback) => ({
-  tag: 'slider', id, label, min: 3, max: 32, default: fallback, step: 1, unit: ''
+const countParam = (key, label, fallback) => ({
+  kind: 'range', key, label, minimum: 3, maximum: 32, value: fallback, increment: 1, unit: ''
 });
-const pointParam = (id, label, fallback) => ({ tag: 'point', id, label, default: fallback });
-const toggleParam = (fallback) => ({ tag: 'switch', id: 'closed', label: 'Closed', default: fallback });
+const pointParam = (key, label, fallback) => ({ kind: 'vector2', key, label, value: fallback });
+const toggleParam = (fallback) => ({ kind: 'toggle', key: 'closed', label: 'Close Outline', value: fallback });
+
+const SHAPE_KEYS = {
+  'motioncraft.shape.01': 'arc', 'motioncraft.shape.02': 'arrow',
+  'motioncraft.shape.04': 'circle', 'motioncraft.shape.08': 'penta',
+  'motioncraft.shape.09': 'pie', 'motioncraft.shape.10': 'plus',
+  'motioncraft.shape.11': 'poly', 'motioncraft.shape.13': 'rect',
+  'motioncraft.shape.14': 'roundrect', 'motioncraft.shape.16': 'star',
+  'motioncraft.shape.19': 'triangle', 'motioncraft.shape.20': 'wideline'
+};
 
 const SHAPES = {
-  rect: { name: 'Rectangle', params: [sizeParam()] },
-  roundrect: { name: 'Rounded Rectangle', params: [sizeParam(), numberParam('cornerRadius', 'Radius', 25)] },
-  circle: { name: 'Circle', params: [numberParam('radius', 'Radius', 100)] },
+  rect: { title: 'Rectangle', settings: [sizeParam()] },
+  roundrect: { title: 'Rounded Rectangle', settings: [sizeParam(), numberParam('cornerRadius', 'Radius', 25)] },
+  circle: { title: 'Circle', settings: [numberParam('radius', 'Radius', 100)] },
   star: {
-    name: 'Star',
-    params: [
+    title: 'Star',
+    settings: [
       countParam('pointCount', 'Point', 5),
       numberParam('outerRadius', 'Radius 1', 100),
       numberParam('innerRadius', 'Radius 2', 50),
@@ -25,38 +34,38 @@ const SHAPES = {
     ]
   },
   poly: {
-    name: 'Poligon',
-    params: [countParam('sideCount', 'Side', 6), numberParam('radius', 'Radius', 100), angleParam('offsetAngle', 'Corner', 0)]
+    title: 'Polygon',
+    settings: [countParam('sideCount', 'Side', 6), numberParam('radius', 'Radius', 100), angleParam('offsetAngle', 'Corner', 0)]
   },
   penta: {
-    name: 'Pentagon',
-    params: [countParam('sideCount', 'Side', 5), numberParam('radius', 'Radius', 100), angleParam('offsetAngle', 'Corner', 0)]
+    title: 'Pentagon',
+    settings: [countParam('sideCount', 'Side', 5), numberParam('radius', 'Radius', 100), angleParam('offsetAngle', 'Corner', 0)]
   },
   triangle: {
-    name: 'Triangle',
-    params: [
+    title: 'Triangle',
+    settings: [
       pointParam('p1', 'Point 1', [-100, 100]),
       pointParam('p2', 'Point 2', [0, -100]),
       pointParam('p3', 'Point 3', [100, 100]),
       toggleParam(true)
     ]
   },
-  plus: { name: 'Plus Sign', params: [sizeParam(), numberParam('stemSize', 'Thickness', 50)] },
+  plus: { title: 'Plus Sign', settings: [sizeParam(), numberParam('stemSize', 'Thickness', 50)] },
   arrow: {
-    name: 'Panah',
-    params: [
+    title: 'Arrow',
+    settings: [
       numberParam('length', 'Length', 200),
       numberParam('width', 'Width', 80),
-      numberParam('headLength', 'Kepala', 100)
+      numberParam('headLength', 'Arrowhead Length', 100)
     ]
   },
   pie: {
-    name: 'Pie',
-    params: [angleParam('startAngle', 'Start', 45), angleParam('endAngle', 'End', 90), numberParam('radius', 'Radius', 100)]
+    title: 'Pie',
+    settings: [angleParam('startAngle', 'Start', 45), angleParam('endAngle', 'End', 90), numberParam('radius', 'Radius', 100)]
   },
   arc: {
-    name: 'Arc',
-    params: [
+    title: 'Arc',
+    settings: [
       angleParam('startAngle', 'Start', 0),
       angleParam('endAngle', 'End', 90),
       numberParam('radius', 'Radius', 100),
@@ -64,8 +73,8 @@ const SHAPES = {
     ]
   },
   wideline: {
-    name: 'Thick Line',
-    params: [
+    title: 'Thick Line',
+    settings: [
       pointParam('start', 'Start', [0, 0]),
       pointParam('end', 'End', [250, -250]),
       numberParam('lineWidth', 'Thickness', 40)
@@ -75,6 +84,6 @@ const SHAPES = {
 
 export function shapeDefinition(layer) {
   if (!layer) return SHAPES.rect;
-  const key = (layer.shapeType || '.rect').replace('com.motioncraft.shapes.', '').replace('.', '');
+  const key = SHAPE_KEYS[layer.shapeType] || 'rect';
   return SHAPES[key] || SHAPES.rect;
 }

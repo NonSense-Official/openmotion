@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.199" title="Random Displacement" summary="Shifts layer position smoothly at random following simplex noise." automaticTransform="true" family="transform" keywords="transform,shake,parenting,camera" previewImage="./icons/icon-066.svg">
+    <settings>
+        <numeric key="mag" minimum="0" maximum="2000" increment="1" value="50" label="Vector Magnitude" />
+        <numeric key="evolution" minimum="0" maximum="2000" increment="0.01" value="0" label="Pattern Evolution" />
+        <numeric key="seed" minimum="0" maximum="5" increment="0.01" value="0" label="Random Seed" />
+        <numeric key="scatter" minimum="0" maximum="2" increment="0.01" value="0.5" label="Scatter Amount" valueKind="percentage" />
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            const originX = layer.transform.location.x * settings.scatter / 50.0;
+            const originY = layer.transform.location.y * settings.scatter / 500.0;
+            const shiftX = motioncraftScript.simplexNoise(
+                originX + settings.seed * 54623.245,
+                originY,
+                settings.evolution + settings.seed * 49235.319798) * settings.mag;
+            const shiftY = motioncraftScript.simplexNoise(
+                originX,
+                originY + settings.seed * 8723.5647,
+                settings.evolution + 7468.329 + settings.seed * 19337.940385) * settings.mag;
+            layer.transform.location.x += shiftX;
+            layer.transform.location.y += shiftY;
+            return layer;
+        }
+]]></behavior>
+</effectDefinition>

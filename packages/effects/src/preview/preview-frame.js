@@ -34,23 +34,23 @@ export function stopPreviewRenderLoop(renderer) {
 function uploadFrameUniforms(renderer, elapsedSeconds) {
   const { width, height } = renderer.canvas;
   const vec2Uniforms = [
-    ['mcLayerUv', 1, 1],
-    ['mcLayerPx', width, height],
-    ['mcScreenUv', 1, 1],
-    ['mcScreenPx', width, height],
-    ['mcLayerCenterPx', width * 0.5, height * 0.5],
-    ['mcLayerCenterUv', 0.5, 0.5],
-    ['mcLayerSizeUv', 1, 1],
-    ['mcLayerPivotUv', 0, 0],
-    ['mcPreviewPx', width, height],
-    ['mcProjectPx', width, height]
+    ['layerUv', 1, 1],
+    ['layerSizePixels', width, height],
+    ['screenUv', 1, 1],
+    ['screenSizePixels', width, height],
+    ['layerCenterPixels', width * 0.5, height * 0.5],
+    ['layerCenterUv', 0.5, 0.5],
+    ['layerSizeUv', 1, 1],
+    ['pivotUv', 0, 0],
+    ['previewSizePixels', width, height],
+    ['projectSizePixels', width, height]
   ];
   for (const [name, x, y] of vec2Uniforms) renderer.setUniform2f(name, x, y);
-  renderer.setUniform1i('mcPassIndex', 0);
-  renderer.setUniform1f('mcTimeSec', elapsedSeconds);
-  renderer.setUniform1f('mcAngularVel', 0);
-  renderer.setUniform1i('mcGuidesVisible', 0);
-  for (const name of ['mcLayerToScreenMat', 'mcScreenToLayerMat']) {
+  renderer.setUniform1i('passNumber', 0);
+  renderer.setUniform1f('timeSeconds', elapsedSeconds);
+  renderer.setUniform1f('angularVelocity', 0);
+  renderer.setUniform1i('guidesVisible', 0);
+  for (const name of ['layerToScreenMatrix', 'screenToLayerMatrix']) {
     renderer.setUniformMatrix4fv(name, IDENTITY_MATRIX);
   }
 }
@@ -63,34 +63,34 @@ function uploadEffectParams(renderer) {
     const value = renderer.paramValues[param.id];
     const uniformName = uniformNames.get(param.id) || param.id;
     switch (param.type) {
-      case 'texture': {
+      case 'media': {
         gl.activeTexture(gl.TEXTURE0 + textureUnit);
         gl.bindTexture(gl.TEXTURE_2D, renderer.inputTexture);
-        const samplerLocation = renderer.uniformLocations['u_' + param.id + '_texture'];
+        const samplerLocation = renderer.uniformLocations[param.id + 'Image'];
         if (samplerLocation) gl.uniform1i(samplerLocation, textureUnit);
-        const sizeLocation = renderer.uniformLocations['u_' + param.id + '_size'];
+        const sizeLocation = renderer.uniformLocations[param.id + 'Dimensions'];
         if (sizeLocation) {
           gl.uniform2f(sizeLocation, renderer.inputImageSize[0], renderer.inputImageSize[1]);
         }
         textureUnit++;
         break;
       }
-      case 'spinner':
-      case 'slider':
-      case 'float':
+      case 'numeric':
+      case 'range':
+      case 'constant':
         renderer.setUniform1f(uniformName, parseFloat(value));
         break;
-      case 'switch':
+      case 'toggle':
         renderer.setUniform1i(uniformName, value ? 1 : 0);
         break;
-      case 'selector':
+      case 'choice':
         renderer.setUniform1i(uniformName, parseInt(value, 10) || 0);
         break;
-      case 'point':
+      case 'vector2':
         if (Array.isArray(value)) renderer.setUniform2f(uniformName, value[0], value[1]);
         break;
-      case 'xyz':
-      case 'hue-disc':
+      case 'vector3':
+      case 'color-wheel':
         if (Array.isArray(value)) {
           renderer.setUniform3f(uniformName, value[0], value[1], value[2]);
         }
@@ -100,7 +100,7 @@ function uploadEffectParams(renderer) {
           renderer.setUniform4f(uniformName, value[0], value[1], value[2], value[3]);
         }
         break;
-      case 'orient':
+      case 'rotation':
         if (Array.isArray(value) && value.length === 16) {
           renderer.setUniformMatrix4fv(uniformName, value);
         }

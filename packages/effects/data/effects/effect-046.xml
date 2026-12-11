@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.046" title="Chroma Key" summary="Makes pixels close to a chosen key colour transparent, with a soft edge." keywords="key,matte,mask,compositing,greenscreen,raster" family="matte" previewImage="./effect-thumb/thumb-009.webp">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <color key="keyColor" value="#FF00FF00" label="Key Colour" allowsAlpha="false" />
+        <numeric key="threshold" value="0.10" minimum="0.0" maximum="1.0" increment="0.0002" label="Cutoff Level" />
+        <numeric key="feather" value="0.05" minimum="0.01" maximum="0.75" label="Edge Softness" />
+        <toggle key="defringe" value="false" label="Fringe Removal" />
+        <toggle key="invert" value="false" label="Reverse Output" />
+    </settings>
+    <behavior language="javascript"><![CDATA[
+        function evaluateFrame(frame, layer, settings) {
+            layer.programVariants = [(frame.editMode == "eyedropper-drag" && frame.selected) ? 1 : 0];
+            return layer;
+        }
+]]></behavior>
+    <program programKind="fragment" variant="1"><![CDATA[
+        void main() {
+            gl_FragColor = sampleTexture(inputImg.image, screenUv);
+        }
+]]></program>
+    <program programKind="fragment" variant="0"><![CDATA[
+        vec3 lumaChroma(vec3 rgb) {
+            return vec3(dot(rgb, vec3(0.299, 0.587, 0.114)),
+                        dot(rgb, vec3(-0.14713, -0.28886, 0.436)),
+                        dot(rgb, vec3(0.615, -0.51499, -0.10001)));
+        }
+
+        void main() {
+            vec4 working = sampleTexture(inputImg.image, screenUv);
+            vec3 straight = working.a <= 0.0 ? vec3(0.0) : working.rgb / working.a;
+            vec3 delta = (lumaChroma(keyColor.rgb) - lumaChroma(straight)) * vec3(0.25, 1.0, 1.0);
+            float separation = length(delta);
+            float keep = smoothstep(threshold - feather * 0.5, threshold + feather * 0.5, separation);
+            if (invert) keep = 1.0 - keep;
+            if (defringe) working -= keyColor * (1.0 - keep);
+
+            vec2 inset = 0.5 / textureSizeOf(inputImg.dimensions);
+            bool onBorder = any(lessThanEqual(layerUv, inset)) ||
+                            any(greaterThanEqual(layerUv, vec2(1.0) - inset));
+            if (onBorder) keep = 0.0;
+            gl_FragColor = vec4(working.rgb, 1.0) * keep * working.a;
+        }
+]]></program>
+</effectDefinition>

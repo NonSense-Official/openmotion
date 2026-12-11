@@ -75,16 +75,40 @@ export function createMultiSelectBar(context) {
     const parent = parents.values().next().value;
     if (!parent) return;
 
-    const sources = layers.map((layer) => layer.sourceXml || '').filter(Boolean);
-    if (!sources.length) return;
-
     const before = snapshot();
     const title = kind === 'mask' ? 'Mask Group' : kind === 'exclude' ? 'Exclude Group' : 'Group';
-    const attribute = kind === 'mask' ? ' mask="alpha"' : kind === 'exclude' ? ' blendMode="exclude"' : '';
-    const innerScene = `<scene title="${title}" width="${meta.width}" height="${meta.height}" exportWidth="${meta.width}" exportHeight="${meta.height}" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="${meta.totalTimeMs}" fps="${meta.fps}">${sources.join('')}</scene>`;
-    const groupMarkup = `<embedScene id="${internal.shortLayerId()}" label="${title}" startTime="0" endTime="${meta.totalTimeMs}"${attribute}>${innerScene}${internal.centeredTransformMarkup(Math.round(meta.width / 2), Math.round(meta.height / 2), 1)}</embedScene>`;
-
-    const group = internal.layerFromMarkup(groupMarkup);
+    const copies = layers.map((layer) => {
+      try { return structuredClone(layer); } catch { return JSON.parse(JSON.stringify(layer)); }
+    });
+    if (kind === 'mask' && copies[0]) {
+      copies[0].mask = true;
+      copies[0].maskType = 'alpha';
+    }
+    const group = internal.createLayer({
+      tag: 'embedScene',
+      id: internal.shortLayerId(),
+      label: title,
+      startTime: 0,
+      endTime: meta.totalTimeMs,
+      blendMode: kind === 'exclude' ? 'exclude' : 'normal',
+      mask: kind === 'mask' ? true : undefined,
+      maskType: kind === 'mask' ? 'alpha' : undefined,
+      transform: internal.centeredTransform(Math.round(meta.width / 2), Math.round(meta.height / 2), 1),
+      scene: {
+        title,
+        width: meta.width,
+        height: meta.height,
+        exportWidth: meta.width,
+        exportHeight: meta.height,
+        bgcolor: [0, 0, 0, 1],
+        totalTime: meta.totalTimeMs,
+        fps: meta.fps,
+        media: [],
+        audio: [],
+        bookmarks: [],
+        layers: copies,
+      },
+    });
     if (!group) return;
 
     for (const layer of layers) {
@@ -96,7 +120,7 @@ export function createMultiSelectBar(context) {
     if (internal.pushUndo) internal.pushUndo(before);
     internal.isDirty = true;
     internal.selectedLayerIds.clear();
-    log(`[GROUP] ${sources.length} layers merged into "${title}"`);
+    log(`[GROUP] ${copies.length} layers merged into "${title}"`);
     refreshMultiBar();
 
     if (internal.refreshMediaKeepingGroup) {

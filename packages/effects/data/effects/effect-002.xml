@@ -1,0 +1,104 @@
+<effectDefinition identifier="motioncraft.effect.002" title="Bend" summary="Curls the layer around an imaginary cylinder that starts where you set it, from whichever edge you choose." family="distort" keywords="distort,raster,fun,parenting" previewImage="./effect-thumb/thumb-003.webp">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <choice key="originType" value="3" presentation="inlineOptions" label="Origin Edge">
+            <option label="Left Side" value="0" />
+            <option label="Right Side" value="1" />
+            <option label="Top Side" value="2" />
+            <option label="Bottom Side" value="3" />
+        </choice>
+        <numeric key="amount" value="0" minimum="-180" maximum="180" label="Tilt Angle" valueKind="degrees" marks="-90,-45,0,45,90" snapPoints="-135,-90,-45,0,45,90,135" increment="0.1" />
+        <numeric key="offset" value="0" minimum="0" maximum="1" label="Starting Point" increment="0.01" valueKind="percentage" marks="0.25,0.5,0.75" snapPoints="0.25,0.5,0.75" />
+        <choice key="oppositeType" value="0" presentation="dropDownList" label="Before Starting">
+            <option label="Freeze Motion" value="0" />
+            <option label="Bend Toward the Same Side" value="1" />
+            <option label="Bend Toward the Opposite Side" value="2" />
+        </choice>
+        <group heading="Advanced Settings" />
+        <numeric key="upperLimit" value="0.75" minimum="0" maximum="1" label="Head Tuning" increment="0.01" valueKind="percentage" marks="0.25,0.5,0.75" snapPoints="0.25,0.5,0.75" />
+        <numeric key="lowerLimit" value="0.25" minimum="0" maximum="1" label="Tail Tuning" increment="0.01" valueKind="percentage" marks="0.25,0.5,0.75" snapPoints="0.25,0.5,0.75" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec2 unwrapArc(vec2 point, float curvature, bool vertical) {
+            if (abs(curvature) < 0.001) {
+                return point;
+            }
+            vec2 q = vertical ? point : point.yx;
+            float radius = 0.5 / curvature;
+            float side = sign(curvature);
+            q.x -= radius;
+            float radial = side * (abs(radius) - length(q));
+            float along = radius * atan(side * q.y, -side * q.x);
+            vec2 unwrapped = vec2(radial, along);
+            return vertical ? unwrapped : unwrapped.yx;
+        }
+        void main() {
+            float start = offset * 0.99;
+            vec2 anchor;
+            vec2 farEdge;
+            vec2 nearEdge;
+            bool vertical;
+            float signedAmount = amount;
+            if (originType == 0) {
+                anchor = vec2(start, 0.5);
+                farEdge = vec2(1.0, 0.5);
+                nearEdge = vec2(0.0, 0.5);
+                vertical = false;
+            } else if (originType == 1) {
+                anchor = vec2(1.0 - start, 0.5);
+                farEdge = vec2(0.0, 0.5);
+                nearEdge = vec2(1.0, 0.5);
+                vertical = false;
+                signedAmount = -amount;
+            } else if (originType == 2) {
+                anchor = vec2(0.5, 1.0 - start);
+                farEdge = vec2(0.5, 0.0);
+                nearEdge = vec2(0.5, 1.0);
+                vertical = true;
+            } else {
+                anchor = vec2(0.5, start);
+                farEdge = vec2(0.5, 1.0);
+                nearEdge = vec2(0.5, 0.0);
+                vertical = true;
+                signedAmount = -amount;
+            }
+            vec2 span = farEdge - anchor;
+            if (dot(span, layerUv - anchor) < 0.0) {
+                if (oppositeType == 0 || start <= 0.0) {
+                    gl_FragColor = sampleTexture(inputImg.image, screenUv);
+                    return;
+                }
+                if (start < lowerLimit) {
+                    signedAmount *= start / lowerLimit;
+                }
+                span = nearEdge - anchor;
+                if (oppositeType == 2) {
+                    signedAmount = -signedAmount;
+                }
+            } else if (start >= upperLimit * 0.99) {
+                signedAmount *= 1.0 - (start - upperLimit * 0.99) / (0.99 - upperLimit * 0.99);
+            }
+            float curvature = radians(signedAmount) * 0.5 / length(span);
+            float aspect = vertical ? layerSizePixels.x / layerSizePixels.y
+                                    : layerSizePixels.y / layerSizePixels.x;
+            vec2 point = layerUv;
+            vec2 pivot = anchor;
+            if (vertical) {
+                point.x *= aspect;
+                pivot.x *= aspect;
+            } else {
+                point.y *= aspect;
+                pivot.y *= aspect;
+            }
+            vec2 bent = unwrapArc(point - pivot, curvature, vertical) + pivot;
+            if (vertical) {
+                bent.x /= aspect;
+            } else {
+                bent.y /= aspect;
+            }
+            vec2 screenPoint = (vec4(bent, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec2 inside = step(vec2(0.0), screenPoint) * step(screenPoint, vec2(1.0));
+            gl_FragColor = sampleTexture(inputImg.image, screenPoint) * inside.x * inside.y;
+        }
+    ]]></program>
+</effectDefinition>

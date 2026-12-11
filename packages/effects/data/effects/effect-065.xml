@@ -1,0 +1,110 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.065" title="Contour Strips" summary="Slices the layer into stacked contour strips following its alpha or brightness height." family="procedural" keywords="pattern,procedural,raster" previewImage="./icons/icon-066.svg" appliesTo="media">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="blurBuf" sourceKind="passBuffer" />
+        <numeric key="amount" value="10.0" minimum="0.5" maximum="200.0" label="Quantity" increment="0.1" marks="10" />
+        <numeric key="width" value="1.0" minimum="0.0" maximum="15.0" label="Vertical Size" increment="0.01" marks="0.5" />
+        <numeric key="angle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />
+        <numeric key="thickness" value="0.005" minimum="0" maximum="1" label="Stroke Thickness" increment="0.001" marks="1.0" />
+        <numeric key="phase" value="0.0" minimum="-1000.0" maximum="1000.0" label="Cycle Offset" increment="0.01" marks="1,2,3,4,5,6,7,8,9,10" />
+        <toggle key="invert" value="false" label="Reverse Output" />
+        <color key="lineColor" value="#FF223355" label="Edge Colour" allowsAlpha="false" />
+        <color key="color1" value="#FFFF9933" label="Colour Slot 1" />
+        <color key="color2" value="#FFAA3399" label="Colour Slot 2" />
+        <color key="lightColor" value="#FFFFFFFF" label="Light Colour" allowsAlpha="true" />
+        <numeric key="lightAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Light Tilt" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />
+        <constant key="strength" value="0.3" />
+        <choice key="heightSource" value="1" presentation="inlineOptions" label="Vertical Size Map">
+            <option label="Opacity" value="0" />
+            <option label="Brightness" value="1" />
+        </choice>
+        <toggle key="maskToLayer" label="Limit to Layer" value="true" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="blurBuf" usesEffect="motioncraft.effect.104" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec2 turn(vec2 p, float radians) {
+            float c = cos(radians);
+            float s = sin(radians);
+            return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+        }
+        vec2 toScreen(vec2 layerPoint) {
+            return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
+        }
+        vec4 over(vec4 under, vec4 top) {
+            return under * (1.0 - top.a) + top;
+        }
+        vec4 premultiply(vec4 c) {
+            return vec4(c.rgb * c.a, c.a);
+        }
+        float heightOf(vec4 px) {
+            float h = heightSource == 0 ? px.a
+                    : dot(px.rgb, vec3(0.2126, 0.7152, 0.0722));
+            return invert ? h : 1.0 - h;
+        }
+        void main() {
+            float stripAngle = (angle + 180.0) * 0.0174532925;
+            float lightRadians = lightAngle * 0.0174532925;
+            vec2 lightDir = vec2(cos(lightRadians), sin(lightRadians));
+            float bandSize = 1.0 / amount;
+            float phaseShift = (phase + 0.055) / 10.0 + 0.5 / layerSizePixels.y;
+
+            vec2 frame = turn(layerUv - 0.5, stripAngle) + 0.5;
+            frame.y += phaseShift;
+
+            float pixelStep = 1.0 / min(layerSizePixels.x, layerSizePixels.y);
+            float sideReach = pixelStep * 4.0 * max(1.0, width);
+            float edgeSoftness = pixelStep / amount / width;
+            float baseEdge = thickness / width * amount / 20.0;
+
+            vec4 accumulated = vec4(0.0);
+            for (float layerIndex = -1.0; layerIndex < width + 1.0; layerIndex += 1.0) {
+                float withinBand = mod(frame.y, bandSize);
+                vec2 stripPoint = frame;
+                stripPoint.y += bandSize * layerIndex - withinBand;
+                float bandFraction = withinBand / bandSize;
+
+                stripPoint.y -= phaseShift;
+                vec2 samplePoint = turn(stripPoint - 0.5, -stripAngle) + 0.5;
+                float stripY = 1.0 - ((1.0 - bandFraction) + layerIndex) / width;
+
+                vec4 centrePx = sampleTexture(inputImg.image, toScreen(samplePoint));
+                vec4 leftPx = sampleTexture(blurBuf.image, toScreen(samplePoint + vec2(-sideReach, 0.0)));
+                vec4 rightPx = sampleTexture(blurBuf.image, toScreen(samplePoint + vec2(sideReach, 0.0)));
+                float centreH = heightOf(centrePx);
+                float leftH = heightOf(leftPx);
+                float rightH = heightOf(rightPx);
+
+                vec2 slopeVec = vec2(2.0 * sideReach, (rightH - leftH) * bandSize * width);
+                vec2 normal = normalize(vec2(slopeVec.y, -slopeVec.x));
+                float steepness = abs(slopeVec.y) / abs(slopeVec.x);
+                float edgeHalf = baseEdge * (1.0 + steepness * 0.5);
+                float edgeLine = smoothstep(centreH - edgeHalf - edgeSoftness, centreH - edgeHalf, stripY)
+                               * smoothstep(centreH + edgeHalf + edgeSoftness, centreH + edgeHalf, stripY);
+
+                vec4 litEdge = saturate(mix(lineColor,
+                                            over(lineColor, premultiply(lightColor)),
+                                            saturate(dot(normal, lightDir)))
+                                        * saturate(edgeLine));
+                float fillGate = smoothstep(centreH - 0.02, centreH + 0.01, stripY);
+                vec4 stripFill;
+                if (heightSource == 0) {
+                    stripFill = mix(over(centrePx, premultiply(color1)),
+                                    over(centrePx, premultiply(color2)), stripY) * fillGate;
+                } else {
+                    stripFill = mix(premultiply(color1), premultiply(color2), stripY) * fillGate;
+                }
+                if (maskToLayer) {
+                    stripFill *= centrePx.a;
+                    litEdge *= centrePx.a;
+                }
+                accumulated = over(accumulated, stripFill);
+                accumulated = over(accumulated, litEdge);
+            }
+            gl_FragColor = accumulated;
+        }
+    ]]></program>
+</effectDefinition>

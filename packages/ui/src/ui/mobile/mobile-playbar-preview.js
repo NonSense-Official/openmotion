@@ -25,7 +25,7 @@ export function createPlaybarPreview(engine, sceneLayers) {
         cameraButton.classList.toggle('active', active);
         const image = cameraButton.querySelector('img');
         if (image) {
-          image.src = `./icons/${active ? 'mc_preview_mode_camera_on.svg' : 'mc_preview_mode_camera_off.svg'}`;
+          image.src = `./icons/${active ? 'icon-118.svg' : 'icon-117.svg'}`;
         }
       }
       if (cameraPill) {
@@ -52,7 +52,7 @@ export function createPlaybarPreview(engine, sceneLayers) {
       state.panelOpen = !state.panelOpen;
       if (bar) bar.style.display = state.panelOpen ? 'flex' : 'none';
       if (panelIcon) {
-        panelIcon.src = `./icons/${state.panelOpen ? 'mc_viewmode_panel_close.svg' : 'mc_viewmode_panel_open.svg'}`;
+        panelIcon.src = `./icons/${state.panelOpen ? 'icon-164.svg' : 'icon-165.svg'}`;
       }
       syncCameraButton();
     });
@@ -63,7 +63,7 @@ export function createPlaybarPreview(engine, sceneLayers) {
       gridButton.classList.toggle('active', state.grid);
       const image = gridButton.querySelector('img');
       if (image) {
-        image.src = `./icons/${state.grid ? 'mc_preview_mode_grid_on.svg' : 'mc_preview_mode_grid_off.svg'}`;
+        image.src = `./icons/${state.grid ? 'icon-120.svg' : 'icon-119.svg'}`;
       }
       const stage = byId('mc-canvas-wrapper');
       if (stage) {

@@ -32,7 +32,7 @@ function emptyDockState() {
   return `
     <div id="mc-dock-empty-state" class="mc-dock-empty">
       <div class="mc-dock-empty-icon">
-        ${icon('motioncraft_logo.svg', 'MotionCraft', 'style="width:36px;height:36px;opacity:0.4;"')}
+        ${icon('icon-169.svg', 'MotionCraft', 'style="width:36px;height:36px;opacity:0.4;"')}
       </div>
       <div class="mc-dock-empty-title">No layer selected</div>
       <div class="mc-dock-empty-desc">Select a layer in the timeline to view and edit object properties.</div>
@@ -41,37 +41,37 @@ function emptyDockState() {
 
 function elementPanel() {
   const trimGroup = [
-    ['mc-btn-trim-left', 'Trim Left', 'mc_trimleft.svg', 'Trim Left'],
-    ['mc-btn-split', 'Split at Playhead', 'mc_split.svg', 'Split'],
-    ['mc-btn-trim-right', 'Trim Right', 'mc_trimright.svg', 'Trim Right'],
+    ['mc-btn-trim-left', 'Trim Left', 'icon-159.svg', 'Trim Left'],
+    ['mc-btn-split', 'Split at Playhead', 'icon-146.svg', 'Split'],
+    ['mc-btn-trim-right', 'Trim Right', 'icon-160.svg', 'Trim Right'],
   ].map(([id, title, file, alt]) =>
     iconButton({ id, className: 'mc-pbtn-sub', title, file, alt })).join('');
 
   const grid = [
-    { id: 'mc-btn-colorfill', file: 'mc_colorfill.svg', alt: 'Color & Fill', label: 'Color & Fill' },
-    { id: 'mc-btn-bordershadow', file: 'mc_bordersh.svg', alt: 'Border & Shadow', label: 'Border & Shadow' },
-    { id: 'mc-btn-blendopacity', file: 'mc_blendop.svg', alt: 'Blending & Opacity', label: 'Blending & Opacity' },
-    { id: 'mc-btn-movetransform', file: 'mc_movetransform.svg', alt: 'Move & Transform', label: 'Move & Transform' },
+    { id: 'mc-btn-colorfill', file: 'icon-043.svg', alt: 'Color & Fill', label: 'Color & Fill' },
+    { id: 'mc-btn-bordershadow', file: 'icon-034.svg', alt: 'Border & Shadow', label: 'Border & Shadow' },
+    { id: 'mc-btn-blendopacity', file: 'icon-032.svg', alt: 'Blending & Opacity', label: 'Blending & Opacity' },
+    { id: 'mc-btn-movetransform', file: 'icon-098.svg', alt: 'Move & Transform', label: 'Move & Transform' },
     {
-      id: 'mc-btn-editcontext', file: 'mc_add_shape.svg', alt: 'Edit', label: 'Edit Object',
+      id: 'mc-btn-editcontext', file: 'icon-013.svg', alt: 'Edit', label: 'Edit Object',
       imgId: 'mc-context-icon', labelId: 'mc-context-text',
     },
     {
-      id: 'mc-btn-camera', file: 'mc_camera_options.svg', alt: 'Camera Options', label: 'Camera Options',
+      id: 'mc-btn-camera', file: 'icon-038.svg', alt: 'Camera Options', label: 'Camera Options',
       data: 'data-id="buttonEditCamera"', hidden: true, title: 'Camera Options',
     },
-    { id: 'mc-btn-effects', file: 'mc_effects.svg', alt: 'Effects', label: 'Effects' },
+    { id: 'mc-btn-effects', file: 'icon-066.svg', alt: 'Effects', label: 'Effects' },
   ].map((item) => labelledButton({ ...item, className: 'mc-grid-btn' })).join('');
 
   return `
     <div id="mc-element-edit-panel">
       <div class="mc-panel-row1">
         <div id="mc-btn-speed" class="mc-pbtn-standalone" title="Speed">
-          ${icon('mc_speed.svg', 'Speed')}
+          ${icon('icon-143.svg', 'Speed')}
         </div>
         <div class="mc-pbtn-group">${trimGroup}</div>
         <div id="mc-btn-audio" class="mc-pbtn-standalone" title="Audio">
-          ${icon('mc_audio.svg', 'Audio')}
+          ${icon('icon-029.svg', 'Audio')}
         </div>
       </div>
       <div class="mc-panel-grid">${grid}</div>
@@ -83,10 +83,10 @@ function elementPanel() {
 
 function liveShapePanel() {
   const rail = [
-    ['mc-btn-liveshape-panel-back', 'Back', 'mc_back.svg', 'Back', ''],
-    ['mc-btn-liveshape-kf', 'Add / Remove Keyframe', 'mc_add_keyframe.svg', 'Keyframe', 'mc-img-liveshape-kf'],
-    ['mc-btn-liveshape-curve', 'Animation Curve', 'mc_anim_curve.svg', 'Curve', ''],
-    ['mc-btn-liveshape-overflow', 'Options', 'mc_overflow_horiz.svg', 'More', ''],
+    ['mc-btn-liveshape-panel-back', 'Back', 'icon-031.svg', 'Back', ''],
+    ['mc-btn-liveshape-kf', 'Add / Remove Keyframe', 'icon-007.svg', 'Keyframe', 'mc-img-liveshape-kf'],
+    ['mc-btn-liveshape-curve', 'Animation Curve', 'icon-028.svg', 'Curve', ''],
+    ['mc-btn-liveshape-overflow', 'Options', 'icon-106.svg', 'More', ''],
   ].map(([id, title, file, alt, imgId]) => iconButton({
     id, className: 'mc-ls-rail-btn', title, file, alt, imgId, type: 'button',
   })).join('');
@@ -102,12 +102,12 @@ function liveShapePanel() {
 
 function pointEditorPanel() {
   const tools = [
-    { id: 'mc-ep-btn-back', title: 'Back / Done', file: 'mc_back.svg', alt: 'Back' },
-    { id: 'mc-ep-btn-openclose', title: 'Open/Close Contour Path', file: 'mc_path_close.svg', alt: 'Open/Close', imgId: 'mc-ep-img-openclose' },
-    { id: 'mc-ep-btn-curvetype', title: 'Point Curve Type', file: 'mc_vertex_curved.svg', alt: 'Curve Type', imgId: 'mc-ep-img-curvetype' },
-    { id: 'mc-ep-btn-adddelpoint', title: 'Delete / Add Point', file: 'mc_delete_point_filled.svg', alt: 'Add/Del Point', imgId: 'mc-ep-img-adddelpoint' },
-    { id: 'mc-ep-btn-kf-toggle', title: 'Add/Delete Keyframe', file: 'mc_add_keyframe.svg', alt: 'Keyframe', imgId: 'mc-ep-img-kf', hidden: true },
-    { id: 'mc-ep-btn-kf-curve', title: 'Easing Curve Animation', file: 'mc_anim_curve.svg', alt: 'Easing', hidden: true },
+    { id: 'mc-ep-btn-back', title: 'Back / Done', file: 'icon-031.svg', alt: 'Back' },
+    { id: 'mc-ep-btn-openclose', title: 'Open/Close Contour Path', file: 'icon-110.svg', alt: 'Open/Close', imgId: 'mc-ep-img-openclose' },
+    { id: 'mc-ep-btn-curvetype', title: 'Point Curve Type', file: 'icon-162.svg', alt: 'Curve Type', imgId: 'mc-ep-img-curvetype' },
+    { id: 'mc-ep-btn-adddelpoint', title: 'Delete / Add Point', file: 'icon-051.svg', alt: 'Add/Del Point', imgId: 'mc-ep-img-adddelpoint' },
+    { id: 'mc-ep-btn-kf-toggle', title: 'Add/Delete Keyframe', file: 'icon-007.svg', alt: 'Keyframe', imgId: 'mc-ep-img-kf', hidden: true },
+    { id: 'mc-ep-btn-kf-curve', title: 'Easing Curve Animation', file: 'icon-028.svg', alt: 'Easing', hidden: true },
   ].map((item) => iconButton({ ...item, className: 'mc-ep-tool-btn' })).join('');
 
   const corners = ['nw', 'ne', 'sw', 'se']
@@ -123,9 +123,9 @@ function pointEditorPanel() {
           <div id="mc-ep-trackpad-hint" class="mc-ep-trackpad-hint">Drag here to move the point</div>
         </div>
         <div class="mc-ep-contour-nav">
-          ${iconButton({ id: 'mc-ep-btn-prev-contour', className: 'mc-ep-contour-btn', title: 'Previous Contour', file: 'mc_prev_element.svg', alt: 'Prev' })}
+          ${iconButton({ id: 'mc-ep-btn-prev-contour', className: 'mc-ep-contour-btn', title: 'Previous Contour', file: 'icon-116.svg', alt: 'Prev' })}
           <span id="mc-ep-contour-info" class="mc-ep-contour-info">Point 1 / 4</span>
-          ${iconButton({ id: 'mc-ep-btn-next-contour', className: 'mc-ep-contour-btn', title: 'Next Contour', file: 'mc_next_element.svg', alt: 'Next' })}
+          ${iconButton({ id: 'mc-ep-btn-next-contour', className: 'mc-ep-contour-btn', title: 'Next Contour', file: 'icon-100.svg', alt: 'Next' })}
         </div>
       </div>
       <div class="mc-ep-scroller-col">
@@ -136,10 +136,10 @@ function pointEditorPanel() {
 
 function drawingPanel() {
   const tools = [
-    ['mc-draw-tool-pen', 'Pena', 'mc_pen.svg', 'Pen', ' active'],
-    ['mc-draw-tool-brush', 'Kuas', 'mc_brush.svg', 'Brush', ''],
-    ['mc-draw-tool-fill', 'Fill', 'mc_fill.svg', 'Fill', ''],
-    ['mc-draw-tool-eraser', 'Eraser', 'mc_eraser.svg', 'Eraser', ''],
+    ['mc-draw-tool-pen', 'Pen', 'icon-113.svg', 'Pen', ' active'],
+    ['mc-draw-tool-brush', 'Brush', 'icon-035.svg', 'Brush', ''],
+    ['mc-draw-tool-fill', 'Fill', 'icon-079.svg', 'Fill', ''],
+    ['mc-draw-tool-eraser', 'Eraser', 'icon-068.svg', 'Eraser', ''],
   ].map(([id, title, file, alt, active]) =>
     iconButton({ id, className: `mc-draw-tool-btn${active}`, title, file, alt })).join('');
 
@@ -148,7 +148,7 @@ function drawingPanel() {
       <div class="mc-drawing-body">
         <div class="mc-drawing-controls">
           <div class="mc-draw-row">
-            ${icon('mc_handdrawing_size.svg', 'Size', 'class="mc-draw-icon"')}
+            ${icon('icon-082.svg', 'Size', 'class="mc-draw-icon"')}
             <input type="range" id="mc-draw-size-slider" min="0" max="41" value="11" class="mc-draw-slider">
             <span id="mc-draw-size-badge" class="mc-draw-badge">12 px</span>
           </div>
@@ -180,10 +180,10 @@ function curvePanel() {
     `<button type="button" class="mc-curve-menu-item" id="${id}">${label}</button>`).join('');
 
   const presets = [
-    ['mc_easing_linear.svg', 'Linear'],
-    ['mc_easing_bezier_easein.svg', 'Ease In'],
-    ['mc_easing_bezier_easeout.svg', 'Ease Out'],
-    ['mc_easing_bezier_easeinout.svg', 'Ease In & Out'],
+    ['icon-057.svg', 'Linear'],
+    ['icon-053.svg', 'Ease In'],
+    ['icon-055.svg', 'Ease Out'],
+    ['icon-054.svg', 'Ease In & Out'],
   ].map(([file, title], index) => iconButton({
     id: `mc-curve-preset-${index}`,
     className: `mc-curve-preset-btn${index === 0 ? ' active' : ''}`,
@@ -195,10 +195,10 @@ function curvePanel() {
   })).join('');
 
   const categories = [
-    ['bezier', 'Bezier', 'mc_easing_bezier_easeinout.svg', true],
-    ['bounce', 'Bounce', 'mc_easing_bouncein.svg', false],
-    ['steps', 'Steps', 'mc_easing_stairstep.svg', false],
-    ['custom', 'Custom / Oscillate', 'mc_easing_oscillate.svg', false],
+    ['bezier', 'Bezier', 'icon-054.svg', true],
+    ['bounce', 'Bounce', 'icon-056.svg', false],
+    ['steps', 'Steps', 'icon-059.svg', false],
+    ['custom', 'Custom / Oscillate', 'icon-058.svg', false],
   ].map(([key, title, file, active]) => `
     <div class="mc-curve-tab-holder">
       ${iconButton({
@@ -220,11 +220,11 @@ function curvePanel() {
   return `
     <div id="mc-animcurve-panel">
       <div class="mc-curve-rail-left">
-        ${railButton('mc-curve-btn-back', 'Back', 'mc_back.svg', 'Back')}
-        ${railButton('mc-curve-btn-kf', 'Add / Remove Keyframe', 'mc_add_keyframe.svg', 'Keyframe', 'mc-curve-img-kf')}
-        ${railButton('mc-curve-btn-reverse', 'Reverse Curve', 'mc_reverse.svg', 'Reverse')}
+        ${railButton('mc-curve-btn-back', 'Back', 'icon-031.svg', 'Back')}
+        ${railButton('mc-curve-btn-kf', 'Add / Remove Keyframe', 'icon-007.svg', 'Keyframe', 'mc-curve-img-kf')}
+        ${railButton('mc-curve-btn-reverse', 'Reverse Curve', 'icon-130.svg', 'Reverse')}
         <div class="mc-curve-overflow-wrap">
-          ${railButton('mc-curve-btn-overflow', 'Curve Options', 'mc_overflow_horiz.svg', 'More')}
+          ${railButton('mc-curve-btn-overflow', 'Curve Options', 'icon-106.svg', 'More')}
           <div id="mc-curve-overflow-menu" class="mc-curve-overflow-menu" style="display:none;">${menuItems}</div>
         </div>
       </div>
@@ -237,9 +237,9 @@ function curvePanel() {
           </div>
         </div>
         <div class="mc-curve-nav-bar">
-          ${iconButton({ id: 'mc-curve-btn-prev', className: 'mc-curve-nav-btn', title: 'Keyframe Previous', file: 'mc_prev_element.svg', alt: 'Prev', type: 'button' })}
+          ${iconButton({ id: 'mc-curve-btn-prev', className: 'mc-curve-nav-btn', title: 'Keyframe Previous', file: 'icon-116.svg', alt: 'Prev', type: 'button' })}
           <span id="mc-curve-label" class="mc-curve-label">LINEAR</span>
-          ${iconButton({ id: 'mc-curve-btn-next', className: 'mc-curve-nav-btn', title: 'Next Keyframe', file: 'mc_next_element.svg', alt: 'Next', type: 'button' })}
+          ${iconButton({ id: 'mc-curve-btn-next', className: 'mc-curve-nav-btn', title: 'Next Keyframe', file: 'icon-100.svg', alt: 'Next', type: 'button' })}
         </div>
       </div>
       <div class="mc-curve-rail-options">${presets}</div>
@@ -249,11 +249,11 @@ function curvePanel() {
 
 function addPopup() {
   const tabs = [
-    ['shape', 'mc_add_object.svg', 'Shape', 'Shape', true],
-    ['media', 'mc_add_imagevideo.svg', 'Media', 'Media', false],
-    ['audio', 'mc_add_audio.svg', 'Audio', 'Audio', false],
-    ['object', 'mc_add_object_element.svg', 'Object', 'Object', false],
-    ['templates', 'mc_add_templates.svg', 'Templates', 'Template', false],
+    ['shape', 'icon-010.svg', 'Shape', 'Shape', true],
+    ['media', 'icon-006.svg', 'Media', 'Media', false],
+    ['audio', 'icon-002.svg', 'Audio', 'Audio', false],
+    ['object', 'icon-011.svg', 'Object', 'Object', false],
+    ['templates', 'icon-014.svg', 'Templates', 'Template', false],
   ].map(([key, file, alt, label, active]) => labelledButton({
     className: `mc-add-tab-item${active ? ' active' : ''}`,
     file,
@@ -263,9 +263,9 @@ function addPopup() {
   })).join('');
 
   const quick = [
-    ['mc-btn-quick-draw', 'Free Drawing', 'mc_add_freehanddrawing.svg', 'Drawing', 'Image'],
-    ['mc-btn-quick-vector', 'Vector Drawing', 'mc_add_vectordrawing.svg', 'Vector', 'Vector'],
-    ['mc-btn-quick-text', 'Text', 'mc_add_text.svg', 'Text', 'Text'],
+    ['mc-btn-quick-draw', 'Free Drawing', 'icon-005.svg', 'Drawing', 'Image'],
+    ['mc-btn-quick-vector', 'Vector Drawing', 'icon-016.svg', 'Vector', 'Vector'],
+    ['mc-btn-quick-text', 'Text', 'icon-015.svg', 'Text', 'Text'],
   ].map(([id, title, file, alt, label]) => labelledButton({
     id, className: 'mc-quick-item', title, file, alt, label,
   })).join('');
@@ -279,7 +279,7 @@ function addPopup() {
         </div>
         <aside class="mc-add-quickbar">
           ${quick}
-          ${iconButton({ id: 'mc-btn-close-add', className: 'mc-quick-close', title: 'Close', file: 'mc_button_close_add.svg', alt: 'Close' })}
+          ${iconButton({ id: 'mc-btn-close-add', className: 'mc-quick-close', title: 'Close', file: 'icon-036.svg', alt: 'Close' })}
         </aside>
       </div>
     </div>`;
@@ -305,7 +305,7 @@ function textPopups() {
         ${connector(88)}
         <div class="mc-text-minifont-list" id="mc-text-minifont-list"></div>
         <button type="button" id="mc-btn-view-all-fonts" class="mc-font-view-all-btn">
-          ${icon('mc_media_addpopup_view_all.svg', 'All')}
+          ${icon('icon-093.svg', 'All')}
           <span>View All Fonts</span>
         </button>
       </div>
@@ -353,10 +353,10 @@ function fontBrowser() {
   return `
     <div id="mc-font-browser-modal">
       <div class="mc-fb-topbar">
-        ${iconButton({ id: 'mc-btn-fb-back', className: 'mc-fb-back-btn', file: 'mc_back.svg', alt: 'Back', type: 'button' })}
+        ${iconButton({ id: 'mc-btn-fb-back', className: 'mc-fb-back-btn', file: 'icon-031.svg', alt: 'Back', type: 'button' })}
         <span class="mc-fb-title">All Fonts</span>
         <div class="mc-fb-search-wrap">
-          ${icon('mc_visibility.svg', 'Search', 'class="mc-fb-search-icon"')}
+          ${icon('icon-168.svg', 'Search', 'class="mc-fb-search-icon"')}
           <input type="text" id="mc-fb-search-input" class="mc-fb-search-input" placeholder="Search fonts...">
         </div>
       </div>

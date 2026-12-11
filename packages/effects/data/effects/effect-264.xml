@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.264" title="Stretch Axis" summary="Legacy layer stretch along a tilted axis, kept for projects already using it." family="transform" keywords="transform,raster" previewImage="./icons/icon-066.svg" retired="true">
+  <settings>
+    <media key="inputImg" sourceKind="layerContent" />
+    <numeric key="scale" value="1" minimum="0.01" maximum="50.0" increment="0.01" label="Size Factor" marks="0" />
+    <numeric key="angle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+    <toggle key="contentOnly" label="Limit to Layer" value="false" />
+  </settings>
+  <program programKind="fragment"><![CDATA[
+    vec2 rotate(vec2 v, float a) {
+      float s = sin(a); float c = cos(a);
+      return vec2(v.x * c + v.y * s, -v.x * s + v.y * c);
+    }
+    void main() {
+      float radian = angle * 0.0174533;
+      vec2 local = rotate(layerUv - 0.5, radian);
+      local.x /= scale;
+      vec2 source = rotate(local, -radian) + 0.5;
+      vec2 position = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
+      vec4 stretch = sampleTexture(inputImg.image, position);
+      if (!contentOnly) {
+        gl_FragColor = stretch;
+      } else {
+        vec4 origin = sampleTexture(inputImg.image, screenUv);
+        stretch *= origin.a;
+        gl_FragColor = stretch + origin * (1.0 - stretch.a);
+      }
+    }
+  ]]></program>
+</effectDefinition>

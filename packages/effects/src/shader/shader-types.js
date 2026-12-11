@@ -1,14 +1,14 @@
 const PARAM_GLSL_TYPES = {
-  spinner: 'float',
-  slider: 'float',
-  float: 'float',
-  switch: 'bool',
-  selector: 'int',
-  point: 'vec2',
-  xyz: 'vec3',
-  'hue-disc': 'vec3',
+  numeric: 'float',
+  range: 'float',
+  constant: 'float',
+  toggle: 'bool',
+  choice: 'int',
+  vector2: 'vec2',
+  vector3: 'vec3',
+  'color-wheel': 'vec3',
   color: 'vec4',
-  orient: 'mat4'
+  rotation: 'mat4'
 };
 
 const RESERVED_WORDS = new Set([
@@ -59,20 +59,20 @@ const TEXTURE_CALL_DOWNGRADES = [
 ];
 
 const FRAME_UNIFORMS = [
-  ['vec2', 'mcOutputOrigin'], ['vec2', 'mcOutputSize'],
-  ['vec2', 'mcInputOrigin'], ['vec2', 'mcInputSize'],
-  ['vec2', 'mcCompOrigin'], ['vec2', 'mcCompSize']
+  ['vec2', 'outputRegionOrigin'], ['vec2', 'outputRegionSize'],
+  ['vec2', 'inputRegionOrigin'], ['vec2', 'inputRegionSize'],
+  ['vec2', 'compositionRegionOrigin'], ['vec2', 'compositionRegionSize']
 ];
 
 const LAYER_UNIFORMS = [
-  ['vec2', 'mcLayerPx'], ['vec2', 'mcScreenPx'],
-  ['vec2', 'mcLayerCenterPx'], ['vec2', 'mcLayerCenterUv'],
-  ['vec2', 'mcLayerSizeUv'], ['vec2', 'mcLayerPivotUv'],
-  ['mat4', 'mcLayerToScreenMat'], ['mat4', 'mcScreenToLayerMat'],
-  ['vec2', 'mcPreviewPx'], ['vec2', 'mcProjectPx'],
-  ['int', 'mcPassIndex'], ['float', 'mcTimeSec'],
-  ['float', 'mcAngularVel'], ['vec2', 'mcLinearVel'],
-  ['float', 'mcScaleVel'], ['bool', 'mcGuidesVisible']
+  ['vec2', 'layerSizePixels'], ['vec2', 'screenSizePixels'],
+  ['vec2', 'layerCenterPixels'], ['vec2', 'layerCenterUv'],
+  ['vec2', 'layerSizeUv'], ['vec2', 'pivotUv'],
+  ['mat4', 'layerToScreenMatrix'], ['mat4', 'screenToLayerMatrix'],
+  ['vec2', 'previewSizePixels'], ['vec2', 'projectSizePixels'],
+  ['int', 'passNumber'], ['float', 'timeSeconds'],
+  ['float', 'angularVelocity'], ['vec2', 'linearVelocity'],
+  ['float', 'scaleVelocity'], ['bool', 'guidesVisible']
 ];
 
 const ES1_INTEGER_OVERLOADS = [

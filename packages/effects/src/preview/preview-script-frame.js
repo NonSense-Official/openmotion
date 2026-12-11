@@ -29,7 +29,7 @@ export function renderPreviewScriptFrame(renderer, timestamp) {
   let elementState;
   try {
     elementState = makeTextState(renderer.scriptSampleText || '');
-    renderer.scriptAnimator.animate(
+    renderer.scriptAnimator.evaluateFrame(
       makeTimeEnv(elapsedSeconds),
       elementState,
       buildParamValueMap(renderer.currentEffect, renderer.paramValues)
@@ -46,7 +46,7 @@ export function renderPreviewScriptFrame(renderer, timestamp) {
   if (typeof elementState.text == 'string' && elementState.text &&
       elementState.text !== renderer.lastScriptText) {
     renderer.lastScriptText = elementState.text;
-    renderer.log('[SCRIPT] el.text = ' + JSON.stringify(elementState.text));
+    renderer.log('[SCRIPT] layer.text = ' + JSON.stringify(elementState.text));
   }
   beginPreviewFrame(renderer);
   gl.activeTexture(gl.TEXTURE0);

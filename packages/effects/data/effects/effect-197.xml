@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.197" title="Radial Shadow" summary="Pulls the layer shadow away from the light point in all directions." family="color" keywords="color,pop,raster" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.1">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <vector2 key="light" value="0,-100" label="Light Amount" />
+        <numeric key="size" value="0.25" minimum="0.0" maximum="1.0" increment="0.001" label="Dimensions" />
+        <color key="color" value="#FF000000" label="Chosen Colour" allowsAlpha="true" />
+        <numeric key="alpha" value="0.1" minimum="0" maximum="1" increment="0.001" label="Opacity" valueKind="percentage" />
+        <numeric key="solidity" value="1" minimum="0" maximum="1" increment="0.001" label="Solid Fill Amount" valueKind="percentage" />
+        <numeric key="fill" value="1.0" minimum="0.0" maximum="1.0" label="Filled Output" valueKind="percentage" increment="0.001" marks="0.5" />
+        <numeric key="fade" value="0" minimum="0" maximum="1" increment="0.001" label="Fade Amount" valueKind="percentage" />
+        <choice key="fadeType" value="0" presentation="inlineOptions" label="Fade Method">
+            <option label="Exact Match" value="0" />
+            <option label="Solid Fill" value="1" />
+        </choice>
+        <range key="quality" value="150.0" minimum="10.0" maximum="800.0" increment="1" label="Render Quality" marks="150" />
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        vec4 markLight(vec4 result, vec2 direction, vec4 colorValue, float radius, float strong) {
+            vec2 v = vec2(direction.x * screenSizePixels.x / screenSizePixels.y, direction.y);
+            float remainder = max(0.0, radius - length(v)) / radius;
+            return mix(result, colorValue, strong * smoothstep(0.0, 0.05, remainder - result.a));
+        }
+        void main() {
+            vec2 centerLight = layerCenterUv + vec2(light.x, -light.y) / 1000.0;
+            vec2 direction = screenUv - centerLight;
+            vec2 stepValue = normalize(direction) * min(size, length(direction));
+            int count = int(quality);
+            float highest = 0.0;
+            float stack = 0.0;
+            int nearest = count;
+            vec4 base = sampleTexture(inputImg.image, screenUv.st);
+            int i = 1;
+            while (i < count) {
+                vec2 coordinate = screenUv.st - stepValue * (float(i) / float(count - 1));
+                vec2 inside = step(vec2(0.0), coordinate) * step(coordinate, vec2(1.0));
+                float a = sampleTexture(inputImg.image, coordinate).a * inside.x * inside.y;
+                highest = max(highest, a);
+                if (a > 0.5) nearest = min(nearest, i);
+                float contribution = a * solidity * 0.25;
+                stack = 1.0 - (1.0 - stack) * (1.0 - contribution);
+                i++;
+            }
+            float saturation = mix(stack, highest, solidity);
+            float distanceValue = fadeType == 0
+                ? float(nearest) / float(count)
+                : clamp(dot(screenUv - layerCenterUv, stepValue) / dot(stepValue, stepValue), 0.0, 1.0);
+            vec4 shadow = color * alpha * (1.0 - distanceValue * fade) * saturation;
+            vec4 result = mix(shadow, base, base.a * fill);
+            if (guidesVisible) {
+                result = markLight(result, direction, vec4(0.0, 0.0, 0.0, 1.0), 0.0197, 0.5);
+                result = markLight(result, direction, vec4(1.0), 0.0195, 1.0);
+            }
+            gl_FragColor = result;
+        }
+]]></program>
+</effectDefinition>

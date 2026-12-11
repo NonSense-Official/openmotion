@@ -1,9 +1,13 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
 import {
-  parseSceneElement as readSceneNode,
-  parseLayerElement as readLayerNode,
-} from '../geometry/geometry.js';
-import { MC_SHAPES as shapeLabels } from '../../catalog/shapes/shapes-catalog.js';
+  createRuntimeLayer,
+  createRuntimeScene,
+} from '../native/native-project.js';
+import {
+  sceneFromImportedText,
+  mapExternalShapeId,
+} from '../native/external-project-import.js';
+import { SHAPE_TITLES as shapeLabels } from '../../catalog/shapes/shapes-catalog.js';
 
 export function initRuntimeLayersCreate(ctx) {
   const commitEdit = (...args) => ctx.commitEdit(...args);
@@ -65,22 +69,21 @@ export function initRuntimeLayersCreate(ctx) {
     });
   }
 
-  function centeredTransformMarkup(centerX, centerY, scale) {
-    return (
-      '<transform><location value="' + centerX + ',' + centerY + ',0" />' +
-      '<scale value="' + scale + ',' + scale + '" />' +
-      '<rotation value="0" /><opacity value="1" /></transform>'
-    );
+  function fixedChannel(value) {
+    return { value: value.slice(), kfs: [] };
   }
 
-  function layerFromMarkup(markup) {
-    try {
-      const parsed = new DOMParser().parseFromString(markup, 'text/xml');
-      if (!parsed.documentElement || parsed.querySelector('parsererror')) return null;
-      return readLayerNode(parsed.documentElement);
-    } catch {
-      return null;
-    }
+  function centeredTransform(centerX, centerY, scale) {
+    return {
+      location: fixedChannel([centerX, centerY, 0]),
+      scale: fixedChannel([scale, scale]),
+      rotation: fixedChannel([0]),
+      opacity: fixedChannel([1]),
+    };
+  }
+
+  function createLayer(partial) {
+    return createRuntimeLayer(partial);
   }
 
   async function appendLayerToScene(layer, label) {
@@ -99,41 +102,57 @@ export function initRuntimeLayersCreate(ctx) {
     return layer;
   }
 
-  function sceneCenter(dimensions) {
-    return centeredTransformMarkup(Math.round(dimensions.width / 2), Math.round(dimensions.height / 2), 1);
+  function sceneCenterTransform(dimensions) {
+    return centeredTransform(
+      Math.round(dimensions.width / 2),
+      Math.round(dimensions.height / 2),
+      1,
+    );
+  }
+
+  function baseLayer(tag, label, dimensions, partial = {}) {
+    return createRuntimeLayer({
+      tag,
+      id: shortLayerId(),
+      label,
+      startTime: 0,
+      endTime: dimensions.totalTimeMs,
+      transform: sceneCenterTransform(dimensions),
+      ...partial,
+    });
   }
 
   function addShapeLayer(shapeKey) {
     const dimensions = currentSceneDimensions();
     const side = Math.round(Math.min(dimensions.width, dimensions.height) * 0.6);
-    const label = shapeLabels[shapeKey] || shapeKey;
-    const markup =
-      '<shape id="' + shortLayerId() + '" label="' + label +
-      '" startTime="0" endTime="' + dimensions.totalTimeMs +
-      '" fillType="color" s="' + shapeKey + '">' +
-      '<property name="size" type="vec2" value="' + side + ',' + side + '" />' +
-      '<fillColor value="#ff3366ff" />' + sceneCenter(dimensions) + '</shape>';
-    return appendLayerToScene(layerFromMarkup(markup), label);
+    const shapeType = mapExternalShapeId(shapeKey);
+    const label = shapeLabels[shapeType] || shapeLabels[shapeKey] || shapeType;
+    const size = fixedChannel([side, side]);
+    const layer = baseLayer('shape', label, dimensions, {
+      fillType: 'color',
+      shapeType,
+      size,
+      shapeProps: { size: { dataType: 'vector2', channel: size } },
+      fillColor: [0.2, 0.4, 1, 1],
+    });
+    return appendLayerToScene(layer, label);
   }
 
   function addTextLayer() {
     const dimensions = currentSceneDimensions();
     const fontSize = Math.round(Math.min(dimensions.width, dimensions.height) * 0.12);
-    const markup =
-      '<text id="' + shortLayerId() + '" label="Text" startTime="0" endTime="' +
-      dimensions.totalTimeMs + '" size="' + fontSize + '" align="center">' +
-      '<content>Text</content><fillColor value="#ffffffff" />' +
-      sceneCenter(dimensions) + '</text>';
-    return appendLayerToScene(layerFromMarkup(markup), 'Text');
+    const layer = baseLayer('text', 'Text', dimensions, {
+      fontSize,
+      align: 'center',
+      textContent: 'Text',
+      fillColor: [1, 1, 1, 1],
+    });
+    return appendLayerToScene(layer, 'Text');
   }
 
-  function addSimpleLayer(tagName, label, innerMarkup) {
+  function addSimpleLayer(tagName, label, partial = {}) {
     const dimensions = currentSceneDimensions();
-    const markup =
-      '<' + tagName + ' id="' + shortLayerId() + '" label="' + label +
-      '" startTime="0" endTime="' + dimensions.totalTimeMs + '">' +
-      (innerMarkup || '') + sceneCenter(dimensions) + '</' + tagName + '>';
-    return appendLayerToScene(layerFromMarkup(markup), label);
+    return appendLayerToScene(baseLayer(tagName, label, dimensions, partial), label);
   }
 
   function addCameraLayer() {
@@ -147,36 +166,31 @@ export function initRuntimeLayersCreate(ctx) {
     const depth = +(workHeight / (2 * Math.tan((fieldOfView * Math.PI) / 360))).toFixed(2);
     const centerX = +((dimensions.width / 2) * heightRatio).toFixed(2);
     const centerY = +((dimensions.height / 2) * heightRatio).toFixed(2);
-    const markup =
-      '<camera id="' + shortLayerId() + '" label="Camera" type="perspective" startTime="0" endTime="' +
-      dimensions.totalTimeMs + '"><fov value="' + fieldOfView + '" />' +
-      '<transform><location value="' + centerX + ',' + centerY + ',' + depth + '" />' +
-      '<scale value="1,1" /><rotation value="0" /></transform>' +
-      '<focus-blur enabled="false"><distance value="' + depth + '" />' +
-      '<depth-of-field value="100" /><strength value="0.5" /></focus-blur>' +
-      '<fog enabled="false"><color value="#ffffffff" /><near-z value="0" />' +
-      '<far-z value="' + Math.round(depth * 1.5) + '" /></fog></camera>';
-
-    const layer = layerFromMarkup(markup);
-    if (!layer) return appendLayerToScene(layer, 'Camera');
-    const fallbackDepth = parseFloat(depth) || 500;
-    layer.fillType = 'none';
-    layer.opaque = false;
-    layer.cameraType = 'perspective';
-    layer.fov = 60;
-    layer.cameraZoom = fallbackDepth;
-    layer.focusBlur = {
-      enabled: false,
-      distance: fallbackDepth,
-      depthOfField: 100,
-      strength: 0.5,
-    };
-    layer.fog = {
-      enabled: false,
-      color: [1, 1, 1, 1],
-      nearZ: 0,
-      farZ: Math.round(fallbackDepth * 1.5),
-    };
+    const layer = baseLayer('camera', 'Camera', dimensions, {
+      fillType: 'none',
+      opaque: false,
+      cameraType: 'perspective',
+      fov: fieldOfView,
+      cameraZoom: depth,
+      transform: {
+        location: fixedChannel([centerX, centerY, depth]),
+        scale: fixedChannel([1, 1]),
+        rotation: fixedChannel([0]),
+        opacity: fixedChannel([1]),
+      },
+      focusBlur: {
+        enabled: false,
+        distance: depth,
+        depthOfField: 100,
+        strength: 0.5,
+      },
+      fog: {
+        enabled: false,
+        color: [1, 1, 1, 1],
+        nearZ: 0,
+        farZ: Math.round(depth * 1.5),
+      },
+    });
     return appendLayerToScene(layer, 'Camera');
   }
 
@@ -186,19 +200,24 @@ export function initRuntimeLayersCreate(ctx) {
 
   function addGroupLayer() {
     const dimensions = currentSceneDimensions();
-    const innerScene =
-      '<scene title="Group" width="' + dimensions.width + '" height="' + dimensions.height +
-      '" exportWidth="' + dimensions.width + '" exportHeight="' + dimensions.height +
-      '" precompose="dynamicResolution" bgcolor="#ff000000" totalTime="' +
-      dimensions.totalTimeMs + '" fps="' + dimensions.fps + '"></scene>';
-    return addSimpleLayer('embedScene', 'Group', innerScene);
+    const innerScene = createRuntimeScene({
+      title: 'Group',
+      width: dimensions.width,
+      height: dimensions.height,
+      exportWidth: dimensions.width,
+      exportHeight: dimensions.height,
+      bgcolor: [0, 0, 0, 1],
+      totalTime: dimensions.totalTimeMs,
+      fps: dimensions.fps,
+    });
+    return addSimpleLayer('embedScene', 'Group', { scene: innerScene });
   }
 
   async function addMediaFileLayer(file) {
     if (!runtime.activeScene) return;
     const dimensions = currentSceneDimensions();
     const videoFile = /^video\//.test(file.type || '');
-    const mediaUri = 'mc:user:' + Date.now() + ':' + Math.floor(Math.random() * 1e5);
+    const mediaUri = 'motioncraft-media:user-' + Date.now() + '-' + Math.floor(Math.random() * 1e5);
     const uploaded = await runtime.uploadProjectFile(file);
     const sourceUrl = uploaded ? uploaded.url : URL.createObjectURL(file);
     if (uploaded) {
@@ -226,15 +245,15 @@ export function initRuntimeLayersCreate(ctx) {
     });
 
     const side = Math.round(Math.min(dimensions.width, dimensions.height) * 0.7);
-    const markup =
-      '<shape id="' + shortLayerId() + '" label="' + file.name +
-      '" startTime="0" endTime="' + dimensions.totalTimeMs +
-      '" fillType="media" fillImage="' + mediaUri +
-      '" mediaFillMode="' + (videoFile ? 'fit' : 'fill') + '" s=".rect">' +
-      '<property name="size" type="vec2" value="' + side + ',' + side + '" />' +
-      sceneCenter(dimensions) + '</shape>';
-    const layer = layerFromMarkup(markup);
-    if (!layer) return runtime.appendLogMessage('[EDIT] failed to create layer media');
+    const size = fixedChannel([side, side]);
+    const layer = baseLayer('shape', file.name, dimensions, {
+      fillType: 'media',
+      fillImage: mediaUri,
+      mediaScaleMode: videoFile ? 'fit' : 'fill',
+      shapeType: 'motioncraft.shape.13',
+      size,
+      shapeProps: { size: { dataType: 'vector2', channel: size } },
+    });
     try {
       await runtime.waitMediaReady(file.name);
     } catch {}
@@ -245,11 +264,7 @@ export function initRuntimeLayersCreate(ctx) {
     if (!runtime.activeScene) return;
     const dimensions = currentSceneDimensions();
     const sourceUrl = URL.createObjectURL(file);
-    const layer = layerFromMarkup(
-      '<audio id="' + shortLayerId() + '" label="' + file.name +
-        '" startTime="0" endTime="' + dimensions.totalTimeMs + '" src="' + sourceUrl + '" />',
-    );
-    if (!layer) return runtime.appendLogMessage('[EDIT] failed to add audio');
+    const layer = baseLayer('audio', file.name, dimensions, { src: sourceUrl });
 
     const scene = sceneInCurrentContext();
     if (!Array.isArray(scene.audio)) scene.audio = [];
@@ -299,21 +314,23 @@ export function initRuntimeLayersCreate(ctx) {
 
   async function addElementFileLayer(file) {
     try {
-      const markup = await file.text();
-      const parsed = new DOMParser().parseFromString(markup, 'text/xml');
-      if (!parsed.documentElement || parsed.querySelector('parsererror')) {
-        throw new Error('Invalid XML');
-      }
-      const importedScene = readSceneNode(parsed.documentElement);
+      const text = await file.text();
       const dimensions = currentSceneDimensions();
-      const wrapper = layerFromMarkup(
-        '<embedScene id="' + shortLayerId() + '" label="' +
-          (importedScene.title || file.name) +
-          '" startTime="0" endTime="' + dimensions.totalTimeMs + '">' +
-          sceneCenter(dimensions) + '</embedScene>',
+      const importedScene = sceneFromImportedText(text, file.name, {
+        fallback: {
+          title: file.name,
+          width: dimensions.width,
+          height: dimensions.height,
+          durationMs: dimensions.totalTimeMs,
+          framesPerSecond: dimensions.fps,
+        },
+      });
+      const wrapper = baseLayer(
+        'embedScene',
+        importedScene.title || file.name,
+        dimensions,
+        { scene: importedScene },
       );
-      if (!wrapper) throw new Error('failed to load element');
-      wrapper.scene = importedScene;
       await appendLayerToScene(wrapper, importedScene.title || file.name);
     } catch (error) {
       runtime.appendLogMessage('[EDIT] Element failed: ' + error.message);
@@ -325,8 +342,8 @@ export function initRuntimeLayersCreate(ctx) {
     currentSceneDimensions,
     refreshMediaKeepingGroup,
     walkSceneTree,
-    centeredTransformMarkup,
-    layerFromMarkup,
+    centeredTransform,
+    createLayer,
     appendLayerToScene,
     addShapeLayer,
     addTextLayer,

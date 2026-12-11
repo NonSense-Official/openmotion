@@ -1,5 +1,5 @@
 import { escapeHtml } from '../shared/dom-formatting.js';
-import { loadEffectCatalog, EFFECT_CATEGORIES } from '../../catalog/effects/effects-catalog.js';
+import { loadEffectCatalog, EFFECT_FAMILIES } from '../../catalog/effects/effects-catalog.js';
 import { appState, repaint, snapshotForUndo, ensureEffectLoaded, freshParameter } from './inspector-effects-model.js';
 
 export async function openMobileEffectPicker(layer, onAdded) {
@@ -18,7 +18,7 @@ export async function openMobileEffectPicker(layer, onAdded) {
       <input type="text" id="mc-fx-picker-search" placeholder="Search effects..." class="mc-import-input" style="flex:1;background:#090a0e;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;color:#fff;font-size:13px;box-sizing:border-box;">
       <button id="mc-fx-search-clear" style="background:transparent;border:0;color:#8c93a7;cursor:pointer;font-size:14px;display:none;padding:4px;">✕</button>
     </div>
-    <div class="mc-fx-cats-bar">${EFFECT_CATEGORIES.map((category) => `
+    <div class="mc-fx-cats-bar">${EFFECT_FAMILIES.map((category) => `
       <button class="mc-fx-cat-chip ${category.id === 'all' ? 'active' : ''}" data-cat="${category.id}">${category.label}</button>`).join('')}
     </div>
     <div id="mc-fx-grid" class="mc-fx-picker-grid"></div>
@@ -77,7 +77,7 @@ export async function openMobileEffectPicker(layer, onAdded) {
       ].join('');
       return `<div class="mc-fx-card" data-id="${escapeHtml(effect.id)}">
         <div class="mc-fx-card-thumb">
-          <img src="${effect.thumb || './icons/mc_effects.svg'}" onerror="this.src='./icons/mc_effects.svg';this.style.width='36px';this.style.height='36px';" alt="${escapeHtml(effect.name)}">
+          <img src="${effect.thumb || './icons/icon-066.svg'}" onerror="this.src='./icons/icon-066.svg';this.style.width='36px';this.style.height='36px';" alt="${escapeHtml(effect.name)}">
         </div>
         <div class="mc-fx-card-title">${escapeHtml(effect.name)}</div>
         <div class="mc-fx-card-tags">${badges}</div>
@@ -100,9 +100,9 @@ export async function openMobileEffectPicker(layer, onAdded) {
       shortId: effectId.split('.').pop(),
       enabled: true,
       hidden: false,
-      locallyApplied: true,
-      params: (definition?.params || [])
-        .filter((parameter) => parameter.tag !== 'tip')
+      applyLocally: true,
+      params: (definition?.settings || [])
+        .filter((parameter) => parameter.kind !== 'note')
         .map(freshParameter),
       _meta: definition,
     };

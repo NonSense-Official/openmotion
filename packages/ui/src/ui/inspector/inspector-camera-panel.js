@@ -43,9 +43,9 @@ export function renderCameraOptions(panel, layer) {
 
   function paint() {
     const tabButtons = [
-      ['view', 'mc_camera.svg', 'View', 'Camera View', 'View'],
-      ['focus_blur', 'mc_cameraoption_focusblur.svg', 'Focus Blur', 'Focus Blur', 'Focus Blur'],
-      ['fog', 'mc_cameraoption_fog.svg', 'Fog', 'Fog', 'Fog'],
+      ['view', 'icon-037.svg', 'View', 'Camera View', 'View'],
+      ['focus_blur', 'icon-040.svg', 'Focus Blur', 'Focus Blur', 'Focus Blur'],
+      ['fog', 'icon-041.svg', 'Fog', 'Fog', 'Fog'],
     ].map(([tab, icon, alt, title, label]) => `
       <button type="button" class="mc-camera-tab-btn${activeTab === tab ? ' active' : ''}" data-tab="${tab}" title="${title}">
         <img src="./icons/${icon}" alt="${alt}">

@@ -1,0 +1,150 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.173" compatibility="screenNormY" title="Omino Glass" summary="Treats the layer as a bevelled glass surface: the background behind it is refracted, split into colours, and lit from a chosen light source." family="distort" keywords="distort" previewImage="./effect-thumb/thumb-048.webp" trial="false" allowsOverdraw="true" maximumOverdraw="0.1">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="comp" sourceKind="composition" />
+        <media key="blurBuf" sourceKind="passBuffer" />
+        <media key="surfBuf" sourceKind="passBuffer" />
+        <numeric key="strength" value="0.1" minimum="0.0" maximum="2.0" increment="0.01" label="Bevel Amount" />
+        <numeric key="refraction" value="5.0" minimum="-100.0" maximum="100.0" label="Refraction Amount" increment="0.1" />
+        <numeric key="aberration" value="5.0" minimum="-100.0" maximum="100.0" label="Colour Fringing" increment="0.1" />
+        <numeric key="featureSize" value="100.0" minimum="5.0" maximum="500.0" label="Feature Scale" increment="1" />
+        <range key="samples" value="2" minimum="1" maximum="20" label="Softening Samples" valueKind="wholeNumber" increment="1" />
+        <color key="tintcolor" value="#FFFF5566" label="Chosen Colour" allowsAlpha="true" />
+        <range key="blend" value="0.0" minimum="0.0" maximum="1" label="Mix Amount" valueKind="percentage" />
+        <group heading="Lighting Source" />
+        <choice key="shadingType" value="1" presentation="dropDownList" label="Surface Shading">
+            <option label="No Fill" value="0" />
+            <option label="Point Lighting" value="1" />
+            <option label="Directional Lighting" value="2" />
+        </choice>
+        <numeric key="lightIntensity" value="1.0" minimum="0" maximum="2" increment="0.001" label="Force Level" valueKind="percentage" />
+        <numeric key="lightShine" value="0.8" minimum="0.0" maximum="1.0" label="Gloss Level" increment="0.01" marks="0.5" />
+        <numeric key="lightSpec" value="30.0" minimum="1.0" maximum="250.0" label="Highlight Strength" increment="0.5" marks="30.0" />
+        <numeric key="lightAmbient" value="0.1" minimum="0.0" maximum="1.0" label="Ambient Light" increment="0.01" />
+        <color key="lightColor" value="#FFFFFFFF" label="Chosen Colour" allowsAlpha="false" />
+        <vector2 key="lightDir" value="75,-75" label="Heading" />
+        <numeric key="lightDepth" value="100" minimum="-100" maximum="800" label="Height Angle" increment="0.5" marks="1,100" />
+        <group heading="Surface Roughness" />
+        <toggle key="useLumaHeight" label="Use Layer Brightness" value="true" />
+        <numeric key="roughness" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" label="Level" valueKind="percentage" marks="1" />
+        <numeric key="roughnessScale" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" />
+        <numeric key="evolution" value="0.0" minimum="-50" maximum="50" label="Pattern Evolution" increment="0.01" snapPoints="1" marks="1" />
+        <numeric key="seed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="blurBuf" usesEffect="motioncraft.effect.104" />
+        <renderPass writesTo="surfBuf" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float drawCell(vec3 cell) {
+            return fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+        }
+        float noiseSmooth(vec3 p) {
+            vec3 cell = floor(p);
+            vec3 f = fract(p);
+            vec3 u = f * f * (3.0 - 2.0 * f);
+            float a = mix(drawCell(cell), drawCell(cell + vec3(1.0, 0.0, 0.0)), u.x);
+            float b = mix(drawCell(cell + vec3(0.0, 1.0, 0.0)),
+                          drawCell(cell + vec3(1.0, 1.0, 0.0)), u.x);
+            float c = mix(drawCell(cell + vec3(0.0, 0.0, 1.0)),
+                          drawCell(cell + vec3(1.0, 0.0, 1.0)), u.x);
+            float d = mix(drawCell(cell + vec3(0.0, 1.0, 1.0)),
+                          drawCell(cell + vec3(1.0, 1.0, 1.0)), u.x);
+            return mix(mix(a, b, u.y), mix(c, d, u.y), u.z) * 2.0 - 1.0;
+        }
+        float turbulence(vec2 st, float evolutionValue) {
+            float total = 0.0;
+            float amplitude = 0.5;
+            for (int i = 0; i < 2; i++) {
+                total += amplitude * abs(noiseSmooth(vec3(st, evolutionValue)));
+                float c = cos(0.3); float s = sin(0.3);
+                st = vec2(c * st.x - s * st.y, s * st.x + c * st.y) * 2.0;
+                amplitude *= 0.5;
+            }
+            return total;
+        }
+        float heightAt(vec2 pixel) {
+            vec4 surface = sampleTexture(surfBuf.image, pixel / screenSizePixels);
+            float bright = dot(surface.rgb, vec3(0.2126, 0.7152, 0.0722));
+            if (strength > 0.0) {
+                vec4 dim = sampleTexture(blurBuf.image, pixel / screenSizePixels);
+                bright = (bright + min(dim.a, surface.a))
+                       * smoothstep(0.5, 1.0, dim.a);
+            }
+            return bright;
+        }
+        vec4 backgroundAt(vec2 pixel, vec4 layer) {
+            vec4 colorTint = layer * (1.0 - tintcolor.a)
+                           + vec4(tintcolor.rgb, 1.0) * tintcolor.a;
+            vec4 background = sampleTexture(comp.image, pixel / screenSizePixels);
+            return mix(background, colorTint / max(colorTint.a, 0.0001) * background,
+                       blend * colorTint.a);
+        }
+        vec4 splitColor(vec2 center, vec2 shift, vec4 layer) {
+            vec4 total = vec4(0.0);
+            for (int i = 0; i < 7; i++) {
+                float factor = float(i) * 0.5 - 1.5;
+                vec4 weight;
+                if (i == 0) weight = vec4(0.2, 0.0, 0.0, 0.2);
+                else if (i == 1) weight = vec4(0.3, 0.0, 0.0, 0.2);
+                else if (i == 2) weight = vec4(0.5, 0.3333, 0.0, 0.2);
+                else if (i == 3) weight = vec4(0.0, 0.33333, 0.0, 0.2);
+                else if (i == 4) weight = vec4(0.0, 0.33333, 0.5, 0.2);
+                else if (i == 5) weight = vec4(0.0, 0.0, 0.3, 0.2);
+                else weight = vec4(0.0, 0.0, 0.2, 0.2);
+                total += backgroundAt(center + shift * factor, layer) * weight;
+            }
+            return total;
+        }
+        vec4 applyLight(vec4 color, vec3 point, vec3 normal) {
+            if (shadingType == 0) return color;
+            vec3 positionLight = vec3(lightDir.x * 0.5, -lightDir.y * 0.5, -lightDepth * 2.0);
+            vec3 toLight = normalize(positionLight - (shadingType == 1 ? point : vec3(0.0)));
+            float bright = dot(normal, toLight);
+            vec3 plain = color.rgb / max(color.a, 0.0001);
+            vec3 surface = plain * lightAmbient
+                           + plain * lightColor.rgb * bright * (1.0 - lightAmbient);
+            surface *= lightIntensity;
+            surface = mix(surface * (1.0 - lightShine * 0.1), vec3(1.0),
+                            lightShine * pow(bright, lightSpec));
+            return clamp(vec4(surface, 1.0), 0.0, 1.0) * color.a;
+        }
+        void main() {
+            vec4 layer = sampleTexture(inputImg.image, screenUv);
+            if (passNumber == 1) {
+                vec4 surface = layer;
+                if (!useLumaHeight) surface.rgb = vec3(surface.a);
+                if (abs(roughness) > 0.0001) {
+                    vec2 st = layerUv * vec2(layerSizePixels.x / layerSizePixels.y, 1.0);
+                    float scale = 0.15 * roughnessScale;
+                    float rough = turbulence((st - 0.5) / scale + 0.5,
+                                             evolution + 7391.935 * seed);
+                    float p = roughness < 0.0 ? rough * (-roughness / 3.0)
+                                              : (1.0 - rough) * (roughness / 3.0);
+                    surface.rgb *= 1.0 - p;
+                }
+                gl_FragColor = surface;
+                return;
+            }
+            vec2 pixel = screenUv * screenSizePixels;
+            vec2 tilt = vec2(0.0);
+            int count = int(samples);
+            for (int i = -count; i < count; i++) {
+                float n = float(i);
+                tilt.x += heightAt(pixel + vec2(2.0, 0.0) * (n - 0.5))
+                              - heightAt(pixel + vec2(2.0, 0.0) * n + 0.5);
+                tilt.y += heightAt(pixel + vec2(0.0, 2.0) * (n - 0.5))
+                              - heightAt(pixel + vec2(0.0, 2.0) * n + 0.5);
+            }
+            tilt /= float(samples);
+            vec3 point = vec3(tilt, -0.5);
+            vec4 result = splitColor(pixel + tilt * featureSize * refraction,
+                                    tilt * featureSize * aberration, layer);
+            result.a = 1.0;
+            result = clamp(result, 0.0, 1.0);
+            gl_FragColor = applyLight(result, point, normalize(point)) * layer.a;
+        }
+    ]]></program>
+</effectDefinition>

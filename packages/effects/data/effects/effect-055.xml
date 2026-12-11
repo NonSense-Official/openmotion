@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.055" compatibility="screenNormY" title="Color Balance" summary="Shifts cyan-red, magenta-green and yellow-blue separately in shadows, midtones and highlights." family="color" keywords="color" previewImage="./icons/icon-066.svg" trial="false">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <group heading="Dark Areas" hintKind="editFirst" />
+        <range key="crLow" value="0.0" minimum="-100.0" maximum="100.0" label="Cyan and Red" />
+        <range key="mgLow" value="0.0" minimum="-100.0" maximum="100.0" label="Magenta and Green" />
+        <range key="ybLow" value="0.0" minimum="-100.0" maximum="100.0" label="Yellow and Blue" />
+        <group heading="Middle Tones" />
+        <range key="crMid" value="0.0" minimum="-100.0" maximum="100.0" label="Cyan and Red" />
+        <range key="mgMid" value="0.0" minimum="-100.0" maximum="100.0" label="Magenta and Green" />
+        <range key="ybMid" value="0.0" minimum="-100.0" maximum="100.0" label="Yellow and Blue" />
+        <group heading="Bright Areas" />
+        <range key="crHigh" value="0.0" minimum="-100.0" maximum="100.0" label="Cyan and Red" />
+        <range key="mgHigh" value="0.0" minimum="-100.0" maximum="100.0" label="Magenta and Green" />
+        <range key="ybHigh" value="0.0" minimum="-100.0" maximum="100.0" label="Yellow and Blue" />
+        <group heading="Other Settings" />
+        <toggle key="fixLum" value="true" label="Preserve Brightness" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float lumaOf(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+        void main() {
+            vec4 px = sampleTexture(inputImg.image, screenUv.st);
+            float y = lumaOf(px.rgb);
+            float rampA = smoothstep(0.222, 0.444, y);
+            float rampB = smoothstep(0.555, 0.777, y);
+            float wShadow = 1.0 - rampA;
+            float wMid = rampA * step(y, 0.555) + (1.0 - rampB) * step(0.555, y) * step(y, 0.777);
+            vec3 shift = vec3(crLow, mgLow, ybLow) * wShadow
+                       + vec3(crMid, mgMid, ybMid) * wMid
+                       + vec3(crHigh, mgHigh, ybHigh) * rampB;
+            shift = clamp(shift, -100.0, 100.0);
+            vec3 scaled = px.rgb * ((shift + 100.0) / 100.0);
+            float u = dot(scaled, vec3(-0.14713, -0.28886, 0.436));
+            float v = dot(scaled, vec3(0.615, -0.51499, -0.10001));
+            float outY = fixLum ? y : lumaOf(scaled);
+            gl_FragColor = vec4(outY + 1.13983 * v,
+                                outY - 0.39465 * u - 0.58060 * v,
+                                outY + 2.03211 * u, px.a);
+        }
+    ]]></program>
+</effectDefinition>

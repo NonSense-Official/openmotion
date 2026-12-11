@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.090" title="Feather" summary="Softens the layer edge by spreading its alpha, so the shape boundary is no longer sharp." family="opacity" keywords="opacity,visibility,raster" previewImage="./effect-thumb/thumb-022.webp">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<media key="ds1" sourceKind="passBuffer" downscaleFactor="2" />
+<media key="ds2" sourceKind="passBuffer" downscaleFactor="4" />
+<media key="hblur" sourceKind="passBuffer" downscaleFactor="4" />
+<numeric key="strength" value="0.15" minimum="0.0" maximum="2.0" label="Effect Power" increment="0.005" />
+<range key="iter" value="3" minimum="1" maximum="5" label="Pass Count" valueKind="wholeNumber" increment="1" />
+<note message="More passes give a better result but a slower preview. Three passes are recommended." />
+</settings>
+<repeat setting="iter" />
+<renderPasses><renderPass writesTo="ds1" /><renderPass writesTo="ds2" /><renderPass writesTo="hblur" /><renderPass /></renderPasses>
+<program programKind="fragment"><![CDATA[
+vec4 spreadAlong(sampler2D tex,vec2 uv,vec2 dir,vec2 texSize){
+ int n=int(clamp(length(dir*texSize),2.01,100.01));
+ vec4 sum=sampleTexture(tex,uv);
+ for(int i=1;i<n;i++){
+  vec2 off=dir*(float(i)/float(max(n-1,1)));
+  sum+=sampleTexture(tex,uv+off)+sampleTexture(tex,uv-off);
+ }
+ return sum/float(n*2-1);
+}
+void main(){
+ if(strength<=0.005){ gl_FragColor=sampleTexture(inputImg.image,screenUv); return; }
+ float reach=strength/(4.0*iter);
+ if(passNumber==0) gl_FragColor=sampleTexture(inputImg.image,screenUv);
+ else if(passNumber==1) gl_FragColor=sampleTexture(ds1.image,screenUv);
+ else if(passNumber==2) gl_FragColor=spreadAlong(ds2.image,screenUv.st,vec2(reach,0.0),vec2(ds2.dimensions));
+ else{
+  vec4 soft=spreadAlong(hblur.image,screenUv.st,vec2(0.0,-reach),vec2(hblur.dimensions));
+  vec4 original=sampleTexture(inputImg.image,screenUv);
+  float mask=soft.a*soft.a;
+  gl_FragColor=original*mask;
+ }
+}
+]]></program>
+</effectDefinition>

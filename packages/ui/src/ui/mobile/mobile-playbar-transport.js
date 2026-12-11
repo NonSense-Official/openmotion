@@ -11,7 +11,7 @@ export function createPlaybarTransport(engine, sceneLayers) {
     const playIcon = byId('mc-play-icon');
     const showPlayState = (playing) => {
       const isPlaying = playing !== undefined ? playing : engine.isPlaying;
-      if (playIcon) playIcon.src = `./icons/${isPlaying ? 'mc_pause.svg' : 'mc_play.svg'}`;
+      if (playIcon) playIcon.src = `./icons/${isPlaying ? 'icon-112.svg' : 'icon-114.svg'}`;
     };
 
     on('mc-btn-play', 'click', () => {

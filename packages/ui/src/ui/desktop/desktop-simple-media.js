@@ -54,7 +54,7 @@ export function createSimpleMedia(live, byId) {
       const tile = document.createElement("button");
       tile.type = "button";
       tile.className = "s-tile";
-      tile.setAttribute("aria-label", "Ganti media " + (index + 1));
+      tile.setAttribute("aria-label", "Replace media " + (index + 1));
       const previewName = live.mediaChoiceByUri.get(slot.uri) || live.sampleNames[0] || "";
       tile.appendChild(live.createMediaThumbnail(previewName, "s-thumb", { preview: false }));
 
@@ -96,7 +96,7 @@ export function createSimpleMedia(live, byId) {
       const replaceButton = document.createElement("button");
       replaceButton.type = "button";
       replaceButton.className = "btn sm";
-      replaceButton.innerHTML = '<svg class="i sm"><use href="#i-upload"/></svg>Ganti';
+      replaceButton.innerHTML = '<svg class="i sm"><use href="#i-upload"/></svg>Replace';
       replaceButton.addEventListener("click", () => {
         pickFiles("audio/*,video/*", false, ([file]) => {
           const scene = getActiveScene();

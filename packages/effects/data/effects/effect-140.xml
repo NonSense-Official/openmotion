@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.140" title="@text/title" summary="Legacy test file for checking layer coordinate mapping." family="color" retired="true">
+    <textEntries>
+        <language code="en">
+            <text key="title">A0 Layer Norm Test</text>
+            <text key="summary">Test</text>
+        </language>
+    </textEntries>
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <range key="f1" value="0.0" minimum="-1.0" maximum="1.0" label="Frequency One" />
+        <range key="f2" value="0.0" minimum="-1.0" maximum="1.0" label="Frequency Two" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec2 repeated = fract(layerUv);
+            vec2 screenUv = (vec4(repeated, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec4 fill = sampleTexture(inputImg.image, screenUv);
+            float inside = step(0.0, layerUv.x) * step(0.0, layerUv.y)
+                          * step(layerUv.x, 1.0) * step(layerUv.y, 1.0);
+            vec4 layerTest = vec4(layerUv * 0.5, inside * 0.5, 0.5);
+            gl_FragColor = layerTest + fill * (1.0 - layerTest.a);
+        }
+    ]]></program>
+</effectDefinition>

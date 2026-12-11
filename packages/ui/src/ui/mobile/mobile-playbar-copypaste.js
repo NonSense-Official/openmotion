@@ -63,15 +63,15 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
     };
     const rows = [
       [
-        ['mc-ps-btn-color', 'colorFill', 'mc_colorfill.svg', 'Color & Fill', 'Color & Fill'],
-        ['mc-ps-btn-border', 'borderShadow', 'mc_bordersh.svg', 'Border & Shadow', 'Border & Shadow'],
-        ['mc-ps-btn-blend', 'blendingOpacity', 'mc_blendop.svg', 'Blending & Opacity', 'Blending & Opacity'],
+        ['mc-ps-btn-color', 'colorFill', 'icon-043.svg', 'Color & Fill', 'Color & Fill'],
+        ['mc-ps-btn-border', 'borderShadow', 'icon-034.svg', 'Border & Shadow', 'Border & Shadow'],
+        ['mc-ps-btn-blend', 'blendingOpacity', 'icon-032.svg', 'Blending & Opacity', 'Blending & Opacity'],
       ],
       [
-        ['mc-ps-btn-transform', 'moveTransform', 'mc_movetransform.svg', 'Move & Transform', 'Move & Transform'],
-        ['mc-ps-btn-text', 'text', 'mc_edit_text.svg', 'Edit Text', 'Text'],
-        ['mc-ps-btn-effects', 'effects', 'mc_effects.svg', 'Effects', 'Effects'],
-        ['mc-ps-btn-speed', 'speed', 'mc_speed.svg', 'Speed', 'Speed'],
+        ['mc-ps-btn-transform', 'moveTransform', 'icon-098.svg', 'Move & Transform', 'Move & Transform'],
+        ['mc-ps-btn-text', 'text', 'icon-063.svg', 'Edit Text', 'Text'],
+        ['mc-ps-btn-effects', 'effects', 'icon-066.svg', 'Effects', 'Effects'],
+        ['mc-ps-btn-speed', 'speed', 'icon-143.svg', 'Speed', 'Speed'],
       ],
     ];
 
@@ -157,7 +157,7 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
 
     const pasteStyleEntry = copyPasteEntry({
       id: 'mc-cp-pastestyle',
-      file: 'mc_paste_style.svg',
+      file: 'icon-109.svg',
       alt: 'Paste Style',
       label: 'Paste Style',
       enabled: hasClipboardStyle && hasSelection,
@@ -178,7 +178,7 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
     list.append(
       copyPasteEntry({
         id: 'mc-cp-selectall',
-        file: allSelected ? 'mc_layer_clearselection.svg' : 'mc_layer_allmultiselect.svg',
+        file: allSelected ? 'icon-089.svg' : 'icon-088.svg',
         alt: 'Select',
         label: allSelected ? 'Deselect All' : 'Select All Layers',
         enabled: true,
@@ -186,7 +186,7 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
       }),
       copyPasteEntry({
         id: 'mc-cp-duplicate',
-        file: 'mc_copy_layer.svg',
+        file: 'icon-044.svg',
         alt: 'Duplicate',
         label: countLabel('Duplikat', selectedCount),
         enabled: hasSelection,
@@ -194,7 +194,7 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
       }),
       copyPasteEntry({
         id: 'mc-cp-copystyle',
-        file: 'mc_copy_style_layer.svg',
+        file: 'icon-045.svg',
         alt: 'Copy Style',
         label: 'Copy Layer Style',
         enabled: hasSelection,
@@ -202,7 +202,7 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
       }),
       copyPasteEntry({
         id: 'mc-cp-copylayer',
-        file: 'mc_copy_layer.svg',
+        file: 'icon-044.svg',
         alt: 'Copy Layer',
         label: countLabel('Copy', selectedCount),
         enabled: hasSelection,
@@ -210,7 +210,7 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
       }),
       copyPasteEntry({
         id: 'mc-cp-pastelayer',
-        file: 'mc_paste_layer.svg',
+        file: 'icon-108.svg',
         alt: 'Paste Layer',
         label: countLabel('Paste', clipboardLayers.length),
         enabled: hasClipboardLayers,

@@ -1,4 +1,5 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
+import { nativeMediaUri, parseNativeProjectText } from '../native/native-project.js';
 
 export function initRuntimeProjectOpen(ctx) {
   const escapeMarkup = (...args) => ctx.escapeMarkup(...args);
@@ -13,7 +14,7 @@ export function initRuntimeProjectOpen(ctx) {
       if (!runtime.sampleNames.includes(upload.name)) {
         runtime.sampleNames.push(upload.name);
       }
-      runtime.mediaChoiceByUri.set(upload.uri, upload.name);
+      runtime.mediaChoiceByUri.set(nativeMediaUri(upload.uri), upload.name);
     });
   }
 
@@ -33,25 +34,32 @@ export function initRuntimeProjectOpen(ctx) {
     return true;
   }
 
-  async function loadProjectScene(metadata) {
+  async function loadProjectDocument(metadata) {
     const projectId = ctx.currentProjectId;
     const password = storedProjectPassword();
     try {
       const headers = {};
       if (password) headers['x-mc-pass'] = password;
-      const response = await fetch('/api/project/' + projectId + '/scene', { headers });
+      const response = await fetch('/api/project/' + projectId + '/document', { headers });
       if (response.status === 401) {
         sessionStorage.removeItem('mc_pass_' + projectId);
-        showPasswordDialog(metadata, () => loadProjectScene(metadata));
+        showPasswordDialog(metadata, () => loadProjectDocument(metadata));
         return;
       }
       if (!response.ok) throw new Error('HTTP ' + response.status);
 
-      const sceneMarkupText = await response.text();
+      const documentText = await response.text();
       const uploads = metadata.uploads || [];
       ctx.uploadedFiles = uploads;
+      // Stored native projects arrive as JSON; projects saved before the
+      // native format arrive as external XML and are translated on load.
+      const isNative = Boolean(parseNativeProjectText(documentText));
       await window.MC.loadPreset(
-        new File([sceneMarkupText], (metadata.name || 'project') + '.xml', { type: 'text/xml' }),
+        new File(
+          [documentText],
+          (metadata.name || 'project') + (isNative ? '.json' : '.xml'),
+          { type: isNative ? 'application/json' : 'text/xml' },
+        ),
       );
       restoreUploadedMedia(uploads);
       if (runtime.renderEngine) {
@@ -138,10 +146,10 @@ export function initRuntimeProjectOpen(ctx) {
       return;
     }
     if (metadata.hasPassword && !sessionStorage.getItem('mc_pass_' + projectId)) {
-      showPasswordDialog(metadata, () => loadProjectScene(metadata));
+      showPasswordDialog(metadata, () => loadProjectDocument(metadata));
       return;
     }
-    await loadProjectScene(metadata);
+    await loadProjectDocument(metadata);
   }
 
   return {

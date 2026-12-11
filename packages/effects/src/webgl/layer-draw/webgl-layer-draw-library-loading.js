@@ -52,7 +52,7 @@ export function createLibraryLoadingMethods(getFetcher) {
       this.shapeDefs.clear();
       let loadedCount = 0;
       for (const shapeId of shapeIds) {
-        if (!shapeId || shapeId[0] !== '.') continue;
+        if (!shapeId || !shapeId.startsWith('motioncraft.shape.')) continue;
         if (this.shapeDefs.has(shapeId)) continue;
         try {
           const definition = await fetchDefinition(shapeId);

@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.292" title="Raster Transform" summary="Shifts, rotates, and resizes the layer content as an image, with a choice of pixel sampling method." family="transform" keywords="transform,raster" previewImage="./icons/icon-066.svg" trial="false">
+  <settings>
+    <media key="inputImg" sourceKind="layerContent" />
+    <numeric key="scale" value="1" minimum="0.01" maximum="50.0" increment="0.01" label="Size Factor" marks="0" />
+    <numeric key="angle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+    <vector2 key="offset" label="Shift Amount" />
+    <toggle key="maskToLayer" label="Limit to Layer" value="false" />
+    <numeric key="alpha" value="1.0" minimum="0" maximum="1" increment="0.01" label="Opacity" valueKind="percentage" />
+    <numeric key="fill" value="0.0" minimum="0.0" maximum="1.0" label="Filled Output" valueKind="percentage" increment="0.01" marks="0.5" />
+    <choice key="sample" presentation="inlineOptions" value="1" label="Sampling Method">
+      <option label="Nearest Sample" value="0" />
+      <option label="Straight Line" value="1" />
+    </choice>
+  </settings>
+  <program programKind="fragment"><![CDATA[
+    vec4 stack(vec4 bottom, vec4 top) { return bottom * (1.0 - top.a) + top; }
+    void main() {
+      vec2 local = layerUv - offset / 500.0 * vec2(1.0, -1.0) - 0.5;
+      float ratio = layerSizePixels.x / layerSizePixels.y;
+      local.x *= ratio;
+      float radian = -angle * 0.0174533;
+      float s = sin(radian); float c = cos(radian);
+      local = vec2(local.x * c + local.y * s, -local.x * s + local.y * c);
+      local /= scale;
+      local.x /= ratio;
+      vec2 source = local + 0.5;
+      vec2 position = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
+      if (sample == 0) position = (floor(position * screenSizePixels) + 0.5) / screenSizePixels;
+      vec4 changed = sampleTexture(inputImg.image, position);
+      if (maskToLayer) {
+        vec4 origin = sampleTexture(inputImg.image, screenUv);
+        gl_FragColor = stack(origin * fill, changed * origin.a * alpha);
+      } else if (fill > 0.0001) {
+        vec4 origin = sampleTexture(inputImg.image, screenUv);
+        gl_FragColor = stack(origin * fill, changed * alpha);
+      } else {
+        gl_FragColor = changed * alpha;
+      }
+    }
+  ]]></program>
+</effectDefinition>

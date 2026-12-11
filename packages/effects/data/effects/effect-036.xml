@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<effectDefinition identifier="motioncraft.effect.036" title="Bump Map" summary="Lights the layer as if its surface were embossed from a chosen height pattern." family="color" previewImage="./icons/icon-066.svg" keywords="lighting,texture,raster" allowsOverdraw="true" maximumOverdraw="0.1" trial="false" retired="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="comp" sourceKind="composition" />
+        <media key="bumpmap_a" sourceKind="imageFile" source="resource/bumpmap_a.webp" />
+        <media key="bumpmap_b" sourceKind="imageFile" source="resource/bumpmap_b.webp" />
+        <choice key="imgNo" value="2" presentation="dropDownList" label="Bump Image">
+            <option label="Layer Brightness" value="0" />
+            <option label="Background Brightness" value="1" />
+            <option label="Preset: Canvas" value="2" />
+            <option label="Preset: Leather" value="3" />
+            <option label="Preset: Mud" value="4" />
+            <option label="Preset: Parchment" value="5" />
+            <option label="Preset: Wood" value="6" />
+            <option label="Preset: Weave" value="7" />
+        </choice>
+        <choice key="texNo" value="1" presentation="dropDownList" label="Filled Output">
+            <option label="Current Layer" value="1" />
+            <option label="Background Layer" value="0" />
+            <option label="Chosen Colour" value="2" />
+        </choice>
+        <color key="texColor" value="#FF88CCEE" label="Fill Colour" allowsAlpha="true" />
+        <toggle key="mirror" value="false" label="Reflection" />
+        <numeric key="texScale" value="1" minimum="0.001" maximum="10.0" increment="0.01" label="Size Factor" marks="1" />
+        <numeric key="texStretch" value="0" minimum="-10.0" maximum="10.0" increment="0.01" label="Elongation" marks="0" />
+        <numeric key="texAngle" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" />
+        <numeric key="texCrop" value="1" minimum="0.01" maximum="2.0" label="Trim Amount" increment="0.001" marks="1.0" />
+        <vector2 key="texOffset" label="Shift Amount" />
+        <group heading="Lighting Source" />
+        <choice key="shadingType" value="1" presentation="dropDownList" label="Surface Shading">
+            <option label="Point Lighting" value="1" />
+            <option label="Directional Lighting" value="2" />
+        </choice>
+        <numeric key="lightIntensity" value="1.0" minimum="0" maximum="2" increment="0.001" label="Force Level" valueKind="percentage" />
+        <numeric key="shine" value="0.8" minimum="0.0" maximum="1.0" label="Gloss Level" increment="0.01" marks="0.5" />
+        <numeric key="spec" value="30.0" minimum="1.0" maximum="150.0" label="Highlight Strength" increment="0.5" marks="30.0" />
+        <numeric key="ambient" value="0.6" minimum="0.0" maximum="1.0" label="Ambient Light" increment="0.01" />
+        <color key="lightColor" value="#FFFFFFFF" label="Chosen Colour" allowsAlpha="false" />
+        <color key="shineColor" value="#FFFFFFFF" label="Gloss Level" allowsAlpha="false" />
+        <vector2 key="lightDir" value="75,-75" label="Heading" />
+        <numeric key="lightDepth" value="600" minimum="0" maximum="1000" label="Height Angle" increment="0.5" marks="1,100" />
+        <group heading="Surface Setting" />
+        <numeric key="height" value="0.1" minimum="-1." maximum="1." increment="0.01" label="Vertical Size" marks="0., -0.5, 0.5" valueKind="percentage" />
+        <numeric key="smoothing" value="1." minimum="1." maximum="10." increment="0.01" label="Softening" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec2 wrapPattern(vec2 p) {
+            return mirror ? abs(mod(p, 2.0) - 1.0) : mod(p, 1.0);
+        }
+
+        vec2 placePattern(vec2 coord, float aspect) {
+            float radians = texAngle * 0.0174533;
+            float cosine = cos(radians);
+            float sine = sin(radians);
+
+            vec2 scale = vec2(texScale);
+            if (texStretch > 0.0) {
+                scale.x *= 1.0 + texStretch;
+            } else if (texStretch < 0.0) {
+                scale.y *= 1.0 - texStretch;
+            }
+
+            vec2 centred = coord - texOffset * vec2(1.0, -1.0) / 1000.0 - 0.5;
+            vec2 turned = vec2(
+                centred.x * aspect * cosine + centred.y * sine,
+                -centred.x * aspect * sine + centred.y * cosine
+            );
+            vec2 placed = vec2(turned.x / aspect, turned.y) / scale;
+            return placed * (1.0 - 5.0 / screenSizePixels) + 0.5;
+        }
+
+        vec2 cropAroundCentre(vec2 p) {
+            return layerCenterUv + (p - layerCenterUv) * texCrop;
+        }
+
+        float presetHeight(vec2 p) {
+            if (imgNo == 2) return texture2D(bumpmap_b.image, p).g;
+            if (imgNo == 3) return texture2D(bumpmap_b.image, p).r;
+            if (imgNo == 4) return texture2D(bumpmap_a.image, p).b;
+            if (imgNo == 5) return texture2D(bumpmap_a.image, p).g;
+            if (imgNo == 6) return texture2D(bumpmap_a.image, p).r;
+            return texture2D(bumpmap_b.image, p).b;
+        }
+
+        float heightAt(vec2 p) {
+            vec3 weights = vec3(0.2126, 0.7152, 0.0722);
+            if (imgNo == 0) {
+                return length(sampleTexture(inputImg.image, p).xyz * weights);
+            }
+            if (imgNo == 1) {
+                return length(sampleTexture(comp.image, p).xyz * weights);
+            }
+            return presetHeight(p);
+        }
+
+        vec4 shadeSurface(vec4 fill, vec3 surfacePoint, vec3 normal) {
+            float fade = smoothstep(30.0, 9.0, 1.0) * smoothstep(0.3, 0.2, normal.z);
+
+            if (shadingType == 0) {
+                return fill * fade;
+            }
+            if (shadingType == 1 || shadingType == 2) {
+                vec3 anchor = vec3(lightDir.x / 2.0, -lightDir.y / 2.0,
+                                   lightDepth * 2.0) / 1000.0;
+                vec3 towardLight = shadingType == 1
+                    ? normalize(anchor - surfacePoint)
+                    : normalize(anchor);
+                float diffuse = dot(normal, towardLight);
+                vec3 lit = (fill.rgb * ambient
+                            + fill.rgb * lightColor.rgb * diffuse * (1.0 - ambient))
+                           * lightIntensity;
+                float glint = abs(pow(diffuse, spec));
+                vec3 finished = mix(lit * (1.0 - shine * 0.1),
+                                    shineColor.rgb, shine * glint);
+                return vec4(finished, fill.a);
+            }
+            if (shadingType == 3 || shadingType == 4 || shadingType == 5) {
+                return vec4(normal * 0.5 + 0.5, 1.0) * fade;
+            }
+            return vec4(0.0);
+        }
+
+        void main() {
+            float aspect = screenSizePixels.x / screenSizePixels.y;
+            vec2 patternUv;
+            vec2 stepUv;
+
+            if (imgNo == 0) {
+                patternUv = placePattern(screenUv, aspect);
+                patternUv = (vec4(patternUv, 0.0, 1.0) * screenToLayerMatrix).xy;
+                patternUv = mod(wrapPattern(patternUv), 1.0);
+                patternUv = (vec4(patternUv, 0.0, 1.0) * layerToScreenMatrix).xy;
+                patternUv = cropAroundCentre(patternUv);
+                stepUv = vec2(smoothing) / textureSizeOf(inputImg.dimensions);
+            } else if (imgNo == 1) {
+                patternUv = placePattern(screenUv, aspect);
+                patternUv = mod(wrapPattern(patternUv), 1.0);
+                patternUv = cropAroundCentre(patternUv);
+                stepUv = vec2(smoothing) / textureSizeOf(comp.dimensions);
+            } else {
+                bool fromSheetA = imgNo == 4 || imgNo == 5 || imgNo == 6;
+                vec2 sheetSize = fromSheetA ? bumpmap_a.dimensions : bumpmap_b.dimensions;
+                patternUv = (vec4(screenUv, 0.0, 1.0) * screenToLayerMatrix).xy;
+                patternUv *= layerSizePixels / sheetSize;
+                patternUv = wrapPattern(placePattern(patternUv, 1.0));
+                stepUv = vec2(smoothing) / sheetSize;
+            }
+
+            float centreH = heightAt(patternUv);
+            float westH = heightAt(patternUv - vec2(stepUv.x, 0.0));
+            float eastH = heightAt(patternUv + vec2(stepUv.x, 0.0));
+            float northH = heightAt(patternUv + vec2(0.0, stepUv.y));
+            float southH = heightAt(patternUv - vec2(0.0, stepUv.y));
+
+            float heightScale = height / 10.0;
+            vec3 tangentX = normalize(vec3(stepUv.x * 2.0, 0.0,
+                                           (eastH - westH) * heightScale));
+            vec3 tangentY = normalize(vec3(0.0, stepUv.y * 2.0,
+                                           (northH - southH) * heightScale));
+            vec3 normal = normalize(cross(tangentX, tangentY));
+
+            vec4 fill;
+            if (texNo == 0) {
+                fill = sampleTexture(comp.image, screenUv);
+            } else if (texNo == 1) {
+                fill = sampleTexture(inputImg.image, screenUv);
+            } else {
+                fill = texColor;
+            }
+
+            vec3 surfacePoint = vec3(screenUv - 0.5, centreH * heightScale);
+            vec4 result = shadeSurface(fill, surfacePoint, normal)
+                          * sampleTexture(inputImg.image, screenUv).a;
+
+            if (guidesVisible) {
+                vec2 marker = screenUv
+                    - (layerCenterUv + vec2(lightDir.x / 2.0, -lightDir.y / 2.0) / 1000.0);
+                marker.x *= aspect;
+                float markerDist = length(marker);
+                result = mix(result, vec4(0.0, 0.0, 0.0, 1.0),
+                             0.5 * smoothstep(0.0, 0.05,
+                                              max(0.0, 0.02 - markerDist) / 0.02));
+                result = mix(result, vec4(1.0),
+                             smoothstep(0.0, 0.05,
+                                        max(0.0, 0.01 - markerDist) / 0.01));
+            }
+
+            gl_FragColor = result;
+        }
+    ]]></program>
+</effectDefinition>

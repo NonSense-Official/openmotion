@@ -14,17 +14,17 @@ function makeTimeEnv(absTime) {
   return {
     time: (absTime % 5) / 5,
     duration: 5,
-    frame: Math.round(absTime * 30),
+    index: Math.round(absTime * 30),
     fps: 30,
-    absTime,
-    inTime: 0,
+    absoluteTime: absTime,
+    startOffset: 0,
     velocity: { x: 0, y: 0 }
   };
 }
 
 const PARAM_VALUE_SHAPES = {
-  point: (value) => ({ x: value[0], y: value[1] }),
-  xyz: (value) => ({ x: value[0], y: value[1], z: value[2] }),
+  vector2: (value) => ({ x: value[0], y: value[1] }),
+  vector3: (value) => ({ x: value[0], y: value[1], z: value[2] }),
   color: (value) => ({ r: value[0], g: value[1], b: value[2], a: value[3] })
 };
 

@@ -139,7 +139,7 @@ export const layerFinishingMethods = {
     const scale = this.workHeight / (layer.ownerScene || this.scene).height;
     const lineWidth = stroke.width * scale;
     const hasCustomShape = Boolean(
-      layer.shapeType && layer.shapeType !== '.rect' && layer.shapeType !== '',
+      layer.shapeType && layer.shapeType !== 'motioncraft.shape.13' && layer.shapeType !== '',
     );
     const traceOutline = (targetCtx) => {
       if (hasCustomShape) {

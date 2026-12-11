@@ -1,0 +1,63 @@
+<shapeDefinition identifier="motioncraft.shape.01" title="Arc">
+  <settings>
+    <numeric key="startAngle" minimum="-3600" maximum="3600" value="0" increment="1" label="Starting Point" marks="0,45,90,135,180,225,270,315,360" valueKind="degrees" />
+    <numeric key="endAngle" minimum="-3600" maximum="3600" value="90" increment="1" label="Ending Point" marks="0,45,90,135,180,225,270,315,360" valueKind="degrees" />
+    <numeric key="radius" minimum="0" maximum="2000" value="100" increment="1" label="Radial Reach" />
+    <toggle key="closed" value="false" label="Close Outline" />
+  </settings>
+  <anchor key="r" setting="radius" anchorKind="radial" marker="gripMarker" />
+  <anchor key="s" setting="startAngle" anchorKind="angular" presentation="squareMarker" marker="gripMarker" />
+  <anchor key="e" setting="endAngle" anchorKind="angular" presentation="squareMarker" marker="gripMarker" />
+  <behavior language="javascript"><![CDATA[
+    // Angles arrive in degrees, measured against the flipped screen
+    // axis. The sweep is resolved first, then split into equal cubic
+    // pieces of at most a quarter turn each.
+    const TAU = Math.PI * 2;
+    function sweep(settings, flip) {
+      const sgn = flip ? -1 : 1;
+      const a = (sgn * settings.startAngle * Math.PI) / 180 + 1000 * TAU;
+      const b = (sgn * settings.endAngle * Math.PI) / 180 + 1000 * TAU;
+      let lo = Math.min(a, b), hi = Math.max(a, b);
+      const wholeTurns = ((hi - lo) / TAU) % 2;
+      lo %= TAU; hi %= TAU;
+      if (wholeTurns < 1) lo += TAU; else hi += TAU;
+      return { a, b, from: lo, to: hi };
+    }
+    function onCircle(r, t) { return [r * Math.cos(t), r * Math.sin(t)]; }
+    function arcPoints(r, from, to) {
+      let delta = (to - from) % TAU;
+      if (Math.abs(delta) > TAU) delta %= TAU;
+      const total = Math.min(TAU, Math.abs(delta)) * Math.sign(delta || 1);
+      const pieces = Math.max(1, Math.ceil(Math.abs(total) / (Math.PI / 2)));
+      const step = total / pieces;
+      const pts = [];
+      for (let i = 0; i < pieces; i++) {
+        const t0 = from + step * i, t1 = t0 + step;
+        const k = (4 / 3) * Math.tan(step / 4) * r;
+        const p0 = onCircle(r, t0), p1 = onCircle(r, t1);
+        const out = [p0[0] - k * Math.sin(t0), p0[1] + k * Math.cos(t0)];
+        const inn = [p1[0] + k * Math.sin(t1), p1[1] - k * Math.cos(t1)];
+        if (i === 0) pts.push({ p: p0, out });
+        else pts[pts.length - 1].out = out;
+        pts.push({ p: p1, in: inn });
+      }
+      return pts;
+    }
+    function buildAnchors(settings) {
+      const sw = sweep(settings, false);
+      const mid = (sw.a + sw.b) / 2 + Math.PI;
+      const flipY = (q) => [q[0], -q[1]];
+      return {
+        r: flipY(onCircle(settings.radius, mid)),
+        s: flipY(onCircle(settings.radius, sw.a)),
+        e: flipY(onCircle(settings.radius, sw.b))
+      };
+    }
+    function buildOutline(settings) {
+      const sw = sweep(settings, true);
+      const pts = arcPoints(settings.radius, sw.from, sw.to);
+      pts.push({ closed: settings.closed });
+      return pts;
+    }
+  ]]></behavior>
+</shapeDefinition>

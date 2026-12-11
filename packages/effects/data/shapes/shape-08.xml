@@ -1,0 +1,27 @@
+<shapeDefinition identifier="motioncraft.shape.08" title="Irregular Pentagon">
+  <settings>
+    <vector2 key="p1" label="Point Number 1" value="-100,-100" />
+    <vector2 key="p2" label="Point Number 2" value="0,-100" />
+    <vector2 key="p3" label="Point Number 3" value="0,0" />
+    <vector2 key="p4" label="Point Number 4" value="100,100" />
+    <vector2 key="p5" label="Point Number 5" value="-100,100" />
+    <toggle key="closed" value="true" label="Close Outline" />
+  </settings>
+  <anchor key="p1" setting="p1" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p2" setting="p2" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p3" setting="p3" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p4" setting="p4" anchorKind="plane" marker="hollowDot" />
+  <anchor key="p5" setting="p5" anchorKind="plane" marker="hollowDot" />
+  <behavior language="javascript"><![CDATA[
+    // Five free corners, visited in parameter order.
+    function corners(settings) { return [settings.p1, settings.p2, settings.p3, settings.p4, settings.p5]; }
+    function buildAnchors(settings) {
+      const h = {};
+      corners(settings).forEach((q, i) => { h["p" + (i + 1)] = q; });
+      return h;
+    }
+    function buildOutline(settings) {
+      return corners(settings).map(q => [q.x, q.y]).concat([{ closed: settings.closed }]);
+    }
+  ]]></behavior>
+</shapeDefinition>

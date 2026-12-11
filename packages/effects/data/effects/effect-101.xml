@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.101" title="@text/title" summary="Legacy version that warps the layer with a fractal displacement map, like heat or handmade glass." family="distort" previewImage="./icons/icon-066.svg" retired="true">
+<textEntries><language code="en">
+<text key="title">Fractal Warp</text>
+<text key="summary">Warps the layer using a fractal displacement map. For a heat wave effect, animate Parallax Y. For handmade glass, raise intensity and scale, turn on Screen Space, then animate the layer position.</text>
+</language></textEntries>
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<range key="mag" value="0.2" minimum="-2.0" maximum="2.0" label="Vector Magnitude" snapPoints="0" marks="0" increment="0.01" />
+<range key="offsx" value="0.0" minimum="-5.0" maximum="5.0" label="Horizontal Shift" snapPoints="0" marks="0" increment="0.01" />
+<range key="offsy" value="0.0" minimum="-5.0" maximum="5.0" label="Vertical Shift" snapPoints="0" marks="0" increment="0.01" />
+<range key="parrx" value="0.0" minimum="-5.0" maximum="5.0" label="Horizontal Depth Shift" snapPoints="0" marks="0" increment="0.01" />
+<range key="parry" value="0.0" minimum="-5.0" maximum="5.0" label="Vertical Depth Shift" snapPoints="0" marks="0" increment="0.01" />
+<range key="octaves" value="6" minimum="1" maximum="9" label="Detail Layers" increment="1" valueKind="wholeNumber" marks="1,2,3,4,5,6,7,8,9" />
+<range key="intensity" value="0.5" minimum="0.25" maximum="0.75" label="Layer Spacing" increment="0.01" snapPoints="0.5" marks="0.5" />
+<range key="scale" value="1.0" minimum="0.1" maximum="4.0" label="Fine Detail" increment="0.01" snapPoints="1" marks="1" />
+<toggle key="screenSpace" value="false" label="Screen Coordinates" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float warpHash(vec2 p){ return fract(sin(dot(p,vec2(39.7,181.3)))*27183.41); }
+float warpNoise(vec2 p){
+ vec2 c=floor(p); vec2 f=fract(p); vec2 w=f*f*(3.0-2.0*f);
+ return mix(mix(warpHash(c),warpHash(c+vec2(1.,0.)),w.x),mix(warpHash(c+vec2(0.,1.)),warpHash(c+vec2(1.,1.)),w.x),w.y);
+}
+float layeredWarp(vec2 p,vec2 drift,int count,float falloff){
+ float total=0.0; float amp=0.5; vec2 q=p;
+ for(int i=0;i<count;i++){ total+=amp*warpNoise(q); q=q*2.0+drift; amp*=falloff; }
+ return total;
+}
+void main(){
+ vec2 field=screenSpace?screenUv:layerUv;
+ field.x*=screenSpace?screenSizePixels.x/screenSizePixels.y:layerSizePixels.x/layerSizePixels.y;
+ field+=vec2(offsx,offsy);
+ vec2 drift=vec2(parrx,parry);
+ vec2 centered=(field-vec2(0.5))*3.0*scale+vec2(0.5);
+ float dx=layeredWarp(centered,drift,int(octaves),intensity);
+ float dy=layeredWarp(centered+vec2(25.3,12.9)*3.0*scale,drift,int(octaves),intensity);
+ vec2 sampleUv=(screenSpace?screenUv:layerUv)+vec2(dx-0.5,dy-0.5)*mag;
+ if(!screenSpace) sampleUv=(vec4(sampleUv,0.0,1.0)*layerToScreenMatrix).st;
+ gl_FragColor=sampleTexture(inputImg.image,sampleUv);
+}
+]]></program>
+</effectDefinition>

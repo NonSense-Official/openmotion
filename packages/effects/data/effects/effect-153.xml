@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.153" title="Magnify Background" summary="Enlarges the background image behind the layer, with the option to enlarge the layer mask along with it or leave it unchanged." family="other" keywords="compositing,utility" trial="false" previewImage="./effect-thumb/thumb-039.webp">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="comp" sourceKind="composition" />
+        <numeric key="scale" value="1" minimum="0.01" maximum="50.0" increment="0.01" label="Size Factor" marks="0" />
+        <toggle key="scaleMask" label="Magnify the Layer" value="false" />
+        <choice key="sample" presentation="inlineOptions" value="1" label="Sampling Method">
+            <option label="Nearest Sample" value="0" />
+            <option label="Straight Line" value="1" />
+        </choice>
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        vec2 toScreen(vec2 pointLayer) {
+            return (vec4(pointLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
+        }
+        void main() {
+            float ratio = layerSizePixels.x / layerSizePixels.y;
+            vec2 fromCenter = (layerUv - 0.5) * vec2(ratio, 1.0);
+            vec2 pointSample = toScreen(fromCenter / scale / vec2(ratio, 1.0) + 0.5);
+            if (sample == 0) {
+                pointSample = (floor(pointSample * screenSizePixels) + 0.5) / screenSizePixels;
+            }
+            vec4 background = sampleTexture(comp.image, pointSample);
+            vec4 cover = sampleTexture(inputImg.image, scaleMask ? pointSample : screenUv);
+            gl_FragColor = background * cover.a;
+        }
+    ]]></program>
+</effectDefinition>

@@ -33,8 +33,8 @@ export function initRuntimeFxCatalog(ctx) {
           const response = await fetch(`./effects/${entry.fileName}`);
           if (response.ok) xml = await response.text();
         } catch {}
-        const nameMatch = /<effect\b[^>]*\bname="([^"]*)"/.exec(xml);
-        const categoryMatch = /<effect\b[^>]*\bcategory="([^"]*)"/.exec(xml);
+        const nameMatch = /<effectDefinition\b[^>]*\btitle="([^"]*)"/.exec(xml);
+        const categoryMatch = /<effectDefinition\b[^>]*\bfamily="([^"]*)"/.exec(xml);
         return {
           id: entry.id,
           fileName: entry.fileName,
@@ -56,35 +56,35 @@ export function initRuntimeFxCatalog(ctx) {
   function buildEffectFromXml(xml, id) {
     try {
       const documentNode = new DOMParser().parseFromString(xml, 'text/xml');
-      const effectElement = documentNode.querySelector('effect');
+      const effectElement = documentNode.querySelector('effectDefinition');
       if (!effectElement) return null;
 
       const params = [];
-      effectElement.querySelectorAll('params > *').forEach((paramElement) => {
-        const paramId = paramElement.getAttribute('id');
+      effectElement.querySelectorAll('settings > *').forEach((paramElement) => {
+        const paramId = paramElement.getAttribute('key');
         if (!paramId) return;
         const tagName = paramElement.tagName;
-        const defaultValue = paramElement.getAttribute('default');
+        const defaultValue = paramElement.getAttribute('value');
         const numericList = (defaultValue || '').split(',').map(Number);
 
         let dataType;
         let value;
-        if (tagName === 'spinner' || tagName === 'slider') {
+        if (tagName === 'numeric' || tagName === 'range') {
           dataType = 'float';
           value = [Number(defaultValue) || 0];
-        } else if (tagName === 'switch') {
+        } else if (tagName === 'toggle') {
           dataType = 'bool';
           value = [defaultValue === 'true' || defaultValue === '1' ? 1 : 0];
         } else if (tagName === 'color') {
           dataType = 'color';
           value = parseHexColor(defaultValue || '#ffffffff');
-        } else if (tagName === 'point') {
+        } else if (tagName === 'vector2') {
           dataType = 'vec2';
           value = numericList;
-        } else if (tagName === 'xyz' || tagName === 'hue-disc') {
+        } else if (tagName === 'vector3' || tagName === 'color-wheel') {
           dataType = 'vec3';
           value = numericList;
-        } else if (tagName === 'selector') {
+        } else if (tagName === 'choice') {
           dataType = 'int';
           value = [parseInt(defaultValue) || 0];
         } else {
@@ -104,7 +104,7 @@ export function initRuntimeFxCatalog(ctx) {
       return {
         id,
         shortId: String(id).split('.').pop(),
-        locallyApplied: true,
+        applyLocally: true,
         hidden: false,
         params,
       };
@@ -116,21 +116,25 @@ export function initRuntimeFxCatalog(ctx) {
   function readParamDefinition(entry, paramId) {
     if (!entry || !entry.xml) return null;
     const escapedId = paramId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const match = new RegExp(`<param\\s+[^>]*\\bid="${escapedId}"[^>]*>`, 'i').exec(entry.xml)
-      || new RegExp(`<[a-z]+[^>]*\\bid="${escapedId}"[^>]*/?>`, 'i').exec(entry.xml);
+    const match = new RegExp(`<[a-z-]+[^>]*\\bkey="${escapedId}"[^>]*>`, 'i').exec(entry.xml);
     if (!match) return null;
     const tagText = match[0];
     const numberAttribute = (name, fallback) => {
       const attributeMatch = tagText.match(new RegExp(`${name}="(-?[\\d.]+)"`));
       return attributeMatch ? Number(attributeMatch[1]) : fallback;
     };
+    const choiceBody = new RegExp(
+      `<choice\\b[^>]*\\bkey="${escapedId}"[^>]*>([\\s\\S]*?)</choice>`, 'i',
+    ).exec(entry.xml);
     return {
-      min: numberAttribute('min', 0),
-      max: numberAttribute('max', 100),
-      step: numberAttribute('step', 0.01),
-      choices: [...tagText.matchAll(/<choice\s+value="([^"]*)"/g)].map((choice) => choice[1]),
-      isPercent: /\btype="percent"/.test(tagText),
-      isAngleDegrees: /\btype="angle"/.test(tagText),
+      min: numberAttribute('minimum', 0),
+      max: numberAttribute('maximum', 100),
+      step: numberAttribute('increment', 0.01),
+      choices: choiceBody
+        ? [...choiceBody[1].matchAll(/<option\b[^>]*\blabel="([^"]*)"/g)].map((option) => option[1])
+        : [],
+      isPercent: /\bvalueKind="percentage"/.test(tagText),
+      isAngleDegrees: /\bvalueKind="degrees"/.test(tagText),
     };
   }
 

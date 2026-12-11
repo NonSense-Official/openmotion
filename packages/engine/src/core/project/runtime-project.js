@@ -28,7 +28,7 @@ export function initRuntimeProject() {
     },
   );
   publishProjectTools({
-    blankProjectMarkup: ctx.blankProjectMarkup,
+    blankProjectDocument: ctx.blankProjectDocument,
     showLandingScreen: ctx.showLandingScreen,
     uploadedFiles: ctx.uploadedFiles,
     makeProjectId: ctx.makeProjectId,
@@ -37,7 +37,8 @@ export function initRuntimeProject() {
     uploadProjectFile: ctx.uploadProjectFile,
     extendTimelineDuration: ctx.extendTimelineDuration,
     colorChannelToHex: ctx.colorChannelToHex,
-    serializeActiveScene: ctx.serializeActiveScene,
+    serializeActiveProject: ctx.serializeActiveProject,
+    serializeActiveProjectText: ctx.serializeActiveProjectText,
     restoreUploadedMedia: ctx.restoreUploadedMedia,
     openProjectById: ctx.openProjectById,
   });

@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.258" title="Starfield" summary="Legacy fractal star space for old projects, shifted and enlarged through its settings." family="procedural" keywords="procedural,random,raster" previewImage="./effect-thumb/thumb-069.webp" retired="true">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<vector2 key="offset" label="Shift Amount" />
+<numeric key="zoom" value="0.3" minimum="0.01" maximum="9.00" label="Size Factor" increment="0.01" />
+<numeric key="brightness" value="0.0015" minimum="0.0001" maximum="0.300" label="Lightness" increment="0.0001" displayMultiplier="10" />
+<numeric key="darkmatter" value="0.300" minimum="0.001" increment="0.001" maximum="2.00" label="Dark Matter Amount" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+float fractalDensity(vec3 p){
+  float previous=0., accumulated=0.;
+  for(int i=0;i<14;i++){
+    p=abs(p)/dot(p,p)-0.53;
+    float len=length(p);
+    accumulated+=abs(len-previous);
+    previous=len;
+  }
+  return accumulated;
+}
+void main(){
+  if(sampleTexture(inputImg.image,screenUv).a<=0.0001) discard;
+  vec2 uv=((vec2(screenUv.x,1.0-screenUv.y)*screenSizePixels)-layerCenterPixels)/layerSizePixels;
+  uv.y*=layerSizePixels.y/layerSizePixels.x;
+  mat2 rot1=turn(.5+1.0/screenSizePixels.x);
+  mat2 rot2=turn(.8+1.0/screenSizePixels.y);
+  vec3 dir=vec3(uv*zoom,1.);
+  dir.xz*=rot1; dir.xy*=rot2;
+  vec3 from=vec3(1.,.5,0.5)+vec3(-offset/1000.,-2.);
+  from.xz*=rot1; from.xy*=rot2;
+  float stepPos=0.1,fade=1.;
+  vec3 volume=vec3(0.);
+  for(int r=0;r<16;r++){
+    vec3 p=from+stepPos*dir*.5;
+    p=abs(vec3(0.850)-mod(p,vec3(0.850*2.)));
+    float density=fractalDensity(p);
+    float dark=max(0.,darkmatter-density*density*.001);
+    density*=density*density;
+    if(r>6) fade*=1.-dark;
+    volume+=fade+vec3(stepPos,stepPos*stepPos,pow(stepPos,4.))*density*brightness*fade;
+    fade*=0.730;
+    stepPos+=0.1;
+  }
+  volume=mix(vec3(0.,volume.g,length(volume)),volume,0.450);
+  gl_FragColor=vec4(volume*.01,1.);
+}
+]]></program>
+</effectDefinition>

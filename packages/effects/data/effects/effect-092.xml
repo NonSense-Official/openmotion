@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.092" title="Find Edges" summary="Internal part of the edge glow builder that marks the sharpest brightness changes in the image." family="drawing" keywords="edge,drawing,neon,raster" previewImage="./icons/icon-066.svg" hidden="true">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<numeric key="smoothing" value="1." minimum="1." maximum="10." increment="0.01" label="Softening" />
+<numeric key="threshold" value="0." minimum="0." maximum="1." increment="0.001" label="Cutoff Level" />
+<toggle key="invert" value="false" label="Reverse Output" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float brightAt(vec2 uv){ return dot(sampleTexture(inputImg.image,uv).rgb,vec3(0.2126,0.7152,0.0722)); }
+void main(){
+ vec2 stepUv=smoothing/textureSizeOf(inputImg.dimensions);
+ float nw=brightAt(screenUv+vec2(-stepUv.x,stepUv.y));
+ float n=brightAt(screenUv+vec2(0.0,stepUv.y));
+ float ne=brightAt(screenUv+vec2(stepUv.x,stepUv.y));
+ float w=brightAt(screenUv+vec2(-stepUv.x,0.0));
+ float e=brightAt(screenUv+vec2(stepUv.x,0.0));
+ float sw=brightAt(screenUv+vec2(-stepUv.x,-stepUv.y));
+ float s=brightAt(screenUv+vec2(0.0,-stepUv.y));
+ float se=brightAt(screenUv+vec2(stepUv.x,-stepUv.y));
+ float gx=(ne+3.333*e+se)-(nw+3.333*w+sw);
+ float gy=(nw+3.333*n+ne)-(sw+3.333*s+se);
+ float edge=clamp(length(vec2(gx,gy))*3.0-threshold,0.0,1.0);
+ vec4 base=sampleTexture(inputImg.image,screenUv);
+ gl_FragColor=invert?vec4(vec3(1.0-edge),1.0)*base.a:vec4(vec3(edge),1.0)*base;
+}
+]]></program>
+</effectDefinition>

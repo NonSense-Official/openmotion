@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.311" title="Wipe" summary="Legacy version that shows the layer between two tilted boundaries with soft edges." family="matte" keywords="mask,matte,raster" previewImage="./effect-thumb/thumb-085.webp" retired="true">
+  <settings>
+    <media key="inputImg" sourceKind="layerContent" />
+    <numeric key="start" value="0.0" minimum="-50.0" maximum="150.0" increment="0.1" label="Starting Point" />
+    <numeric key="end" value="100.0" minimum="-50.0" maximum="150.0" increment="0.1" label="Ending Point" />
+    <numeric key="angle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+    <numeric key="feather" value="0.0" minimum="0.0" maximum="100.0" increment="0.1" label="Edge Softness" />
+  </settings>
+  <program programKind="fragment"><![CDATA[
+    float stairSoft(float edge0, float edge1, float value) {
+      return edge0 == edge1 ? step(edge0, value)
+                            : smoothstep(edge0, edge1, value);
+    }
+    void main() {
+      float radian = angle * 0.0174533;
+      vec2 axis = normalize(vec2(cos(radian), -sin(radian)));
+      float position = dot(layerUv.st - 0.5, axis) + 0.5;
+      float startValue = start / 100.0;
+      float endValue = end / 100.0;
+      float soft = feather / 100.0;
+      float inputValue = stairSoft(startValue - soft, startValue, position);
+      float exit = 1.0 - stairSoft(endValue, endValue + soft, position);
+      gl_FragColor = sampleTexture(inputImg.image, screenUv.st) * inputValue * exit;
+    }
+  ]]></program>
+</effectDefinition>

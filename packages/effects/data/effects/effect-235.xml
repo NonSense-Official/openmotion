@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.235" title="Auto-Shake" summary="Legacy automatic layer shake based on position, speed, angle, and motion slack." automaticTransform="true" family="transform" keywords="transform,auto,shake" retired="true" previewImage="./icons/icon-066.svg">
+<settings>
+<numeric key="mag" minimum="0" maximum="2000" increment="1" value="50" label="Vector Magnitude" />
+<numeric key="speed" minimum="0" maximum="2000" increment="0.01" value="1" label="Rate" />
+<numeric key="evolution" minimum="0" maximum="2000" increment="0.01" value="0" label="Pattern Evolution" />
+<numeric key="seed" minimum="0" maximum="5" increment="0.01" value="0" label="Random Seed" />
+<numeric key="angle" value="45.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
+<numeric key="slack" minimum="0" maximum="1" increment="0.01" value="0.25" label="Slack Amount" valueKind="percentage" />
+</settings>
+<behavior language="javascript"><![CDATA[
+function evaluateFrame(frame, layer, settings){
+  const seconds=frame.index/frame.fps;
+  const phase=settings.evolution+seconds*settings.speed-settings.speed;
+  const radians=settings.angle*Math.PI/180;
+  const baseX=layer.transform.location.x, baseY=layer.transform.location.y;
+  const along=motioncraftScript.simplexNoise(baseX+settings.seed*54623.245,baseY,phase+settings.seed*49235.319798)*settings.mag;
+  const across=motioncraftScript.simplexNoise(baseX,baseY+settings.seed*8723.5647,phase+7468.329+settings.seed*19337.940385)*settings.mag*settings.slack;
+  layer.transform.location.x=baseX+along*Math.cos(radians)-across*Math.sin(radians);
+  layer.transform.location.y=baseY+along*Math.sin(radians)+across*Math.cos(radians);
+  return layer;
+}
+]]></behavior>
+</effectDefinition>

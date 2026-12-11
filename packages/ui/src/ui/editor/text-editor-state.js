@@ -1,10 +1,10 @@
 import { mcInternal } from '../shared/ui-store.js';
 
 export const ALIGNMENT_ICONS = {
-  left: './icons/mc_textalign_left.svg',
-  center: './icons/mc_textalign_center.svg',
-  right: './icons/mc_textalign_right.svg',
-  justify: './icons/mc_textalign_justify.svg',
+  left: './icons/icon-153.svg',
+  center: './icons/icon-151.svg',
+  right: './icons/icon-154.svg',
+  justify: './icons/icon-152.svg',
 };
 export const ALIGNMENT_ORDER = ['left', 'center', 'right', 'justify'];
 export const TEXT_SWATCHES = [

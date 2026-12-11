@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<effectDefinition identifier="motioncraft.effect.040" title="Channel Remap (HSV)" summary="Rewires hue, saturation, value, and alpha from one another before converting back to RGB." keywords="color,channel,lumaMap,utility,raster" previewImage="./icons/icon-066.svg" trial="false">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <choice key="hue" value="0" presentation="inlineOptions" label="Hue Channel">
+            <option label="Hue Channel" value="0" />
+            <option label="Saturation Channel" value="1" />
+            <option label="Value Channel" value="2" />
+            <option label="Channel A" value="3" />
+            <option label="0" value="5" />
+            <option label="1" value="6" />
+        </choice>
+        <choice key="sat" value="1" presentation="inlineOptions" label="Saturation Channel">
+            <option label="Hue Channel" value="0" />
+            <option label="Saturation Channel" value="1" />
+            <option label="Value Channel" value="2" />
+            <option label="Channel A" value="3" />
+            <option label="0" value="5" />
+            <option label="1" value="6" />
+        </choice>
+        <choice key="val" value="2" presentation="inlineOptions" label="Value Channel">
+            <option label="Hue Channel" value="0" />
+            <option label="Saturation Channel" value="1" />
+            <option label="Value Channel" value="2" />
+            <option label="Channel A" value="3" />
+            <option label="0" value="5" />
+            <option label="1" value="6" />
+        </choice>
+        <choice key="alpha" value="3" presentation="inlineOptions" label="Channel A">
+            <option label="Hue Channel" value="0" />
+            <option label="Saturation Channel" value="1" />
+            <option label="Value Channel" value="2" />
+            <option label="Channel A" value="3" />
+            <option label="0" value="5" />
+            <option label="1" value="6" />
+        </choice>
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec3 toHsv(vec3 rgb) {
+            float highest = max(rgb.r, max(rgb.g, rgb.b));
+            float lowest = min(rgb.r, min(rgb.g, rgb.b));
+            float span = highest - lowest;
+
+            float hueValue = 0.0;
+            if (span > 0.0) {
+                if (highest == rgb.r) {
+                    hueValue = mod((rgb.g - rgb.b) / span, 6.0);
+                } else if (highest == rgb.g) {
+                    hueValue = (rgb.b - rgb.r) / span + 2.0;
+                } else {
+                    hueValue = (rgb.r - rgb.g) / span + 4.0;
+                }
+                hueValue /= 6.0;
+            }
+
+            float saturation = highest == 0.0 ? 0.0 : span / highest;
+            return vec3(hueValue, saturation, highest);
+        }
+
+        vec3 fromHsv(vec3 hsv) {
+            float sectorPos = fract(hsv.x) * 6.0;
+            float sector = floor(sectorPos);
+            float fraction = sectorPos - sector;
+
+            float v = hsv.z;
+            float p = v * (1.0 - hsv.y);
+            float q = v * (1.0 - hsv.y * fraction);
+            float t = v * (1.0 - hsv.y * (1.0 - fraction));
+
+            if (sector < 1.0) return vec3(v, t, p);
+            if (sector < 2.0) return vec3(q, v, p);
+            if (sector < 3.0) return vec3(p, v, t);
+            if (sector < 4.0) return vec3(p, q, v);
+            if (sector < 5.0) return vec3(t, p, v);
+            return vec3(v, p, q);
+        }
+
+        float pickComponent(int choice, vec4 source, float luminance) {
+            if (choice == 0) return source.r;
+            if (choice == 1) return source.g;
+            if (choice == 2) return source.b;
+            if (choice == 3) return source.a;
+            if (choice == 4) return luminance;
+            if (choice == 5) return 0.0;
+            return 1.0;
+        }
+
+        void main() {
+            vec4 pixel = sampleTexture(inputImg.image, screenUv);
+            float luminance = dot(pixel.rgb, vec3(0.2126, 0.7152, 0.0722));
+
+            vec2 inside = step(vec2(0.0), layerUv) - step(vec2(1.0), layerUv);
+            float layerMask = inside.x * inside.y;
+
+            if (pixel.a > 0.0) {
+                pixel.rgb /= pixel.a;
+            }
+            pixel.rgb = toHsv(pixel.rgb);
+
+            vec4 remapped = vec4(
+                pickComponent(hue, pixel, luminance),
+                pickComponent(sat, pixel, luminance),
+                pickComponent(val, pixel, luminance),
+                pickComponent(alpha, pixel, luminance)
+            );
+            remapped.rgb = fromHsv(remapped.rgb);
+            remapped.rgb *= remapped.a;
+
+            gl_FragColor = remapped * layerMask;
+        }
+    ]]></program>
+</effectDefinition>

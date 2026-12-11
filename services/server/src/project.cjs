@@ -1,6 +1,6 @@
 "use strict";
 
-// Project API: list, save, open scene, password lock, delete, and
+// Project API: list, save, open document, password lock, delete, and
 // project media uploads.
 
 const fs = require("node:fs");
@@ -10,22 +10,40 @@ const {
   isValidId, safeName, hashText, createId, readBody, readJson, sendJson, sendFile,
 } = require("./helpers.cjs");
 const {
-  projectFolder, sceneFile, readMeta, saveMeta, touchMeta,
+  projectFolder, projectFile, legacySceneFile, readMeta, saveMeta, touchMeta,
 } = require("./storage.cjs");
 
 function passwordMatches(meta, password) {
   return hashText((meta.passwordSalt || "") + String(password || "")) === meta.passwordHash;
 }
 
+function isNativeProjectDocument(value) {
+  return Boolean(
+    value && typeof value === "object"
+    && value.format === "motioncraft-project"
+    && Number(value.version) === 1
+    && value.canvas && typeof value.canvas === "object"
+    && value.timeline && typeof value.timeline === "object"
+    && Array.isArray(value.layers),
+  );
+}
+
 function summarizeProject(id, meta) {
   let { width, height, fps } = meta;
   if (!width || !height) {
     try {
-      const xml = fs.readFileSync(sceneFile(id), "utf8");
-      width = Number(xml.match(/width="(\d+)"/)?.[1]) || width;
-      height = Number(xml.match(/height="(\d+)"/)?.[1]) || height;
-      fps = Number(xml.match(/fps="(\d+)"/)?.[1]) || fps;
-    } catch { /* default size below is used */ }
+      const document = JSON.parse(fs.readFileSync(projectFile(id), "utf8"));
+      width = Number(document.canvas?.width) || width;
+      height = Number(document.canvas?.height) || height;
+      fps = Number(document.timeline?.framesPerSecond) || fps;
+    } catch {
+      try {
+        const xml = fs.readFileSync(legacySceneFile(id), "utf8");
+        width = Number(xml.match(/width="(\d+)"/)?.[1]) || width;
+        height = Number(xml.match(/height="(\d+)"/)?.[1]) || height;
+        fps = Number(xml.match(/fps="(\d+)"/)?.[1]) || fps;
+      } catch { /* default size below is used */ }
+    }
   }
   return {
     id, name: meta.name || "Untitled Project",
@@ -61,10 +79,20 @@ async function saveProject(req, res, uid, requestedId) {
       meta.passwordHash = hashText(meta.passwordSalt + body.password);
     }
     if (requestedId && Array.isArray(body.uploads)) meta.uploads = body.uploads.slice(0, 500);
+    const hasDocument = Object.prototype.hasOwnProperty.call(body, "project");
+    if (hasDocument && !isNativeProjectDocument(body.project)) {
+      return sendJson(res, 400, { error: "invalid_project_document" });
+    }
     meta.lastSeen = Date.now();
     meta.updatedAt = Date.now();
     fs.mkdirSync(projectFolder(id), { recursive: true });
-    if (requestedId || body.xml) fs.writeFileSync(sceneFile(id), String(body.xml || ""));
+    if (hasDocument) {
+      fs.writeFileSync(projectFile(id), JSON.stringify(body.project));
+      // The native document now holds the whole project, so the
+      // pre-native file is removed instead of being kept as a second,
+      // stale copy.
+      try { fs.rmSync(legacySceneFile(id), { force: true }); } catch { /* kept for next save */ }
+    }
     saveMeta(id, meta);
     return sendJson(res, 200, { ok: true, id, updatedAt: meta.updatedAt });
   } catch (e) {
@@ -103,14 +131,22 @@ async function handleProjectApi(req, res, pathname, query, uid) {
         updatedAt: meta.updatedAt || 0, uploads: meta.uploads || [],
       });
     }
-    if (req.method === "GET" && rest === "scene") {
+    if (req.method === "GET" && (rest === "document" || rest === "scene")) {
       if (!meta) return sendJson(res, 404, { error: "not_found" });
       if (meta.passwordHash && !passwordMatches(meta, req.headers["x-mc-pass"])) {
         return sendJson(res, 401, { error: "need_password" });
       }
       touchMeta(id);
-      if (!fs.existsSync(sceneFile(id))) return sendJson(res, 404, { error: "scene_missing" });
-      return sendFile(res, sceneFile(id), "application/xml");
+      if (fs.existsSync(projectFile(id))) {
+        return sendFile(res, projectFile(id), "application/json");
+      }
+      // Not yet migrated: hand the stored external document to the
+      // client importer, which translates it once; the next save
+      // stores the native format.
+      if (fs.existsSync(legacySceneFile(id))) {
+        return sendFile(res, legacySceneFile(id), "application/xml");
+      }
+      return sendJson(res, 404, { error: "document_missing" });
     }
     if (req.method === "POST" && rest === "unlock") {
       if (!meta) return sendJson(res, 404, { error: "not_found" });
@@ -159,4 +195,4 @@ async function handleProjectApi(req, res, pathname, query, uid) {
   return false;
 }
 
-module.exports = { passwordMatches, summarizeProject, saveProject, handleProjectApi };
+module.exports = { passwordMatches, summarizeProject, saveProject, handleProjectApi, isNativeProjectDocument };

@@ -28,11 +28,11 @@ function buildPreviewModal() {
     <div class="mc-preview-actions-panel">
       <div class="mc-preview-btn-row">
         <button id="mc-prev-btn-save" class="mc-preview-action-btn" type="button">
-          <img src="./icons/mc_share_download.svg" alt="Save">
+          <img src="./icons/icon-141.svg" alt="Save">
           <span id="mc-prev-save-text">Save to Gallery</span>
         </button>
         <button id="mc-prev-btn-share" class="mc-preview-action-btn" type="button">
-          <img src="./icons/mc_share.svg" alt="Share">
+          <img src="./icons/icon-139.svg" alt="Share">
           <span>Share</span>
         </button>
       </div>

@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.093" title="Find Edges" summary="Draws lines where image brightness changes abruptly; can be inverted into light lines on dark." family="drawing" keywords="edge,drawing,neon,raster" previewImage="./icons/icon-066.svg">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<numeric key="smoothing" value="1." minimum="1." maximum="10." increment="0.01" label="Softening" />
+<numeric key="threshold" value="0." minimum="0." maximum="1." increment="0.001" label="Cutoff Level" />
+<toggle key="invert" value="false" label="Reverse Output" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float lumaSample(vec2 uv){ return dot(sampleTexture(inputImg.image,uv).rgb,vec3(0.2126,0.7152,0.0722)); }
+void main(){
+ vec2 d=smoothing/textureSizeOf(inputImg.dimensions);
+ float a=lumaSample(screenUv+vec2(-d.x,d.y));
+ float b=lumaSample(screenUv+vec2(0.0,d.y));
+ float c=lumaSample(screenUv+vec2(d.x,d.y));
+ float e=lumaSample(screenUv+vec2(-d.x,0.0));
+ float f=lumaSample(screenUv+vec2(d.x,0.0));
+ float g=lumaSample(screenUv+vec2(-d.x,-d.y));
+ float h=lumaSample(screenUv+vec2(0.0,-d.y));
+ float i=lumaSample(screenUv+vec2(d.x,-d.y));
+ vec2 grad=vec2((c+3.333*f+i)-(a+3.333*e+g),(a+3.333*b+c)-(g+3.333*h+i));
+ float strength=clamp(length(grad)*3.0-threshold,0.0,1.0);
+ vec4 base=sampleTexture(inputImg.image,screenUv);
+ gl_FragColor=invert?vec4(vec3(strength),1.0)*base:vec4(vec3(1.0-strength),1.0)*base.a;
+}
+]]></program>
+</effectDefinition>

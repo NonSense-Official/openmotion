@@ -68,14 +68,14 @@ function openLiveShape(layer) {
 
   const definition = shapeDefinition(layer);
   const title = byId('mc-liveshape-title');
-  if (title) title.textContent = definition.name || 'Edit Shape';
+  if (title) title.textContent = definition.title || 'Edit Shape';
 
-  const offersSize = definition.params.some((param) => param.tag === 'point' && (param.id === 'size' || param.type === 'size'));
+  const offersSize = definition.settings.some((param) => param.kind === 'vector2' && (param.key === 'size' || param.valueKind === 'dimensions'));
 
   const ratioButton = byId('mc-btn-liveshape-aspect');
   const ratioImage = byId('mc-img-liveshape-aspect');
   const paintRatio = (locked) => {
-    if (ratioImage) ratioImage.src = locked ? './icons/mc_shape_aspect_lock.svg' : './icons/mc_shape_aspect_unlock.svg';
+    if (ratioImage) ratioImage.src = locked ? './icons/icon-135.svg' : './icons/icon-136.svg';
   };
   setDisplay(ratioButton, offersSize ? 'flex' : 'none');
   paintRatio(editor.lockRatio);

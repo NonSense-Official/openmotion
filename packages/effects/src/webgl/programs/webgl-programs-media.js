@@ -46,7 +46,7 @@ export const mediaTrackingMethods = {
         this.videoFramePending = true;
         this.videoFramesSeen += 1;
         if (!video.paused && metadata && Number.isFinite(metadata.mediaTime)) {
-          const previousMediaTime = video.mcLastPresentedMediaTime;
+          const previousMediaTime = video.lastPresentedMediaTime;
           if (Number.isFinite(previousMediaTime) && metadata.mediaTime > previousMediaTime) {
             const frameInterval = metadata.mediaTime - previousMediaTime;
             if (frameInterval > 0.001 && frameInterval < 1) {
@@ -57,7 +57,7 @@ export const mediaTrackingMethods = {
                   : frameInterval;
             }
           }
-          video.mcLastPresentedMediaTime = metadata.mediaTime;
+          video.lastPresentedMediaTime = metadata.mediaTime;
         }
         if (!video.paused) this.scheduleVideoFrameCallback(video, state);
       });

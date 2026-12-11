@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.083" title="Edge Glow" summary="Finds the image edges and spreads them into soft coloured light around the lines." keywords="drawing,edge,neon" previewImage="./effect-thumb/thumb-026.webp" family="drawing" trial="false">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<media key="edge" sourceKind="passBuffer" />
+<media key="hblur" sourceKind="passBuffer" />
+<numeric key="smoothing" value="5." minimum="1." maximum="10." increment="0.01" label="Softening" />
+<numeric key="threshold" value="0.7" minimum="0." maximum="1." increment="0.01" label="Cutoff Level" />
+<toggle key="invert" value="false" label="Reverse Output" />
+<numeric key="strength" value="0.1" minimum="0.0" maximum="2.0" increment="0.01" label="Blur Amount" />
+<numeric key="spread" value="1.5" minimum="0.0" maximum="3.0" increment="0.01" label="Dispersion" />
+<color key="fillColor" value="#FF0088FF" label="Chosen Colour" allowsAlpha="false" />
+<range key="blend" value="0.00" minimum="0.0" maximum="2" label="Mix Amount" valueKind="percentage" marks="1" snapPoints="1" />
+<numeric key="gamma" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" />
+<numeric key="brightness" value="0.0" minimum="-1.0" maximum="1.0" label="Lightness" marks="0.0" snapPoints="0.0" increment="0.01" valueKind="relativePercentage" />
+<color key="tintColor" value="#FF000000" label="Colour Wash Colour" allowsAlpha="false" />
+<numeric key="tint" value="0.0" minimum="0.0" maximum="1.0" increment="0.01" label="Colour Wash" valueKind="percentage" />
+</settings>
+<renderPasses>
+<renderPass writesTo="edge" usesEffect="motioncraft.effect.092" />
+<renderPass writesTo="hblur" usesEffect="motioncraft.effect.104" readsFrom="edge" />
+<renderPass />
+</renderPasses>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+vec3 liftBrightness(vec3 c,float amount){
+ float grey=dot(c,vec3(0.299,0.587,0.114));
+ return saturate(c+vec3(amount)*(0.35+0.65*grey));
+}
+void main(){
+ vec4 halo=sampleTexture(hblur.image,screenUv.st);
+ vec4 base=sampleTexture(inputImg.image,screenUv.st);
+ vec3 haloRgb=halo.rgb/max(halo.a,1e-5);
+ vec3 baseRgb=base.rgb/max(base.a,1e-5);
+ haloRgb=pow(max(haloRgb,vec3(0.0)),vec3(max(0.0001,3.0-spread)));
+ baseRgb=pow(max(baseRgb,vec3(0.0)),vec3(1.0/gamma));
+ baseRgb=liftBrightness(baseRgb,brightness);
+ float lum=dot(haloRgb,vec3(0.2126,0.7152,0.0722));
+ vec4 tintedBase=mix(vec4(baseRgb,1.0)*base.a,vec4(baseRgb,1.0)*base.a*tintColor,tint);
+ vec4 haloPremul=vec4(haloRgb*halo.a,halo.a);
+ float toFill=max(saturate(blend)*(1.0-lum),blend-1.0);
+ gl_FragColor=tintedBase+mix(haloPremul,fillColor*lum,toFill);
+}
+]]></program>
+</effectDefinition>

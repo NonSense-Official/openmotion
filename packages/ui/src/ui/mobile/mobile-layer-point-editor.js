@@ -17,15 +17,15 @@ export function createLayerPointEditor() {
         buttonId: 'mc-btn-liveshape-aspect',
         imageId: 'mc-img-liveshape-aspect',
         stateKey: 'isShapeRatioLocked',
-        onFile: 'mc_shape_aspect_lock.svg',
-        offFile: 'mc_shape_aspect_unlock.svg',
+        onFile: 'icon-135.svg',
+        offFile: 'icon-136.svg',
       },
       {
         buttonId: 'mc-btn-liveshape-center',
         imageId: 'mc-img-liveshape-center',
         stateKey: 'isShapeFromCenter',
-        onFile: 'mc_shape_size_from_center.svg',
-        offFile: 'mc_shape_size_from_corner.svg',
+        onFile: 'icon-137.svg',
+        offFile: 'icon-138.svg',
       },
     ];
 
@@ -76,7 +76,7 @@ export function createLayerPointEditor() {
       point.type = 'corner';
       point.in = null;
       point.out = null;
-      if (image) image.src = './icons/mc_vertex_sharp.svg';
+      if (image) image.src = './icons/icon-163.svg';
     } else {
       const points = liveShapeState.editPoints;
       const index = liveShapeState.activeEditPointIndex;
@@ -87,7 +87,7 @@ export function createLayerPointEditor() {
       point.type = 'curved';
       point.in = [point.x - reachX, point.y - reachY];
       point.out = [point.x + reachX, point.y + reachY];
-      if (image) image.src = './icons/mc_vertex_curved.svg';
+      if (image) image.src = './icons/icon-162.svg';
     }
     refreshPointView();
   }
@@ -184,8 +184,8 @@ export function createLayerPointEditor() {
       const image = byId('mc-ep-img-openclose');
       if (image) {
         image.src = liveShapeState.isEditPathClosed
-          ? './icons/mc_path_close.svg'
-          : './icons/mc_path_open.svg';
+          ? './icons/icon-110.svg'
+          : './icons/icon-111.svg';
       }
       refreshPointView();
     });

@@ -168,7 +168,7 @@ body.mc-in-multiselect .tl-label { cursor: pointer; }
 .tl-label.mc-multi .tl-thumb::after {
     content: "";
     position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 5;
-    background: rgba(169, 169, 169, 0.92) url("./icons/mc_selected_layer_checkmark.svg") center/75% no-repeat;
+    background: rgba(169, 169, 169, 0.92) url("./icons/icon-133.svg") center/75% no-repeat;
     border-radius: 3px;
 }
 .tl-block.mc-multi {

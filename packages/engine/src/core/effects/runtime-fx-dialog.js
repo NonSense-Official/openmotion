@@ -275,7 +275,7 @@ export function initRuntimeFxDialog(ctx) {
           ? 'style="height:26px;border-color:var(--accent)"'
           : '';
         const curveButton = hasCurve
-          ? `<button type="button" class="btn sm icon" style="height:26px;padding:0 6px;margin-left:2px" data-fxcurve="${effectIndex}:${paramIndex}" title="Easing Curve Animation"><img src="./icons/mc_anim_curve.svg" style="width:14px;height:14px;filter:brightness(0) invert(1);"></button>`
+          ? `<button type="button" class="btn sm icon" style="height:26px;padding:0 6px;margin-left:2px" data-fxcurve="${effectIndex}:${paramIndex}" title="Easing Curve Animation"><img src="./icons/icon-028.svg" style="width:14px;height:14px;filter:brightness(0) invert(1);"></button>`
           : '';
         paramRow.innerHTML = `<span style="font-size:.72rem;min-width:80px;color:var(--muted)">${param.id}</span>`
           + buildParamWidget(param, entry, effectIndex, paramIndex)

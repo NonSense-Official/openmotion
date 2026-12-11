@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.087" title="@text/title" summary="Rotates the layer so it faces its own direction of motion." family="transform" automaticTransform="true" retired="true">
+<textEntries><language code="en">
+<text key="title">Face Towards Motion</text>
+<text key="summary">Rotates the layer following its direction of motion</text>
+</language></textEntries>
+<behavior language="javascript"><![CDATA[
+function evaluateFrame(frame, layer, settings){
+ var heading=Math.atan2(frame.velocity.y,frame.velocity.x);
+ layer.transform.angle=layer.transform.angle+heading*57.29577951308232;
+ return layer;
+}
+]]></behavior>
+</effectDefinition>

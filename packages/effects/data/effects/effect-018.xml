@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.018" title="Blend/Hard Light" hidden="true">
+<settings>
+    <media key="inputImg" sourceKind="layerContent" />
+    <media key="comp" sourceKind="composition" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+        void main() {
+            vec4 sourcePixel = sampleTexture(inputImg.image, screenUv);
+            vec4 basePixel = sampleTexture(comp.image, screenUv);
+            vec3 offsetFromMid = (sourcePixel.rgb - vec3(0.5)) * 2.0;
+            vec3 shifted = basePixel.rgb * sourcePixel.a + offsetFromMid;
+            gl_FragColor = vec4(shifted, sourcePixel.a);
+        }
+]]></program>
+</effectDefinition>

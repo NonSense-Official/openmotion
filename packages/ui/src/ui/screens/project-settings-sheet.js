@@ -89,8 +89,8 @@ function toggleSizeLink(parts) {
   customSize.linked = !customSize.linked;
   if (parts.linkImage) {
     parts.linkImage.src = customSize.linked
-      ? './icons/mc_projectsetup_link.svg'
-      : './icons/mc_projectsetup_unlink.svg';
+      ? './icons/icon-123.svg'
+      : './icons/icon-124.svg';
   }
   if (!customSize.linked) return;
   const scene = activeScene();
@@ -106,7 +106,7 @@ function buildSettingsSheet() {
     <div id="mc-project-settings-sheet">
       <div class="mc-settings-header">
         <button type="button" id="mc-settings-close" class="mc-settings-cancel-btn" title="Close">
-          <img src="./icons/mc_cancel.svg" alt="Cancel">
+          <img src="./icons/icon-042.svg" alt="Cancel">
         </button>
         <div class="mc-settings-title">Project Settings</div>
         <div class="mc-settings-header-right"></div>
@@ -118,7 +118,7 @@ function buildSettingsSheet() {
         <div class="mc-aspect-card mc-aspect-1-1" data-aspect="1:1"><div class="mc-aspect-box"></div><span>1:1</span></div>
         <div class="mc-aspect-card mc-aspect-4-3" data-aspect="4:3"><div class="mc-aspect-box"></div><span>4:3</span></div>
         <div class="mc-aspect-card mc-aspect-custom" data-aspect="custom">
-          <div class="mc-aspect-icon"><img src="./icons/mc_custom_aspect.svg" alt="Custom"></div>
+          <div class="mc-aspect-icon"><img src="./icons/icon-048.svg" alt="Custom"></div>
           <span>Custom</span>
         </div>
       </div>
@@ -138,7 +138,7 @@ function buildSettingsSheet() {
             <div id="mc-custom-res-holder" class="mc-custom-res-box" style="display:none;">
               <input type="number" id="mc-custom-w" class="mc-custom-res-input" min="16" max="7680" step="2" />
               <button type="button" id="mc-btn-size-link" class="mc-btn-size-link" title="Lock Aspect Ratio">
-                <img id="mc-img-size-link" src="./icons/mc_projectsetup_link.svg" alt="Link" />
+                <img id="mc-img-size-link" src="./icons/icon-123.svg" alt="Link" />
               </button>
               <input type="number" id="mc-custom-h" class="mc-custom-res-input" min="16" max="7680" step="2" />
             </div>

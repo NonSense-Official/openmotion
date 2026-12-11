@@ -64,7 +64,7 @@ export function createPublicApi(live) {
         isBusy: Boolean(live.busyActive),
         busyLabel: live.busyLabelEl ? live.busyLabelEl.textContent : "",
         busyDetail: live.busyDetailEl ? live.busyDetailEl.textContent : "",
-        title: scene ? scene.title || live.loadedSceneFilename : "",
+        title: scene ? scene.title || live.loadedProjectFilename : "",
         width: scene ? scene.width : 0,
         height: scene ? scene.height : 0,
         durationMs: scene ? scene.totalTime : 0,
@@ -115,18 +115,23 @@ export function createPublicApi(live) {
 
       if (typeof source === "string") {
         const value = source.trim();
-        const looksLikeXml = /\.xml$/i.test(value) || value.startsWith("blob:") || value.startsWith("data:");
-        if (looksLikeXml) {
+        const looksLikeFile = /\.(xml|xml2|json)$/i.test(value) || value.startsWith("blob:") || value.startsWith("data:");
+        if (looksLikeFile) {
           const response = await fetch(value);
-          if (!response.ok) throw new Error("HTTP " + response.status + " fetching XML");
-          const xmlText = await response.text();
-          await live.importXmlFiles([new File([xmlText], "preset.xml", { type: "text/xml" })]);
+          if (!response.ok) throw new Error("HTTP " + response.status + " fetching project");
+          const projectText = await response.text();
+          const isNative = projectText.trimStart().startsWith("{");
+          await live.importProjectFiles([new File(
+            [projectText],
+            isNative ? "preset.json" : "preset.xml",
+            { type: isNative ? "application/json" : "text/xml" },
+          )]);
         } else if (
           value.includes("drive.google.com") ||
-          value.includes("/api/drive-xml") ||
+          value.includes("/api/drive-project") || value.includes("/api/drive-xml") ||
           /^[a-zA-Z0-9_-]{25,50}$/.test(value)
         ) {
-          await live.loadDriveXml(value);
+          await live.loadDriveProject(value);
         } else {
           if (live.shareUrlEl) live.shareUrlEl.value = value;
           const addonId = option && typeof option === 'object' ? option.addon : null;
@@ -134,7 +139,7 @@ export function createPublicApi(live) {
           await live.loadShareLink(projectName, value, addonId);
         }
       } else if (source instanceof File) {
-        await live.importXmlFiles([source]);
+        await live.importProjectFiles([source]);
       } else {
         throw new Error("Invalid preset source: must be URL string or File object");
       }

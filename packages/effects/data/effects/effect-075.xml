@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.075" title="Displacement Map" summary="Shifts composition pixels following the brightness or colour channels of this layer." family="distort" previewImage="./icons/icon-066.svg" retired="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="comp" sourceKind="composition" />
+        <vector2 key="offs" label="Shift Amount" />
+        <choice key="type" value="0" presentation="inlineOptions" label="Colour Channel">
+            <option label="Brightness" value="0" />
+            <option label="Red Channel" value="1" />
+            <option label="Green Channel" value="2" />
+            <option label="Channel B" value="3" />
+        </choice>
+        <choice key="edges" value="1" presentation="inlineOptions" label="Edge Handling">
+            <option label="Repeat Count" value="0" />
+            <option label="Reflection" value="1" />
+            <option label="Clear Output" value="2" />
+            <option label="Tiled" value="3" />
+        </choice>
+        <toggle key="fromctr" value="false" label="From the Middle" />
+        <toggle key="invert" value="false" label="Reverse Output" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float pickedChannel(vec4 pixel) {
+            if (type == 1) return pixel.r;
+            if (type == 2) return pixel.g;
+            if (type == 3) return pixel.b;
+            if (type == 0) return dot(pixel.rgb, vec3(0.2126, 0.7152, 0.0722));
+            return 0.0;
+        }
+        void main() {
+            vec4 source = sampleTexture(inputImg.image, screenUv);
+            vec2 shift = offs / 1000.0;
+            shift.x *= -layerSizePixels.x / layerSizePixels.y;
+            float amount = pickedChannel(source);
+            if (type < 0 || type > 3) shift = vec2(0.0);
+            if (fromctr) amount = amount * 2.0 - 1.0;
+            shift *= (invert ? 1.0 - amount : amount) * source.a;
+            vec2 uv = screenUv + shift;
+            if (edges == 0) {
+                gl_FragColor = sampleTexture(comp.image, uv);
+                return;
+            }
+            if (edges == 2 && (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)) {
+                gl_FragColor = vec4(0.0);
+                return;
+            }
+            if (edges == 1) uv = 1.0 - abs(mod(uv, 2.0) - 1.0);
+            else if (edges == 3) uv = mod(uv, 1.0);
+            gl_FragColor = sampleTexture(comp.image, uv) * source.a;
+        }
+    ]]></program>
+</effectDefinition>

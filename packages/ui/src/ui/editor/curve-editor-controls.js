@@ -71,7 +71,7 @@ export function createCurveEditorControls(context) {
       handle.x = Number(u.toFixed(4));
       handle.y = Number(v.toFixed(4));
       editor.group = 'bezier';
-      editor.easingValue = `cubicBezier ${editor.firstHandle.x} ${editor.firstHandle.y} ${editor.secondHandle.x} ${editor.secondHandle.y}`;
+      editor.easingValue = `bezier ${editor.firstHandle.x} ${editor.firstHandle.y} ${editor.secondHandle.x} ${editor.secondHandle.y}`;
       const property = animatedProperty();
       const segment = segmentAtPlayhead(property);
       if (property && segment) {
@@ -116,7 +116,7 @@ export function createCurveEditorControls(context) {
     bindClick('mc-curve-btn-reverse', () => {
       const property = animatedProperty();
       if (!property || !property.kfs || property.kfs.length < 2) return;
-      if (editor.easingValue.startsWith('cubicBezier') || editor.easingValue === 'linear' || editor.group === 'bezier') {
+      if (editor.easingValue.startsWith('bezier') || editor.easingValue === 'linear' || editor.group === 'bezier') {
         const mirroredFirst = {
           x: Number((1 - editor.secondHandle.x).toFixed(4)),
           y: Number((1 - editor.secondHandle.y).toFixed(4)),
@@ -127,11 +127,15 @@ export function createCurveEditorControls(context) {
         };
         editor.firstHandle = mirroredFirst;
         editor.secondHandle = mirroredSecond;
-        editor.easingValue = `cubicBezier ${mirroredFirst.x} ${mirroredFirst.y} ${mirroredSecond.x} ${mirroredSecond.y}`;
-      } else if (editor.easingValue.startsWith('reverse ')) {
-        editor.easingValue = editor.easingValue.replace(/^reverse\s+/, '');
-      } else {
-        editor.easingValue = `reverse ${editor.easingValue}`;
+        editor.easingValue = `bezier ${mirroredFirst.x} ${mirroredFirst.y} ${mirroredSecond.x} ${mirroredSecond.y}`;
+      } else if (editor.easingValue.startsWith('spring-reverse')) {
+        editor.easingValue = editor.easingValue.replace(/^spring-reverse/, 'spring');
+      } else if (editor.easingValue.startsWith('spring')) {
+        editor.easingValue = editor.easingValue.replace(/^spring/, 'spring-reverse');
+      } else if (editor.easingValue.startsWith('bounce-reverse')) {
+        editor.easingValue = editor.easingValue.replace(/^bounce-reverse/, 'bounce');
+      } else if (editor.easingValue.startsWith('bounce')) {
+        editor.easingValue = editor.easingValue.replace(/^bounce/, 'bounce-reverse');
       }
       writeEasing(property, editor.easingValue);
       syncGroupControls();

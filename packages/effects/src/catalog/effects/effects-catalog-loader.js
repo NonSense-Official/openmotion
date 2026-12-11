@@ -1,7 +1,7 @@
 import effectCategoryData from '../../../effect-categories.json' with { type: 'json' };
 
-const EFFECT_CATEGORIES = effectCategoryData;
-const FALLBACK_THUMBNAIL = './icons/mc_effects.svg';
+const EFFECT_FAMILIES = effectCategoryData;
+const FALLBACK_THUMBNAIL = './icons/icon-066.svg';
 
 let rememberedCatalog = null;
 
@@ -17,12 +17,7 @@ async function requestJsonDocument(address) {
 
 function titleFromEffectId(effectId) {
   const lastSegment = effectId.split('.').pop();
-  const spaced = lastSegment.split('-').join(' ');
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
-
-function descriptionFromFileName(fileName) {
-  return fileName.toLowerCase().endsWith('.xml') ? fileName.slice(0, -4) : fileName;
+  return 'Effect ' + lastSegment;
 }
 
 function catalogEntryFromIndexPair([effectId, fileName]) {
@@ -31,11 +26,11 @@ function catalogEntryFromIndexPair([effectId, fileName]) {
     file: fileName,
     name: titleFromEffectId(effectId),
     category: 'other',
-    categoryLabel: 'Lainnya',
-    desc: descriptionFromFileName(fileName),
+    categoryLabel: 'Other Effects',
+    desc: '',
     tags: [],
     thumb: FALLBACK_THUMBNAIL,
-    params: []
+    settings: []
   };
 }
 
@@ -64,4 +59,4 @@ async function loadEffectCatalog() {
   return rememberedCatalog;
 }
 
-export { loadEffectCatalog, EFFECT_CATEGORIES };
+export { loadEffectCatalog, EFFECT_FAMILIES };

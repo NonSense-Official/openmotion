@@ -17,10 +17,10 @@ export const scriptStateMethods = {
         env: {
           time: 0,
           duration: 0,
-          frame: 0,
+          index: 0,
           fps: 30,
-          absTime: 0,
-          inTime: 0,
+          absoluteTime: 0,
+          startOffset: 0,
           velocity: { x: 0, y: 0 },
           scaleVelocity: 0,
           angularVelocity: 0,
@@ -79,7 +79,7 @@ export const scriptStateMethods = {
       layer.evaluatedSize = null;
     }
     layer.sizeEvaluatedFrame = this.frameCounter;
-    if (element.shaderGroups) element.shaderGroups = null;
+    if (element.programVariants) element.programVariants = null;
 
     for (const effect of layer.effects) {
       const programEntry = this.programs.get(effect.id);
@@ -91,10 +91,10 @@ export const scriptStateMethods = {
         const fps = (this.scene && this.scene.fps) || 30;
         env.time = progress;
         env.duration = (layer.endTime - layer.startTime) / 1000;
-        env.frame = Math.round(layerTimeSec * fps);
+        env.index = Math.round(layerTimeSec * fps);
         env.fps = fps;
-        env.absTime = layerTimeSec;
-        env.inTime = 0;
+        env.absoluteTime = layerTimeSec;
+        env.startOffset = 0;
         const sceneWidth = (this.scene && this.scene.width) || 1;
         const sceneHeight = (this.scene && this.scene.height) || 1;
         env.velocity.x = state.velocity.x / sceneWidth;
@@ -103,7 +103,7 @@ export const scriptStateMethods = {
         env.angularVelocity = state.velocity.angle;
 
         const angleBeforeScript = element.transform.angle;
-        programEntry.animator.animate(env, element, params);
+        programEntry.animator.evaluateFrame(env, element, params);
         if (effect.hasRpmParam === undefined) {
           effect.hasRpmParam = effect.params.some((param) => param.id === 'rpm');
         }
@@ -111,10 +111,10 @@ export const scriptStateMethods = {
           const rpm = this.readEffectParamValue(programEntry, effect, 'rpm', progress);
           element.transform.angle = angleBeforeScript + rpm * layerTimeSec;
         }
-        effect.shaderGroupNames = Array.isArray(element.shaderGroups)
-          ? element.shaderGroups.map(String)
+        effect.programVariantNames = Array.isArray(element.programVariants)
+          ? element.programVariants.map(String)
           : null;
-        element.shaderGroups = null;
+        element.programVariants = null;
       } catch (error) {
         if (!layer.scriptErrorLogged) {
           layer.scriptErrorLogged = true;
@@ -162,7 +162,7 @@ export const scriptStateMethods = {
 
   readEffectParamValue(programEntry, effect, paramId, progress) {
     for (const item of this.getParamBindings(effect, programEntry).items) {
-      if (item.id !== paramId || item.type === 'texture') continue;
+      if (item.id !== paramId || item.type === 'media') continue;
       if (item.channel) {
         return evaluateChannelInto(item.channel, progress, this.channelValueScratch)[0] || 0;
       }
@@ -175,29 +175,29 @@ export const scriptStateMethods = {
     const items = this.getParamBindings(effect, programEntry).items;
     const values = effect.scriptParamValues || (effect.scriptParamValues = {});
     const scratch = this.channelValueScratch;
-    if (programEntry.scriptUsesEnvTime === undefined) {
+    if (programEntry.scriptUsesFrameTime === undefined) {
       const scriptCode = programEntry.definition
         && programEntry.definition.script
         && programEntry.definition.script.code
         ? programEntry.definition.script.code
         : '';
-      programEntry.scriptUsesEnvTime = /env\s*\.\s*(time|absTime|duration)/.test(scriptCode);
+      programEntry.scriptUsesFrameTime = /frame\s*\.\s*(time|absoluteTime|duration)/.test(scriptCode);
     }
-    const scaleHzByTime = !programEntry.scriptUsesEnvTime;
+    const scaleHzByTime = !programEntry.scriptUsesFrameTime;
 
     for (const item of items) {
-      if (item.type === 'texture' || item.type === 'tip') continue;
+      if (item.type === 'media' || item.type === 'note') continue;
       const evaluated = item.channel
         ? evaluateChannelInto(item.channel, progress, scratch)
         : item.fallback;
       const existing = values[item.id];
-      if (item.type === 'point') {
+      if (item.type === 'vector2') {
         const point = existing && typeof existing === 'object'
           ? existing
           : (values[item.id] = { x: 0, y: 0 });
         point.x = evaluated[0];
         point.y = evaluated[1];
-      } else if (item.type === 'xyz') {
+      } else if (item.type === 'vector3') {
         const point = existing && typeof existing === 'object' && existing.z !== undefined
           ? existing
           : (values[item.id] = { x: 0, y: 0, z: 0 });
@@ -212,11 +212,11 @@ export const scriptStateMethods = {
         color.g = evaluated[1];
         color.b = evaluated[2];
         color.a = evaluated[3] === undefined ? 1 : evaluated[3];
-      } else if (item.type === 'switch') {
+      } else if (item.type === 'toggle') {
         values[item.id] = Boolean(evaluated[0]);
       } else {
         let scalar = Array.isArray(evaluated) ? evaluated[0] : evaluated;
-        if (item.valueType === 'hz' && scaleHzByTime && typeof layerTimeSec === 'number') {
+        if (item.valueType === 'hertz' && scaleHzByTime && typeof layerTimeSec === 'number') {
           scalar = scalar * layerTimeSec;
         }
         values[item.id] = scalar;

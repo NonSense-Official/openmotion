@@ -39,7 +39,7 @@ function linearBody(view) {
   const color = view.editedColor();
   const directions = [
     ['Horizontal →', 0, 0.5, 1, 0.5],
-    ['Vertikal ↓', 0.5, 0, 0.5, 1],
+    ['Vertical ↓', 0.5, 0, 0.5, 1],
     ['Diagonal ↘', 0, 0, 1, 1],
     ['Diagonal ↗', 0, 1, 1, 0],
   ];
@@ -95,11 +95,11 @@ function mediaBody(view) {
   if (!present) {
     return `<div class="mc-cf-media-box">
         <div style="background:#181b2a;border:2px dashed rgba(255,255,255,0.1);border-radius:12px;padding:30px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;">
-          <img src="./icons/mc_tab_media.svg" style="width:40px;height:40px;opacity:0.6;">
+          <img src="./icons/icon-149.svg" style="width:40px;height:40px;opacity:0.6;">
           <div style="font-size:13px;font-weight:600;color:#fff;">No Media Selected Yet</div>
           <div style="font-size:11px;color:#8c93a7;">Choose an image or video from your device to fill this layer.</div>
           <button id="mc-cf-change-media-btn" class="mc-grid-btn" style="flex-direction:row;justify-content:center;height:42px;width:100%;max-width:240px;margin-top:6px;">
-            <img src="./icons/mc_tab_media.svg" style="width:18px;height:18px;"><span>Choose Photo / Video</span>
+            <img src="./icons/icon-149.svg" style="width:18px;height:18px;"><span>Choose Photo / Video</span>
           </button>
         </div>
       </div>`;
@@ -118,7 +118,7 @@ function mediaBody(view) {
       </div>
       <div style="display:flex;gap:8px;">
         <button id="mc-cf-change-media-btn" class="mc-grid-btn" style="flex:1;flex-direction:row;justify-content:center;height:42px;">
-          <img src="./icons/mc_tab_media.svg" style="width:18px;height:18px;"><span>Change Media</span>
+          <img src="./icons/icon-149.svg" style="width:18px;height:18px;"><span>Change Media</span>
         </button>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
@@ -138,10 +138,10 @@ function emptyBody(icon, text, opacity) {
 }
 
 export function bodyMarkup(view) {
-  if (view.layer.fillType === 'none') return emptyBody('mc_none.svg', 'No Fill (Transparent)', 0.35);
+  if (view.layer.fillType === 'none') return emptyBody('icon-101.svg', 'No Fill (Transparent)', 0.35);
   if (view.mode === 'solid') return solidBody(view);
   if (view.mode === 'linear') return linearBody(view);
   if (view.mode === 'radial') return radialBody(view);
-  if (view.mode === 'intrinsic') return emptyBody('mc_groupelements.svg', 'Original Element Color', 0.4);
+  if (view.mode === 'intrinsic') return emptyBody('icon-080.svg', 'Original Element Color', 0.4);
   return mediaBody(view);
 }

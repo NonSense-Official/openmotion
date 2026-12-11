@@ -12,10 +12,10 @@ const SPEED_CURVES = [
   ['dramatic', 'Dramatic', 'M 4 28 C 28 28 32 16 36 4'],
 ];
 const RETIME_ACTIONS = [
-  ['extend_start', 'mc-retime-ext-start', 'left', 'mc_retime_extend_start.svg', 'Extend Start', 'Extend Start to Playhead', 'Extend Start'],
-  ['reduce_start', 'mc-retime-red-start', 'center', 'mc_retime_reduce_start.svg', 'Reduce Start', 'Shorten Start to Playhead', 'Shorten Start'],
-  ['reduce_end', 'mc-retime-red-end', 'center', 'mc_retime_reduce_end.svg', 'Reduce End', 'Shorten End to Playhead', 'Shorten End'],
-  ['extend_end', 'mc-retime-ext-end', 'right', 'mc_retime_extend_end.svg', 'Extend End', 'Extend End to Playhead', 'Extend End'],
+  ['extend_start', 'mc-retime-ext-start', 'left', 'icon-127.svg', 'Extend Start', 'Extend Start to Playhead', 'Extend Start'],
+  ['reduce_start', 'mc-retime-red-start', 'center', 'icon-129.svg', 'Reduce Start', 'Shorten Start to Playhead', 'Shorten Start'],
+  ['reduce_end', 'mc-retime-red-end', 'center', 'icon-128.svg', 'Reduce End', 'Shorten End to Playhead', 'Shorten End'],
+  ['extend_end', 'mc-retime-ext-end', 'right', 'icon-126.svg', 'Extend End', 'Extend End to Playhead', 'Extend End'],
 ];
 
 function renderSpeedControl(panel, layer) {
@@ -92,7 +92,7 @@ function renderSpeedControl(panel, layer) {
         <div class="mc-speed-slider-card">
           <div class="mc-speed-slider-row">
             <div class="mc-speed-slider-icon" title="Slow">
-              <img src="./icons/mc_speed_slow.svg" alt="Slow">
+              <img src="./icons/icon-145.svg" alt="Slow">
             </div>
             <div class="mc-speed-slider-wrap">
               <input type="range" id="mc-speed-slider" min="10" max="1600"
@@ -103,7 +103,7 @@ function renderSpeedControl(panel, layer) {
               </div>
             </div>
             <div class="mc-speed-slider-icon" title="Fast">
-              <img src="./icons/mc_speed_fast.svg" alt="Fast">
+              <img src="./icons/icon-144.svg" alt="Fast">
             </div>
           </div>
         </div>
@@ -159,7 +159,7 @@ function renderSpeedControl(panel, layer) {
         <div class="mc-speed-curve-section">
           <div class="mc-speed-curve-header" id="mc-speed-curve-toggle">
             <div class="mc-speed-curve-header-left">
-              <img src="./icons/mc_anim_curve.svg" class="mc-speed-curve-ic" alt="Curve">
+              <img src="./icons/icon-028.svg" class="mc-speed-curve-ic" alt="Curve">
               <span class="mc-speed-sec-label" style="margin:0;">Speed Curve</span>
             </div>
             <div class="mc-speed-curve-current-badge">${state.curve.replace('_', ' ').toUpperCase()}</div>

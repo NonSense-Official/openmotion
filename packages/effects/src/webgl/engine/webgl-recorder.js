@@ -47,7 +47,7 @@ function waitForVideoSeekFrame(video, targetTimeSec, timeoutMs = 5000) {
       finished = true;
       detach();
       if (Number.isFinite(presentedMediaTime)) {
-        video.mcLastPresentedMediaTime = presentedMediaTime;
+        video.lastPresentedMediaTime = presentedMediaTime;
       }
       resolve();
     };

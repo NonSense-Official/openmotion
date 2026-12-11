@@ -1,0 +1,102 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.181" title="Palette Map" summary="Replaces each layer colour with the nearest colour from a retro palette or a custom palette." family="color" keywords="color,retro,raster" previewImage="./effect-thumb/thumb-050.webp">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <choice key="palette" value="1" presentation="dropDownList" label="Colour Palette">
+            <option label="CGA Green/Red/Yellow" value="0" />
+            <option label="CGA Cyan/Magenta/White" value="1" />
+            <option label="CGA Blue/Cyan/Magenta/White" value="10" />
+            <option label="EGA Classic" value="2" />
+            <option label="EGA Vibrant" value="3" />
+            <option label="Three-Bit RGB" value="4" />
+            <option label="Two-Bit Grey" value="5" />
+            <option label="Custom Three Colours" value="6" activates="color1,color2,color3,shades" />
+            <option label="Custom Four Colours" value="7" activates="color1,color2,color3,color4,shades" />
+            <option label="Custom Six Colours" value="8" activates="color1,color2,color3,color4,color5,color6,shades" />
+            <option label="Custom Eight Colours" value="9" activates="color1,color2,color3,color4,color5,color6,color7,color8,shades" />
+        </choice>
+        <numeric key="alpha" value="1" minimum="0" maximum="1" increment="0.01" label="Opacity" />
+        <group heading="Custom Colour Palette" />
+        <color key="color1" value="#FF000000" label="Colour Slot 1" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color2" value="#FF5555FF" label="Colour Slot 2" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color3" value="#FF55FF55" label="Colour Slot 3" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color4" value="#FF55FFFF" label="Colour Slot 4" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color5" value="#FFFF5555" label="Colour Slot 5" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color6" value="#FFFF55FF" label="Colour Slot 6" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color7" value="#FFFFFF55" label="Colour Slot 7" allowsAlpha="false" initiallyEnabled="false" />
+        <color key="color8" value="#FFFFFFFF" label="Colour Slot 8" allowsAlpha="false" initiallyEnabled="false" />
+        <toggle key="shades" value="false" label="Include Shade Colours" initiallyEnabled="false" />
+    </settings>
+    <program programKind="fragment"><![CDATA[
+        float bitFrom(int value, int divisor) {
+            return mod(floor(float(value) / float(divisor)), 2.0);
+        }
+        void main() {
+            vec4 original = sampleTexture(inputImg.image, screenUv);
+            vec3 rgb = original.rgb / max(original.a, 0.0001);
+            vec3 paletteValue[16];
+            int count = 4;
+            if (palette == 0 || palette == 1 || palette == 10) {
+                paletteValue[0] = palette == 10 ? vec3(0.333, 0.333, 1.0) : vec3(0.0);
+                paletteValue[1] = palette == 0 ? vec3(0.333, 1.0, 0.333) : vec3(0.333, 1.0, 1.0);
+                paletteValue[2] = palette == 0 ? vec3(1.0, 0.333, 0.333) : vec3(1.0, 0.333, 1.0);
+                paletteValue[3] = palette == 0 ? vec3(1.0, 1.0, 0.333) : vec3(1.0);
+            } else if (palette == 2 || palette == 3) {
+                count = 16;
+                for (int i = 0; i < 16; i++) {
+                    vec3 bit = vec3(bitFrom(i, 4), bitFrom(i, 2), bitFrom(i, 1));
+                    paletteValue[i] = i < 8 ? bit * 0.667 : vec3(0.333) + bit * 0.667;
+                }
+                paletteValue[6] = vec3(0.667, 0.333, 0.0);
+                if (palette == 3) {
+                    paletteValue[3] = vec3(0.333, 0.667, 1.0);
+                    paletteValue[6] = vec3(0.333, 0.667, 0.0);
+                }
+            } else if (palette == 4) {
+                count = 8;
+                paletteValue[0] = vec3(0.0);
+                for (int i = 1; i < 8; i++) {
+                    vec3 bit = vec3(bitFrom(i, 4), bitFrom(i, 2), bitFrom(i, 1));
+                    paletteValue[i] = vec3(0.333) + bit * 0.667;
+                }
+            } else if (palette == 5) {
+                paletteValue[0] = vec3(0.0);
+                paletteValue[1] = vec3(0.333);
+                paletteValue[2] = vec3(0.667);
+                paletteValue[3] = vec3(1.0);
+            } else {
+                vec3 special[8];
+                special[0] = color1.rgb; special[1] = color2.rgb;
+                special[2] = color3.rgb; special[3] = color4.rgb;
+                special[4] = color5.rgb; special[5] = color6.rgb;
+                special[6] = color7.rgb; special[7] = color8.rgb;
+                int base = palette == 6 ? 3 : palette == 7 ? 4 : palette == 8 ? 6 : 8;
+                for (int i = 0; i < 8; i++) {
+                    if (i < base) paletteValue[i] = special[i];
+                }
+                count = base;
+                if (shades) {
+                    if (palette == 6) {
+                        paletteValue[3] = vec3(0.0);
+                        paletteValue[4] = color1.rgb * 0.667;
+                        paletteValue[5] = color2.rgb * 0.667;
+                        count = 6;
+                    } else {
+                        for (int i = 0; i < 8; i++) {
+                            if (i < base) paletteValue[base + i] = special[i] * 0.667;
+                        }
+                        count = base * 2;
+                    }
+                }
+            }
+            vec3 best = paletteValue[0];
+            float distanceBest = 100.0;
+            for (int i = 0; i < 16; i++) {
+                if (i >= count) break;
+                float distanceValue = length(paletteValue[i] - rgb);
+                if (distanceValue < distanceBest) { distanceBest = distanceValue; best = paletteValue[i]; }
+            }
+            gl_FragColor = mix(original, vec4(best, 1.0) * original.a, alpha);
+        }
+    ]]></program>
+</effectDefinition>

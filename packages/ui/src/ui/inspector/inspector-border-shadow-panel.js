@@ -35,7 +35,7 @@ export function renderBorderShadow(panel, layer) {
       <div class="mc-bs-root">
         <div class="mc-bs-sidebar-left">
           <button type="button" id="mc-bs-btn-back" class="mc-vol-side-btn" title="Back">
-            <img src="./icons/mc_back.svg" alt="Back">
+            <img src="./icons/icon-031.svg" alt="Back">
           </button>
           <button type="button" id="mc-bs-btn-kf" class="mc-vol-side-btn${keyframed ? ' active' : ''}" title="${keyframed ? 'Delete Keyframe' : 'Add Keyframe'}">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="${keyframed ? '#e5e5e5' : 'none'}" stroke="${keyframed ? '#e5e5e5' : '#fff'}" stroke-width="2">
@@ -43,7 +43,7 @@ export function renderBorderShadow(panel, layer) {
             </svg>
           </button>
           <button type="button" id="mc-bs-btn-curve" class="mc-vol-side-btn" title="Easing Curve">
-            <img src="./icons/mc_anim_curve.svg" alt="Curve">
+            <img src="./icons/icon-028.svg" alt="Curve">
           </button>
           <div style="flex:1;"></div>
         </div>

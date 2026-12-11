@@ -49,17 +49,17 @@ export function createLayerParentPicker() {
   }
 
   function parentKind(engineNow, layer) {
-    if (layer.tag === 'nullobj') return ['mc_null.svg', '#d4d4d4', 'Null Object'];
-    if (layer.tag === 'camera') return ['mc_camera_outline.svg', '#00c3ff', 'Camera'];
+    if (layer.tag === 'nullobj') return ['icon-103.svg', '#d4d4d4', 'Null Object'];
+    if (layer.tag === 'camera') return ['icon-039.svg', '#00c3ff', 'Camera'];
     if (layer.tag === 'embedScene' || layer.tag === 'group' || engineNow.isGroup?.(layer)) {
-      return ['mc_groupelements.svg', '#a370f7', 'Group'];
+      return ['icon-080.svg', '#a370f7', 'Group'];
     }
-    if (layer.tag === 'text') return ['mc_edit_text.svg', '#ff9c00', 'Text'];
-    if (layer.tag === 'audio') return ['mc_audio.svg', '#5cdbd3', 'Audio'];
+    if (layer.tag === 'text') return ['icon-063.svg', '#ff9c00', 'Text'];
+    if (layer.tag === 'audio') return ['icon-029.svg', '#5cdbd3', 'Audio'];
     if (layer.fillType === 'media' || layer.fillImage || layer.fillVideo) {
-      return ['mc_add_imagevideo.svg', '#ff5c7c', 'Media'];
+      return ['icon-006.svg', '#ff5c7c', 'Media'];
     }
-    return ['mc_add_shape.svg', '#3366ff', ''];
+    return ['icon-013.svg', '#3366ff', ''];
   }
 
   function parentRow({ engineNow, layer, candidate }) {
@@ -85,7 +85,7 @@ export function createLayerParentPicker() {
 
     const endMark = make('div', 'mc-parent-end-icon');
     if (!isCurrent) endMark.style.display = 'none';
-    endMark.appendChild(iconImage('mc_parent_of_layer.svg', 'Parent'));
+    endMark.appendChild(iconImage('icon-107.svg', 'Parent'));
 
     row.append(
       make('div', 'mc-parent-select-view'),
@@ -121,12 +121,12 @@ export function createLayerParentPicker() {
     const noneRow = make('div', `mc-parent-none${noneSelected ? ' selected' : ''}`);
     noneRow.id = 'mc-parent-item-none';
     const noneIcon = make('div', 'mc-parent-none-icon');
-    noneIcon.appendChild(iconImage('mc_none_circle.svg', 'None'));
+    noneIcon.appendChild(iconImage('icon-102.svg', 'None'));
     const noneLabels = make('div', 'mc-parent-labels');
     noneLabels.appendChild(make('span', 'mc-parent-none-label', 'None'));
     const noneMark = make('div', 'mc-parent-end-icon');
     if (!noneSelected) noneMark.style.display = 'none';
-    noneMark.appendChild(iconImage('mc_parent_of_layer.svg', 'Selected'));
+    noneMark.appendChild(iconImage('icon-107.svg', 'Selected'));
     noneRow.append(make('div', 'mc-parent-select-view'), noneIcon, noneLabels, noneMark);
     noneRow.addEventListener('click', () => {
       dismissParentPopup();

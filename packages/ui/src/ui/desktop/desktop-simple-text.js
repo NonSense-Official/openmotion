@@ -126,7 +126,7 @@ export function createSimpleText(live, byId) {
       const loaded = isLoaded(baseName, fullName);
       addImportButton(
         fontRow(baseName, loaded ? "Font active" : "Not imported yet"),
-        loaded ? "Ganti font" : "Import font",
+        loaded ? "Replace font" : "Import font",
         !loaded,
         baseName
       );

@@ -13,7 +13,7 @@ export function renderColorFill(host, layer) {
     solid: readColor(layer.color || layer.fillColor || '#00ffa8'),
     startPoint: gradient?.start ? [...gradient.start] : mode === 'radial' ? [0.5, 0.5] : [0, 0.5],
     endPoint: gradient?.end ? [...gradient.end] : [1, 0.5],
-    mediaScale: layer.mediaFillMode || 'fill',
+    mediaScale: layer.mediaScaleMode || 'fill',
     editingStop: 1,
   };
   state.stopColors = [
@@ -85,23 +85,23 @@ export function renderColorFill(host, layer) {
     host.innerHTML = `<div class="mc-cf-root">
       <div class="mc-cf-sidebar-left">
         <button type="button" id="mc-cf-btn-back" class="mc-vol-side-btn" title="Back">
-          <img src="./icons/mc_back.svg" alt="Back">
+          <img src="./icons/icon-031.svg" alt="Back">
         </button>
         <button type="button" id="mc-cf-btn-kf" class="mc-vol-side-btn ${marked ? 'active' : ''}" title="${marked ? 'Delete Keyframe' : 'Add Keyframe'}">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="${marked ? '#e5e5e5' : 'none'}" stroke="${marked ? '#e5e5e5' : '#fff'}" stroke-width="2"><path d="M12 2L4 12l8 10 8-10L12 2z"/></svg>
         </button>
         <button type="button" id="mc-cf-btn-curve" class="mc-vol-side-btn" title="Easing Curve">
-          <img src="./icons/mc_anim_curve.svg" alt="Curve">
+          <img src="./icons/icon-028.svg" alt="Curve">
         </button>
         <div style="flex:1;"></div>
       </div>
       <div class="mc-cf-center">
         <div class="mc-cf-tab-holder" id="tab_holder">
-          ${tab('btn_none', 'none', 'mc_none.svg', 'None', 'No Fill', !notNone)}
-          ${tab('btn_fill', 'solid', 'mc_tab_fill.svg', 'Solid', 'Solid Color', mode === 'solid' && notNone)}
-          ${tab('btnGradation', 'linear', 'mc_tab_gradation.svg', 'Gradient', 'Gradient', isGradient() && notNone)}
-          ${tab('btn_media', 'media', 'mc_tab_media.svg', 'Media', 'Media / Image / Video', mode === 'media' && notNone)}
-          ${tab('btn_intrinsic', 'intrinsic', 'mc_groupelements.svg', 'Intrinsic', 'Original Color', mode === 'intrinsic' && notNone)}
+          ${tab('btn_none', 'none', 'icon-101.svg', 'None', 'No Fill', !notNone)}
+          ${tab('btn_fill', 'solid', 'icon-147.svg', 'Solid', 'Solid Color', mode === 'solid' && notNone)}
+          ${tab('btnGradation', 'linear', 'icon-148.svg', 'Gradient', 'Gradient', isGradient() && notNone)}
+          ${tab('btn_media', 'media', 'icon-149.svg', 'Media', 'Media / Image / Video', mode === 'media' && notNone)}
+          ${tab('btn_intrinsic', 'intrinsic', 'icon-080.svg', 'Intrinsic', 'Original Color', mode === 'intrinsic' && notNone)}
         </div>
         ${bodyMarkup({ layer, state, mode, editedColor, mediaSource })}
       </div>
@@ -278,7 +278,7 @@ export function renderColorFill(host, layer) {
     host.querySelectorAll('.mc-cf-crop-btn').forEach((button) => {
       button.addEventListener('click', () => {
         state.mediaScale = button.dataset.mode;
-        layer.mediaFillMode = state.mediaScale;
+        layer.mediaScaleMode = state.mediaScale;
         refresh();
         draw();
       });

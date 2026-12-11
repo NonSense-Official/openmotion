@@ -85,7 +85,7 @@ export const canvasPathMethods = {
       if (!videoNotReady && sourceWidth > 0 && sourceHeight > 0) {
         const rotationDeg = resolveEffectiveRotationDeg(layer, sourceWidth, sourceHeight);
         const drawSize = computeMediaDrawSize(
-          rotationDeg, sourceWidth, sourceHeight, drawWidth, drawHeight, layer.mediaFillMode,
+          rotationDeg, sourceWidth, sourceHeight, drawWidth, drawHeight, layer.mediaScaleMode,
         );
         ctx.save();
         this.tracePathCommands(ctx, commands, scale);

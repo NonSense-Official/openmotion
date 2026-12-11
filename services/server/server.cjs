@@ -1,7 +1,7 @@
 "use strict";
 
 // MotionCraft server: serves the application files, stores user
-// projects in the storage folder, and bridges XML retrieval from links.
+// projects in the storage folder, and bridges project retrieval from links.
 // The work is split across the src/ folder by responsibility; this file
 // is only a thin facade that wires the routes and starts the server.
 

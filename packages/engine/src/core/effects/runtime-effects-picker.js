@@ -10,6 +10,7 @@ export function initRuntimeEffectsPicker(ctx) {
   function collectEffectIds(scene, into = new Set()) {
     for (const layer of scene.layers || []) {
       for (const effect of layer.effects || []) into.add(effect.id);
+      if (layer.children?.length) collectEffectIds({ layers: layer.children }, into);
       if (layer.scene) collectEffectIds(layer.scene, into);
     }
     return into;
@@ -17,7 +18,8 @@ export function initRuntimeEffectsPicker(ctx) {
 
   function collectShapeIds(scene, into = new Set()) {
     for (const layer of scene.layers || []) {
-      if (layer.shapeType && layer.shapeType[0] === '.') into.add(layer.shapeType);
+      if (layer.shapeType && layer.shapeType.startsWith('motioncraft.shape.')) into.add(layer.shapeType);
+      if (layer.children?.length) collectShapeIds({ layers: layer.children }, into);
       if (layer.scene) collectShapeIds(layer.scene, into);
     }
     return into;
@@ -37,28 +39,38 @@ export function initRuntimeEffectsPicker(ctx) {
     }
   }
 
-  function buildEffectPickerCard(effectId, fileName, layer, layerIndex, timeOffsetMs, closePicker) {
+  // Thumbnail file names are assigned by the effect catalog, so the
+  // picker reads them from there instead of deriving a name from the
+  // effect file name.
+  async function loadEffectThumbnails() {
+    try {
+      const catalog = await (await fetch('./effects-catalog.json')).json();
+      const thumbnails = new Map();
+      for (const effect of Array.isArray(catalog) ? catalog : []) {
+        if (!effect || typeof effect.thumb !== 'string' || !effect.thumb.endsWith('.webp')) continue;
+        if (effect.id) thumbnails.set(effect.id, effect.thumb);
+        if (effect.file) thumbnails.set(effect.file, effect.thumb);
+      }
+      return thumbnails;
+    } catch {
+      return new Map();
+    }
+  }
+
+  function buildEffectPickerCard(effectId, fileName, thumbnail, layer, layerIndex, timeOffsetMs, closePicker) {
     const card = document.createElement('div');
     card.style.cssText = 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;cursor:pointer;text-align:center;transition:background 0.15s;';
     card.onmouseenter = () => { card.style.background = 'rgba(255,255,255,0.12)'; };
     card.onmouseleave = () => { card.style.background = 'rgba(255,255,255,0.05)'; };
 
-    const thumbBase = fileName.replace(/\.xml$/i, '').replace(/-/g, '_');
-    const thumbCandidates = [
-      `./effect-thumb/${thumbBase}.webp`,
-      `/effects/thumb/${thumbBase}.webp`,
-      `./effect-thumb/${thumbBase}_bg.webp`,
-      `/effects/thumb/${thumbBase}_bg.webp`,
-    ];
-    let thumbIndex = 0;
     const image = document.createElement('img');
-    image.src = thumbCandidates[0];
     image.style.cssText = 'width:64px;height:64px;object-fit:cover;border-radius:6px;background:#000;margin-bottom:6px;';
-    image.onerror = () => {
-      thumbIndex += 1;
-      if (thumbIndex < thumbCandidates.length) image.src = thumbCandidates[thumbIndex];
-      else image.style.display = 'none';
-    };
+    if (thumbnail) {
+      image.src = thumbnail;
+      image.onerror = () => { image.style.display = 'none'; };
+    } else {
+      image.style.display = 'none';
+    }
 
     const caption = document.createElement('span');
     caption.style.cssText = 'font-size:11px;color:#ddd;line-height:1.2;word-break:break-word;';
@@ -100,7 +112,10 @@ export function initRuntimeEffectsPicker(ctx) {
   }
 
   async function openAddEffectModal(layer, layerIndex, timeOffsetMs) {
-    const effectIndex = await loadEffectIndexForPicker();
+    const [effectIndex, thumbnails] = await Promise.all([
+      loadEffectIndexForPicker(),
+      loadEffectThumbnails(),
+    ]);
     if (!effectIndex) {
       log('[FX PICKER] Failed to load effect-index.json');
       return;
@@ -124,6 +139,7 @@ export function initRuntimeEffectsPicker(ctx) {
       grid.appendChild(buildEffectPickerCard(
         effectId,
         fileName,
+        thumbnails.get(effectId) || thumbnails.get(fileName) || null,
         layer,
         layerIndex,
         timeOffsetMs,

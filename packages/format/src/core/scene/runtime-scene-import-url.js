@@ -2,7 +2,7 @@ import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
 
 export function initRuntimeSceneImportUrl(ctx) {
   const updateImportSummary = (...args) => ctx.updateImportSummary(...args);
-  const importXmlFiles = (...args) => ctx.importXmlFiles(...args);
+  const importProjectFiles = (...args) => ctx.importProjectFiles(...args);
 
   async function fetchJsonForUrl(endpoint, url, extraParams = null) {
     const params = new URLSearchParams(extraParams || {});
@@ -50,21 +50,27 @@ export function initRuntimeSceneImportUrl(ctx) {
     }
 
     if (runtime.shareGoEl) runtime.shareGoEl.disabled = true;
-    if (runtime.shareStateEl) runtime.shareStateEl.textContent = 'fetching XML + media...';
-    runtime.startBusyTask('xml', 'Fetching XML + media from share link…');
+    if (runtime.shareStateEl) runtime.shareStateEl.textContent = 'fetching project + media...';
+    runtime.startBusyTask('xml', 'Fetching project + media from share link…');
     try {
       const params = {};
       if (projectName) params.project = projectName;
       if (addonId) params.addon = addonId;
       const payload = await fetchJsonForUrl(
-        addonId ? '/api/addon-import' : '/api/project-xml',
+        addonId ? '/api/addon-import' : '/api/project-link',
         url,
         Object.keys(params).length ? params : null,
       );
-      if (!payload || !payload.xml) {
+      if (!payload || (!payload.xml && !payload.project)) {
         throw new Error((payload && payload.error) || 'Invalid project response format');
       }
-      const xml = payload.xml;
+      // A native project arrives as a document; an external project
+      // arrives as XML text and is translated by the importer.
+      const projectText = payload.project
+        ? JSON.stringify(payload.project)
+        : payload.xml;
+      const importedFileName = payload.projectName || payload.xmlName
+        || (payload.project ? 'motioncraft-project.json' : 'motioncraft-url.xml');
       runtime.updateBusyTask('xml', 'Register media package…', `${(payload.media || []).length} file`);
       const mediaCount = runtime.registerPackageMedia(payload.media);
 
@@ -83,11 +89,11 @@ export function initRuntimeSceneImportUrl(ctx) {
       }
 
       if (runtime.shareStateEl) {
-        runtime.shareStateEl.textContent = `XML ${payload.xmlName} (${xml.length.toLocaleString('en-US')} characters) + ${mediaCount} media`;
+        runtime.shareStateEl.textContent = `Project ${importedFileName} (${projectText.length.toLocaleString('en-US')} characters) + ${mediaCount} media`;
       }
-      runtime.appendLogMessage(`[URL] XML "${payload.xmlName}" from link MotionCraft received (${xml.length} characters, ${mediaCount} media).`);
-      await importXmlFiles([new File([xml], payload.xmlName || 'motioncraft-url.xml', {
-        type: 'application/xml',
+      runtime.appendLogMessage(`[URL] Project "${importedFileName}" from link MotionCraft received (${projectText.length} characters, ${mediaCount} media).`);
+      await importProjectFiles([new File([projectText], importedFileName, {
+        type: payload.project ? 'application/json' : 'application/xml',
       })]);
     } catch (error) {
       if (runtime.shareStateEl) runtime.shareStateEl.textContent = `failed: ${error.message}`;
@@ -100,7 +106,7 @@ export function initRuntimeSceneImportUrl(ctx) {
     }
   }
 
-  async function loadDriveXml(directUrl = null) {
+  async function loadDriveProject(directUrl = null) {
     const url = directUrl
       ? directUrl.trim()
       : runtime.driveUrlEl ? runtime.driveUrlEl.value.trim() : '';
@@ -110,25 +116,26 @@ export function initRuntimeSceneImportUrl(ctx) {
     }
 
     if (runtime.driveGoEl) runtime.driveGoEl.disabled = true;
-    if (runtime.driveStateEl) runtime.driveStateEl.textContent = 'fetching XML from Drive...';
-    runtime.startBusyTask('xml', 'Fetching XML from Google Drive…');
+    if (runtime.driveStateEl) runtime.driveStateEl.textContent = 'fetching project from Drive...';
+    runtime.startBusyTask('xml', 'Fetching project from Google Drive…');
     try {
-      const payload = await fetchJsonForUrl('/api/drive-xml', url);
-      if (!payload || !payload.xml) {
-        throw new Error((payload && payload.error) || 'Failed to fetch XML from Google Drive');
+      const payload = await fetchJsonForUrl('/api/drive-project', url);
+      if (!payload || (!payload.xml && !payload.project)) {
+        throw new Error((payload && payload.error) || 'Failed to fetch project from Google Drive');
       }
-      const xml = payload.xml;
+      const projectText = payload.project ? JSON.stringify(payload.project) : payload.xml;
+      const projectName = payload.name || (payload.project ? 'drive.json' : 'drive.xml');
       if (runtime.driveStateEl) {
-        runtime.driveStateEl.textContent = `XML ${payload.name} (${xml.length.toLocaleString('en-US')} characters)`;
+        runtime.driveStateEl.textContent = `Project ${projectName} (${projectText.length.toLocaleString('en-US')} characters)`;
       }
-      runtime.appendLogMessage(`[DRIVE] XML "${payload.name}" from Google Drive received (${xml.length} characters).`);
-      await importXmlFiles([new File([xml], payload.name || 'drive.xml', {
-        type: 'application/xml',
+      runtime.appendLogMessage(`[DRIVE] Project "${projectName}" from Google Drive received (${projectText.length} characters).`);
+      await importProjectFiles([new File([projectText], projectName, {
+        type: payload.project ? 'application/json' : 'application/xml',
       })]);
     } catch (error) {
       if (runtime.driveStateEl) runtime.driveStateEl.textContent = `failed: ${error.message}`;
       runtime.appendLogMessage(`[DRIVE] failed: ${error.message}`);
-      runtime.showBusyError(`Failed to fetch XML from Google Drive: ${error.message}`);
+      runtime.showBusyError(`Failed to fetch project from Google Drive: ${error.message}`);
       throw error;
     } finally {
       if (runtime.driveGoEl) runtime.driveGoEl.disabled = false;
@@ -194,5 +201,5 @@ export function initRuntimeSceneImportUrl(ctx) {
       runtime.driveAudioGoEl.disabled = false;
     }
   }
-  return { loadTikTokMedia, loadShareLink, loadDriveXml, loadDriveAudio };
+  return { loadTikTokMedia, loadShareLink, loadDriveProject, loadDriveAudio };
 }

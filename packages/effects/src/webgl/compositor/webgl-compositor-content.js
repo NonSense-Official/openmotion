@@ -35,10 +35,10 @@ export const compositorContentMethods = {
       return;
     }
 
-    const shapeType = layer.shapeType || '.rect';
+    const shapeType = layer.shapeType || 'motioncraft.shape.13';
     const baseSize = this.resolveBaseLayerSize(layer);
     const cornerRadius = (layer.cornerRadius || 0) * (baseSize[0] > 0 ? width / baseSize[0] : 1);
-    const hasCustomShape = shapeType !== '.rect' && shapeType !== '';
+    const hasCustomShape = shapeType !== 'motioncraft.shape.13' && shapeType !== '';
     const sceneHeight = (layer.ownerScene || this.scene).height;
 
     if (layer.tag === 'text') {
@@ -152,7 +152,7 @@ export const compositorContentMethods = {
       this.traceLayerShapePath(ctx, layer, width, height, cornerRadius);
       ctx.clip();
     }
-    this.drawMediaIntoRect(ctx, media, -width / 2, -height / 2, width, height, layer.mediaFillMode, layer);
+    this.drawMediaIntoRect(ctx, media, -width / 2, -height / 2, width, height, layer.mediaScaleMode, layer);
     ctx.restore();
     this.drawLayerStroke(ctx, layer, width, height, cornerRadius);
     return undefined;

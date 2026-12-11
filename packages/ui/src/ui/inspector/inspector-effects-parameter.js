@@ -4,14 +4,14 @@ import { hexToRgba, rgbaToHex } from '../../catalog/effects/effects-catalog.js';
 import { repaint, snapshotForUndo, freshParameter, recordValueAtPlayhead } from './inspector-effects-model.js';
 
 export function parameterCard(app, effect, definition) {
-  if (definition.tag === 'tip') {
+  if (definition.kind === 'note') {
     const tip = document.createElement('div');
     tip.className = 'mc-fx-tip-card';
-    tip.textContent = definition.default || definition.label || '';
+    tip.textContent = definition.value || definition.label || '';
     return tip;
   }
 
-  let parameter = effect.params.find((entry) => entry.id === definition.id);
+  let parameter = effect.params.find((entry) => entry.id === definition.key);
   if (!parameter) {
     parameter = freshParameter(definition);
     effect.params.push(parameter);
@@ -19,9 +19,9 @@ export function parameterCard(app, effect, definition) {
 
   const card = document.createElement('div');
   card.className = 'mc-fx-param-card';
-  const title = escapeHtml(definition.label || definition.id);
+  const title = escapeHtml(definition.label || definition.key);
 
-  if (definition.dataType === 'bool' || definition.tag === 'switch') {
+  if (definition.valueKind === 'bool' || definition.kind === 'toggle') {
     const on = Boolean(parameter.channel.value?.[0]);
     card.innerHTML = `<div class="mc-fx-switch-row">
       <span class="mc-fx-param-title">${title}</span>
@@ -42,7 +42,7 @@ export function parameterCard(app, effect, definition) {
     return card;
   }
 
-  if (definition.dataType === 'color' || definition.tag === 'color') {
+  if (definition.valueKind === 'color' || definition.kind === 'color') {
     const currentHex = rgbaToHex(parameter.channel.value);
     const presets = ['#ffffff', '#000000', '#ff3b30', '#34c759', '#007aff', '#5856d6', '#ff9500', '#1fc8ee'];
     card.innerHTML = `<div class="mc-fx-color-row">
@@ -72,11 +72,11 @@ export function parameterCard(app, effect, definition) {
     return card;
   }
 
-  if (definition.choices?.length) {
+  if (definition.options?.length) {
     const current = parameter.channel.value?.[0] || 0;
     card.innerHTML = `<div class="mc-fx-selector-row">
       <span class="mc-fx-param-title">${title}</span>
-      <select class="mc-fx-select">${definition.choices.map((choice) => `
+      <select class="mc-fx-select">${definition.options.map((choice) => `
         <option value="${choice.value}" ${choice.value === current ? 'selected' : ''}>${escapeHtml(choice.label)}</option>`).join('')}
       </select>
     </div>`;
@@ -89,18 +89,18 @@ export function parameterCard(app, effect, definition) {
   }
 
   const bounds = {
-    min: definition.min !== undefined ? definition.min : 0,
-    max: definition.max !== undefined ? definition.max : definition.isPercent ? 1 : definition.isAngle ? 360 : 10,
-    step: definition.step !== undefined ? definition.step : 0.01,
+    min: definition.minimum !== undefined ? definition.minimum : 0,
+    max: definition.maximum !== undefined ? definition.maximum : definition.percentage ? 1 : definition.degrees ? 360 : 10,
+    step: definition.increment !== undefined ? definition.increment : 0.01,
   };
   const numericValue = () => {
     const value = Number(parameter.channel.value?.[0]);
-    return Number.isFinite(value) ? value : Number(definition.default) || 0;
+    return Number.isFinite(value) ? value : Number(definition.value) || 0;
   };
   const format = (value) => {
-    if (definition.isPercent) return `${(value * 100).toFixed(0)}%`;
-    if (definition.isAngle) return `${value.toFixed(1)}°`;
-    if (definition.dataType === 'int') return `${Math.round(value)}`;
+    if (definition.percentage) return `${(value * 100).toFixed(0)}%`;
+    if (definition.degrees) return `${value.toFixed(1)}°`;
+    if (definition.valueKind === 'int') return `${Math.round(value)}`;
     return value.toFixed(2);
   };
 

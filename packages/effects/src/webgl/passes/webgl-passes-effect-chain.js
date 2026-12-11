@@ -131,9 +131,9 @@ export const effectChainMethods = {
           }
           const definitionPasses = (definition && definition.passes) || [];
           const passBuffers = new Map();
-          const groupNames = effect.shaderGroupNames == null
+          const groupNames = effect.programVariantNames == null
             ? [programEntry.groupOrder[0]]
-            : effect.shaderGroupNames;
+            : effect.programVariantNames;
           const runOne = (passDefinition, groupName, passIndex) => {
             const groupEntry = programEntry.programsByGroup.get(String(groupName));
             if (!groupEntry) return false;
@@ -250,9 +250,9 @@ export const effectChainMethods = {
       let passNextTarget = currentTexture === passPair.surfaceA.tex ? passPair.surfaceB : passPair.surfaceA;
       const definitionPasses = (definition && definition.passes) || [];
       const passBuffers = new Map();
-      const groupNames = effect.shaderGroupNames == null
+      const groupNames = effect.programVariantNames == null
         ? [programEntry.groupOrder[0]]
-        : effect.shaderGroupNames;
+        : effect.programVariantNames;
       const runOne = (passDefinition, groupName, passIndex) => {
         const groupEntry = programEntry.programsByGroup.get(String(groupName));
         if (!groupEntry) return false;

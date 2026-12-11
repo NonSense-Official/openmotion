@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.104" title="Gaussian Blur" summary="Softens the image with a bell-shaped weight spread, applied horizontally then vertically on a downscaled copy." family="blur" keywords="blur,raster" previewImage="./effect-thumb/thumb-024.webp" allowsOverdraw="true" maximumOverdraw="0.1">
+<settings>
+<numeric key="strength" value="0.15" minimum="0.0" maximum="2.0" label="Effect Power" increment="0.005" />
+<media key="inputImg" sourceKind="layerContent" />
+<media key="downImg" sourceKind="passBuffer" downscaleFactor="2" />
+<media key="hblur" sourceKind="passBuffer" downscaleFactor="2" />
+<media key="vblur" sourceKind="passBuffer" downscaleFactor="2" />
+</settings>
+<renderPasses><renderPass writesTo="downImg" /><renderPass writesTo="hblur" /><renderPass writesTo="vblur" /><renderPass /></renderPasses>
+<behavior language="javascript"><![CDATA[
+function evaluateFrame(frame, layer, settings){
+ layer.programVariants=settings.strength>0.0001?[0]:[];
+ return layer;
+}
+]]></behavior>
+<program programKind="fragment" precisionLevel="high" variant="0"><![CDATA[
+vec4 bellBlur(sampler2D tex,vec2 uv,vec2 texelStep,float radiusPx){
+ if(strength<=0.0) return vec4(0.0);
+ float sigma=max(radiusPx/2.14596602,1e-5);
+ float centerWeight=0.3989422804/sigma;
+ float ratio=exp(-0.5/(sigma*sigma));
+ vec4 sum=sampleTexture(tex,uv)*centerWeight;
+ float weightSum=centerWeight;
+ float w=centerWeight;
+ for(float i=1.0;i<=radiusPx;i+=2.0){
+  w*=ratio*ratio; float w0=w;
+  w*=ratio*ratio; float w1=w;
+  float pair=w0+w1;
+  float offset=(i*w0+(i+1.0)*w1)/max(pair,1e-8);
+  sum+=(sampleTexture(tex,uv-texelStep*offset)+sampleTexture(tex,uv+texelStep*offset))*pair;
+  weightSum+=2.0*pair;
+ }
+ return sum/weightSum;
+}
+float kernelRadius(){ return strength*0.0475*length(previewSizePixels); }
+void main(){
+ if(passNumber==0) gl_FragColor=sampleTexture(inputImg.image,screenUv.st);
+ else if(passNumber==1) gl_FragColor=bellBlur(downImg.image,screenUv.st,vec2(1.0/downImg.dimensions.x,0.0),kernelRadius());
+ else if(passNumber==2){
+  vec4 blurred=bellBlur(hblur.image,screenUv.st,vec2(0.0,1.0/hblur.dimensions.y),kernelRadius());
+  gl_FragColor=strength<=0.0?sampleTexture(inputImg.image,screenUv.st):blurred;
+ }else gl_FragColor=sampleTexture(vblur.image,screenUv.st);
+}
+]]></program>
+</effectDefinition>

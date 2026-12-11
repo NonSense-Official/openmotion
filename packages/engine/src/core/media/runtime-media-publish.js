@@ -3,7 +3,7 @@ import { registerRuntimeExports, defineRuntimeProperty } from '../state/runtime-
 export function publishRuntimeMedia(ctx) {
   defineRuntimeProperty("experimentConfig", () => ctx.experimentConfig, (value) => { ctx.experimentConfig = value; });
   defineRuntimeProperty("isSimpleMode", () => ctx.simpleMode, (value) => { ctx.simpleMode = value; });
-  defineRuntimeProperty("presetXmlUrl", () => ctx.presetXmlUrl, (value) => { ctx.presetXmlUrl = value; });
+  defineRuntimeProperty("presetProjectUrl", () => ctx.presetProjectUrl, (value) => { ctx.presetProjectUrl = value; });
   defineRuntimeProperty("defaultAudioUrl", () => ctx.defaultAudioUrl, (value) => { ctx.defaultAudioUrl = value; });
   defineRuntimeProperty("presetBaseUrl", () => ctx.presetBaseUrl, (value) => { ctx.presetBaseUrl = value; });
   defineRuntimeProperty("pendingAudioUrl", () => ctx.pendingAudioUrl, (value) => { ctx.pendingAudioUrl = value; });
@@ -124,8 +124,8 @@ export function publishRuntimeMedia(ctx) {
   defineRuntimeProperty("uploadedSceneFiles", () => ctx.uploadedSceneFiles, (value) => { ctx.uploadedSceneFiles = value; });
   defineRuntimeProperty("uploadedGroupFiles", () => ctx.uploadedGroupFiles, (value) => { ctx.uploadedGroupFiles = value; });
   defineRuntimeProperty("ownedObjectUrls", () => ctx.ownedObjectUrls, (value) => { ctx.ownedObjectUrls = value; });
-  defineRuntimeProperty("loadedSceneXmlText", () => ctx.loadedSceneXmlText, (value) => { ctx.loadedSceneXmlText = value; });
-  defineRuntimeProperty("loadedSceneFilename", () => ctx.loadedSceneFilename, (value) => { ctx.loadedSceneFilename = value; });
+  defineRuntimeProperty("loadedProjectText", () => ctx.loadedProjectText, (value) => { ctx.loadedProjectText = value; });
+  defineRuntimeProperty("loadedProjectFilename", () => ctx.loadedProjectFilename, (value) => { ctx.loadedProjectFilename = value; });
   defineRuntimeProperty("selectedSceneFileIndex", () => ctx.selectedSceneFileIndex, (value) => { ctx.selectedSceneFileIndex = value; });
   defineRuntimeProperty("uploadedAudioUrl", () => ctx.uploadedAudioUrl, (value) => { ctx.uploadedAudioUrl = value; });
   registerRuntimeExports({

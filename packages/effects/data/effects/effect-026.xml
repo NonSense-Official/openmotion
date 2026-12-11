@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.026" title="Blend/Hard Light" hidden="true">
+<settings>
+    <media key="inputImg" sourceKind="layerContent" />
+    <media key="comp" sourceKind="composition" />
+</settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+        float vividChannel(float upperValue, float lowerValue) {
+            float distanceFromMid = upperValue * 2.0 - 1.0;
+            if (upperValue > 0.5) {
+                return 1.0 - (1.0 - lowerValue) * distanceFromMid;
+            }
+            return lowerValue * -distanceFromMid;
+        }
+        void main() {
+            vec4 foreground = sampleTexture(inputImg.image, screenUv);
+            vec4 backdrop = sampleTexture(comp.image, screenUv);
+            vec3 backdropShade = backdrop.rgb * foreground.a;
+            vec3 intensified = vec3(
+                vividChannel(foreground.r, backdropShade.r),
+                vividChannel(foreground.g, backdropShade.g),
+                vividChannel(foreground.b, backdropShade.b)
+            );
+            gl_FragColor = vec4(intensified, foreground.a);
+        }
+]]></program>
+</effectDefinition>

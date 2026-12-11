@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.007" title="Blend/Darken" hidden="true">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="comp" sourceKind="composition" />
+    </settings>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        float lowerOf(float first, float second) {
+            return first < second ? first : second;
+        }
+        void main() {
+            vec4 sheet = sampleTexture(inputImg.image, screenUv);
+            vec4 underneath = sampleTexture(comp.image, screenUv);
+            vec3 dimmedBase = underneath.rgb * sheet.a;
+            vec3 chosen = vec3(
+                lowerOf(sheet.r, dimmedBase.r),
+                lowerOf(sheet.g, dimmedBase.g),
+                lowerOf(sheet.b, dimmedBase.b));
+            gl_FragColor = vec4(chosen, sheet.a);
+        }
+]]></program>
+</effectDefinition>

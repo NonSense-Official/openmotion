@@ -1,7 +1,7 @@
 "use strict";
 
-// Routes other than the project API: project page, shape/effect XML
-// from the index, preset list, XML from links, the addon system (list,
+// Routes other than the project API: project page, shape/effect
+// definitions from the index, preset list, projects from links, the addon system (list,
 // install from zip, uninstall, import and media via installed addons),
 // and static files. Legacy URLs are mapped to the new package layout
 // so the editor does not change.
@@ -12,7 +12,7 @@ const {
   ROOT_DIR, WEB_DIR, EFFECTS_DATA_DIR, ASSETS_DIR, CONTENT_TYPES,
 } = require("./config.cjs");
 const { sendJson, sendFile, readBody, readJson } = require("./helpers.cjs");
-const { xmlFromLink } = require("./link.cjs");
+const { projectFromLink } = require("./link.cjs");
 const {
   MAX_ZIP_BYTES, isLocalRequest, installAddon, listAddons, uninstallAddon,
   importViaAddon, mediaViaAddon,
@@ -54,6 +54,7 @@ function staticFilePath(pathname) {
     ["/src/core/easing/", path.join(ROOT_DIR, "packages", "format", "src", "core", "easing")],
     ["/src/core/geometry/", path.join(ROOT_DIR, "packages", "format", "src", "core", "geometry")],
     ["/src/core/scene/", path.join(ROOT_DIR, "packages", "format", "src", "core", "scene")],
+    ["/src/core/native/", path.join(ROOT_DIR, "packages", "format", "src", "core", "native")],
     ["/src/core/", path.join(ROOT_DIR, "packages", "engine", "src", "core")],
     ["/src/", path.join(WEB_DIR, "src")],
     ["/effects/", path.join(EFFECTS_DATA_DIR, "effects")],
@@ -124,15 +125,18 @@ async function handleRoute(req, res, pathname, query) {
     return xmlFromIndex(res, "effects", file, "X-Effect-File", "effect_xml_not_found");
   }
 
-  if (pathname === "/api/project-xml" || pathname === "/api/drive-xml") {
+  if (pathname === "/api/project-link" || pathname === "/api/project-xml"
+      || pathname === "/api/drive-project" || pathname === "/api/drive-xml") {
+    const isDrive = pathname.startsWith("/api/drive-");
     try {
-      const result = await xmlFromLink(query.get("url"));
-      return pathname === "/api/project-xml"
-        ? sendJson(res, 200, result)
-        : sendJson(res, 200, { name: result.xmlName, xml: result.xml });
+      const result = await projectFromLink(query.get("url"));
+      if (!isDrive) return sendJson(res, 200, result);
+      return sendJson(res, 200, result.project
+        ? { name: result.projectName, project: result.project }
+        : { name: result.xmlName, xml: result.xml });
     } catch (e) {
-      const message = pathname === "/api/project-xml"
-        ? "Failed to load project XML" : "Failed to fetch XML from Google Drive";
+      const message = isDrive
+        ? "Failed to fetch project from Google Drive" : "Failed to load project";
       return sendJson(res, 400, { error: e.message || message });
     }
   }

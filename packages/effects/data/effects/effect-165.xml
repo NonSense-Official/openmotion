@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.165" title="Move Along Path" summary="Legacy version that moves the layer along a path, complete with orientation, inset, and extra offset." automaticTransform="true" family="transform" previewImage="./effect-thumb/thumb-043.webp" retired="true">
+    <settings>
+        <numeric key="progress" value="0.0" minimum="0.0" maximum="1.0" valueKind="percentage" increment="0.001" label="Completion" marks="-1.0,0.0,1.0" />
+        <numeric key="angle" value="0.0" minimum="-1800.0" maximum="1800.0" label="Facing" marks="-90,-45,0,45,90" snapPoints="-90,-45,0,45,90" valueKind="degrees" increment="1" />
+        <toggle key="tangent" value="true" label="Tangent Amount" />
+        <numeric key="inset" value="0.0" minimum="-500.0" maximum="500.0" increment="1" label="Inset or Outset" marks="0.0" />
+        <vector2 key="offset" value="0.0,0.0" label="Shift Amount" />
+    </settings>
+    <behavior builtIn="motioncraft.builtInScript.165" />
+</effectDefinition>

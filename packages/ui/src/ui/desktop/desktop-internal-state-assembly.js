@@ -52,9 +52,9 @@ export function createInternalState(live, undoCore) {
     findParentArray,
     shortLayerId: forward("shortLayerId"),
     currentSceneDimensions: forward("currentSceneDimensions"),
-    layerFromMarkup: forward("layerFromMarkup"),
+    createLayer: forward("createLayer"),
     appendLayerToScene: forward("appendLayerToScene"),
-    centeredTransformMarkup: forward("centeredTransformMarkup"),
+    centeredTransform: forward("centeredTransform"),
     refreshMediaKeepingGroup: forward("refreshMediaKeepingGroup"),
     scheduleProjectSave: forward("scheduleProjectSave"),
     selectLayer: layer => live.selectLayer(layer),
@@ -139,11 +139,14 @@ export function createInternalState(live, undoCore) {
     buildTimeline: () => { try { live.refreshTimelineLayout(); } catch {} },
     fitCanvas: () => { try { live.fitPreviewStage(); } catch {} },
     refreshScene: () => { try { live.prepareScene(); } catch {} },
-    serializeActiveScene: () => {
-      try { return live.serializeActiveScene(); } catch { return ""; }
+    serializeActiveProject: () => {
+      try { return live.serializeActiveProject(); } catch { return null; }
+    },
+    serializeActiveProjectText: () => {
+      try { return live.serializeActiveProjectText(); } catch { return ""; }
     },
     openProjectById: id => live.openProjectById(id),
-    blankProjectMarkup: config => live.blankProjectMarkup(config),
+    blankProjectDocument: config => live.blankProjectDocument(config),
     makeProjectId: () => live.makeProjectId(),
     saveProjectToServer: () => live.saveProjectToServer(),
     openEffectPicker: layer => live.openAddEffectModal(layer, 0, 0),

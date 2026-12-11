@@ -43,11 +43,11 @@ export function initDesktopToolbar() {
       document.body.classList.remove("dragging");
       const files = [...((event.dataTransfer && event.dataTransfer.files) || [])];
       if (!files.length || !live.renderEngine) return;
-      const isXmlFile = file => /\.xml$/i.test(file.name) || /xml/.test(file.type);
-      const xmlFiles = files.filter(isXmlFile);
-      const mediaFiles = files.filter(file => !xmlFiles.includes(file));
+      const isProjectFile = file => /\.(xml|xml2|json)$/i.test(file.name) || /xml|json/.test(file.type);
+      const projectFiles = files.filter(isProjectFile);
+      const mediaFiles = files.filter(file => !projectFiles.includes(file));
       (async () => {
-        if (xmlFiles.length) await live.importXmlFiles(xmlFiles);
+        if (projectFiles.length) await live.importProjectFiles(projectFiles);
         if (mediaFiles.length) await live.importMediaFiles(mediaFiles);
       })().catch(error => live.appendLogMessage("[IMPORT] " + error.message));
     });

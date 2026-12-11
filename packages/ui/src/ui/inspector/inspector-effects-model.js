@@ -21,8 +21,8 @@ export async function ensureEffectLoaded(app, effectId) {
 }
 
 function startingValue(definition) {
-  const raw = definition.default;
-  if (definition.dataType === 'color') {
+  const raw = definition.value;
+  if (definition.valueKind === 'color') {
     if (typeof raw === 'string') return hexToRgba(raw);
     return Array.isArray(raw) ? raw : [1, 1, 1, 1];
   }
@@ -31,8 +31,8 @@ function startingValue(definition) {
 
 export function freshParameter(definition) {
   return {
-    id: definition.id,
-    dataType: definition.dataType,
+    id: definition.key,
+    dataType: definition.valueKind,
     channel: { value: startingValue(definition), kfs: [] },
   };
 }

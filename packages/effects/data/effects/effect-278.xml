@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.278" title="@text/title" summary="Legacy test file that makes layer brightness rise and fall with time." retired="true">
+  <textEntries>
+    <language code="en">
+      <text key="title">Test3</text>
+      <text key="summary">Brightness pulse test, not for use in finished work.</text>
+      <text key="strength">Effect Power</text>
+      <text key="color">Chosen Colour</text>
+    </language>
+  </textEntries>
+  <settings>
+    <media key="inputImg" sourceKind="layerContent" />
+  </settings>
+  <program programKind="fragment"><![CDATA[
+    void main() {
+      float pulse = 0.5 + 0.5 * sin(timeSeconds);
+      gl_FragColor = sampleTexture(inputImg.image, screenUv) * pulse;
+    }
+  ]]></program>
+</effectDefinition>

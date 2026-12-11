@@ -38,7 +38,7 @@ function renderAudioVolume(panel, layer) {
       <div class="mc-vol-custom-base">
         <div class="mc-vol-sidebar">
           <button type="button" id="mc-vol-btn-back" class="mc-vol-side-btn" title="Back">
-            <img src="./icons/mc_back.svg" alt="Back">
+            <img src="./icons/icon-031.svg" alt="Back">
           </button>
           <button type="button" id="mc-vol-btn-kf" class="mc-vol-side-btn${keyframed ? ' active' : ''}" title="${keyframed ? 'Delete Keyframe' : 'Add Keyframe'}">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="${keyframed ? '#e5e5e5' : 'none'}" stroke="${keyframed ? '#e5e5e5' : '#fff'}" stroke-width="2">
@@ -46,21 +46,21 @@ function renderAudioVolume(panel, layer) {
             </svg>
           </button>
           <button type="button" id="mc-vol-btn-curve" class="mc-vol-side-btn" title="Easing Curve">
-            <img src="./icons/mc_anim_curve.svg" alt="Curve">
+            <img src="./icons/icon-028.svg" alt="Curve">
           </button>
           <button type="button" id="mc-vol-btn-mute" class="mc-vol-side-btn${muted ? ' active' : ''}" title="${muted ? 'Unmute' : 'Mute'}">
-            <img src="./icons/${muted ? 'mc_ic_audio_mute.svg' : 'mc_ic_audio.svg'}" alt="Mute">
+            <img src="./icons/${muted ? 'icon-102.svg' : 'icon-029.svg'}" alt="Mute">
           </button>
         </div>
         <div class="mc-vol-body">
           <div class="mc-vol-top-bar">
             <div class="mc-vol-top-tab" id="mc-vol-tab-audio">
-              <img src="./icons/mc_audio.svg" alt="Audio">
+              <img src="./icons/icon-029.svg" alt="Audio">
               <div class="mc-vol-tab-indicator"></div>
             </div>
           </div>
           <div class="mc-vol-main-row">
-            <img src="./icons/mc_audiolevel.svg" class="mc-vol-level-icon" alt="Audio Level">
+            <img src="./icons/icon-030.svg" class="mc-vol-level-icon" alt="Audio Level">
             <input type="range" id="mc-gain-slider" min="0" max="500" value="${volumePercent}" class="mc-vol-slider" title="Drag Gain (0% - 500%)">
             <div id="mc-gain-value-box" class="mc-gain-value-box" title="Click to enter a percentage/dB">
               <span class="mc-gain-value-pct" id="mc-gain-pct-text">${volumePercent}%</span>
@@ -93,7 +93,7 @@ function renderAudioVolume(panel, layer) {
         const nowMuted = volumePercent === 0;
         muteButton.classList.toggle('active', nowMuted);
         const icon = muteButton.querySelector('img');
-        if (icon) icon.src = `./icons/${nowMuted ? 'mc_ic_audio_mute.svg' : 'mc_ic_audio.svg'}`;
+        if (icon) icon.src = `./icons/${nowMuted ? 'icon-102.svg' : 'icon-029.svg'}`;
       }
     };
 

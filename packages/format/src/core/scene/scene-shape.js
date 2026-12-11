@@ -1,46 +1,94 @@
-import { loadXmlRoot, getChildElementsByTag } from './scene-xml-helpers.js';
+import { directChildren } from '../easing/easing-values.js';
+import { parseXmlDocument } from '../native/external-project-import.js';
 import { evaluateChannelInto } from './scene-channels.js';
 
-const POINT_LIKE_TYPES = new Set(['point', 'vec2', 'size', 'offset']);
+// Built-in shape definitions use the MotionCraft shape schema:
+// <shapeDefinition identifier="motioncraft.shape.13" title="Rectangle">
+//   <settings><vector2 key="size" value="100,100" /></settings>
+//   <anchor key="e" setting="size" anchorKind="horizontal" />
+//   <behavior language="javascript">buildOutline/buildAnchors</behavior>
+// Setting kinds are numeric, range, toggle, and vector2.
+
+function findShapeNode(node) {
+  if (!node) return null;
+  if (node.tagName === 'shapeDefinition') return node;
+  for (const child of node.children || []) {
+    const found = findShapeNode(child);
+    if (found) return found;
+  }
+  return null;
+}
+
+const POINT_LIKE_TYPES = new Set(['vector2', 'point', 'vec2', 'size', 'offset']);
+const BOOLEAN_TYPES = new Set(['toggle', 'switch', 'bool']);
+
+function settingKey(setting) {
+  return setting?.key || setting?.id || '';
+}
+
+function settingKind(setting) {
+  return setting?.kind || setting?.type || '';
+}
+
+function settingValue(setting) {
+  return setting?.value ?? setting?.defaultValue;
+}
 
 function parseShapeXml(xmlText, filename = '') {
-  const shapeNode = loadXmlRoot(xmlText, filename, 'shape', ': invalid shape XML.');
-  const paramsNode = getChildElementsByTag(shapeNode, 'params')[0];
-  const params = paramsNode
-    ? getChildElementsByTag(paramsNode)
-        .filter(paramNode => paramNode.getAttribute('id'))
-        .map(paramNode => ({
-          id: paramNode.getAttribute('id'),
-          type: paramNode.tagName,
-          defaultValue: paramNode.getAttribute('default')
+  const shapeNode = findShapeNode(parseXmlDocument(xmlText));
+  if (!shapeNode) throw new Error(filename + ': invalid shape definition.');
+  const settingsNode = directChildren(shapeNode, 'settings')[0];
+  const settings = settingsNode
+    ? directChildren(settingsNode)
+        .filter((settingNode) => settingNode.getAttribute('key'))
+        .map((settingNode) => ({
+          key: settingNode.getAttribute('key'),
+          kind: settingNode.tagName,
+          label: settingNode.getAttribute('label') || '',
+          value: settingNode.getAttribute('value'),
+          minimum: settingNode.getAttribute('minimum'),
+          maximum: settingNode.getAttribute('maximum'),
+          increment: settingNode.getAttribute('increment'),
+          marks: settingNode.getAttribute('marks'),
+          valueKind: settingNode.getAttribute('valueKind') || '',
         }))
     : [];
-  const scriptNode = getChildElementsByTag(shapeNode, 'script')[0];
-  const code = scriptNode
-    ? (scriptNode.textContent || '').replace(/^\s*<!\[CDATA\[/, '').replace(/\]\]>\s*$/, '')
-    : '';
+  const anchors = directChildren(shapeNode, 'anchor').map((anchorNode) => ({
+    key: anchorNode.getAttribute('key') || '',
+    setting: anchorNode.getAttribute('setting') || '',
+    anchorKind: anchorNode.getAttribute('anchorKind') || '',
+    inverted: anchorNode.getAttribute('inverted') || '',
+    keepRatio: anchorNode.getAttribute('keepRatio') === 'true',
+    presentation: anchorNode.getAttribute('presentation') || '',
+    marker: anchorNode.getAttribute('marker') || '',
+  }));
+  const behaviorNode = directChildren(shapeNode, 'behavior')[0];
+  const code = behaviorNode ? (behaviorNode.textContent || '') : '';
 
   return {
-    id: shapeNode.getAttribute('id') || '',
+    id: shapeNode.getAttribute('identifier') || '',
+    title: shapeNode.getAttribute('title') || '',
     filename,
-    params,
-    code
+    settings,
+    anchors,
+    code,
   };
 }
 
 function getDefaultShapeParamValue(paramDefinition) {
-  const rawValue = paramDefinition.defaultValue;
-  if (POINT_LIKE_TYPES.has(paramDefinition.type)) {
-    const [x, y] = String(rawValue || '0,0').split(',').map(token => parseFloat(token));
+  const rawValue = settingValue(paramDefinition);
+  const kind = settingKind(paramDefinition);
+  if (POINT_LIKE_TYPES.has(kind)) {
+    const [x, y] = String(rawValue || '0,0').split(',').map((token) => parseFloat(token));
     return {
       x: Number.isFinite(x) ? x : 0,
-      y: Number.isFinite(y) ? y : 0
+      y: Number.isFinite(y) ? y : 0,
     };
   }
-  if (paramDefinition.type === 'switch' || paramDefinition.type === 'bool') {
+  if (BOOLEAN_TYPES.has(kind)) {
     return rawValue === 'true' || rawValue === '1';
   }
-  if (paramDefinition.type === 'color') {
+  if (kind === 'color') {
     return { r: 0, g: 0, b: 0, a: 1 };
   }
   const numericValue = parseFloat(rawValue);
@@ -48,7 +96,8 @@ function getDefaultShapeParamValue(paramDefinition) {
 }
 
 function assignShapeParamValue(paramDefinition, channelValues, targetSlot) {
-  if (POINT_LIKE_TYPES.has(paramDefinition.type)) {
+  const kind = settingKind(paramDefinition);
+  if (POINT_LIKE_TYPES.has(kind)) {
     const point = targetSlot && typeof targetSlot === 'object' && targetSlot.x !== undefined
       ? targetSlot
       : { x: 0, y: 0 };
@@ -56,7 +105,7 @@ function assignShapeParamValue(paramDefinition, channelValues, targetSlot) {
     point.y = channelValues[1] || 0;
     return point;
   }
-  if (paramDefinition.type === 'color') {
+  if (kind === 'color') {
     const color = targetSlot && typeof targetSlot === 'object' && targetSlot.r !== undefined
       ? targetSlot
       : { r: 0, g: 0, b: 0, a: 1 };
@@ -66,7 +115,7 @@ function assignShapeParamValue(paramDefinition, channelValues, targetSlot) {
     color.a = channelValues[3] === undefined ? 1 : channelValues[3];
     return color;
   }
-  if (paramDefinition.type === 'switch' || paramDefinition.type === 'bool') {
+  if (BOOLEAN_TYPES.has(kind)) {
     return Boolean(channelValues[0]);
   }
   return Number.isFinite(channelValues[0]) ? channelValues[0] : 0;
@@ -74,15 +123,22 @@ function assignShapeParamValue(paramDefinition, channelValues, targetSlot) {
 
 function compileShapeScript(shapeDefinition) {
   if (!shapeDefinition?.code) {
-    throw new Error('Shape ' + (shapeDefinition && shapeDefinition.id) + ': has no getPath script.');
+    throw new Error('Shape ' + (shapeDefinition && shapeDefinition.id) + ': has no behavior script.');
   }
-  const getPath = new Function(
-    shapeDefinition.code + "\n;return typeof getPath === 'function' ? getPath : null;"
+  const entryPoints = new Function(
+    shapeDefinition.code
+      + "\n;return {"
+      + " buildOutline: typeof buildOutline === 'function' ? buildOutline : null,"
+      + " buildAnchors: typeof buildAnchors === 'function' ? buildAnchors : null };"
   )();
-  if (typeof getPath !== 'function') {
-    throw new Error('Shape ' + shapeDefinition.id + ': script does not define getPath(params).');
+  if (typeof entryPoints.buildOutline !== 'function') {
+    throw new Error('Shape ' + shapeDefinition.id + ': script does not define buildOutline(settings).');
   }
-  return { definition: shapeDefinition, getPath };
+  return {
+    definition: shapeDefinition,
+    buildOutline: entryPoints.buildOutline,
+    buildAnchors: entryPoints.buildAnchors,
+  };
 }
 
 function evaluateShapeParams(compiledShape, layer, normTime) {
@@ -90,21 +146,22 @@ function evaluateShapeParams(compiledShape, layer, normTime) {
   const valuesById = cache.valuesById || (cache.valuesById = {});
   const scratch = cache.scratchValues || (cache.scratchValues = [0, 0, 0, 0]);
 
-  for (const paramDefinition of compiledShape.definition.params) {
-    const property = layer.shapeProps?.[paramDefinition.id];
+  for (const paramDefinition of compiledShape.definition.settings || []) {
+    const key = settingKey(paramDefinition);
+    const property = layer.shapeProps?.[key];
     if (!property) {
-      if (valuesById[paramDefinition.id] === undefined) {
-        valuesById[paramDefinition.id] = getDefaultShapeParamValue(paramDefinition);
+      if (valuesById[key] === undefined) {
+        valuesById[key] = getDefaultShapeParamValue(paramDefinition);
       }
       continue;
     }
     const evaluated = property.channel
       ? evaluateChannelInto(property.channel, normTime, scratch)
       : scratch;
-    valuesById[paramDefinition.id] = assignShapeParamValue(
+    valuesById[key] = assignShapeParamValue(
       paramDefinition,
       evaluated,
-      valuesById[paramDefinition.id]
+      valuesById[key]
     );
   }
   return valuesById;

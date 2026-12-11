@@ -24,11 +24,11 @@ export function createDesktopTopbar(live, byId, undoScene, redoScene) {
     backdrop.innerHTML =
       '<div class="mc-dialog" style="max-width:440px;width:100%"><h2>Import</h2>' +
       '<div class="mc-props-sec">From file</div>' +
-      '<button class="btn" type="button" id="mc-imp-file" style="width:100%;justify-content:center">Choose XML file (.xml / .xml2)</button>' +
+      '<button class="btn" type="button" id="mc-imp-file" style="width:100%;justify-content:center">Choose project file (.json / .xml)</button>' +
       '<div class="mc-props-sec">Link MotionCraft</div>' +
-      '<div style="display:flex;gap:6px"><input id="mc-imp-motioncraft-link" type="url" placeholder="https://example.com/scene.xml" style="flex:1"><button class="btn" type="button" id="mc-imp-mc-go">Open</button></div>' +
+      '<div style="display:flex;gap:6px"><input id="mc-imp-motioncraft-link" type="url" placeholder="https://example.com/project.json" style="flex:1"><button class="btn" type="button" id="mc-imp-mc-go">Open</button></div>' +
       '<div class="mc-props-sec">Link Google Drive</div>' +
-      '<div style="display:flex;gap:6px"><input id="mc-imp-drive" type="url" placeholder="Drive share link (XML file)" style="flex:1"><button class="btn" type="button" id="mc-imp-drive-go">Fetch</button></div>' +
+      '<div style="display:flex;gap:6px"><input id="mc-imp-drive" type="url" placeholder="Drive share link (project file)" style="flex:1"><button class="btn" type="button" id="mc-imp-drive-go">Fetch</button></div>' +
       '<div class="mc-props-sec">Start over</div>' +
       '<button class="btn" type="button" id="mc-imp-reset" style="width:100%;justify-content:center">Back to the sample preset</button>' +
       '<div style="margin-top:14px;text-align:right"><button class="btn primary" type="button" id="mc-imp-close">Close</button></div></div>';
@@ -41,14 +41,14 @@ export function createDesktopTopbar(live, byId, undoScene, redoScene) {
 
     const fileInput = document.createElement("input");
     fileInput.type = "file";
-    fileInput.accept = ".xml,.xml2,text/xml,application/xml";
+    fileInput.accept = ".json,.xml,.xml2,application/json,text/xml,application/xml";
     fileInput.style.display = "none";
     document.body.appendChild(fileInput);
     backdrop.querySelector("#mc-imp-file").addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", () => {
       const files = [...fileInput.files];
-      if (files.length && live.importXmlFiles) {
-        live.importXmlFiles(files)
+      if (files.length && live.importProjectFiles) {
+        live.importProjectFiles(files)
           .catch(error => live.appendLogMessage("[IMPORT] " + error.message))
           .then(() => {
             const dialog = byId("mc-import-back");
@@ -68,7 +68,7 @@ export function createDesktopTopbar(live, byId, undoScene, redoScene) {
       const value = backdrop.querySelector("#mc-imp-drive").value.trim();
       if (!value) return;
       if (live.driveUrlEl) live.driveUrlEl.value = value;
-      if (live.loadDriveXml) live.loadDriveXml();
+      if (live.loadDriveProject) live.loadDriveProject();
     });
     backdrop.querySelector("#mc-imp-reset").addEventListener("click", () => {
       if (typeof live.resetToSamplePreset === "function") live.resetToSamplePreset();
@@ -228,7 +228,7 @@ export function createDesktopTopbar(live, byId, undoScene, redoScene) {
       "Repeat (Ctrl+Y)",
       () => redoScene()
     );
-    const moreButton = topbarButton("mcTopMore", "⋯", "Lainnya", event => {
+    const moreButton = topbarButton("mcTopMore", "⋯", "More", event => {
       event.stopPropagation();
       const menu = byId("mcTopMenu");
       if (!menu) return;

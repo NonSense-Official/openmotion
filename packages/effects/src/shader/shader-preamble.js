@@ -19,22 +19,22 @@ function sharedPreamble(webglVersion, stage, precision) {
   ];
 
   if (webglVersion >= 2 && stage === 'fragment') {
-    lines.push('out vec4 mcFragColor;', '#define gl_FragColor mcFragColor');
+    lines.push('out vec4 fragmentColorOutput;', '#define gl_FragColor fragmentColorOutput');
   }
   lines.push('');
   for (const [type, name] of FRAME_UNIFORMS) lines.push('uniform ' + type + ' ' + name + ';');
   lines.push(
     '',
-    '#define mcScreenUv (mcOutputOrigin + v_texCoord * mcOutputSize)',
-    '#define mcLayerUv ((vec4(mcScreenUv, 0.0, 1.0) * mcScreenToLayerMat).xy)',
+    '#define screenUv (outputRegionOrigin + v_texCoord * outputRegionSize)',
+    '#define layerUv ((vec4(screenUv, 0.0, 1.0) * screenToLayerMatrix).xy)',
     ''
   );
   for (const [type, name] of LAYER_UNIFORMS) lines.push('uniform ' + type + ' ' + name + ';');
   lines.push(
     '',
-    '#define mcTexSize(sz) (sz)',
+    '#define textureSizeOf(sz) (sz)',
     '',
-    'vec4 mcSampleTex(sampler2D tex, vec2 uv) {',
+    'vec4 sampleTexture(sampler2D tex, vec2 uv) {',
     '    return ' + samplingFunction(webglVersion) + '(tex, uv);',
     '}',
     '',

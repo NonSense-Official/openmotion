@@ -14,10 +14,15 @@ The repository root is only an entrance: a README, a workspace
 - `packages/effects/` — the effects engine under `src/` (WebGL
   compositor, layer drawing, passes, programs, shader compiler,
   script runner, preview renderer, XML parser, catalogs) and the
-  effect data under `data/`: 315 effect XML definitions, 20 shape
-  XML definitions, and the catalog JSON files.
-- `packages/format/` — the scene format: scene XML reading and
-  writing, easing curves, and geometry math.
+  effect data under `data/`: `effect-001.xml`..`effect-315.xml`
+  (ids `motioncraft.effect.001`..`315`), `shape-01.xml`..`shape-20.xml`
+  (ids `motioncraft.shape.01`..`20`), and the catalog JSON files.
+- `packages/format/` — the native project format
+  (`motioncraft-project` version 1 JSON, stored as `project.json`),
+  the isolated external-project import translator
+  (`src/core/native/external-project-import.js` with
+  `external-id-map.js`, the only place that knows the external XML
+  schema), easing curves, and geometry math.
 - `packages/ui/` — the editor interface: desktop, mobile, inspector,
   editor tools, screens, shared helpers, and styles.
 - `services/server/` — the main server. `server.cjs` is a thin
@@ -27,8 +32,8 @@ The repository root is only an entrance: a README, a workspace
 - `addon/` — the user-made addon system. `addon/README.md` documents
   the zip format and manifest; examples live under `addon/preset/`;
   addons a user installs are stored in `addon/installed/`.
-- `assets/` — icons, effect thumbnails, and sample presets.
-- `data/storage/` — user projects on disk.
+- `assets/` — icons (`icon-001`..`icon-169`), effect thumbnails (`thumb-001`..`thumb-086`), and sample presets.
+- `data/storage/` — user projects on disk, each stored as native `project.json` plus its media files.
 - `docs/` — public documentation. Working notes are in
   `docs/internal/`.
 - `tests/` — boot checks.

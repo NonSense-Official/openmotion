@@ -44,7 +44,7 @@ export function initRuntimeKfCurve(ctx) {
     backdrop.innerHTML = '<div class="mc-dialog" style="max-width:460px"><h2>Curve Editor</h2>'
       + `<label class="field">Property<select id="mc-curve-prop">${propertyOptions}</select></label>`
       + '<canvas id="mc-curve-canvas" width="420" height="150" style="width:100%;background:#0c0e14;border:1px solid var(--line2);border-radius:8px"></canvas>'
-      + '<div class="mc-props-sec">Easing preset</div><div class="mc-chips" id="mc-curve-presets" style="margin-bottom:8px"><button type="button" class="mc-chip" data-easing="linear">Linear</button><button type="button" class="mc-chip" data-easing="cubicBezier 0.42 0.0 1.0 1.0">Ease In</button><button type="button" class="mc-chip" data-easing="cubicBezier 0.0 0.0 0.58 1.0">Ease Out</button><button type="button" class="mc-chip" data-easing="cubicBezier 0.42 0.0 0.58 1.0">Ease In-Out</button></div>'
+      + '<div class="mc-props-sec">Easing preset</div><div class="mc-chips" id="mc-curve-presets" style="margin-bottom:8px"><button type="button" class="mc-chip" data-easing="linear">Linear</button><button type="button" class="mc-chip" data-easing="bezier 0.42 0.0 1.0 1.0">Ease In</button><button type="button" class="mc-chip" data-easing="bezier 0.0 0.0 0.58 1.0">Ease Out</button><button type="button" class="mc-chip" data-easing="bezier 0.42 0.0 0.58 1.0">Ease In-Out</button></div>'
       + '<button class="btn sm" type="button" id="mc-curve-delkf" style="margin-right:6px">✕ Delete KF at Playhead</button><button class="btn sm primary" type="button" id="mc-curve-close">Close</button></div>';
     document.body.appendChild(backdrop);
 

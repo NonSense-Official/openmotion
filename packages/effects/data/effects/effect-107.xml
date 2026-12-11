@@ -1,0 +1,56 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.107" title="Inner Glow" summary="Lights up from the inner edge of the layer shape, fading the farther it gets from the boundary." family="drawing" keywords="edge,drawing,neon,raster" previewImage="./icons/icon-066.svg">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<media key="xDistBuf" sourceKind="passBuffer" />
+<numeric key="radius" value="50.0" minimum="0.0" maximum="400.0" increment="0.1" label="Radial Reach" logarithmicScale="1.5" />
+<numeric key="alpha" value="0.75" minimum="0.0" maximum="1.0" increment="0.01" label="Opacity" valueKind="percentage" />
+<numeric key="hardness" value="0.2" minimum="0.0" maximum="1.0" increment="0.01" label="Edge Firmness" />
+<color key="color" value="#FFFFFFAA" label="Halo Glow Colour" allowsAlpha="true" />
+<choice key="blendMode" presentation="dropDownList" value="2" label="Mixing Method">
+<option label="Standard" value="0" />
+<option label="Multiply Amount" value="1" />
+<option label="Screen Blend" value="2" />
+</choice>
+</settings>
+<renderPasses><renderPass writesTo="xDistBuf" /><renderPass /></renderPasses>
+<program programKind="fragment"><![CDATA[
+vec2 packPair(float v){
+ vec2 p=fract(vec2(v*255.0,v));
+ return vec2(p.y-p.x/255.0,p.x);
+}
+float unpackPair(vec2 p){ return p.x+p.y/255.0; }
+void main(){
+ if(radius<0.5){ gl_FragColor=sampleTexture(inputImg.image,screenUv.st); return; }
+ float scaled=radius*length(textureSizeOf(inputImg.dimensions))/1448.1547;
+ float stride=max(pow(scaled,1.24)/scaled,scaled/40.0);
+ int reach=max(1,int(scaled/stride));
+ vec2 texel=1.0/textureSizeOf(inputImg.dimensions);
+ if(passNumber==0){
+  vec2 nearest=vec2(16383.0);
+  for(int i=-reach;i<reach;i++){
+   float x=float(i)*stride;
+   float a=sampleTexture(inputImg.image,vec2(screenUv.s+x*texel.x,screenUv.t)).a;
+   nearest.x=min(nearest.x,a>0.0?abs(x):scaled*2.0);
+   nearest.y=min(nearest.y,a<0.003?abs(x):scaled*2.0);
+  }
+  gl_FragColor=vec4(packPair(nearest.x/16383.0),packPair(nearest.y/16383.0));
+  return;
+ }
+ float insideDist=16383.0;
+ for(int i=-reach;i<reach;i++){
+  float y=float(i)*stride;
+  vec4 stored=sampleTexture(xDistBuf.image,vec2(screenUv.s,screenUv.t+y*texel.y));
+  float horiz=unpackPair(stored.ba)*16383.0;
+  insideDist=min(insideDist,length(vec2(horiz,abs(y))));
+ }
+ float glowAmount=smoothstep(scaled+0.51,hardness*scaled-0.51,insideDist);
+ vec4 base=sampleTexture(inputImg.image,screenUv);
+ vec3 plain=base.rgb/max(base.a,1e-5);
+ vec3 chosen=color.rgb;
+ if(blendMode==1) chosen=plain*color.rgb;
+ else if(blendMode==2) chosen=1.0-(1.0-plain)*(1.0-color.rgb);
+ gl_FragColor=mix(base,vec4(chosen,1.0)*base.a,alpha*glowAmount);
+}
+]]></program>
+</effectDefinition>

@@ -60,13 +60,6 @@ export function initRuntimeLayersEditOps() {
       layer.fillVideo = '';
     }
     layer.mediaUrl = objectUrl;
-    if (!layer.sourceXml) return;
-    if (/\sfillImage="[^"]*"/.test(layer.sourceXml)) {
-      layer.sourceXml = layer.sourceXml.replace(/\sfillImage="[^"]*"/g, ` fillImage="${mediaUri}"`);
-    }
-    if (/\sfillVideo="[^"]*"/.test(layer.sourceXml)) {
-      layer.sourceXml = layer.sourceXml.replace(/\sfillVideo="[^"]*"/g, ` fillVideo="${mediaUri}"`);
-    }
   }
 
   function replaceLayerMedia(layer, pickedFile) {
@@ -77,7 +70,7 @@ export function initRuntimeLayersEditOps() {
     const safeFileName = (pickedFile.name || 'media').replace(/[^a-zA-Z0-9._-]/g, '_');
     const storedName = stamp + '_' + safeFileName;
     const objectUrl = URL.createObjectURL(pickedFile);
-    const mediaUri = 'mc:user:' + stamp;
+    const mediaUri = 'motioncraft-media:user-' + stamp;
     const videoFile =
       /^video\//.test(pickedFile.type) || /\.(mp4|webm|ogv|mov|m4v)$/i.test(pickedFile.name);
 

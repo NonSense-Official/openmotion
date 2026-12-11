@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.156" title="Matte Choker" family="matte" keywords="matte,raster" summary="Chokes the alpha edge inward by the choke amount, with feather softness and an option to invert the result." previewImage="./icons/icon-066.svg">
+    <settings>
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="xDistBuf" sourceKind="passBuffer" />
+        <numeric key="choke" value="5.0" minimum="0.0" maximum="200.0" label="Edge Tightening" />
+        <numeric key="feather" value="0.0" minimum="0.0" maximum="1.0" label="Edge Softness" />
+        <toggle key="invert" value="false" label="Reverse Output" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="xDistBuf" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment"><![CDATA[
+        vec2 pack(float v) {
+            vec2 part = fract(vec2(v, v * 255.0));
+            return vec2(part.x - part.y / 255.0, part.y);
+        }
+        float unpack(vec2 v) { return v.x + v.y / 255.0; }
+        void main() {
+            vec2 size = textureSizeOf(inputImg.dimensions);
+            float range = choke * length(size) / length(vec2(1024.0));
+            int limit = max(1, int(range));
+            if (passNumber == 0) {
+                float nearFill = 16383.0;
+                float nearEmpty = 16383.0;
+                for (int i = -limit; i < limit; i++) {
+                    float a = sampleTexture(inputImg.image, screenUv + vec2(float(i) / size.x, 0.0)).a;
+                    float far = abs(float(i));
+                    nearFill = min(nearFill, a > 0.0 ? far : range * 2.0);
+                    nearEmpty = min(nearEmpty, a < 0.003 ? far : range * 2.0);
+                }
+                gl_FragColor = vec4(pack(nearFill / 16383.0), pack(nearEmpty / 16383.0));
+            } else {
+                float inner = 16383.0;
+                for (int i = -limit; i < limit; i++) {
+                    vec4 stored = sampleTexture(xDistBuf.image, screenUv + vec2(0.0, float(i) / size.y));
+                    float horizontal = unpack(stored.ba) * 16383.0;
+                    inner = min(inner, sqrt(horizontal * horizontal + float(i * i)));
+                }
+                float hold = range > 0.0
+                    ? smoothstep((1.0 - 1.5 / range) * (1.0 - feather), 1.0, inner / range)
+                    : 1.0;
+                hold = invert ? 1.0 - hold : hold;
+                gl_FragColor = sampleTexture(inputImg.image, screenUv) * hold;
+            }
+        }
+    ]]></program>
+</effectDefinition>

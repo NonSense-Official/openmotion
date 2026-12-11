@@ -63,7 +63,7 @@ export function stopAudioPreview() {
   if (preview.card) {
     preview.card.classList.remove('is-playing');
     const icon = preview.card.querySelector('.mc-audio-preview-btn img');
-    if (icon) icon.src = './icons/mc_play.svg';
+    if (icon) icon.src = './icons/icon-114.svg';
     preview.card = null;
   }
 }

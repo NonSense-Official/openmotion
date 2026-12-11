@@ -1,22 +1,19 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
+import { blankNativeProject } from '../native/native-project.js';
 
 export function initRuntimeProjectStore(ctx) {
   let pendingSaveTimer = null;
-  const serializeActiveScene = (...args) => ctx.serializeActiveScene(...args);
+  const serializeActiveProject = (...args) => ctx.serializeActiveProject(...args);
 
-  function blankProjectMarkup(settings) {
-    return (
-      "<?xml version='1.0' encoding='UTF-8' ?>" +
-      '<scene title="' + settings.name +
-      '" width="' + settings.width +
-      '" height="' + settings.height +
-      '" exportWidth="' + settings.width +
-      '" exportHeight="' + settings.height +
-      '" precompose="dynamicResolution" bgcolor="' + settings.backgroundHex +
-      '" totalTime="10000" fps="' + settings.fps +
-      '" modifiedTime="' + Date.now() +
-      '" schema="1" format="motioncraft/1.0" retime="freeze" retimeAdaptFPS="false"></scene>'
-    );
+  function blankProjectDocument(settings) {
+    return blankNativeProject({
+      name: settings.name,
+      width: settings.width,
+      height: settings.height,
+      fps: settings.fps,
+      durationMs: settings.durationMs || 10000,
+      backgroundHex: settings.backgroundHex,
+    });
   }
 
   function makeProjectId() {
@@ -56,7 +53,7 @@ export function initRuntimeProjectStore(ctx) {
     if (!runtime.activeScene) return;
     ensureProjectId();
     try {
-      const sceneMarkup = serializeActiveScene();
+      const projectDocument = serializeActiveProject();
       const headers = { 'content-type': 'application/json' };
       if (storedProjectPassword()) headers['x-mc-pass'] = storedProjectPassword();
 
@@ -73,7 +70,7 @@ export function initRuntimeProjectStore(ctx) {
         headers,
         body: JSON.stringify({
           name: runtime.activeScene.title || 'New Project',
-          xml: sceneMarkup,
+          project: projectDocument,
           width: runtime.activeScene.width || 720,
           height: runtime.activeScene.height || 1280,
           fps: runtime.activeScene.fps || 30,
@@ -137,7 +134,7 @@ export function initRuntimeProjectStore(ctx) {
   }
 
   return {
-    blankProjectMarkup,
+    blankProjectDocument,
     makeProjectId,
     storedProjectPassword,
     scheduleProjectSave,

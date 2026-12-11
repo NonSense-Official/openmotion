@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.109" title="Glow Scan" summary="Highlights a chosen bright band in the blurred image and turns it into coloured glow." family="drawing" keywords="edge,drawing,neon,raster" previewImage="./icons/icon-066.svg">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<media key="hblur" sourceKind="passBuffer" />
+<numeric key="threshold" value="0.5" minimum="0.0" maximum="1.0" increment="0.01" label="Cutoff Level" />
+<numeric key="radius" value="0.1" minimum="0.0" maximum="1.0" increment="0.01" label="Radial Reach" />
+<numeric key="power" value="2.0" minimum="0.0" maximum="4.0" increment="0.01" label="Edge Softness" />
+<numeric key="strength" value="0.05" minimum="0.0" maximum="2.0" increment="0.01" label="Softening" />
+<color key="fillColor" value="#FF0088FF" label="Chosen Colour" allowsAlpha="false" />
+<range key="blend" value="0.00" minimum="0.0" maximum="1" label="Mix Amount" valueKind="percentage" />
+<numeric key="fill" value="1.00" minimum="0.0" maximum="1" label="Filled Output" valueKind="percentage" />
+<numeric key="alpha" value="1.00" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" />
+</settings>
+<renderPasses><renderPass writesTo="hblur" usesEffect="motioncraft.effect.104" /><renderPass /></renderPasses>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+void main(){
+ if(passNumber==0){ discard; }
+ vec4 blurred=sampleTexture(hblur.image,screenUv.st);
+ vec4 result=sampleTexture(inputImg.image,screenUv.st)*fill;
+ float luma=dot(blurred.rgb,vec3(0.2126,0.7152,0.0722));
+ float bandStart=threshold*(1.0+radius)-radius;
+ float offset=luma-bandStart;
+ if(offset>=0.0 && offset<=radius){
+  float fromCenter=abs(offset-radius*0.5)/max(radius*0.5,1e-6);
+  float exponent=clamp(power*fromCenter*fromCenter,0.0,8.0);
+  vec4 tinted=max(mix(blurred,fillColor*luma,clamp(blend*0.99,0.0,0.99)),vec4(0.0001));
+  vec4 glow=pow(tinted,vec4(exponent));
+  result=mix(result,blurred+glow,alpha);
+ }
+ gl_FragColor=result;
+}
+]]></program>
+</effectDefinition>

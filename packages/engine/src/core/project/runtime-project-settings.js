@@ -1,6 +1,6 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
 import { parseHexColor as readHexColor } from '../easing/easing.js';
-import { MC_BGS as backgroundChoices } from '../../catalog/shapes/shapes-catalog.js';
+import { BACKGROUND_OPTIONS as backgroundChoices } from '../../catalog/shapes/shapes-catalog.js';
 
 export function initRuntimeProjectSettings(ctx) {
   const colorChannelToHex = (...args) => ctx.colorChannelToHex(...args);

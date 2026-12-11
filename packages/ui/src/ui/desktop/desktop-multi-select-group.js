@@ -3,21 +3,6 @@ import { getActiveScene, groupStackRef } from '../../core/state/engine-runtime.j
 export function createGroupActions(S) {
   const live = S.live;
 
-  function buildGroupFromXml(layers, meta, startMs, endMs) {
-    const layerXml = layers.map(layer => layer.sourceXml || "");
-    if (layerXml.some(xml => !xml)) return null;
-    const innerScene =
-      `<scene title="Group" width="${meta.width}" height="${meta.height}" exportWidth="${meta.width}" exportHeight="${meta.height}" ` +
-      `precompose="dynamicResolution" bgcolor="#ff000000" totalTime="${endMs - startMs}" fps="${meta.fps}">` +
-      `${layerXml.join("")}</scene>`;
-    const groupXml =
-      `<embedScene id="${live.shortLayerId()}" label="Group" startTime="${startMs}" endTime="${endMs}">` +
-      innerScene +
-      live.centeredTransformMarkup(Math.round(meta.width / 2), Math.round(meta.height / 2), 1) +
-      `</embedScene>`;
-    return live.layerFromMarkup(groupXml);
-  }
-
   function buildGroupObject(layers, meta, startMs, endMs) {
     return {
       id: `group_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -37,8 +22,14 @@ export function createGroupActions(S) {
         title: "Group",
         width: meta.width,
         height: meta.height,
+        exportWidth: meta.width,
+        exportHeight: meta.height,
+        bgcolor: [0, 0, 0, 1],
         totalTime: endMs - startMs,
         fps: meta.fps,
+        media: [],
+        audio: [],
+        bookmarks: [],
         layers: layers.map(layer => {
           const copy = live.copyLayer(layer);
           copy.startTime = Math.max(0, (copy.startTime || 0) - startMs);
@@ -90,7 +81,7 @@ export function createGroupActions(S) {
     const snapshot = S.sceneSnapshot();
     const startMs = Math.min(...layers.map(layer => layer.startTime || 0));
     const endMs = Math.max(...layers.map(layer => layer.endTime != null ? layer.endTime : meta.totalTimeMs));
-    const group = buildGroupFromXml(layers, meta, startMs, endMs) || buildGroupObject(layers, meta, startMs, endMs);
+    const group = buildGroupObject(layers, meta, startMs, endMs);
     applyGroupMode(group, mode);
 
     const insertionIndex = parentLayers.indexOf(layers[0]);

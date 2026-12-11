@@ -1,0 +1,69 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.231" title="Triangular Prism" summary="Experimental three-dimensional triangular prism with camera distance, lighting, and layer texture that can be stretched." family="3d" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="true" retired="false">
+<settings>
+<media key="inputImg" sourceKind="layerContent" />
+<rotation key="orient" label="Facing" inverted="true" />
+<numeric key="radius" value="1.0" minimum="0.01" maximum="10" label="Radial Reach" increment="0.001" marks="1" displayMultiplier="100" />
+<numeric key="height" value="3.0" minimum="0.01" maximum="10" label="Extent" increment="0.001" marks="1" displayMultiplier="100" />
+<numeric key="zdist" value="6" minimum="0" maximum="20.0" label="Distance Amount" increment="0.01" marks="1.0" />
+<numeric key="scale" value="1.0" minimum="0" maximum="10.0" label="Size Factor" increment="0.01" marks="1.0" />
+<group heading="Lighting Source" />
+<choice key="shadingType" value="1" presentation="dropDownList" label="Surface Shading">
+<option label="Flat Shading" value="0" /><option label="Point Lighting" value="1" /><option label="Directional Lighting" value="2" />
+<option label="Depth Image" value="3" /><option label="Normal Image" value="4" /><option label="Normal and Depth Images" value="5" />
+</choice>
+<numeric key="lightIntensity" value="1.0" minimum="0" maximum="2" increment="0.001" label="Force Level" valueKind="percentage" />
+<numeric key="shine" value="0.8" minimum="0.0" maximum="1.0" label="Gloss Level" increment="0.01" marks="0.5" />
+<numeric key="spec" value="30.0" minimum="1.0" maximum="150.0" label="Highlight Strength" increment="0.5" marks="30.0" />
+<numeric key="ambient" value="0.1" minimum="0.0" maximum="1.0" label="Ambient Light" increment="0.01" />
+<color key="lightColor" value="#FFFFFFFF" label="Chosen Colour" allowsAlpha="false" />
+<vector2 key="lightDir" value="75,-75" label="Heading" />
+<numeric key="lightDepth" value="100" minimum="-100" maximum="800" label="Height Angle" increment="0.5" marks="1,100" />
+<group heading="Texture Placement" />
+<toggle key="mirror" value="false" label="Reflection" />
+<numeric key="texCrop" value="1" minimum="0.01" maximum="2.0" label="Trim Amount" increment="0.001" marks="1.0" />
+<numeric key="texScale" value="1" minimum="0.01" maximum="20.0" label="Size Factor" increment="0.001" marks="1.0" />
+<vector2 key="texStretch" minimum="0.01,0.01" maximum="10, 10" value="1,1" increment="0.01" label="Elongation" />
+<numeric key="texAngle" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" />
+<numeric key="texTwirl" value="0.0" minimum="-3600" maximum="3600" label="Twirl Amount" increment="0.1" marks="0" valueKind="degrees" />
+<vector2 key="texOffset" label="Shift Amount" />
+</settings>
+<program programKind="vertex" precisionLevel="high"><![CDATA[
+varying mat4 invOrient;
+void main(){initializeVertexOutput();invOrient=orient;}
+]]></program>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+varying mat4 invOrient;
+vec3 centre(){return vec3(0.,1.,zdist);}
+mat2 spin2(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float triPrism(vec3 p,vec2 dims){vec3 q=abs(p);
+ return max(q.z-dims.y,max(q.x*0.866025+p.y*0.5,-p.y)-dims.x*0.5);}
+vec3 localOf(vec3 p){return (vec4(p-centre(),1.)*invOrient).xyz;}
+float scene(vec3 p){vec3 q=localOf(p);q.yz*=spin2(3.14159/2.0);
+ return triPrism(q,vec2(radius,height));}
+float trace(vec3 o,vec3 d){float t=0.;for(int i=0;i<35;i++){float s=scene(o+d*t);t+=s;if(s<0.00001||t>1000.)break;}return t;}
+vec3 normalAt(vec3 p){vec2 e=vec2(.01,0.);float c=scene(p);return normalize(vec3(c-scene(p-e.xyy),c-scene(p-e.yxy),c-scene(p-e.yyx)));}
+mat4 turnAbout(vec3 axis,float ang){float s=sin(ang),c=cos(ang),k=1.-c;vec3 t=axis*k;
+ return mat4(axis.x*t.x+c,axis.y*t.x-s*axis.z,axis.z*t.x+s*axis.y,0.,axis.x*t.y+s*axis.z,axis.y*t.y+c,axis.z*t.y-s*axis.x,0.,axis.x*t.z-s*axis.y,axis.y*t.z+s*axis.x,axis.z*t.z+c,0.,0.,0.,0.,1.);}
+mat4 alignTurn(vec3 from,vec3 to){vec3 w=cross(normalize(from),normalize(to));
+ return turnAbout(normalize(w),asin(length(w)));}
+vec4 shade(vec4 tex,vec3 p,vec3 n,float d){float fade=smoothstep(30.,9.,d);
+ if(shadingType==0)return tex*fade;
+ if(shadingType>=3){float span=max(radius,height)*2.5;float dep=1.-((d-zdist+span/2.)/span);
+  vec3 rgb=shadingType==3?vec3(dep):(shadingType==4?(n/2.)+0.5:((n/2.)+0.5)*dep);return vec4(rgb,1.)*fade;}
+ vec3 lamp=vec3(lightDir.x/2.,-lightDir.y/2.,-lightDepth*2.);
+ float lit=dot(n,normalize(shadingType==2?lamp:lamp-p));
+ vec3 rgb=(tex.rgb*ambient+tex.rgb*lightColor.rgb*lit*(1.-ambient))*lightIntensity;
+ return vec4(mix(rgb*(1.-shine*0.1),vec3(1.),shine*pow(lit,spec)),tex.a)*fade;}
+vec2 adjustUv(vec2 uv){uv*=spin2(texAngle*0.0174533);uv+=texOffset/1000.;
+ uv/=vec2(texScale)*texStretch;
+ uv=mirror?abs(mod(uv,2.)-1.):mod(uv,1.);uv=(uv-0.5)*(1.-5./screenSizePixels)*texCrop;uv*=spin2(texTwirl*0.0174533);return uv+0.5;}
+void main(){vec2 uv=layerUv-0.5;uv.x*=layerSizePixels.x/layerSizePixels.y;uv/=scale;
+ vec3 origin=vec3(0.,1.,-1.),dir=normalize(vec3(uv,1.));float d=trace(origin,dir);vec3 hit=origin+dir*d;
+ vec3 n=normalAt(hit);vec3 q=localOf(hit);vec3 nLocal=(vec4(n,1.)*invOrient).xyz;
+ vec4 turned=vec4(q,1.)*alignTurn(nLocal,q*vec3(0.,1.,0.));
+ vec2 texUv=mix(turned.zx,q.xy,abs(nLocal.z));
+ vec4 tex=sampleTexture(inputImg.image,(vec4(adjustUv(texUv),0.,1.)*layerToScreenMatrix).xy);
+ gl_FragColor=shade(tex,hit,n,d);}
+]]></program>
+</effectDefinition>

@@ -84,10 +84,10 @@ function renderBlendingOpacity(panel, layer) {
 
   panel.innerHTML = `
     <div class="mc-opacity-row">
-      <img src="./icons/mc_opacity.svg" class="mc-opacity-icon" alt="Opacity">
+      <img src="./icons/icon-105.svg" class="mc-opacity-icon" alt="Opacity">
       <button id="mc-opacity-kf-btn" class="mc-opacity-kf-btn" title="Toggle Opacity Keyframe"></button>
       <button id="mc-opacity-curve-btn" class="mc-opacity-curve-btn" title="Easing Curve Animation Opacity">
-        <img src="./icons/mc_anim_curve.svg" alt="Easing">
+        <img src="./icons/icon-028.svg" alt="Easing">
       </button>
       <input type="range" class="mc-opacity-slider" id="mc-opacity-slider" min="0" max="100" value="${opacityPercent}">
       <div class="mc-opacity-box" id="mc-opacity-val">${opacityPercent}%</div>

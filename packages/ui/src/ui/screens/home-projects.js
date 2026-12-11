@@ -4,11 +4,11 @@ import { enterEditor, openStoredProject } from './home-navigation.js';
 
 export function tutorialMarkup() {
   const lessons = [
-    ['mc_keyframe_add_big.svg', 'Keyframe', 'Animation Basics & Keyframe', 'Learn how to add keyframes to animate layer position, size, rotation, and opacity.'],
-    ['mc_curve_ease_in_out.svg', 'Easing', 'Speed Curve (Easing)', 'Master the Bezier curve editor, ease in/out acceleration, and bounce curves for natural motion.'],
-    ['mc_effects.svg', 'Effects', 'Visual Effects & Shaders', 'Apply distortion, motion blur, color grading, and lighting effects to any layer.'],
-    ['mc_masking_group.svg', 'Masking', 'Group & Masking', 'Group multiple layers for unified editing or use shapes as interactive masks.'],
-    ['mc_export_xml.svg', 'XML', 'Import & Export MotionCraft Format', 'Share your work through preset XML (.xml, .xml2) and online MotionCraft preset links.'],
+    ['icon-083.svg', 'Keyframe', 'Animation Basics & Keyframe', 'Learn how to add keyframes to animate layer position, size, rotation, and opacity.'],
+    ['icon-047.svg', 'Easing', 'Speed Curve (Easing)', 'Master the Bezier curve editor, ease in/out acceleration, and bounce curves for natural motion.'],
+    ['icon-066.svg', 'Effects', 'Visual Effects & Shaders', 'Apply distortion, motion blur, color grading, and lighting effects to any layer.'],
+    ['icon-092.svg', 'Masking', 'Group & Masking', 'Group multiple layers for unified editing or use shapes as interactive masks.'],
+    ['icon-078.svg', 'Project', 'Import & Export MotionCraft Format', 'Share your work through MotionCraft project files (.json, external .xml) and online MotionCraft preset links.'],
   ];
   return lessons.map(([icon, alt, title, description]) => `
     <div class="mc-tutorial-card">
@@ -23,7 +23,7 @@ export function tutorialMarkup() {
 export function elementsMarkup() {
   return `
     <div class="mc-home-empty" style="grid-column: 1 / -1;">
-      <img src="/icons/mc_projectlist_elements.svg" alt="Element">
+      <img src="/icons/icon-121.svg" alt="Element">
       <p style="font-weight:700;color:#fff;margin-bottom:4px;">Saved Element Packages</p>
       <p>Save your favorite animations, styled text, or layer groups as Elements to use directly in any project.</p>
     </div>`;
@@ -42,7 +42,7 @@ function projectCard(project) {
   const preview = project.thumb
     ? `<img src="${project.thumb}" alt="Thumb" loading="lazy">`
     : `<div class="mc-project-thumb-placeholder">
-         <img src="/icons/mc_projectlist_projects.svg" alt="Project">
+         <img src="/icons/icon-122.svg" alt="Project">
        </div>`;
   card.innerHTML = `
     <div class="mc-project-thumb">
@@ -54,7 +54,7 @@ function projectCard(project) {
       <div class="mc-project-details-row">
         <div class="mc-project-details">${project.hasPassword ? '🔒 ' : ''}${width}×${height} • ${updated}</div>
         <button class="mc-project-del" title="Delete Project" data-id="${project.id}">
-          <img src="/icons/mc_delete.svg" alt="Delete">
+          <img src="/icons/icon-049.svg" alt="Delete">
         </button>
       </div>
     </div>`;
@@ -83,7 +83,7 @@ export async function loadHomeProjects() {
     if (!projects.length) {
       container.innerHTML = `
         <div class="mc-home-empty" style="grid-column: 1 / -1;">
-          <img src="/icons/mc_projectlist_projects.svg" alt="Empty">
+          <img src="/icons/icon-122.svg" alt="Empty">
           <p>No projects yet.<br>Tap the <strong>+</strong> button below to create a new project.</p>
         </div>`;
       return;

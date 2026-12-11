@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<effectDefinition identifier="motioncraft.effect.145" title="Light Glow" summary="Makes the brightest parts radiate soft light into their surroundings." family="color" keywords="color,raster" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.1" trial="false">
+    <settings>
+        <numeric key="strength" value="0.25" minimum="0.0" maximum="2.0" label="Diffusion Amount" increment="0.005" />
+        <numeric key="threshold" value="0.7" minimum="0.0" maximum="1.0" label="Cutoff Level" increment="0.001" />
+        <numeric key="intensity" value="1.0" minimum="0.0" maximum="5.0" increment="0.01" label="Force Level" />
+        <color key="color" value="#FFFF5566" label="Chosen Colour" allowsAlpha="false" />
+        <range key="blend" value="0.25" minimum="0.0" maximum="1" label="Mix Amount" valueKind="percentage" />
+        <numeric key="halo" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Outer Halo" />
+        <numeric key="alpha" value="0.75" minimum="0.0" maximum="1" label="Opacity" valueKind="percentage" />
+        <media key="inputImg" sourceKind="layerContent" />
+        <media key="downImg" sourceKind="passBuffer" downscaleFactor="2" />
+        <media key="hblur" sourceKind="passBuffer" downscaleFactor="2" />
+        <media key="vblur" sourceKind="passBuffer" downscaleFactor="2" />
+    </settings>
+    <renderPasses>
+        <renderPass writesTo="downImg" />
+        <renderPass writesTo="hblur" />
+        <renderPass writesTo="vblur" />
+        <renderPass />
+    </renderPasses>
+    <program programKind="fragment" precisionLevel="high"><![CDATA[
+        vec4 sampleSource(vec2 uv) {
+            return passNumber == 1 ? sampleTexture(downImg.image, uv)
+                                    : sampleTexture(hblur.image, uv);
+        }
+        float weightGauss(float distanceValue, float distribution) {
+            return exp(-distanceValue * distanceValue / (2.0 * distribution * distribution))
+                 / (sqrt(6.2831853) * distribution);
+        }
+        vec4 blurAligned(vec2 step, vec2 uv, float range) {
+            if (strength <= 0.0) return vec4(0.0);
+            float distribution = range / 2.14596602;
+            float weightCenter = weightGauss(0.0, distribution);
+            vec4 accumulated = sampleSource(uv) * weightCenter;
+            float totalWeight = weightCenter;
+            for (float i = 1.0; i <= range; i += 2.0) {
+                float weightA = weightGauss(i, distribution);
+                float weightB = weightGauss(i + 1.0, distribution);
+                float weightPair = weightA + weightB;
+                float distanceMerge = (i * weightA + (i + 1.0) * weightB) / weightPair;
+                totalWeight += 2.0 * weightPair;
+                vec2 left = clamp(uv - step * distanceMerge, vec2(0.0), vec2(1.0));
+                vec2 right = clamp(uv + step * distanceMerge, vec2(0.0), vec2(1.0));
+                accumulated += (sampleSource(left) + sampleSource(right)) * weightPair;
+            }
+            return accumulated / totalWeight;
+        }
+        vec4 partBright(vec4 fill) {
+            float bright = dot(fill.rgb, vec3(0.2126, 0.7152, 0.0722));
+            return bright > threshold ? mix(fill, color * fill.a, blend) : vec4(0.0);
+        }
+        void main() {
+            float range = strength * 1.14 / 24.0 * length(previewSizePixels);
+            if (passNumber == 0) {
+                gl_FragColor = partBright(sampleTexture(inputImg.image, screenUv.st));
+            } else if (passNumber == 1) {
+                vec2 step = vec2(1.0 / downImg.dimensions.x, 0.0);
+                gl_FragColor = blurAligned(step, screenUv.st, range);
+            } else if (passNumber == 2) {
+                vec4 base = sampleTexture(inputImg.image, screenUv.st);
+                vec4 light = strength <= 0.0
+                    ? partBright(base)
+                    : blurAligned(vec2(0.0, 1.0 / hblur.dimensions.y), screenUv.st, range);
+                vec3 colorLight = light.rgb / max(light.a, 0.0001) * intensity;
+                float widthHalo = 0.15;
+                float strongHalo = (1.0 - smoothstep(0.0, widthHalo, abs(light.a - widthHalo))) * halo;
+                vec3 extraHalo = mix(colorLight / widthHalo * halo, color.rgb * halo, blend);
+                colorLight += extraHalo * strongHalo;
+                vec3 colorBase = base.rgb / max(base.a, 0.0001);
+                vec3 combined = 1.0 - (1.0 - colorLight) * (1.0 - colorBase);
+                vec4 layer = vec4(combined, 1.0) * min(base.a, light.a) * alpha;
+                gl_FragColor = base * (1.0 - layer.a) + layer;
+            } else {
+                gl_FragColor = sampleTexture(vblur.image, screenUv.st);
+            }
+        }
+    ]]></program>
+</effectDefinition>
