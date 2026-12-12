@@ -2,7 +2,6 @@ import {
   channelTimeSeconds,
   evaluateChannelInto,
   evaluateScalarChannel,
-  findActiveCamera,
 } from '../../../core/geometry/geometry.js';
 import { clamp01 } from './webgl-passes-shared.js';
 
@@ -15,41 +14,97 @@ export const frameRenderingMethods = {
     };
     if (this.cameraViewEnabled === false) return clearCamera();
     const scene = this.scene;
-    const found = findActiveCamera(scene, timeMs);
-    if (!found) return clearCamera();
-    const camera = found.camera;
-    if (camera.hidden) return clearCamera();
-    if (this.hiddenLayers && this.hiddenLayers.has(camera.id)) return clearCamera();
+    // Topmost active camera wins, but a hidden camera must not block an
+    // active camera below it in the stack.
+    let camera = null;
+    const layers = (scene && scene.layers) || [];
+    for (let index = layers.length - 1; index >= 0; index -= 1) {
+      const candidate = layers[index];
+      if (candidate.tag !== 'camera') continue;
+      if (timeMs < candidate.startTime || timeMs > candidate.endTime) continue;
+      if (candidate.hidden || candidate.hiddenFlag) continue;
+      if (this.hiddenLayers && this.hiddenLayers.has(candidate.id)) continue;
+      camera = candidate;
+      break;
+    }
+    if (!camera) return clearCamera();
 
     const durationMs = camera.endTime - camera.startTime;
     const rawProgress = durationMs > 0 ? (timeMs - camera.startTime) / durationMs : 0;
     const progress = clamp01(rawProgress);
     const channelTimeSec = channelTimeSeconds(camera, progress);
-    const location = evaluateChannelInto(camera.transform.location, channelTimeSec, this.cameraLocationScratch);
+    const location = evaluateChannelInto(
+      camera.transform.location, channelTimeSec, [0, 0, 0],
+    ).slice();
     const fov = camera.fov > 0 ? camera.fov : 60;
     const cameraDistance = Math.max(0.001, Math.abs(location[2]));
-    let viewScale = camera.cameraType === 'orthographic'
+    const viewScale = camera.cameraType === 'orthographic'
       ? (camera.cameraZoom > 0 ? camera.cameraZoom / 500 : 1)
       : scene.height / 2 / Math.tan(fov * Math.PI / 360) / cameraDistance;
     const sceneScale = this.workHeight / scene.height;
     const cameraScale = camera.transform && camera.transform.scale
-      ? evaluateChannelInto(camera.transform.scale, channelTimeSec, this.cameraLocationScratch)
+      ? evaluateChannelInto(camera.transform.scale, channelTimeSec, [1, 1]).slice()
       : [1, 1];
-    viewScale *= cameraScale[0] || 1;
-    const rotationRad = (evaluateScalarChannel(camera.transform.rotation, channelTimeSec) || 0)
+    let scaleX = viewScale * (cameraScale[0] || 1);
+    let scaleY = viewScale * (cameraScale[1] || cameraScale[0] || 1);
+    let rotationRad = (evaluateScalarChannel(camera.transform.rotation, channelTimeSec) || 0)
       * Math.PI / 180;
-    const rotatedX = Math.cos(-rotationRad) * viewScale;
-    const rotatedY = Math.sin(-rotationRad) * viewScale;
-    this.cameraMatrix[0] = rotatedX;
-    this.cameraMatrix[1] = rotatedY;
-    this.cameraMatrix[2] = -rotatedY;
-    this.cameraMatrix[3] = rotatedX;
+    let cameraX = location[0];
+    let cameraY = location[1];
+    if (camera.parentId || camera.parentLayer) {
+      // A parented camera inherits the ancestor chain like any layer:
+      // compose the chain in scene units and read position, rotation
+      // and scale back out of it.
+      const element = this.evaluateLayerTransform(
+        camera, progress, (timeMs - camera.startTime) / 1000,
+      );
+      const recorder = {
+        matrix: [1, 0, 0, 1, 0, 0],
+        translate(x, y) {
+          this.transform(1, 0, 0, 1, x, y);
+        },
+        rotate(angle) {
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          this.transform(cos, sin, -sin, cos, 0, 0);
+        },
+        scale(x, y) {
+          this.transform(x, 0, 0, y, 0, 0);
+        },
+        transform(a, b, c, d, e, f) {
+          const m = this.matrix;
+          this.matrix = [
+            m[0] * a + m[2] * b,
+            m[1] * a + m[3] * b,
+            m[0] * c + m[2] * d,
+            m[1] * c + m[3] * d,
+            m[0] * e + m[2] * f + m[4],
+            m[1] * e + m[3] * f + m[5],
+          ];
+        },
+      };
+      this.applyLayerChainTransform(
+        recorder, camera, element, 1, (timeMs - camera.startTime) / 1000,
+      );
+      const chain = recorder.matrix;
+      cameraX = chain[4];
+      cameraY = chain[5];
+      rotationRad = Math.atan2(chain[1], chain[0]);
+      scaleX = viewScale * (Math.hypot(chain[0], chain[1]) || 1);
+      scaleY = viewScale * (Math.hypot(chain[2], chain[3]) || 1);
+    }
+    const cosAngle = Math.cos(-rotationRad);
+    const sinAngle = Math.sin(-rotationRad);
+    this.cameraMatrix[0] = cosAngle * scaleX;
+    this.cameraMatrix[1] = sinAngle * scaleX;
+    this.cameraMatrix[2] = -sinAngle * scaleY;
+    this.cameraMatrix[3] = cosAngle * scaleY;
     const originX = scene.width / 2;
     const originY = scene.height / 2;
-    const cameraX = location[0];
-    const cameraY = location[1];
-    this.cameraMatrix[4] = (originX - (cameraX * rotatedX - cameraY * rotatedY)) * sceneScale;
-    this.cameraMatrix[5] = (originY - (cameraX * rotatedY + cameraY * rotatedX)) * sceneScale;
+    this.cameraMatrix[4] = (originX
+      - (cameraX * this.cameraMatrix[0] + cameraY * this.cameraMatrix[2])) * sceneScale;
+    this.cameraMatrix[5] = (originY
+      - (cameraX * this.cameraMatrix[1] + cameraY * this.cameraMatrix[3])) * sceneScale;
     this.cameraActive = true;
     this.activeCamera = camera;
     this.cameraDistance = cameraDistance;

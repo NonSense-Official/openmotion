@@ -7,12 +7,12 @@
 <media key="blurFinalBuffer" sourceKind="passBuffer" />
         <numeric key="edgeDimensions" value="0.35" minimum="0.0" maximum="2.0" increment="0.01" label="Edge Dimensions" />
         <group heading="Texture Slot 1" hintKind="editFirst" />
-        <toggle key="textureSlot1" value="true" label="Texture Slot 1" activates="t1region" />
+        <toggle key="textureSlot1" value="true" label="Texture Slot 1" activates="t1regionMethod" />
         <choice key="t1regionMethod" value="1" presentation="inlineOptions" initiallyEnabled="false">
-            <option label="Edge Output" value="1" activates="t1grain,t1scale,t1angle,t1offset,t1gamma,t1contrast,t1alpha,t1color,t1burn,t1invert,t1light,t1lightAngle,t1blendMode,t1choke,t1spread" />
-            <option label="Middle Point" value="2" activates="t1grain,t1scale,t1angle,t1offset,t1gamma,t1contrast,t1alpha,t1color,t1burn,t1invert,t1light,t1lightAngle,t1blendMode,t1choke,t1spread" />
-            <option label="Filled Output" value="3" activates="t1grain,t1scale,t1angle,t1offset,t1gamma,t1contrast,t1alpha,t1color,t1burn,t1invert,t1light,t1lightAngle,t1blendMode" />
-            <option label="Halo Glow" value="4" activates="t1grain,t1scale,t1angle,t1offset,t1gamma,t1contrast,t1alpha,t1color,t1burn,t1invert,t1light,t1lightAngle,t1choke,t1spread" />
+            <option label="Edge Output" value="1" activates="noiseGrain,sizeFactor,tiltAngle,shiftAmount,gammaCorrection,tonalContrast,opacity,chosenColour,dodgeAndBurn,reverseGrain,directionalSurfaceShading,surfaceShadingTilt,mixingMethod,edgeTightening,dispersion" />
+            <option label="Middle Point" value="2" activates="noiseGrain,sizeFactor,tiltAngle,shiftAmount,gammaCorrection,tonalContrast,opacity,chosenColour,dodgeAndBurn,reverseGrain,directionalSurfaceShading,surfaceShadingTilt,mixingMethod,edgeTightening,dispersion" />
+            <option label="Filled Output" value="3" activates="noiseGrain,sizeFactor,tiltAngle,shiftAmount,gammaCorrection,tonalContrast,opacity,chosenColour,dodgeAndBurn,reverseGrain,directionalSurfaceShading,surfaceShadingTilt,mixingMethod" />
+            <option label="Halo Glow" value="4" activates="noiseGrain,sizeFactor,tiltAngle,shiftAmount,gammaCorrection,tonalContrast,opacity,chosenColour,dodgeAndBurn,reverseGrain,directionalSurfaceShading,surfaceShadingTilt,edgeTightening,dispersion" />
         </choice>
         <range key="noiseGrain" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
         <numeric key="sizeFactor" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
@@ -36,12 +36,12 @@
             <option label="Copy the Original" value="4" />
         </choice>
         <group heading="Texture Slot 2" />
-        <toggle key="textureSlot2" value="true" label="Texture Slot 2" activates="t2region" />
+        <toggle key="textureSlot2" value="true" label="Texture Slot 2" activates="t2regionMethod" />
         <choice key="t2regionMethod" value="2" presentation="inlineOptions" initiallyEnabled="false">
-            <option label="Edge Output" value="1" activates="t2grain,t2scale,t2angle,t2offset,t2gamma,t2contrast,t2alpha,t2color,t2burn,t2invert,t2light,t2lightAngle,t2blendMode,t2choke,t2spread" />
-            <option label="Middle Point" value="2" activates="t2grain,t2scale,t2angle,t2offset,t2gamma,t2contrast,t2alpha,t2color,t2burn,t2invert,t2light,t2lightAngle,t2blendMode,t2choke,t2spread" />
-            <option label="Filled Output" value="3" activates="t2grain,t2scale,t2angle,t2offset,t2gamma,t2contrast,t2alpha,t2color,t2burn,t2invert,t2light,t2lightAngle,t2blendMode" />
-            <option label="Halo Glow" value="4" activates="t2grain,t2scale,t2angle,t2offset,t2gamma,t2contrast,t2alpha,t2color,t2burn,t2invert,t2light,t2lightAngle,t2choke,t2spread" />
+            <option label="Edge Output" value="1" activates="noiseGrain2,sizeFactor2,tiltAngle2,shiftAmount2,gammaCorrection2,tonalContrast2,opacity2,chosenColour2,dodgeAndBurn2,reverseGrain2,directionalSurfaceShading2,surfaceShadingTilt2,mixingMethod2,edgeTightening2,dispersion2" />
+            <option label="Middle Point" value="2" activates="noiseGrain2,sizeFactor2,tiltAngle2,shiftAmount2,gammaCorrection2,tonalContrast2,opacity2,chosenColour2,dodgeAndBurn2,reverseGrain2,directionalSurfaceShading2,surfaceShadingTilt2,mixingMethod2,edgeTightening2,dispersion2" />
+            <option label="Filled Output" value="3" activates="noiseGrain2,sizeFactor2,tiltAngle2,shiftAmount2,gammaCorrection2,tonalContrast2,opacity2,chosenColour2,dodgeAndBurn2,reverseGrain2,directionalSurfaceShading2,surfaceShadingTilt2,mixingMethod2" />
+            <option label="Halo Glow" value="4" activates="noiseGrain2,sizeFactor2,tiltAngle2,shiftAmount2,gammaCorrection2,tonalContrast2,opacity2,chosenColour2,dodgeAndBurn2,reverseGrain2,directionalSurfaceShading2,surfaceShadingTilt2,edgeTightening2,dispersion2" />
         </choice>
         <range key="noiseGrain2" value="3" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
         <numeric key="sizeFactor2" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" />
@@ -65,12 +65,12 @@
             <option label="Copy the Original" value="4" />
         </choice>
         <group heading="Texture Slot 3" />
-        <toggle key="textureSlot3" value="false" label="Texture Slot 3" activates="t3region" />
+        <toggle key="textureSlot3" value="false" label="Texture Slot 3" activates="t3regionMethod" />
         <choice key="t3regionMethod" value="3" presentation="inlineOptions" initiallyEnabled="false">
-            <option label="Edge Output" value="1" activates="t3grain,t3scale,t3angle,t3offset,t3gamma,t3contrast,t3alpha,t3color,t3burn,t3invert,t3light,t3lightAngle,t3blendMode,t3choke,t3spread" />
-            <option label="Middle Point" value="2" activates="t3grain,t3scale,t3angle,t3offset,t3gamma,t3contrast,t3alpha,t3color,t3burn,t3invert,t3light,t3lightAngle,t3blendMode,t3choke,t3spread" />
-            <option label="Filled Output" value="3" activates="t3grain,t3scale,t3angle,t3offset,t3gamma,t3contrast,t3alpha,t3color,t3burn,t3invert,t3light,t3lightAngle,t3blendMode" />
-            <option label="Halo Glow" value="4" activates="t3grain,t3scale,t3angle,t3offset,t3gamma,t3contrast,t3alpha,t3color,t3burn,t3invert,t3light,t3lightAngle,t3choke,t3spread" />
+            <option label="Edge Output" value="1" activates="noiseGrain3,sizeFactor3,tiltAngle3,shiftAmount3,gammaCorrection3,tonalContrast3,opacity3,chosenColour3,dodgeAndBurn3,reverseGrain3,directionalSurfaceShading3,surfaceShadingTilt3,mixingMethod3,edgeTightening3,dispersion3" />
+            <option label="Middle Point" value="2" activates="noiseGrain3,sizeFactor3,tiltAngle3,shiftAmount3,gammaCorrection3,tonalContrast3,opacity3,chosenColour3,dodgeAndBurn3,reverseGrain3,directionalSurfaceShading3,surfaceShadingTilt3,mixingMethod3,edgeTightening3,dispersion3" />
+            <option label="Filled Output" value="3" activates="noiseGrain3,sizeFactor3,tiltAngle3,shiftAmount3,gammaCorrection3,tonalContrast3,opacity3,chosenColour3,dodgeAndBurn3,reverseGrain3,directionalSurfaceShading3,surfaceShadingTilt3,mixingMethod3" />
+            <option label="Halo Glow" value="4" activates="noiseGrain3,sizeFactor3,tiltAngle3,shiftAmount3,gammaCorrection3,tonalContrast3,opacity3,chosenColour3,dodgeAndBurn3,reverseGrain3,directionalSurfaceShading3,surfaceShadingTilt3,edgeTightening3,dispersion3" />
         </choice>
         <range key="noiseGrain3" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
         <numeric key="sizeFactor3" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
@@ -94,12 +94,12 @@
             <option label="Copy the Original" value="4" />
         </choice>
         <group heading="Texture Slot 4" />
-        <toggle key="textureSlot4" value="false" label="Texture Slot 4" activates="t4region" />
+        <toggle key="textureSlot4" value="false" label="Texture Slot 4" activates="t4regionMethod" />
         <choice key="t4regionMethod" value="3" presentation="inlineOptions" initiallyEnabled="false">
-            <option label="Edge Output" value="1" activates="t4grain,t4scale,t4angle,t4offset,t4gamma,t4contrast,t4alpha,t4color,t4burn,t4invert,t4light,t4lightAngle,t4blendMode,t4choke,t4spread" />
-            <option label="Middle Point" value="2" activates="t4grain,t4scale,t4angle,t4offset,t4gamma,t4contrast,t4alpha,t4color,t4burn,t4invert,t4light,t4lightAngle,t4blendMode,t4choke,t4spread" />
-            <option label="Filled Output" value="3" activates="t4grain,t4scale,t4angle,t4offset,t4gamma,t4contrast,t4alpha,t4color,t4burn,t4invert,t4light,t4lightAngle,t4blendMode" />
-            <option label="Halo Glow" value="4" activates="t4grain,t4scale,t4angle,t4offset,t4gamma,t4contrast,t4alpha,t4color,t4burn,t4invert,t4light,t4lightAngle,t4choke,t4spread" />
+            <option label="Edge Output" value="1" activates="noiseGrain4,sizeFactor4,tiltAngle4,shiftAmount4,gammaCorrection4,tonalContrast4,opacity4,chosenColour4,dodgeAndBurn4,reverseGrain4,directionalSurfaceShading4,surfaceShadingTilt4,mixingMethod4,edgeTightening4,dispersion4" />
+            <option label="Middle Point" value="2" activates="noiseGrain4,sizeFactor4,tiltAngle4,shiftAmount4,gammaCorrection4,tonalContrast4,opacity4,chosenColour4,dodgeAndBurn4,reverseGrain4,directionalSurfaceShading4,surfaceShadingTilt4,mixingMethod4,edgeTightening4,dispersion4" />
+            <option label="Filled Output" value="3" activates="noiseGrain4,sizeFactor4,tiltAngle4,shiftAmount4,gammaCorrection4,tonalContrast4,opacity4,chosenColour4,dodgeAndBurn4,reverseGrain4,directionalSurfaceShading4,surfaceShadingTilt4,mixingMethod4" />
+            <option label="Halo Glow" value="4" activates="noiseGrain4,sizeFactor4,tiltAngle4,shiftAmount4,gammaCorrection4,tonalContrast4,opacity4,chosenColour4,dodgeAndBurn4,reverseGrain4,directionalSurfaceShading4,surfaceShadingTilt4,edgeTightening4,dispersion4" />
         </choice>
         <range key="noiseGrain4" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
         <numeric key="sizeFactor4" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
@@ -123,12 +123,12 @@
             <option label="Copy the Original" value="4" />
         </choice>
         <group heading="Texture Slot 5" />
-        <toggle key="textureSlot5" value="false" label="Texture Slot 5" activates="t5region" initiallyEnabled="false" />
+        <toggle key="textureSlot5" value="false" label="Texture Slot 5" activates="t5regionMethod" initiallyEnabled="false" />
         <choice key="t5regionMethod" value="3" presentation="inlineOptions" initiallyEnabled="false">
-            <option label="Edge Output" value="1" activates="t5grain,t5scale,t5angle,t5offset,t5gamma,t5contrast,t5alpha,t5color,t5burn,t5invert,t5light,t5lightAngle,t5blendMode,t5choke,t5spread" />
-            <option label="Middle Point" value="2" activates="t5grain,t5scale,t5angle,t5offset,t5gamma,t5contrast,t5alpha,t5color,t5burn,t5invert,t5light,t5lightAngle,t5blendMode,t5choke,t5spread" />
-            <option label="Filled Output" value="3" activates="t5grain,t5scale,t5angle,t5offset,t5gamma,t5contrast,t5alpha,t5color,t5burn,t5invert,t5light,t5lightAngle,t5blendMode" />
-            <option label="Halo Glow" value="4" activates="t5grain,t5scale,t5angle,t5offset,t5gamma,t5contrast,t5alpha,t5color,t5burn,t5invert,t5light,t5lightAngle,t5choke,t5spread" />
+            <option label="Edge Output" value="1" activates="noiseGrain5,sizeFactor5,tiltAngle5,shiftAmount5,gammaCorrection5,tonalContrast5,opacity5,chosenColour5,dodgeAndBurn5,reverseGrain5,directionalSurfaceShading5,surfaceShadingTilt5,mixingMethod5,edgeTightening5,dispersion5" />
+            <option label="Middle Point" value="2" activates="noiseGrain5,sizeFactor5,tiltAngle5,shiftAmount5,gammaCorrection5,tonalContrast5,opacity5,chosenColour5,dodgeAndBurn5,reverseGrain5,directionalSurfaceShading5,surfaceShadingTilt5,mixingMethod5,edgeTightening5,dispersion5" />
+            <option label="Filled Output" value="3" activates="noiseGrain5,sizeFactor5,tiltAngle5,shiftAmount5,gammaCorrection5,tonalContrast5,opacity5,chosenColour5,dodgeAndBurn5,reverseGrain5,directionalSurfaceShading5,surfaceShadingTilt5,mixingMethod5" />
+            <option label="Halo Glow" value="4" activates="noiseGrain5,sizeFactor5,tiltAngle5,shiftAmount5,gammaCorrection5,tonalContrast5,opacity5,chosenColour5,dodgeAndBurn5,reverseGrain5,directionalSurfaceShading5,surfaceShadingTilt5,edgeTightening5,dispersion5" />
         </choice>
         <range key="noiseGrain5" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
         <numeric key="sizeFactor5" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
@@ -152,12 +152,12 @@
             <option label="Copy the Original" value="4" />
         </choice>
         <group heading="Texture Slot 6" />
-        <toggle key="textureSlot6" value="false" label="Texture Slot 6" activates="t6region" />
+        <toggle key="textureSlot6" value="false" label="Texture Slot 6" activates="t6regionMethod" />
         <choice key="t6regionMethod" value="3" presentation="inlineOptions" initiallyEnabled="false">
-            <option label="Edge Output" value="1" activates="t6grain,t6scale,t6angle,t6offset,t6gamma,t6contrast,t6alpha,t6color,t6burn,t6invert,t6light,t6lightAngle,t6blendMode,t6choke,t6spread" />
-            <option label="Middle Point" value="2" activates="t6grain,t6scale,t6angle,t6offset,t6gamma,t6contrast,t6alpha,t6color,t6burn,t6invert,t6light,t6lightAngle,t6blendMode,t6choke,t6spread" />
-            <option label="Filled Output" value="3" activates="t6grain,t6scale,t6angle,t6offset,t6gamma,t6contrast,t6alpha,t6color,t6burn,t6invert,t6light,t6lightAngle,t6blendMode" />
-            <option label="Halo Glow" value="4" activates="t6grain,t6scale,t6angle,t6offset,t6gamma,t6contrast,t6alpha,t6color,t6burn,t6invert,t6light,t6lightAngle,t6choke,t6spread" />
+            <option label="Edge Output" value="1" activates="noiseGrain6,sizeFactor6,tiltAngle6,shiftAmount6,gammaCorrection6,tonalContrast6,opacity6,chosenColour6,dodgeAndBurn6,reverseGrain6,directionalSurfaceShading6,surfaceShadingTilt6,mixingMethod6,edgeTightening6,dispersion6" />
+            <option label="Middle Point" value="2" activates="noiseGrain6,sizeFactor6,tiltAngle6,shiftAmount6,gammaCorrection6,tonalContrast6,opacity6,chosenColour6,dodgeAndBurn6,reverseGrain6,directionalSurfaceShading6,surfaceShadingTilt6,mixingMethod6,edgeTightening6,dispersion6" />
+            <option label="Filled Output" value="3" activates="noiseGrain6,sizeFactor6,tiltAngle6,shiftAmount6,gammaCorrection6,tonalContrast6,opacity6,chosenColour6,dodgeAndBurn6,reverseGrain6,directionalSurfaceShading6,surfaceShadingTilt6,mixingMethod6" />
+            <option label="Halo Glow" value="4" activates="noiseGrain6,sizeFactor6,tiltAngle6,shiftAmount6,gammaCorrection6,tonalContrast6,opacity6,chosenColour6,dodgeAndBurn6,reverseGrain6,directionalSurfaceShading6,surfaceShadingTilt6,edgeTightening6,dispersion6" />
         </choice>
         <range key="noiseGrain6" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
         <numeric key="sizeFactor6" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
@@ -181,12 +181,12 @@
             <option label="Copy the Original" value="4" />
         </choice>
         <group heading="Texture Slot 7" />
-        <toggle key="textureSlot7" value="false" label="Texture Slot 7" activates="t7region" />
+        <toggle key="textureSlot7" value="false" label="Texture Slot 7" activates="t7regionMethod" />
         <choice key="t7regionMethod" value="3" presentation="inlineOptions" initiallyEnabled="false">
-            <option label="Edge Output" value="1" activates="t7grain,t7scale,t7angle,t7offset,t7gamma,t7contrast,t7alpha,t7color,t7burn,t7invert,t7light,t7lightAngle,t7blendMode,t7choke,t7spread" />
-            <option label="Middle Point" value="2" activates="t7grain,t7scale,t7angle,t7offset,t7gamma,t7contrast,t7alpha,t7color,t7burn,t7invert,t7light,t7lightAngle,t7blendMode,t7choke,t7spread" />
-            <option label="Filled Output" value="3" activates="t7grain,t7scale,t7angle,t7offset,t7gamma,t7contrast,t7alpha,t7color,t7burn,t7invert,t7light,t7lightAngle,t7blendMode" />
-            <option label="Halo Glow" value="4" activates="t7grain,t7scale,t7angle,t7offset,t7gamma,t7contrast,t7alpha,t7color,t7burn,t7invert,t7light,t7lightAngle,t7choke,t7spread" />
+            <option label="Edge Output" value="1" activates="noiseGrain7,sizeFactor7,tiltAngle7,shiftAmount7,gammaCorrection7,tonalContrast7,opacity7,chosenColour7,dodgeAndBurn7,reverseGrain7,directionalSurfaceShading7,surfaceShadingTilt7,mixingMethod7,edgeTightening7,dispersion7" />
+            <option label="Middle Point" value="2" activates="noiseGrain7,sizeFactor7,tiltAngle7,shiftAmount7,gammaCorrection7,tonalContrast7,opacity7,chosenColour7,dodgeAndBurn7,reverseGrain7,directionalSurfaceShading7,surfaceShadingTilt7,mixingMethod7,edgeTightening7,dispersion7" />
+            <option label="Filled Output" value="3" activates="noiseGrain7,sizeFactor7,tiltAngle7,shiftAmount7,gammaCorrection7,tonalContrast7,opacity7,chosenColour7,dodgeAndBurn7,reverseGrain7,directionalSurfaceShading7,surfaceShadingTilt7,mixingMethod7" />
+            <option label="Halo Glow" value="4" activates="noiseGrain7,sizeFactor7,tiltAngle7,shiftAmount7,gammaCorrection7,tonalContrast7,opacity7,chosenColour7,dodgeAndBurn7,reverseGrain7,directionalSurfaceShading7,surfaceShadingTilt7,edgeTightening7,dispersion7" />
         </choice>
         <range key="noiseGrain7" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
         <numeric key="sizeFactor7" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
@@ -210,12 +210,12 @@
             <option label="Copy the Original" value="4" />
         </choice>
         <group heading="Texture Slot 8" />
-        <toggle key="textureSlot8" value="false" label="Texture Slot 8" activates="t8region" />
+        <toggle key="textureSlot8" value="false" label="Texture Slot 8" activates="t8regionMethod" />
         <choice key="t8regionMethod" value="3" presentation="inlineOptions" initiallyEnabled="false">
-            <option label="Edge Output" value="1" activates="t8grain,t8scale,t8angle,t8offset,t8gamma,t8contrast,t8alpha,t8color,t8burn,t8invert,t8light,t8lightAngle,t8blendMode,t8choke,t8spread" />
-            <option label="Middle Point" value="2" activates="t8grain,t8scale,t8angle,t8offset,t8gamma,t8contrast,t8alpha,t8color,t8burn,t8invert,t8light,t8lightAngle,t8blendMode,t8choke,t8spread" />
-            <option label="Filled Output" value="3" activates="t8grain,t8scale,t8angle,t8offset,t8gamma,t8contrast,t8alpha,t8color,t8burn,t8invert,t8light,t8lightAngle,t8blendMode" />
-            <option label="Halo Glow" value="4" activates="t8grain,t8scale,t8angle,t8offset,t8gamma,t8contrast,t8alpha,t8color,t8burn,t8invert,t8light,t8lightAngle,t8choke,t8spread" />
+            <option label="Edge Output" value="1" activates="noiseGrain8,sizeFactor8,tiltAngle8,shiftAmount8,gammaCorrection8,tonalContrast8,opacity8,chosenColour8,dodgeAndBurn8,reverseGrain8,directionalSurfaceShading8,surfaceShadingTilt8,mixingMethod8,edgeTightening8,dispersion8" />
+            <option label="Middle Point" value="2" activates="noiseGrain8,sizeFactor8,tiltAngle8,shiftAmount8,gammaCorrection8,tonalContrast8,opacity8,chosenColour8,dodgeAndBurn8,reverseGrain8,directionalSurfaceShading8,surfaceShadingTilt8,mixingMethod8,edgeTightening8,dispersion8" />
+            <option label="Filled Output" value="3" activates="noiseGrain8,sizeFactor8,tiltAngle8,shiftAmount8,gammaCorrection8,tonalContrast8,opacity8,chosenColour8,dodgeAndBurn8,reverseGrain8,directionalSurfaceShading8,surfaceShadingTilt8,mixingMethod8" />
+            <option label="Halo Glow" value="4" activates="noiseGrain8,sizeFactor8,tiltAngle8,shiftAmount8,gammaCorrection8,tonalContrast8,opacity8,chosenColour8,dodgeAndBurn8,reverseGrain8,directionalSurfaceShading8,surfaceShadingTilt8,edgeTightening8,dispersion8" />
         </choice>
         <range key="noiseGrain8" value="1" minimum="1" maximum="16" label="Noise Grain" increment="1" valueKind="wholeNumber" initiallyEnabled="false" />
         <numeric key="sizeFactor8" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" initiallyEnabled="false" />
@@ -239,7 +239,7 @@
             <option label="Copy the Original" value="4" />
         </choice>
         <group heading="First Displacement" />
-        <toggle key="firstDisplacement" value="false" label="First Displacement" activates="d1region,d1offset,d1fromctr,d1grain,d1scale,d1angle,d1toffset,d1gamma,d1contrast" />
+        <toggle key="firstDisplacement" value="false" label="First Displacement" activates="d1regionMethod,shiftAmount1,fromTheMiddle,noiseGrain1,sizeFactor1,tiltAngle1,textureShift,gammaCorrection1,tonalContrast1" />
         <choice key="d1regionMethod" value="2" presentation="inlineOptions">
             <option label="Edge Output" value="1" />
             <option label="Middle Point" value="2" />
@@ -254,7 +254,7 @@
         <numeric key="gammaCorrection1" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" />
         <numeric key="tonalContrast1" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" />
         <group heading="Second Displacement" />
-        <toggle key="secondDisplacement" value="false" label="Second Displacement" activates="d2region,d2offset,d2fromctr,d2grain,d2scale,d2angle,d2toffset,d2gamma,d2contrast" />
+        <toggle key="secondDisplacement" value="false" label="Second Displacement" activates="d2regionMethod,shiftAmount9,fromTheMiddle2,noiseGrain9,sizeFactor9,tiltAngle9,textureShift2,gammaCorrection9,tonalContrast9" />
         <choice key="d2regionMethod" value="2" presentation="inlineOptions">
             <option label="Edge Output" value="1" />
             <option label="Middle Point" value="2" />
@@ -269,7 +269,7 @@
         <numeric key="gammaCorrection9" value="1.0" minimum="0.01" maximum="9.99" label="Gamma Correction" logarithmicScale="2.351" snapPoints="1.0" marks="0.5,1.0,2.0" increment="0.005" />
         <numeric key="tonalContrast9" value="0.0" minimum="-1.0" maximum="1.0" increment="0.01" valueKind="percentage" label="Tonal Contrast" />
         <group heading="Solid Colour Overlay" />
-        <toggle key="solidColourOverlay" value="false" label="Solid Colour Overlay" activates="fillColor,fillColorBlend" />
+        <toggle key="solidColourOverlay" value="false" label="Solid Colour Overlay" activates="chosenColour9,level" />
         <color key="chosenColour9" value="#777777" label="Chosen Colour" allowsAlpha="false" />
         <range key="level" value="0" minimum="0" maximum="1" label="Level" increment="0.01" valueKind="percentage" />
     </settings>

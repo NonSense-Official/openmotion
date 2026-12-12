@@ -91,19 +91,41 @@ export function initRuntimeLayersEditStyle(ops) {
     });
   }
 
+  // Capability flags per layer tag, mirroring the element type impls
+  // in the reference app. A pasted style section only lands on layer
+  // types that support it, so shape paint never sticks to a camera,
+  // null object, or audio layer.
+  function styleFlagsFor(layer) {
+    if (layer.tag === 'audio') {
+      return { fill: false, border: false, blending: false, transform: false, effects: false, text: false };
+    }
+    if (layer.tag === 'camera' || layer.tag === 'nullobj') {
+      return { fill: false, border: false, blending: false, transform: true, effects: true, text: false };
+    }
+    return {
+      fill: true,
+      border: true,
+      blending: true,
+      transform: true,
+      effects: true,
+      text: layer.tag === 'text',
+    };
+  }
+
   function applyStyleToLayer(layer, style, options) {
-    if (options.colorFill !== false && style.colorFill) {
+    const flags = styleFlagsFor(layer);
+    if (flags.fill && options.colorFill !== false && style.colorFill) {
       assignDefinedValues(layer, style.colorFill, ['fillColor', 'fillType', 'fillImage', 'fillVideo']);
       if (style.colorFill.gradient) layer.gradient = copyLayer(style.colorFill.gradient);
       assignDefinedValues(layer, style.colorFill, ['src']);
     }
-    if (options.borderShadow !== false && style.borderShadow) {
+    if (flags.border && options.borderShadow !== false && style.borderShadow) {
       Object.assign(layer, copyLayer(style.borderShadow));
     }
-    if (options.blendingOpacity !== false && style.blendingOpacity) {
+    if (flags.blending && options.blendingOpacity !== false && style.blendingOpacity) {
       assignDefinedValues(layer, style.blendingOpacity, ['opacity', 'blendMode', 'maskType']);
     }
-    if (options.moveTransform !== false && style.moveTransform) {
+    if (flags.transform && options.moveTransform !== false && style.moveTransform) {
       const placement = style.moveTransform;
       if (placement.transform) layer.transform = copyLayer(placement.transform);
       if (placement.location) layer.location = copyLayer(placement.location);
@@ -112,18 +134,18 @@ export function initRuntimeLayersEditStyle(ops) {
       if (placement.skew !== null) layer.skew = placement.skew;
       if (placement.pivot) layer.pivot = copyLayer(placement.pivot);
     }
-    if (options.text !== false && style.text && (layer.text != null || layer.type === 'text')) {
+    if (flags.text && options.text !== false && style.text) {
       ['fontFamily', 'fontSize', 'textAlign', 'textColor', 'lineHeight', 'letterSpacing'].forEach(
         (field) => {
           if (style.text[field]) layer[field] = style.text[field];
         },
       );
     }
-    if (options.effects !== false && style.effects) {
+    if (flags.effects && options.effects !== false && style.effects) {
       layer.effects = copyLayer(style.effects);
       if (layer.visualEffects) layer.visualEffects = copyLayer(style.effects);
     }
-    if (options.speed !== false && style.speed != null) {
+    if (flags.fill && options.speed !== false && style.speed != null) {
       layer.speed = style.speed;
       layer.timeScale = style.speed;
     }
@@ -135,7 +157,12 @@ export function initRuntimeLayersEditStyle(ops) {
       runtime.appendLogMessage('No layer style copied yet');
       return;
     }
-    const targets = [runtime.currentLayer()].filter(Boolean);
+    const selectedIds = runtime.selectedLayerIds && runtime.selectedLayerIds.size
+      ? runtime.selectedIdList()
+      : [];
+    const targets = selectedIds.length
+      ? selectedIds.map((id) => runtime.resolveLayer(id)).filter(Boolean)
+      : [runtime.currentLayer()].filter(Boolean);
     if (!targets.length) {
       runtime.appendLogMessage('Choose a target layer first');
       return;

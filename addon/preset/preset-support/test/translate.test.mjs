@@ -11,6 +11,7 @@ const {
   mapExternalEffectId,
   mapExternalShapeId,
   mapExternalSettingKey,
+  mapExternalEasing,
 } = require('../src/translate.cjs');
 
 const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
@@ -53,6 +54,33 @@ test('external preset translates to a native document with semantic ids', () => 
     layer.transform.position.keyframes.map((frame) => frame.time),
     [0, 8],
   );
+});
+
+test('media duration, reversed easing, and colour keyframes survive', () => {
+  const xml = `<scene title="Units" width="720" height="1280" totalTime="8000" fps="30">
+  <media uri="amproj:clip.mp4" type="video/mp4" filename="clip.mp4" duration="27456006" width="608" height="1080" />
+  <shape id="s1" label="Box" startTime="0" endTime="8000" fillType="color" s=".rect">
+    <fillColor value="#80ff0000"><kf t="0" v="#80ff0000" /><kf t="1" v="#ff0000ff" e="reverse cyclic 0.5 0 0.5 0 0" /></fillColor>
+    <transform><location value="360,640,0"><kf t="0" v="360,640,0" /><kf t="1" v="360,320,0" e="reverse cubicBezier 0.1 0.9 0.2 0.1" /></location></transform>
+    <effect id="com.alightcreative.effects.gaussianblur">
+      <property name="tint" type="color" value="#ff00ff00"><kf t="0" v="#ff00ff00" /><kf t="1" v="#ffff0000" /></property>
+      <property name="enabled" type="bool" value="true"><kf t="0" v="true" /><kf t="0.5" v="false" /></property>
+    </effect>
+  </shape>
+</scene>`;
+  const document = importExternalProject(xml, 'units.xml');
+  assert.equal(document.media[0].durationMs, 27456.006);
+  const layer = document.layers[0];
+  assert.deepEqual(layer.fill.color, [1, 0, 0, 128 / 255]);
+  assert.equal(layer.keyable.fillColor.keyframes.length, 2);
+  assert.deepEqual(layer.keyable.fillColor.keyframes[1].value, [0, 0, 1, 1]);
+  assert.equal(layer.keyable.fillColor.keyframes[1].easing, 'reverse cycle 0.5 0 0.5 0 0');
+  const mirrored = layer.transform.position.keyframes[1].easing
+    .split(' ').slice(1).map(Number);
+  assert.deepEqual(mirrored.map((value) => Math.round(value * 100) / 100), [0.8, 0.9, 0.9, 0.1]);
+  assert.equal(layer.effects[0].properties[0].channel.keyframes.length, 2);
+  assert.deepEqual(layer.effects[0].properties[1].channel.keyframes[1].value, [0]);
+  assert.equal(mapExternalEasing('reverse elastic 0.5 1 0.5 1'), 'spring-reverse 0.5 1 0.5 1');
 });
 
 test('identifier and key mapping', () => {

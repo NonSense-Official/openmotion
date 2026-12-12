@@ -129,13 +129,22 @@ const shaderBlendBodies = {
     body: 'vec3 lowerHsv = colourToHsv(lowerLayer);'
       + ' vec3 blendedColour = hsvToColour(vec3(colourToHsv(upperLayer).x, lowerHsv.yz));'
   },
+  // Multiply and linear dodge run as shader passes in the reference
+  // behaviour, not as fixed-function blend factors: with partial alpha
+  // the result is composited over the backdrop afterwards, which the
+  // GL factors (dst colour / one-one) do not reproduce.
+  multiply: 'vec4 background = vec4(1.0) * (1.0 - lowerPixel.a)'
+    + ' + lowerPixel * lowerPixel.a;'
+    + ' vec3 blendedColour = upperLayer * background.rgb;'
+    + ' blendedAlpha = upperPixel.a * background.a;',
+  'linear-dodge': 'vec3 blendedColour = lowerLayer + upperLayer;',
   'darker-color': 'vec3 lumaWeights = vec3(0.2126, 0.7152, 0.0722);'
-    + ' float upperLuma = dot(upperLayer, lumaWeights);'
-    + ' float lowerLuma = dot(lowerLayer, lumaWeights);'
-    + ' vec3 blendedColour = upperLuma < lowerLuma ? upperLayer : lowerLayer;',
+    + ' float upperLuma = length(lumaWeights * upperLayer);'
+    + ' float lowerLuma = length(lumaWeights * lowerLayer);'
+    + ' vec3 blendedColour = upperLuma > lowerLuma ? lowerLayer : upperLayer;',
   'lighter-color': 'vec3 lumaWeights = vec3(0.2126, 0.7152, 0.0722);'
-    + ' float upperLuma = dot(upperLayer, lumaWeights);'
-    + ' float lowerLuma = dot(lowerLayer, lumaWeights);'
+    + ' float upperLuma = length(lumaWeights * upperLayer);'
+    + ' float lowerLuma = length(lumaWeights * lowerLayer);'
     + ' vec3 blendedColour = upperLuma > lowerLuma ? upperLayer : lowerLayer;',
   divide: 'vec3 blendedColour = lowerLayer / max(upperLayer, vec3(0.0001));',
   subtract: 'vec3 blendedColour = lowerLayer - upperLayer;',

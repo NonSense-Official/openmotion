@@ -7,7 +7,7 @@
 <behavior language="javascript"><![CDATA[
 function smoothGain(x) {
     var c = Math.max(0, Math.min(1, x));
-    return c * c * (3 - 2 * c);
+    return c < 0.5 ? 2 * c * c : -1 + (4 - 2 * c) * c;
 }
 function evaluateFrame(frame, layer, settings) {
     var headShare = settings.fadeInTime / frame.duration;

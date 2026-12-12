@@ -130,7 +130,10 @@
   position: absolute; top: 50%; width: 5px; height: 5px;
   margin: -3px 0 0 -3px; padding: 0; background: #d5d5d5;
   border: 1px solid rgba(0,0,0,.55); transform: rotate(45deg);
-  pointer-events: none; z-index: 2;
+  pointer-events: auto; cursor: ew-resize; z-index: 2;
+}
+.tl-kf::after {
+  content: ""; position: absolute; inset: -6px;
 }
 .tl-kf.tl-kf-edge { opacity: .45; }
 .tl-bookmark {

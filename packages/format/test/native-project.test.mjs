@@ -33,7 +33,7 @@ test('blank native project roundtrips', () => {
     durationMs: 5000, backgroundHex: '00000000',
   });
   assert.equal(document.format, 'motioncraft-project');
-  assert.equal(document.version, 1);
+  assert.equal(document.version, 2);
   assert.equal(document.canvas.background[3], 0);
   assertRoundtrip(document);
 });
@@ -62,7 +62,23 @@ test('bundled preset project is native and roundtrips identically', () => {
   for (const id of effectIds) {
     assert.match(id, /^motioncraft\.effect\.[a-z][a-z0-9-]*$/);
   }
-  assertRoundtrip(document);
+  // The bundled document is version 1: keyframe times are normalized
+  // and media durations are microseconds. Loading migrates both, and
+  // the migrated version 2 document then roundtrips identically.
+  const migrated = JSON.parse(JSON.stringify(
+    sceneToNativeProject(sceneFromNativeProject(JSON.parse(JSON.stringify(document)))),
+  ));
+  assert.equal(migrated.version, 2);
+  assert.equal(migrated.media[0].durationMs, document.media[0].durationMs / 1000);
+  assertRoundtrip(migrated);
+});
+
+test('package envelope opens as its native project', () => {
+  const document = blankNativeProject({ name: 'Wrapped' });
+  const envelope = JSON.stringify({
+    name: 'Wrapped', isTemplate: false, project: document, media: [],
+  });
+  assert.deepEqual(parseNativeProjectText(envelope), document);
 });
 
 test('built-in shape definitions parse, compile, and outline', (t) => {

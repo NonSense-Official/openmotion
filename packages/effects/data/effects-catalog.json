@@ -22,7 +22,10 @@
     "label": "Colour Slot 1",
     "value": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "colourSlot1Method"
+    ]
    },
    {
     "key": "colourSlot1Method",
@@ -35,13 +38,26 @@
     "options": [
      {
       "label": "Remove Matching Colour",
-      "value": 0
+      "value": 0,
+      "activates": [
+       "chosenColour",
+       "cutoffLevel",
+       "edgeSoftness",
+       "brightnessSensitivity"
+      ]
      },
      {
       "label": "Keep Matching Colour",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "chosenColour",
+       "cutoffLevel",
+       "edgeSoftness",
+       "brightnessSensitivity"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour",
@@ -50,7 +66,8 @@
     "label": "Chosen Colour",
     "value": "#00FF00",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "cutoffLevel",
@@ -62,7 +79,8 @@
     "maximum": 1,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeSoftness",
@@ -74,7 +92,8 @@
     "maximum": 0.75,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "brightnessSensitivity",
@@ -86,7 +105,8 @@
     "maximum": 2,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot2",
@@ -95,7 +115,10 @@
     "label": "Colour Slot 2",
     "value": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "colourSlot2Method"
+    ]
    },
    {
     "key": "colourSlot2Method",
@@ -108,13 +131,26 @@
     "options": [
      {
       "label": "Remove Matching Colour",
-      "value": 0
+      "value": 0,
+      "activates": [
+       "chosenColour2",
+       "cutoffLevel2",
+       "edgeSoftness2",
+       "brightnessSensitivity2"
+      ]
      },
      {
       "label": "Keep Matching Colour",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "chosenColour2",
+       "cutoffLevel2",
+       "edgeSoftness2",
+       "brightnessSensitivity2"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour2",
@@ -123,7 +159,8 @@
     "label": "Chosen Colour",
     "value": "#00FF00",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "cutoffLevel2",
@@ -135,7 +172,8 @@
     "maximum": 1,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeSoftness2",
@@ -147,7 +185,8 @@
     "maximum": 0.75,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "brightnessSensitivity2",
@@ -159,7 +198,8 @@
     "maximum": 2,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot3",
@@ -168,7 +208,10 @@
     "label": "Colour Slot 3",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "colourSlot3Method"
+    ]
    },
    {
     "key": "colourSlot3Method",
@@ -181,13 +224,26 @@
     "options": [
      {
       "label": "Remove Matching Colour",
-      "value": 0
+      "value": 0,
+      "activates": [
+       "chosenColour3",
+       "cutoffLevel3",
+       "edgeSoftness3",
+       "brightnessSensitivity3"
+      ]
      },
      {
       "label": "Keep Matching Colour",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "chosenColour3",
+       "cutoffLevel3",
+       "edgeSoftness3",
+       "brightnessSensitivity3"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour3",
@@ -196,7 +252,8 @@
     "label": "Chosen Colour",
     "value": "#00FF00",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "cutoffLevel3",
@@ -208,7 +265,8 @@
     "maximum": 1,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeSoftness3",
@@ -220,7 +278,8 @@
     "maximum": 0.75,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "brightnessSensitivity3",
@@ -232,7 +291,8 @@
     "maximum": 2,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot4",
@@ -241,7 +301,10 @@
     "label": "Colour Slot 4",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "colourSlot4Method"
+    ]
    },
    {
     "key": "colourSlot4Method",
@@ -254,13 +317,26 @@
     "options": [
      {
       "label": "Remove Matching Colour",
-      "value": 0
+      "value": 0,
+      "activates": [
+       "chosenColour4",
+       "cutoffLevel4",
+       "edgeSoftness4",
+       "brightnessSensitivity4"
+      ]
      },
      {
       "label": "Keep Matching Colour",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "chosenColour4",
+       "cutoffLevel4",
+       "edgeSoftness4",
+       "brightnessSensitivity4"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour4",
@@ -269,7 +345,8 @@
     "label": "Chosen Colour",
     "value": "#00FF00",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "cutoffLevel4",
@@ -281,7 +358,8 @@
     "maximum": 1,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeSoftness4",
@@ -293,7 +371,8 @@
     "maximum": 0.75,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "brightnessSensitivity4",
@@ -305,7 +384,8 @@
     "maximum": 2,
     "increment": 0.001,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "displayMask",
@@ -335,10 +415,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 100.0,
-    "increment": 1.0
+    "value": 1,
+    "minimum": 0,
+    "maximum": 100,
+    "increment": 1
    },
    {
     "key": "passCount",
@@ -347,10 +427,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 1.0,
-    "minimum": 1.0,
-    "maximum": 9.0,
-    "increment": 1.0
+    "value": 1,
+    "minimum": 1,
+    "maximum": 9,
+    "increment": 1
    }
   ]
  },
@@ -443,8 +523,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "tiltAngle",
@@ -453,9 +533,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 3600,
     "increment": 0.5
    }
   ]
@@ -543,8 +623,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.005
    }
   ]
@@ -997,9 +1077,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 4.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 4,
     "increment": 0.1
    },
    {
@@ -1061,9 +1141,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 4.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 4,
     "increment": 0.1
    },
    {
@@ -3151,9 +3231,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -3163,9 +3243,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -3175,9 +3255,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 3.0,
+    "value": 3,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -3187,9 +3267,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -3199,9 +3279,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 5.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -3212,9 +3292,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     100.0,
-     600.0
+     0,
+     100,
+     600
     ]
    },
    {
@@ -3224,9 +3304,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -3271,9 +3351,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -3284,8 +3364,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -3295,9 +3375,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -3308,8 +3388,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -3329,8 +3409,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -3340,9 +3420,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -3370,9 +3450,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -3382,9 +3462,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -3394,9 +3474,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -3406,9 +3486,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -3418,9 +3498,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -3431,8 +3511,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -3451,10 +3531,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -3478,8 +3558,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -4818,8 +4898,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -4842,7 +4922,7 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.3,
-    "minimum": 0.0,
+    "minimum": 0,
     "maximum": 0.8,
     "increment": 0.01
    },
@@ -4854,8 +4934,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": -1.0,
-    "maximum": 1.0,
+    "minimum": -1,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -4930,8 +5010,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -4942,8 +5022,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.01
    },
    {
@@ -5653,7 +5733,7 @@
     "key": "hue",
     "kind": "range",
     "valueKind": "float",
-    "label": "\uc0c9\uc870 \ubcc0\uacbd",
+    "label": "색조 변경",
     "value": 0,
     "minimum": 0,
     "maximum": 360,
@@ -6491,9 +6571,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -6503,9 +6583,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -6515,9 +6595,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -6527,9 +6607,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -6539,9 +6619,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -6567,8 +6647,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.3,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.001,
     "initiallyEnabled": false
    },
@@ -6589,9 +6669,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1,
     "initiallyEnabled": false
    },
@@ -6603,8 +6683,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": -0.1,
-    "minimum": -5.0,
-    "maximum": 5.0,
+    "minimum": -5,
+    "maximum": 5,
     "increment": 0.01,
     "initiallyEnabled": false
    }
@@ -6645,9 +6725,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -6657,9 +6737,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -6669,9 +6749,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -6681,9 +6761,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -6693,9 +6773,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -6706,9 +6786,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     100.0,
-     600.0
+     0,
+     100,
+     600
     ]
    },
    {
@@ -6718,9 +6798,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -6765,9 +6845,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -6778,8 +6858,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -6789,9 +6869,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -6802,8 +6882,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -6823,8 +6903,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -6834,9 +6914,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    }
   ]
@@ -7006,9 +7086,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -7018,9 +7098,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -7030,9 +7110,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 3.0,
+    "value": 3,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -7042,9 +7122,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 5.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -7055,9 +7135,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     100.0,
-     600.0
+     0,
+     100,
+     600
     ]
    },
    {
@@ -7067,9 +7147,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -7114,9 +7194,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -7127,8 +7207,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -7138,9 +7218,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -7151,8 +7231,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -7172,8 +7252,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -7183,9 +7263,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -7204,9 +7284,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -7216,9 +7296,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -7228,9 +7308,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -7240,9 +7320,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -7252,9 +7332,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -7265,8 +7345,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -7285,10 +7365,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -8747,9 +8827,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -8761,7 +8841,7 @@
     "valueKind": "float",
     "value": 2.5,
     "minimum": 0.01,
-    "maximum": 5.0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -8771,9 +8851,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.25,
-    "maximum": 1.0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -8783,9 +8863,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.25,
-    "maximum": 1.0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -8796,9 +8876,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     -20.0,
-     550.0
+     0,
+     -20,
+     550
     ]
    },
    {
@@ -8808,9 +8888,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -8855,9 +8935,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -8868,8 +8948,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -8879,9 +8959,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -8892,8 +8972,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -8913,8 +8993,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -8924,9 +9004,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -8945,9 +9025,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -8957,9 +9037,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -8969,9 +9049,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -8981,9 +9061,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -8993,9 +9073,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -9006,8 +9086,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -9026,10 +9106,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -9371,8 +9451,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.005
    },
    {
@@ -9382,10 +9462,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 3.0,
-    "minimum": 1.0,
-    "maximum": 5.0,
-    "increment": 1.0
+    "value": 3,
+    "minimum": 1,
+    "maximum": 5,
+    "increment": 1
    },
    {
     "key": "note",
@@ -9869,9 +9949,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -9881,10 +9961,10 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 3600.0,
-    "increment": 1.0
+    "value": 0,
+    "minimum": 0,
+    "maximum": 3600,
+    "increment": 1
    },
    {
     "key": "trimAmount",
@@ -9893,9 +9973,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -9905,9 +9985,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -9927,8 +10007,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.3,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.001
    },
    {
@@ -9947,9 +10027,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -9960,8 +10040,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.3,
-    "minimum": -5.0,
-    "maximum": 5.0,
+    "minimum": -5,
+    "maximum": 5,
     "increment": 0.01
    }
   ]
@@ -9986,9 +10066,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -9998,10 +10078,10 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 3600.0,
-    "increment": 1.0
+    "value": 0,
+    "minimum": 0,
+    "maximum": 3600,
+    "increment": 1
    },
    {
     "key": "trimAmount",
@@ -10010,9 +10090,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -10022,9 +10102,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -10057,9 +10137,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -10086,8 +10166,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.3,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.001,
     "initiallyEnabled": false
    },
@@ -10108,9 +10188,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1,
     "initiallyEnabled": false
    },
@@ -10122,8 +10202,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.3,
-    "minimum": -5.0,
-    "maximum": 5.0,
+    "minimum": -5,
+    "maximum": 5,
     "increment": 0.01,
     "initiallyEnabled": false
    }
@@ -10149,9 +10229,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -10161,10 +10241,10 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 3600.0,
-    "increment": 1.0
+    "value": 0,
+    "minimum": 0,
+    "maximum": 3600,
+    "increment": 1
    },
    {
     "key": "pivotPoint",
@@ -10174,8 +10254,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -10185,9 +10265,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -10197,9 +10277,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -10232,9 +10312,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -10262,9 +10342,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.001,
     "initiallyEnabled": false
    },
@@ -10286,8 +10366,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -10297,9 +10377,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -10310,8 +10390,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -10322,8 +10402,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -10333,9 +10413,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": -100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": -100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    }
   ]
@@ -12463,7 +12543,10 @@
     "label": "Texture Slot 1",
     "value": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "t1regionMethod"
+    ]
    },
    {
     "key": "t1regionMethod",
@@ -12476,21 +12559,87 @@
     "options": [
      {
       "label": "Edge Output",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "noiseGrain",
+       "sizeFactor",
+       "tiltAngle",
+       "shiftAmount",
+       "gammaCorrection",
+       "tonalContrast",
+       "opacity",
+       "chosenColour",
+       "dodgeAndBurn",
+       "reverseGrain",
+       "directionalSurfaceShading",
+       "surfaceShadingTilt",
+       "mixingMethod",
+       "edgeTightening",
+       "dispersion"
+      ]
      },
      {
       "label": "Middle Point",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "noiseGrain",
+       "sizeFactor",
+       "tiltAngle",
+       "shiftAmount",
+       "gammaCorrection",
+       "tonalContrast",
+       "opacity",
+       "chosenColour",
+       "dodgeAndBurn",
+       "reverseGrain",
+       "directionalSurfaceShading",
+       "surfaceShadingTilt",
+       "mixingMethod",
+       "edgeTightening",
+       "dispersion"
+      ]
      },
      {
       "label": "Filled Output",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "noiseGrain",
+       "sizeFactor",
+       "tiltAngle",
+       "shiftAmount",
+       "gammaCorrection",
+       "tonalContrast",
+       "opacity",
+       "chosenColour",
+       "dodgeAndBurn",
+       "reverseGrain",
+       "directionalSurfaceShading",
+       "surfaceShadingTilt",
+       "mixingMethod"
+      ]
      },
      {
       "label": "Halo Glow",
-      "value": 4
+      "value": 4,
+      "activates": [
+       "noiseGrain",
+       "sizeFactor",
+       "tiltAngle",
+       "shiftAmount",
+       "gammaCorrection",
+       "tonalContrast",
+       "opacity",
+       "chosenColour",
+       "dodgeAndBurn",
+       "reverseGrain",
+       "directionalSurfaceShading",
+       "surfaceShadingTilt",
+       "edgeTightening",
+       "dispersion"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "noiseGrain",
@@ -12502,7 +12651,8 @@
     "maximum": 16,
     "increment": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "sizeFactor",
@@ -12514,7 +12664,8 @@
     "maximum": 50,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tiltAngle",
@@ -12526,7 +12677,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "shiftAmount",
@@ -12538,7 +12690,8 @@
      0
     ],
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "gammaCorrection",
@@ -12550,7 +12703,8 @@
     "maximum": 9.99,
     "increment": 0.005,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tonalContrast",
@@ -12562,7 +12716,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "opacity",
@@ -12574,7 +12729,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour",
@@ -12583,7 +12739,8 @@
     "label": "Chosen Colour",
     "value": "#FF5566",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dodgeAndBurn",
@@ -12595,7 +12752,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dispersion",
@@ -12607,7 +12765,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeTightening",
@@ -12619,7 +12778,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "reverseGrain",
@@ -12628,7 +12788,8 @@
     "label": "Reverse Grain",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "directionalSurfaceShading",
@@ -12637,7 +12798,8 @@
     "label": "Directional Surface Shading",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "surfaceShadingTilt",
@@ -12649,7 +12811,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "mixingMethod",
@@ -12680,7 +12843,8 @@
       "label": "Copy the Original",
       "value": 4
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "textureSlot2",
@@ -12689,7 +12853,10 @@
     "label": "Texture Slot 2",
     "value": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "t2regionMethod"
+    ]
    },
    {
     "key": "t2regionMethod",
@@ -12702,21 +12869,87 @@
     "options": [
      {
       "label": "Edge Output",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "noiseGrain2",
+       "sizeFactor2",
+       "tiltAngle2",
+       "shiftAmount2",
+       "gammaCorrection2",
+       "tonalContrast2",
+       "opacity2",
+       "chosenColour2",
+       "dodgeAndBurn2",
+       "reverseGrain2",
+       "directionalSurfaceShading2",
+       "surfaceShadingTilt2",
+       "mixingMethod2",
+       "edgeTightening2",
+       "dispersion2"
+      ]
      },
      {
       "label": "Middle Point",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "noiseGrain2",
+       "sizeFactor2",
+       "tiltAngle2",
+       "shiftAmount2",
+       "gammaCorrection2",
+       "tonalContrast2",
+       "opacity2",
+       "chosenColour2",
+       "dodgeAndBurn2",
+       "reverseGrain2",
+       "directionalSurfaceShading2",
+       "surfaceShadingTilt2",
+       "mixingMethod2",
+       "edgeTightening2",
+       "dispersion2"
+      ]
      },
      {
       "label": "Filled Output",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "noiseGrain2",
+       "sizeFactor2",
+       "tiltAngle2",
+       "shiftAmount2",
+       "gammaCorrection2",
+       "tonalContrast2",
+       "opacity2",
+       "chosenColour2",
+       "dodgeAndBurn2",
+       "reverseGrain2",
+       "directionalSurfaceShading2",
+       "surfaceShadingTilt2",
+       "mixingMethod2"
+      ]
      },
      {
       "label": "Halo Glow",
-      "value": 4
+      "value": 4,
+      "activates": [
+       "noiseGrain2",
+       "sizeFactor2",
+       "tiltAngle2",
+       "shiftAmount2",
+       "gammaCorrection2",
+       "tonalContrast2",
+       "opacity2",
+       "chosenColour2",
+       "dodgeAndBurn2",
+       "reverseGrain2",
+       "directionalSurfaceShading2",
+       "surfaceShadingTilt2",
+       "edgeTightening2",
+       "dispersion2"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "noiseGrain2",
@@ -12728,7 +12961,8 @@
     "maximum": 16,
     "increment": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "sizeFactor2",
@@ -12752,7 +12986,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "shiftAmount2",
@@ -12764,7 +12999,8 @@
      0
     ],
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "gammaCorrection2",
@@ -12776,7 +13012,8 @@
     "maximum": 9.99,
     "increment": 0.005,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tonalContrast2",
@@ -12788,7 +13025,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "opacity2",
@@ -12800,7 +13038,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour2",
@@ -12809,7 +13048,8 @@
     "label": "Chosen Colour",
     "value": "#FF6633",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dodgeAndBurn2",
@@ -12821,7 +13061,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dispersion2",
@@ -12833,7 +13074,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeTightening2",
@@ -12845,7 +13087,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "reverseGrain2",
@@ -12854,7 +13097,8 @@
     "label": "Reverse Grain",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "directionalSurfaceShading2",
@@ -12863,7 +13107,8 @@
     "label": "Directional Surface Shading",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "surfaceShadingTilt2",
@@ -12875,7 +13120,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "mixingMethod2",
@@ -12906,7 +13152,8 @@
       "label": "Copy the Original",
       "value": 4
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "textureSlot3",
@@ -12915,7 +13162,10 @@
     "label": "Texture Slot 3",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "t3regionMethod"
+    ]
    },
    {
     "key": "t3regionMethod",
@@ -12928,21 +13178,87 @@
     "options": [
      {
       "label": "Edge Output",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "noiseGrain3",
+       "sizeFactor3",
+       "tiltAngle3",
+       "shiftAmount3",
+       "gammaCorrection3",
+       "tonalContrast3",
+       "opacity3",
+       "chosenColour3",
+       "dodgeAndBurn3",
+       "reverseGrain3",
+       "directionalSurfaceShading3",
+       "surfaceShadingTilt3",
+       "mixingMethod3",
+       "edgeTightening3",
+       "dispersion3"
+      ]
      },
      {
       "label": "Middle Point",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "noiseGrain3",
+       "sizeFactor3",
+       "tiltAngle3",
+       "shiftAmount3",
+       "gammaCorrection3",
+       "tonalContrast3",
+       "opacity3",
+       "chosenColour3",
+       "dodgeAndBurn3",
+       "reverseGrain3",
+       "directionalSurfaceShading3",
+       "surfaceShadingTilt3",
+       "mixingMethod3",
+       "edgeTightening3",
+       "dispersion3"
+      ]
      },
      {
       "label": "Filled Output",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "noiseGrain3",
+       "sizeFactor3",
+       "tiltAngle3",
+       "shiftAmount3",
+       "gammaCorrection3",
+       "tonalContrast3",
+       "opacity3",
+       "chosenColour3",
+       "dodgeAndBurn3",
+       "reverseGrain3",
+       "directionalSurfaceShading3",
+       "surfaceShadingTilt3",
+       "mixingMethod3"
+      ]
      },
      {
       "label": "Halo Glow",
-      "value": 4
+      "value": 4,
+      "activates": [
+       "noiseGrain3",
+       "sizeFactor3",
+       "tiltAngle3",
+       "shiftAmount3",
+       "gammaCorrection3",
+       "tonalContrast3",
+       "opacity3",
+       "chosenColour3",
+       "dodgeAndBurn3",
+       "reverseGrain3",
+       "directionalSurfaceShading3",
+       "surfaceShadingTilt3",
+       "edgeTightening3",
+       "dispersion3"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "noiseGrain3",
@@ -12954,7 +13270,8 @@
     "maximum": 16,
     "increment": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "sizeFactor3",
@@ -12966,7 +13283,8 @@
     "maximum": 50,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tiltAngle3",
@@ -12978,7 +13296,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "shiftAmount3",
@@ -12990,7 +13309,8 @@
      0
     ],
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "gammaCorrection3",
@@ -13002,7 +13322,8 @@
     "maximum": 9.99,
     "increment": 0.005,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tonalContrast3",
@@ -13014,7 +13335,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "opacity3",
@@ -13026,7 +13348,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour3",
@@ -13035,7 +13358,8 @@
     "label": "Chosen Colour",
     "value": "#FF5566",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dodgeAndBurn3",
@@ -13047,7 +13371,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dispersion3",
@@ -13059,7 +13384,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeTightening3",
@@ -13071,7 +13397,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "reverseGrain3",
@@ -13080,7 +13407,8 @@
     "label": "Reverse Grain",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "directionalSurfaceShading3",
@@ -13089,7 +13417,8 @@
     "label": "Directional Surface Shading",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "surfaceShadingTilt3",
@@ -13101,7 +13430,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "mixingMethod3",
@@ -13132,7 +13462,8 @@
       "label": "Copy the Original",
       "value": 4
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "textureSlot4",
@@ -13141,7 +13472,10 @@
     "label": "Texture Slot 4",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "t4regionMethod"
+    ]
    },
    {
     "key": "t4regionMethod",
@@ -13154,21 +13488,87 @@
     "options": [
      {
       "label": "Edge Output",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "noiseGrain4",
+       "sizeFactor4",
+       "tiltAngle4",
+       "shiftAmount4",
+       "gammaCorrection4",
+       "tonalContrast4",
+       "opacity4",
+       "chosenColour4",
+       "dodgeAndBurn4",
+       "reverseGrain4",
+       "directionalSurfaceShading4",
+       "surfaceShadingTilt4",
+       "mixingMethod4",
+       "edgeTightening4",
+       "dispersion4"
+      ]
      },
      {
       "label": "Middle Point",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "noiseGrain4",
+       "sizeFactor4",
+       "tiltAngle4",
+       "shiftAmount4",
+       "gammaCorrection4",
+       "tonalContrast4",
+       "opacity4",
+       "chosenColour4",
+       "dodgeAndBurn4",
+       "reverseGrain4",
+       "directionalSurfaceShading4",
+       "surfaceShadingTilt4",
+       "mixingMethod4",
+       "edgeTightening4",
+       "dispersion4"
+      ]
      },
      {
       "label": "Filled Output",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "noiseGrain4",
+       "sizeFactor4",
+       "tiltAngle4",
+       "shiftAmount4",
+       "gammaCorrection4",
+       "tonalContrast4",
+       "opacity4",
+       "chosenColour4",
+       "dodgeAndBurn4",
+       "reverseGrain4",
+       "directionalSurfaceShading4",
+       "surfaceShadingTilt4",
+       "mixingMethod4"
+      ]
      },
      {
       "label": "Halo Glow",
-      "value": 4
+      "value": 4,
+      "activates": [
+       "noiseGrain4",
+       "sizeFactor4",
+       "tiltAngle4",
+       "shiftAmount4",
+       "gammaCorrection4",
+       "tonalContrast4",
+       "opacity4",
+       "chosenColour4",
+       "dodgeAndBurn4",
+       "reverseGrain4",
+       "directionalSurfaceShading4",
+       "surfaceShadingTilt4",
+       "edgeTightening4",
+       "dispersion4"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "noiseGrain4",
@@ -13180,7 +13580,8 @@
     "maximum": 16,
     "increment": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "sizeFactor4",
@@ -13192,7 +13593,8 @@
     "maximum": 50,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tiltAngle4",
@@ -13204,7 +13606,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "shiftAmount4",
@@ -13216,7 +13619,8 @@
      0
     ],
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "gammaCorrection4",
@@ -13228,7 +13632,8 @@
     "maximum": 9.99,
     "increment": 0.005,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tonalContrast4",
@@ -13240,7 +13645,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "opacity4",
@@ -13252,7 +13658,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour4",
@@ -13261,7 +13668,8 @@
     "label": "Chosen Colour",
     "value": "#FF5566",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dodgeAndBurn4",
@@ -13273,7 +13681,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dispersion4",
@@ -13285,7 +13694,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeTightening4",
@@ -13297,7 +13707,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "reverseGrain4",
@@ -13306,7 +13717,8 @@
     "label": "Reverse Grain",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "directionalSurfaceShading4",
@@ -13315,7 +13727,8 @@
     "label": "Directional Surface Shading",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "surfaceShadingTilt4",
@@ -13327,7 +13740,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "mixingMethod4",
@@ -13358,7 +13772,8 @@
       "label": "Copy the Original",
       "value": 4
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "textureSlot5",
@@ -13367,7 +13782,11 @@
     "label": "Texture Slot 5",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "t5regionMethod"
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "t5regionMethod",
@@ -13380,21 +13799,87 @@
     "options": [
      {
       "label": "Edge Output",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "noiseGrain5",
+       "sizeFactor5",
+       "tiltAngle5",
+       "shiftAmount5",
+       "gammaCorrection5",
+       "tonalContrast5",
+       "opacity5",
+       "chosenColour5",
+       "dodgeAndBurn5",
+       "reverseGrain5",
+       "directionalSurfaceShading5",
+       "surfaceShadingTilt5",
+       "mixingMethod5",
+       "edgeTightening5",
+       "dispersion5"
+      ]
      },
      {
       "label": "Middle Point",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "noiseGrain5",
+       "sizeFactor5",
+       "tiltAngle5",
+       "shiftAmount5",
+       "gammaCorrection5",
+       "tonalContrast5",
+       "opacity5",
+       "chosenColour5",
+       "dodgeAndBurn5",
+       "reverseGrain5",
+       "directionalSurfaceShading5",
+       "surfaceShadingTilt5",
+       "mixingMethod5",
+       "edgeTightening5",
+       "dispersion5"
+      ]
      },
      {
       "label": "Filled Output",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "noiseGrain5",
+       "sizeFactor5",
+       "tiltAngle5",
+       "shiftAmount5",
+       "gammaCorrection5",
+       "tonalContrast5",
+       "opacity5",
+       "chosenColour5",
+       "dodgeAndBurn5",
+       "reverseGrain5",
+       "directionalSurfaceShading5",
+       "surfaceShadingTilt5",
+       "mixingMethod5"
+      ]
      },
      {
       "label": "Halo Glow",
-      "value": 4
+      "value": 4,
+      "activates": [
+       "noiseGrain5",
+       "sizeFactor5",
+       "tiltAngle5",
+       "shiftAmount5",
+       "gammaCorrection5",
+       "tonalContrast5",
+       "opacity5",
+       "chosenColour5",
+       "dodgeAndBurn5",
+       "reverseGrain5",
+       "directionalSurfaceShading5",
+       "surfaceShadingTilt5",
+       "edgeTightening5",
+       "dispersion5"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "noiseGrain5",
@@ -13406,7 +13891,8 @@
     "maximum": 16,
     "increment": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "sizeFactor5",
@@ -13418,7 +13904,8 @@
     "maximum": 50,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tiltAngle5",
@@ -13430,7 +13917,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "shiftAmount5",
@@ -13442,7 +13930,8 @@
      0
     ],
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "gammaCorrection5",
@@ -13454,7 +13943,8 @@
     "maximum": 9.99,
     "increment": 0.005,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tonalContrast5",
@@ -13466,7 +13956,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "opacity5",
@@ -13478,7 +13969,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour5",
@@ -13487,7 +13979,8 @@
     "label": "Chosen Colour",
     "value": "#FF5566",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dodgeAndBurn5",
@@ -13499,7 +13992,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dispersion5",
@@ -13511,7 +14005,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeTightening5",
@@ -13523,7 +14018,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "reverseGrain5",
@@ -13532,7 +14028,8 @@
     "label": "Reverse Grain",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "directionalSurfaceShading5",
@@ -13541,7 +14038,8 @@
     "label": "Directional Surface Shading",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "surfaceShadingTilt5",
@@ -13553,7 +14051,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "mixingMethod5",
@@ -13584,7 +14083,8 @@
       "label": "Copy the Original",
       "value": 4
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "textureSlot6",
@@ -13593,7 +14093,10 @@
     "label": "Texture Slot 6",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "t6regionMethod"
+    ]
    },
    {
     "key": "t6regionMethod",
@@ -13606,21 +14109,87 @@
     "options": [
      {
       "label": "Edge Output",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "noiseGrain6",
+       "sizeFactor6",
+       "tiltAngle6",
+       "shiftAmount6",
+       "gammaCorrection6",
+       "tonalContrast6",
+       "opacity6",
+       "chosenColour6",
+       "dodgeAndBurn6",
+       "reverseGrain6",
+       "directionalSurfaceShading6",
+       "surfaceShadingTilt6",
+       "mixingMethod6",
+       "edgeTightening6",
+       "dispersion6"
+      ]
      },
      {
       "label": "Middle Point",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "noiseGrain6",
+       "sizeFactor6",
+       "tiltAngle6",
+       "shiftAmount6",
+       "gammaCorrection6",
+       "tonalContrast6",
+       "opacity6",
+       "chosenColour6",
+       "dodgeAndBurn6",
+       "reverseGrain6",
+       "directionalSurfaceShading6",
+       "surfaceShadingTilt6",
+       "mixingMethod6",
+       "edgeTightening6",
+       "dispersion6"
+      ]
      },
      {
       "label": "Filled Output",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "noiseGrain6",
+       "sizeFactor6",
+       "tiltAngle6",
+       "shiftAmount6",
+       "gammaCorrection6",
+       "tonalContrast6",
+       "opacity6",
+       "chosenColour6",
+       "dodgeAndBurn6",
+       "reverseGrain6",
+       "directionalSurfaceShading6",
+       "surfaceShadingTilt6",
+       "mixingMethod6"
+      ]
      },
      {
       "label": "Halo Glow",
-      "value": 4
+      "value": 4,
+      "activates": [
+       "noiseGrain6",
+       "sizeFactor6",
+       "tiltAngle6",
+       "shiftAmount6",
+       "gammaCorrection6",
+       "tonalContrast6",
+       "opacity6",
+       "chosenColour6",
+       "dodgeAndBurn6",
+       "reverseGrain6",
+       "directionalSurfaceShading6",
+       "surfaceShadingTilt6",
+       "edgeTightening6",
+       "dispersion6"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "noiseGrain6",
@@ -13632,7 +14201,8 @@
     "maximum": 16,
     "increment": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "sizeFactor6",
@@ -13644,7 +14214,8 @@
     "maximum": 50,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tiltAngle6",
@@ -13656,7 +14227,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "shiftAmount6",
@@ -13668,7 +14240,8 @@
      0
     ],
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "gammaCorrection6",
@@ -13680,7 +14253,8 @@
     "maximum": 9.99,
     "increment": 0.005,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tonalContrast6",
@@ -13692,7 +14266,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "opacity6",
@@ -13704,7 +14279,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour6",
@@ -13713,7 +14289,8 @@
     "label": "Chosen Colour",
     "value": "#FF5566",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dodgeAndBurn6",
@@ -13725,7 +14302,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dispersion6",
@@ -13737,7 +14315,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeTightening6",
@@ -13749,7 +14328,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "reverseGrain6",
@@ -13758,7 +14338,8 @@
     "label": "Reverse Grain",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "directionalSurfaceShading6",
@@ -13767,7 +14348,8 @@
     "label": "Directional Surface Shading",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "surfaceShadingTilt6",
@@ -13779,7 +14361,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "mixingMethod6",
@@ -13810,7 +14393,8 @@
       "label": "Copy the Original",
       "value": 4
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "textureSlot7",
@@ -13819,7 +14403,10 @@
     "label": "Texture Slot 7",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "t7regionMethod"
+    ]
    },
    {
     "key": "t7regionMethod",
@@ -13832,21 +14419,87 @@
     "options": [
      {
       "label": "Edge Output",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "noiseGrain7",
+       "sizeFactor7",
+       "tiltAngle7",
+       "shiftAmount7",
+       "gammaCorrection7",
+       "tonalContrast7",
+       "opacity7",
+       "chosenColour7",
+       "dodgeAndBurn7",
+       "reverseGrain7",
+       "directionalSurfaceShading7",
+       "surfaceShadingTilt7",
+       "mixingMethod7",
+       "edgeTightening7",
+       "dispersion7"
+      ]
      },
      {
       "label": "Middle Point",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "noiseGrain7",
+       "sizeFactor7",
+       "tiltAngle7",
+       "shiftAmount7",
+       "gammaCorrection7",
+       "tonalContrast7",
+       "opacity7",
+       "chosenColour7",
+       "dodgeAndBurn7",
+       "reverseGrain7",
+       "directionalSurfaceShading7",
+       "surfaceShadingTilt7",
+       "mixingMethod7",
+       "edgeTightening7",
+       "dispersion7"
+      ]
      },
      {
       "label": "Filled Output",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "noiseGrain7",
+       "sizeFactor7",
+       "tiltAngle7",
+       "shiftAmount7",
+       "gammaCorrection7",
+       "tonalContrast7",
+       "opacity7",
+       "chosenColour7",
+       "dodgeAndBurn7",
+       "reverseGrain7",
+       "directionalSurfaceShading7",
+       "surfaceShadingTilt7",
+       "mixingMethod7"
+      ]
      },
      {
       "label": "Halo Glow",
-      "value": 4
+      "value": 4,
+      "activates": [
+       "noiseGrain7",
+       "sizeFactor7",
+       "tiltAngle7",
+       "shiftAmount7",
+       "gammaCorrection7",
+       "tonalContrast7",
+       "opacity7",
+       "chosenColour7",
+       "dodgeAndBurn7",
+       "reverseGrain7",
+       "directionalSurfaceShading7",
+       "surfaceShadingTilt7",
+       "edgeTightening7",
+       "dispersion7"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "noiseGrain7",
@@ -13858,7 +14511,8 @@
     "maximum": 16,
     "increment": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "sizeFactor7",
@@ -13870,7 +14524,8 @@
     "maximum": 50,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tiltAngle7",
@@ -13882,7 +14537,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "shiftAmount7",
@@ -13894,7 +14550,8 @@
      0
     ],
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "gammaCorrection7",
@@ -13906,7 +14563,8 @@
     "maximum": 9.99,
     "increment": 0.005,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tonalContrast7",
@@ -13918,7 +14576,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "opacity7",
@@ -13930,7 +14589,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour7",
@@ -13939,7 +14599,8 @@
     "label": "Chosen Colour",
     "value": "#FF5566",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dodgeAndBurn7",
@@ -13951,7 +14612,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dispersion7",
@@ -13963,7 +14625,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeTightening7",
@@ -13975,7 +14638,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "reverseGrain7",
@@ -13984,7 +14648,8 @@
     "label": "Reverse Grain",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "directionalSurfaceShading7",
@@ -13993,7 +14658,8 @@
     "label": "Directional Surface Shading",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "surfaceShadingTilt7",
@@ -14005,7 +14671,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "mixingMethod7",
@@ -14036,7 +14703,8 @@
       "label": "Copy the Original",
       "value": 4
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "textureSlot8",
@@ -14045,7 +14713,10 @@
     "label": "Texture Slot 8",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "t8regionMethod"
+    ]
    },
    {
     "key": "t8regionMethod",
@@ -14058,21 +14729,87 @@
     "options": [
      {
       "label": "Edge Output",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "noiseGrain8",
+       "sizeFactor8",
+       "tiltAngle8",
+       "shiftAmount8",
+       "gammaCorrection8",
+       "tonalContrast8",
+       "opacity8",
+       "chosenColour8",
+       "dodgeAndBurn8",
+       "reverseGrain8",
+       "directionalSurfaceShading8",
+       "surfaceShadingTilt8",
+       "mixingMethod8",
+       "edgeTightening8",
+       "dispersion8"
+      ]
      },
      {
       "label": "Middle Point",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "noiseGrain8",
+       "sizeFactor8",
+       "tiltAngle8",
+       "shiftAmount8",
+       "gammaCorrection8",
+       "tonalContrast8",
+       "opacity8",
+       "chosenColour8",
+       "dodgeAndBurn8",
+       "reverseGrain8",
+       "directionalSurfaceShading8",
+       "surfaceShadingTilt8",
+       "mixingMethod8",
+       "edgeTightening8",
+       "dispersion8"
+      ]
      },
      {
       "label": "Filled Output",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "noiseGrain8",
+       "sizeFactor8",
+       "tiltAngle8",
+       "shiftAmount8",
+       "gammaCorrection8",
+       "tonalContrast8",
+       "opacity8",
+       "chosenColour8",
+       "dodgeAndBurn8",
+       "reverseGrain8",
+       "directionalSurfaceShading8",
+       "surfaceShadingTilt8",
+       "mixingMethod8"
+      ]
      },
      {
       "label": "Halo Glow",
-      "value": 4
+      "value": 4,
+      "activates": [
+       "noiseGrain8",
+       "sizeFactor8",
+       "tiltAngle8",
+       "shiftAmount8",
+       "gammaCorrection8",
+       "tonalContrast8",
+       "opacity8",
+       "chosenColour8",
+       "dodgeAndBurn8",
+       "reverseGrain8",
+       "directionalSurfaceShading8",
+       "surfaceShadingTilt8",
+       "edgeTightening8",
+       "dispersion8"
+      ]
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "noiseGrain8",
@@ -14084,7 +14821,8 @@
     "maximum": 16,
     "increment": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "sizeFactor8",
@@ -14096,7 +14834,8 @@
     "maximum": 50,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tiltAngle8",
@@ -14108,7 +14847,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "shiftAmount8",
@@ -14120,7 +14860,8 @@
      0
     ],
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "gammaCorrection8",
@@ -14132,7 +14873,8 @@
     "maximum": 9.99,
     "increment": 0.005,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "tonalContrast8",
@@ -14144,7 +14886,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "opacity8",
@@ -14156,7 +14899,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "chosenColour8",
@@ -14165,7 +14909,8 @@
     "label": "Chosen Colour",
     "value": "#FF5566",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dodgeAndBurn8",
@@ -14177,7 +14922,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "dispersion8",
@@ -14189,7 +14935,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "edgeTightening8",
@@ -14201,7 +14948,8 @@
     "maximum": 1,
     "increment": 0.01,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "reverseGrain8",
@@ -14210,7 +14958,8 @@
     "label": "Reverse Grain",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "directionalSurfaceShading8",
@@ -14219,7 +14968,8 @@
     "label": "Directional Surface Shading",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "surfaceShadingTilt8",
@@ -14231,7 +14981,8 @@
     "maximum": 3600,
     "increment": 0.5,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "mixingMethod8",
@@ -14262,7 +15013,8 @@
       "label": "Copy the Original",
       "value": 4
      }
-    ]
+    ],
+    "initiallyEnabled": false
    },
    {
     "key": "firstDisplacement",
@@ -14271,7 +15023,18 @@
     "label": "First Displacement",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "d1regionMethod",
+     "shiftAmount1",
+     "fromTheMiddle",
+     "noiseGrain1",
+     "sizeFactor1",
+     "tiltAngle1",
+     "textureShift",
+     "gammaCorrection1",
+     "tonalContrast1"
+    ]
    },
    {
     "key": "d1regionMethod",
@@ -14396,7 +15159,18 @@
     "label": "Second Displacement",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "d2regionMethod",
+     "shiftAmount9",
+     "fromTheMiddle2",
+     "noiseGrain9",
+     "sizeFactor9",
+     "tiltAngle9",
+     "textureShift2",
+     "gammaCorrection9",
+     "tonalContrast9"
+    ]
    },
    {
     "key": "d2regionMethod",
@@ -14521,7 +15295,11 @@
     "label": "Solid Colour Overlay",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "activates": [
+     "chosenColour9",
+     "level"
+    ]
    },
    {
     "key": "chosenColour9",
@@ -14743,9 +15521,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -14757,7 +15535,7 @@
     "valueKind": "float",
     "value": 2.5,
     "minimum": 0.01,
-    "maximum": 5.0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -14767,7 +15545,7 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
     "maximum": 1.5,
     "increment": 0.01
@@ -14780,9 +15558,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     -20.0,
-     550.0
+     0,
+     -20,
+     550
     ]
    },
    {
@@ -14792,9 +15570,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -14839,9 +15617,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -14852,8 +15630,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -14863,9 +15641,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -14876,8 +15654,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -14897,8 +15675,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -14908,9 +15686,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -14929,9 +15707,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -14941,9 +15719,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.001
    },
    {
@@ -14953,9 +15731,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -10.0,
-    "maximum": 10.0,
+    "value": 0,
+    "minimum": -10,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -14965,9 +15743,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -14977,9 +15755,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -14990,8 +15768,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -15010,10 +15788,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -15052,9 +15830,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -15066,7 +15844,7 @@
     "valueKind": "float",
     "value": 2.5,
     "minimum": 0.01,
-    "maximum": 5.0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -15076,7 +15854,7 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
     "maximum": 1.5,
     "increment": 0.01
@@ -15089,9 +15867,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     -20.0,
-     550.0
+     0,
+     -20,
+     550
     ]
    },
    {
@@ -15101,9 +15879,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -15148,9 +15926,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -15161,8 +15939,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -15172,9 +15950,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -15185,8 +15963,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -15206,8 +15984,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -15217,9 +15995,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -15238,9 +16016,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -15250,9 +16028,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.001
    },
    {
@@ -15263,8 +16041,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     1.0,
-     1.0
+     1,
+     1
     ]
    },
    {
@@ -15274,9 +16052,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -15286,9 +16064,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -15299,8 +16077,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -15319,10 +16097,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -16064,9 +16842,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -16076,9 +16854,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -16088,9 +16866,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 3.0,
+    "value": 3,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -16100,9 +16878,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 5.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -16113,9 +16891,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     55.0,
-     500.0
+     0,
+     55,
+     500
     ]
    },
    {
@@ -16125,9 +16903,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -16172,9 +16950,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -16185,8 +16963,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -16196,9 +16974,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -16209,8 +16987,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -16230,8 +17008,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -16241,9 +17019,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -16262,9 +17040,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -16274,9 +17052,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -16286,9 +17064,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -16298,9 +17076,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -16310,9 +17088,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -16323,8 +17101,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -16343,10 +17121,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -16424,9 +17202,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -16436,9 +17214,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -16448,9 +17226,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -16460,9 +17238,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -16473,8 +17251,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.05,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -16484,9 +17262,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -16496,9 +17274,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 5.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -16509,9 +17287,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     100.0,
-     600.0
+     0,
+     100,
+     600
     ]
    },
    {
@@ -16521,9 +17299,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -16588,8 +17366,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -16601,8 +17379,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -16668,8 +17446,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -16681,8 +17459,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -16748,8 +17526,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -16761,8 +17539,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -16828,8 +17606,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -16841,8 +17619,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -16908,8 +17686,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -16921,8 +17699,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -16988,8 +17766,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -17001,8 +17779,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01,
     "initiallyEnabled": false
    },
@@ -17048,9 +17826,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -17061,8 +17839,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -17072,9 +17850,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -17085,8 +17863,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -17106,8 +17884,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -17117,9 +17895,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -17147,9 +17925,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -17159,9 +17937,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -17171,9 +17949,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -17183,9 +17961,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -17195,9 +17973,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -17208,8 +17986,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -17228,10 +18006,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 30.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 30,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -17295,8 +18073,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.005
    },
    {
@@ -17306,10 +18084,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 2.0,
-    "minimum": 1.0,
-    "maximum": 6.0,
-    "increment": 1.0
+    "value": 2,
+    "minimum": 1,
+    "maximum": 6,
+    "increment": 1
    },
    {
     "key": "note",
@@ -17809,8 +18587,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "radialReach",
@@ -17820,8 +18598,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "horizontalValue",
@@ -17831,8 +18609,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "verticalValue",
@@ -17842,8 +18620,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    }
   ]
  },
@@ -17867,8 +18645,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -17879,8 +18657,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.005
    },
    {
@@ -17891,8 +18669,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.005
    }
   ]
@@ -18606,8 +19384,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "tiltAngle",
@@ -18616,9 +19394,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 3600,
     "increment": 0.5
    },
    {
@@ -18628,9 +19406,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "value": 1,
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "biasLevel",
@@ -18639,9 +19417,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -1.0,
-    "maximum": 1.0
+    "value": 0,
+    "minimum": -1,
+    "maximum": 1
    },
    {
     "key": "redChannel",
@@ -19211,8 +19989,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.35,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.005
    },
    {
@@ -19489,9 +20267,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 10.0,
-    "minimum": 1.0,
-    "maximum": 500.0,
+    "value": 10,
+    "minimum": 1,
+    "maximum": 500,
     "increment": 0.5
    },
    {
@@ -19502,8 +20280,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    }
   ]
@@ -19537,9 +20315,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 4.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 4,
     "increment": 0.1
    },
    {
@@ -19600,9 +20378,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 4.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 4,
     "increment": 0.1
    },
    {
@@ -20152,9 +20930,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -20164,9 +20942,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 3.0,
+    "value": 3,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -20176,9 +20954,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.15,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -20188,9 +20966,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 5.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -20201,9 +20979,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     55.0,
-     500.0
+     0,
+     55,
+     500
     ]
    },
    {
@@ -20213,9 +20991,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -20260,9 +21038,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -20273,8 +21051,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -20284,9 +21062,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -20297,8 +21075,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -20318,8 +21096,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -20329,9 +21107,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -20350,9 +21128,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -20362,9 +21140,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -20374,9 +21152,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -20386,9 +21164,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -20398,9 +21176,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -20410,9 +21188,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -20423,8 +21201,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -20443,10 +21221,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -20635,23 +21413,53 @@
      },
      {
       "label": "Custom Two Colours",
-      "value": 12
+      "value": 12,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2"
+      ]
      },
      {
       "label": "Custom Three Colours",
-      "value": 13
+      "value": 13,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3"
+      ]
      },
      {
       "label": "Custom Four Colours",
-      "value": 14
+      "value": 14,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3",
+       "colourSlot4"
+      ]
      },
      {
       "label": "Custom Five Colours",
-      "value": 15
+      "value": 15,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3",
+       "colourSlot4",
+       "colourSlot5"
+      ]
      },
      {
       "label": "Custom Six Colours",
-      "value": 16
+      "value": 16,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3",
+       "colourSlot4",
+       "colourSlot5",
+       "colourSlot6"
+      ]
      }
     ]
    },
@@ -20697,7 +21505,8 @@
     "label": "Colour Slot 1",
     "value": "#000000",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot2",
@@ -20706,7 +21515,8 @@
     "label": "Colour Slot 2",
     "value": "#5555FF",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot3",
@@ -20715,7 +21525,8 @@
     "label": "Colour Slot 3",
     "value": "#55FF55",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot4",
@@ -20724,7 +21535,8 @@
     "label": "Colour Slot 4",
     "value": "#55FFFF",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot5",
@@ -20733,7 +21545,8 @@
     "label": "Colour Slot 5",
     "value": "#FF5555",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot6",
@@ -20742,7 +21555,8 @@
     "label": "Colour Slot 6",
     "value": "#FF55FF",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    }
   ]
  },
@@ -21192,7 +22006,10 @@
     "options": [
      {
       "label": "Tilt Angle",
-      "value": 0
+      "value": 0,
+      "activates": [
+       "tiltAngle"
+      ]
      },
      {
       "label": "Depth Amount",
@@ -21200,7 +22017,10 @@
      },
      {
       "label": "Orbit Setting",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "tiltAngle"
+      ]
      }
     ]
    },
@@ -21214,7 +22034,8 @@
     "maximum": 3600,
     "increment": 0.1,
     "percentage": false,
-    "degrees": true
+    "degrees": true,
+    "initiallyEnabled": false
    },
    {
     "key": "repetitionRate",
@@ -21317,8 +22138,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.4,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.01
    },
    {
@@ -21329,8 +22150,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -21340,9 +22161,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 38.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 38,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.5
    },
    {
@@ -21352,9 +22173,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "value": 1,
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "blurAmount",
@@ -21364,8 +22185,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.01
    },
    {
@@ -21384,9 +22205,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "value": 1,
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "mixingMethod",
@@ -21427,9 +22248,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "value": 1,
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "highlightStrength",
@@ -21438,9 +22259,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -21483,8 +22304,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "softenedEdges",
@@ -21511,9 +22332,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "value": 1,
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "mixingMethod3",
@@ -21592,19 +22413,52 @@
      },
      {
       "label": "Custom Three Colours",
-      "value": 6
+      "value": 6,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3",
+       "includeShadeColours"
+      ]
      },
      {
       "label": "Custom Four Colours",
-      "value": 7
+      "value": 7,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3",
+       "colourSlot4",
+       "includeShadeColours"
+      ]
      },
      {
       "label": "Custom Six Colours",
-      "value": 8
+      "value": 8,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3",
+       "colourSlot4",
+       "colourSlot5",
+       "colourSlot6",
+       "includeShadeColours"
+      ]
      },
      {
       "label": "Custom Eight Colours",
-      "value": 9
+      "value": 9,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3",
+       "colourSlot4",
+       "colourSlot5",
+       "colourSlot6",
+       "colourSlot7",
+       "colourSlot8",
+       "includeShadeColours"
+      ]
      }
     ]
    },
@@ -21627,7 +22481,8 @@
     "label": "Colour Slot 1",
     "value": "#000000",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot2",
@@ -21636,7 +22491,8 @@
     "label": "Colour Slot 2",
     "value": "#5555FF",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot3",
@@ -21645,7 +22501,8 @@
     "label": "Colour Slot 3",
     "value": "#55FF55",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot4",
@@ -21654,7 +22511,8 @@
     "label": "Colour Slot 4",
     "value": "#55FFFF",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot5",
@@ -21663,7 +22521,8 @@
     "label": "Colour Slot 5",
     "value": "#FF5555",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot6",
@@ -21672,7 +22531,8 @@
     "label": "Colour Slot 6",
     "value": "#FF55FF",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot7",
@@ -21681,7 +22541,8 @@
     "label": "Colour Slot 7",
     "value": "#FFFF55",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot8",
@@ -21690,7 +22551,8 @@
     "label": "Colour Slot 8",
     "value": "#FFFFFF",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "includeShadeColours",
@@ -21699,7 +22561,8 @@
     "label": "Include Shade Colours",
     "value": 0,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    }
   ]
  },
@@ -21745,7 +22608,10 @@
      },
      {
       "label": "Weighted Average",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "sizeWeight"
+      ]
      }
     ]
    },
@@ -21768,7 +22634,10 @@
      },
      {
       "label": "Weighted Average",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "turnWeight"
+      ]
      }
     ]
    },
@@ -21782,7 +22651,8 @@
     "maximum": 1000,
     "increment": 0.001,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "turnWeight",
@@ -21794,7 +22664,8 @@
     "maximum": 1000,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "automaticRotation",
@@ -21811,11 +22682,17 @@
      },
      {
       "label": "Horizontal Axis",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "radialReachAdjustment"
+      ]
      },
      {
       "label": "Vertical Axis",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "radialReachAdjustment"
+      ]
      }
     ]
    },
@@ -21829,7 +22706,8 @@
     "maximum": 1000,
     "increment": 0.1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    }
   ]
  },
@@ -22390,8 +23268,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.005
    },
    {
@@ -22401,10 +23279,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 2.0,
-    "minimum": 1.0,
-    "maximum": 6.0,
-    "increment": 1.0
+    "value": 2,
+    "minimum": 1,
+    "maximum": 6,
+    "increment": 1
    },
    {
     "key": "note",
@@ -22759,9 +23637,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -22771,9 +23649,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -22783,9 +23661,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.35,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -22795,9 +23673,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 5.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -22808,9 +23686,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     55.0,
-     500.0
+     0,
+     55,
+     500
     ]
    },
    {
@@ -22820,9 +23698,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 3.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 3,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -22867,9 +23745,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -22880,8 +23758,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -22891,9 +23769,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -22904,8 +23782,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -22925,8 +23803,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -22936,9 +23814,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -22957,9 +23835,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -22969,9 +23847,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -22981,9 +23859,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -22993,9 +23871,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -23005,9 +23883,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -23017,9 +23895,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -23030,8 +23908,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -23050,10 +23928,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -24145,9 +25023,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -24157,9 +25035,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -24169,9 +25047,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -24183,7 +25061,7 @@
     "valueKind": "float",
     "value": 0.1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -24194,9 +25072,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     100.0,
-     500.0
+     0,
+     100,
+     500
     ]
    },
    {
@@ -24206,9 +25084,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -24227,9 +25105,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "value": 0,
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "fadeAmountColour",
@@ -24247,9 +25125,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "value": 0,
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "surfaceShading",
@@ -24293,9 +25171,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -24306,8 +25184,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -24317,9 +25195,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -24330,8 +25208,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -24351,8 +25229,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -24362,9 +25240,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -24383,10 +25261,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 200.0,
-    "minimum": 10.0,
-    "maximum": 800.0,
-    "increment": 1.0
+    "value": 200,
+    "minimum": 10,
+    "maximum": 800,
+    "increment": 1
    }
   ]
  },
@@ -25234,9 +26112,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -25246,9 +26124,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -25260,7 +26138,7 @@
     "valueKind": "float",
     "value": 0.1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -25272,7 +26150,7 @@
     "valueKind": "float",
     "value": 0.5,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -25282,9 +26160,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 5.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -25295,9 +26173,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     100.0,
-     600.0
+     0,
+     100,
+     600
     ]
    },
    {
@@ -25307,9 +26185,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -25354,9 +26232,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -25367,8 +26245,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -25378,9 +26256,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -25391,8 +26269,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -25412,8 +26290,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -25423,9 +26301,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -25453,9 +26331,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -25465,9 +26343,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -25477,9 +26355,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -25489,9 +26367,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -25501,9 +26379,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -25514,8 +26392,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -25534,10 +26412,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -25727,11 +26605,17 @@
      },
      {
       "label": "Horizontal and Vertical",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "motionDamping"
+      ]
      },
      {
       "label": "Horizontal and Flipped Vertical",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "motionDamping"
+      ]
      }
     ]
    },
@@ -25757,7 +26641,8 @@
     "maximum": 1000,
     "increment": 0.01,
     "percentage": true,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    }
   ]
  },
@@ -25970,35 +26855,88 @@
      },
      {
       "label": "Solid Fill",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "colourSlot1",
+       "keepBrightness",
+       "keepColourRichness"
+      ]
      },
      {
       "label": "Random, One Colour",
-      "value": 2
+      "value": 2,
+      "activates": [
+       "colourSlot1",
+       "keepBrightness",
+       "keepColourRichness"
+      ]
      },
      {
       "label": "Random, Two Colours",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "keepBrightness",
+       "keepColourRichness",
+       "blendHueSmoothly"
+      ]
      },
      {
       "label": "Random, Three Colours",
-      "value": 4
+      "value": 4,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3",
+       "keepBrightness",
+       "keepColourRichness",
+       "blendHueSmoothly"
+      ]
      },
      {
       "label": "Depth, One Colour",
-      "value": 5
+      "value": 5,
+      "activates": [
+       "colourSlot1",
+       "keepBrightness",
+       "keepColourRichness"
+      ]
      },
      {
       "label": "Depth, Two Colours",
-      "value": 6
+      "value": 6,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "keepBrightness",
+       "keepColourRichness",
+       "blendHueSmoothly"
+      ]
      },
      {
       "label": "Depth, Three Colours",
-      "value": 7
+      "value": 7,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3",
+       "keepBrightness",
+       "keepColourRichness",
+       "blendHueSmoothly"
+      ]
      },
      {
       "label": "Depth plus Random",
-      "value": 8
+      "value": 8,
+      "activates": [
+       "colourSlot1",
+       "colourSlot2",
+       "colourSlot3",
+       "keepBrightness",
+       "keepColourRichness",
+       "blendHueSmoothly"
+      ]
      }
     ]
    },
@@ -26009,7 +26947,8 @@
     "label": "Colour Slot 1",
     "value": "#FF55AA",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot2",
@@ -26018,7 +26957,8 @@
     "label": "Colour Slot 2",
     "value": "#55AAFF",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "colourSlot3",
@@ -26027,7 +26967,8 @@
     "label": "Colour Slot 3",
     "value": "#FFAA55",
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "keepBrightness",
@@ -26395,9 +27336,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 20.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -26407,9 +27348,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 1.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 1,
+    "maximum": 10,
     "increment": 0.1
    }
   ]
@@ -27232,9 +28173,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -27244,9 +28185,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -27265,9 +28206,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -10.0,
-    "maximum": 10.0,
+    "value": 0,
+    "minimum": -10,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -27292,9 +28233,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001,
     "initiallyEnabled": false
    },
@@ -27316,8 +28257,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ],
     "initiallyEnabled": false
    },
@@ -27328,10 +28269,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 200.0,
-    "minimum": -300.0,
-    "maximum": 300.0,
-    "increment": 1.0,
+    "value": 200,
+    "minimum": -300,
+    "maximum": 300,
+    "increment": 1,
     "initiallyEnabled": false
    }
   ]
@@ -27370,9 +28311,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -27384,7 +28325,7 @@
     "valueKind": "float",
     "value": 2.5,
     "minimum": 0.01,
-    "maximum": 5.0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -27395,9 +28336,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     -20.0,
-     550.0
+     0,
+     -20,
+     550
     ]
    },
    {
@@ -27407,9 +28348,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -27454,9 +28395,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -27467,8 +28408,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -27478,9 +28419,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -27491,8 +28432,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -27512,8 +28453,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -27523,9 +28464,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -27544,9 +28485,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -27556,9 +28497,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.001
    },
    {
@@ -27569,8 +28510,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     1.0,
-     1.0
+     1,
+     1
     ]
    },
    {
@@ -27580,9 +28521,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -27592,9 +28533,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -27605,8 +28546,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -27625,10 +28566,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -27678,9 +28619,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 5.0,
-    "minimum": 0.0,
-    "maximum": 60.0,
+    "value": 5,
+    "minimum": 0,
+    "maximum": 60,
     "increment": 0.01
    },
    {
@@ -27691,8 +28632,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "verticalValue",
@@ -27702,8 +28643,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    }
   ]
  },
@@ -27727,8 +28668,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -27738,9 +28679,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 5.0,
-    "minimum": 0.0,
-    "maximum": 60.0,
+    "value": 5,
+    "minimum": 0,
+    "maximum": 60,
     "increment": 0.1
    }
   ]
@@ -27765,8 +28706,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -27776,9 +28717,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 5.0,
-    "minimum": 0.0,
-    "maximum": 60.0,
+    "value": 5,
+    "minimum": 0,
+    "maximum": 60,
     "increment": 0.1
    },
    {
@@ -27788,9 +28729,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "value": 1,
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "biasLevel",
@@ -27799,9 +28740,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -1.0,
-    "maximum": 1.0
+    "value": 0,
+    "minimum": -1,
+    "maximum": 1
    },
    {
     "key": "redChannel",
@@ -28249,9 +29190,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -28263,7 +29204,7 @@
     "valueKind": "float",
     "value": 0.5,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -28275,7 +29216,7 @@
     "valueKind": "float",
     "value": 0.5,
     "minimum": 0.15,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -28285,9 +29226,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 1.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 1,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -28297,9 +29238,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 5.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -28310,9 +29251,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     100.0,
-     500.0
+     0,
+     100,
+     500
     ]
    },
    {
@@ -28322,9 +29263,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 3.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 3,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -28334,10 +29275,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 5.0,
-    "minimum": 2.0,
-    "maximum": 16.0,
-    "increment": 1.0
+    "value": 5,
+    "minimum": 2,
+    "maximum": 16,
+    "increment": 1
    },
    {
     "key": "surfaceShading",
@@ -28381,9 +29322,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -28394,8 +29335,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -28405,9 +29346,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -28418,8 +29359,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -28439,8 +29380,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -28450,9 +29391,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -28471,9 +29412,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -28483,9 +29424,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -28495,9 +29436,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -28507,9 +29448,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -28519,9 +29460,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -28532,8 +29473,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -28552,10 +29493,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -28594,9 +29535,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -28606,9 +29547,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -28620,7 +29561,7 @@
     "valueKind": "float",
     "value": 0.2,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -28631,9 +29572,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     100.0,
-     250.0
+     0,
+     100,
+     250
     ]
    },
    {
@@ -28643,9 +29584,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -28655,10 +29596,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 5.0,
-    "minimum": 3.0,
-    "maximum": 16.0,
-    "increment": 1.0
+    "value": 5,
+    "minimum": 3,
+    "maximum": 16,
+    "increment": 1
    },
    {
     "key": "surfaceShading",
@@ -28702,9 +29643,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -28715,8 +29656,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -28726,9 +29667,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -28739,8 +29680,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -28760,8 +29701,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     100.0,
-     -75.0
+     100,
+     -75
     ]
    },
    {
@@ -28771,9 +29712,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 50.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 50,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -28801,9 +29742,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -28813,9 +29754,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -28825,9 +29766,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -28837,9 +29778,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -28849,9 +29790,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -28862,8 +29803,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -28882,10 +29823,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -29301,9 +30242,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 10.0,
+    "value": 10,
     "minimum": 0.5,
-    "maximum": 500.0,
+    "maximum": 500,
     "increment": 0.1
    },
    {
@@ -29313,9 +30254,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 45.0,
-    "minimum": 0.0,
-    "maximum": 3600.0,
+    "value": 45,
+    "minimum": 0,
+    "maximum": 3600,
     "increment": 0.5
    },
    {
@@ -29325,9 +30266,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 1000.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 1000,
     "increment": 0.01
    },
    {
@@ -29346,9 +30287,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    }
   ]
@@ -29988,8 +30929,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -30012,7 +30953,7 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.3,
-    "minimum": 0.0,
+    "minimum": 0,
     "maximum": 0.8,
     "increment": 0.01
    }
@@ -30189,31 +31130,31 @@
       "value": 1
      },
      {
-      "label": "\u2588 Setting",
+      "label": "█ Setting",
       "value": 2
      },
      {
-      "label": "\u258c Setting",
+      "label": "▌ Setting",
       "value": 3
      },
      {
-      "label": "\u2581 Setting",
+      "label": "▁ Setting",
       "value": 4
      },
      {
-      "label": "\u258f Setting",
+      "label": "▏ Setting",
       "value": 5
      },
      {
-      "label": "\u2595 Setting",
+      "label": "▕ Setting",
       "value": 6
      },
      {
-      "label": "\u25af Setting",
+      "label": "▯ Setting",
       "value": 7
      },
      {
-      "label": "\u258e Setting",
+      "label": "▎ Setting",
       "value": 8
      }
     ]
@@ -30711,9 +31652,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -30723,9 +31664,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -30737,7 +31678,7 @@
     "valueKind": "float",
     "value": 0.5,
     "minimum": 0.01,
-    "maximum": 1.0,
+    "maximum": 1,
     "increment": 0.001
    },
    {
@@ -30747,9 +31688,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 5.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 5,
     "increment": 0.001
    },
    {
@@ -30760,9 +31701,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     55.0,
-     500.0
+     0,
+     55,
+     500
     ]
    },
    {
@@ -30772,9 +31713,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -30819,9 +31760,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -30832,8 +31773,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -30843,9 +31784,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -30856,8 +31797,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -30877,8 +31818,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -30888,9 +31829,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -30918,9 +31859,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -30930,9 +31871,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -30942,9 +31883,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -30954,9 +31895,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -30966,9 +31907,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -30979,8 +31920,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -30999,10 +31940,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -31610,9 +32551,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     0.0,
-     0.0
+     0,
+     0,
+     0
     ]
    },
    {
@@ -31622,9 +32563,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 2.0,
+    "value": 2,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -31634,9 +32575,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -31647,9 +32588,9 @@
     "degrees": false,
     "valueKind": "vec3",
     "value": [
-     0.0,
-     100.0,
-     550.0
+     0,
+     100,
+     550
     ]
    },
    {
@@ -31659,9 +32600,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -31706,9 +32647,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -31719,8 +32660,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -31730,9 +32671,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -31743,8 +32684,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -31764,8 +32705,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -31775,9 +32716,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -31796,9 +32737,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -31808,9 +32749,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -31820,9 +32761,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -31832,9 +32773,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -31844,9 +32785,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -31857,8 +32798,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -31877,10 +32818,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 60.0,
-    "minimum": 10.0,
-    "maximum": 200.0,
-    "increment": 1.0
+    "value": 60,
+    "minimum": 10,
+    "maximum": 200,
+    "increment": 1
    }
   ]
  },
@@ -31914,9 +32855,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -31926,9 +32867,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 3.0,
+    "value": 3,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -31938,9 +32879,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 6.0,
-    "minimum": 0.0,
-    "maximum": 20.0,
+    "value": 6,
+    "minimum": 0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -31950,9 +32891,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -31997,9 +32938,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -32010,8 +32951,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -32021,9 +32962,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -32034,8 +32975,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -32055,8 +32996,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -32066,9 +33007,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -32087,9 +33028,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -32099,9 +33040,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.001
    },
    {
@@ -32111,9 +33052,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -10.0,
-    "maximum": 10.0,
+    "value": 0,
+    "minimum": -10,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -32123,9 +33064,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -32135,9 +33076,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -32148,8 +33089,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    }
   ]
@@ -32184,9 +33125,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -32196,9 +33137,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 3.0,
+    "value": 3,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -32208,9 +33149,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 6.0,
-    "minimum": 0.0,
-    "maximum": 20.0,
+    "value": 6,
+    "minimum": 0,
+    "maximum": 20,
     "increment": 0.01
    },
    {
@@ -32220,9 +33161,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 10.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 10,
     "increment": 0.01
    },
    {
@@ -32267,9 +33208,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -32280,8 +33221,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.8,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -32291,9 +33232,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 30.0,
-    "minimum": 1.0,
-    "maximum": 150.0,
+    "value": 30,
+    "minimum": 1,
+    "maximum": 150,
     "increment": 0.5
    },
    {
@@ -32304,8 +33245,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.1,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -32325,8 +33266,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     75.0,
-     -75.0
+     75,
+     -75
     ]
    },
    {
@@ -32336,9 +33277,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 100.0,
-    "minimum": -100.0,
-    "maximum": 800.0,
+    "value": 100,
+    "minimum": -100,
+    "maximum": 800,
     "increment": 0.5
    },
    {
@@ -32357,9 +33298,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -32369,9 +33310,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 20.0,
+    "maximum": 20,
     "increment": 0.001
    },
    {
@@ -32382,8 +33323,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     1.0,
-     1.0
+     1,
+     1
     ]
    },
    {
@@ -32393,9 +33334,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -32405,9 +33346,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -32418,8 +33359,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    }
   ]
@@ -32444,9 +33385,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 1000.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 1000,
     "increment": 0.01
    },
    {
@@ -32465,9 +33406,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 2.0
+    "value": 1,
+    "minimum": 0,
+    "maximum": 2
    },
    {
     "key": "depthAmount",
@@ -32478,7 +33419,7 @@
     "valueKind": "float",
     "value": 0.3,
     "minimum": 0.01,
-    "maximum": 10.0,
+    "maximum": 10,
     "increment": 0.001
    },
    {
@@ -32488,9 +33429,9 @@
     "percentage": false,
     "degrees": true,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -3600.0,
-    "maximum": 3600.0,
+    "value": 0,
+    "minimum": -3600,
+    "maximum": 3600,
     "increment": 0.1
    },
    {
@@ -32500,9 +33441,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 2.0,
-    "minimum": 1.0,
-    "maximum": 8.0,
+    "value": 2,
+    "minimum": 1,
+    "maximum": 8,
     "increment": 0.01
    },
    {
@@ -32514,7 +33455,7 @@
     "valueKind": "float",
     "value": 0.995,
     "minimum": 0.01,
-    "maximum": 2.0,
+    "maximum": 2,
     "increment": 0.001
    },
    {
@@ -33103,11 +34044,17 @@
     "options": [
      {
       "label": "Phi Angle",
-      "value": 5
+      "value": 5,
+      "activates": [
+       "limitSamplingAxis"
+      ]
      },
      {
       "label": "Radial Direction",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "limitSamplingAxis"
+      ]
      },
      {
       "label": "Phi Radius",
@@ -33115,11 +34062,17 @@
      },
      {
       "label": "Horizontal Value",
-      "value": 0
+      "value": 0,
+      "activates": [
+       "limitSamplingAxis"
+      ]
      },
      {
       "label": "Vertical Value",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "limitSamplingAxis"
+      ]
      },
      {
       "label": "Both Axes",
@@ -33182,7 +34135,8 @@
     "label": "Limit Sampling Axis",
     "value": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "screenCoordinates",
@@ -33292,11 +34246,17 @@
     "options": [
      {
       "label": "Phi Angle",
-      "value": 5
+      "value": 5,
+      "activates": [
+       "limitSamplingAxis"
+      ]
      },
      {
       "label": "Radial Direction",
-      "value": 3
+      "value": 3,
+      "activates": [
+       "limitSamplingAxis"
+      ]
      },
      {
       "label": "Phi Radius",
@@ -33304,11 +34264,17 @@
      },
      {
       "label": "Horizontal Value",
-      "value": 0
+      "value": 0,
+      "activates": [
+       "limitSamplingAxis"
+      ]
      },
      {
       "label": "Vertical Value",
-      "value": 1
+      "value": 1,
+      "activates": [
+       "limitSamplingAxis"
+      ]
      },
      {
       "label": "Both Axes",
@@ -33374,7 +34340,8 @@
     "label": "Limit Sampling Axis",
     "value": 1,
     "percentage": false,
-    "degrees": false
+    "degrees": false,
+    "initiallyEnabled": false
    },
    {
     "key": "screenCoordinates",
@@ -33432,8 +34399,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.02,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.01
    },
    {
@@ -33444,8 +34411,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 2.0,
+    "minimum": 0,
+    "maximum": 2,
     "increment": 0.01
    },
    {
@@ -33457,7 +34424,7 @@
     "valueKind": "float",
     "value": 0.5,
     "minimum": -0.5,
-    "maximum": 1.0,
+    "maximum": 1,
     "increment": 0.001
    },
    {
@@ -33873,8 +34840,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -33885,8 +34852,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -33897,7 +34864,7 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.25,
-    "minimum": 0.0,
+    "minimum": 0,
     "maximum": 2.5,
     "increment": 0.001
    },
@@ -33908,9 +34875,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -50.0,
-    "maximum": 50.0,
+    "value": 0,
+    "minimum": -50,
+    "maximum": 50,
     "increment": 0.01
    },
    {
@@ -33967,9 +34934,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
+    "value": 1,
     "minimum": 0.01,
-    "maximum": 50.0,
+    "maximum": 50,
     "increment": 0.01
    },
    {
@@ -33980,8 +34947,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     1.0,
-     1.0
+     1,
+     1
     ]
    },
    {
@@ -33991,9 +34958,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": 0.0,
-    "maximum": 5.0,
+    "value": 0,
+    "minimum": 0,
+    "maximum": 5,
     "increment": 0.01
    },
    {
@@ -34022,10 +34989,10 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "int",
-    "value": 6.0,
-    "minimum": 1.0,
-    "maximum": 9.0,
-    "increment": 1.0
+    "value": 6,
+    "minimum": 1,
+    "maximum": 9,
+    "increment": 1
    },
    {
     "key": "biasLevel",
@@ -34034,9 +35001,9 @@
     "percentage": false,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -1.0,
-    "maximum": 1.0,
+    "value": 0,
+    "minimum": -1,
+    "maximum": 1,
     "increment": 0.001
    }
   ]
@@ -34185,8 +35152,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "horizontalValue",
@@ -34196,8 +35163,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "verticalValue",
@@ -34207,8 +35174,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.5,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "adaptiveSampling",
@@ -34239,8 +35206,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -34251,8 +35218,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -34286,8 +35253,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -34298,8 +35265,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -34333,8 +35300,8 @@
     "degrees": false,
     "valueKind": "vec2",
     "value": [
-     0.0,
-     0.0
+     0,
+     0
     ]
    },
    {
@@ -34345,8 +35312,8 @@
     "degrees": false,
     "valueKind": "float",
     "value": 0.15,
-    "minimum": 0.0,
-    "maximum": 1.0,
+    "minimum": 0,
+    "maximum": 1,
     "increment": 0.01
    },
    {
@@ -34356,9 +35323,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 1.0,
-    "minimum": 0.0,
-    "maximum": 1.0
+    "value": 1,
+    "minimum": 0,
+    "maximum": 1
    },
    {
     "key": "biasLevel",
@@ -34367,9 +35334,9 @@
     "percentage": true,
     "degrees": false,
     "valueKind": "float",
-    "value": 0.0,
-    "minimum": -1.0,
-    "maximum": 1.0
+    "value": 0,
+    "minimum": -1,
+    "maximum": 1
    },
    {
     "key": "adaptiveSampling",

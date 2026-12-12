@@ -68,12 +68,16 @@ export const compositorContentMethods = {
       return;
     }
     if (layer.tag === 'audio') return;
+    // Null and camera guides are editor aids. Drawing them into the
+    // layer raster baked them into exported frames as well.
     if (layer.tag === 'nullobj') {
-      drawNullObject(ctx, layer);
+      if (this.mediaMode !== 'export') drawNullObject(ctx, layer);
       return;
     }
     if (layer.tag === 'camera') {
-      if (!this.cameraActive) drawCameraGuide(ctx, layer);
+      if (!this.cameraActive && this.mediaMode !== 'export') {
+        drawCameraGuide(ctx, layer);
+      }
       return;
     }
 

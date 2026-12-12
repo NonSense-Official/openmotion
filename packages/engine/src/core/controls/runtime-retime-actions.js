@@ -1,5 +1,5 @@
 import { sharedRuntimeState } from '../state/runtime-shared.js';
-import { scaleLayerKeyframes } from '../geometry/geometry.js';
+import { scaleLayerKeyframes, shiftLayerKeyframes } from '../geometry/geometry.js';
 
 export function initRuntimeRetimeActions() {
   const runtime = sharedRuntimeState;
@@ -77,6 +77,11 @@ export function initRuntimeRetimeActions() {
       const usesSourceRange = target.inTime != null || target.outTime != null || target.src || target.fillVideo;
       if (side === 'l') {
         if (usesSourceRange) target.inTime = (target.inTime || 0) + (playhead - start);
+        // Keyframe time is relative to the layer start; shifting it
+        // back by the trim amount keeps every keyframe at the same
+        // absolute timeline position, including ones now before the
+        // layer start.
+        shiftLayerKeyframes(target, -(playhead - start) / 1000);
         target.startTime = playhead;
       } else {
         if (usesSourceRange) target.outTime = (target.inTime || 0) + (playhead - start);

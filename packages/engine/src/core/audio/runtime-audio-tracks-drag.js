@@ -1,4 +1,5 @@
 import { sharedRuntimeState } from '../state/runtime-shared.js';
+import { collectLayerChannels, shiftLayerKeyframes } from '../geometry/geometry.js';
 
 export function initRuntimeAudioTracksDrag(ctx) {
   const state = sharedRuntimeState;
@@ -58,14 +59,23 @@ export function initRuntimeAudioTracksDrag(ctx) {
           block.style.left = Math.round((offsetMs + (layer.startTime || 0)) * dragScale) + "px";
           block.style.width = Math.max(4, Math.round(((layer.endTime || 0) - (layer.startTime || 0)) * dragScale)) + "px";
         };
+        // Moving the left edge must not move keyframes on the
+        // timeline: keyframe time is relative to the layer start, so
+        // shift it back by however far the start moved. The right
+        // edge needs no shift; extending or shortening the end
+        // already leaves keyframes where they are.
+        const moveStartEdge = (entry, nextStart) => {
+          shiftLayerKeyframes(entry, -((nextStart - (entry.startTime || 0)) / 1000));
+          entry.startTime = nextStart;
+        };
         const onMove = (moveEvent) => {
           const deltaMs = (moveEvent.clientX - startX) / dragScale;
           moved = Math.abs(moveEvent.clientX - startX) > 2;
           if (side === "r") layer.endTime = Math.max(originalStart + 100, originalEnd + deltaMs);
-          else layer.startTime = Math.max(0, Math.min(originalEnd - 100, originalStart + deltaMs));
+          else moveStartEdge(layer, Math.max(0, Math.min(originalEnd - 100, originalStart + deltaMs)));
           for (const companion of companions) {
             if (side === "r") companion.entry.endTime = Math.max(companion.start + 100, companion.end + deltaMs);
-            else companion.entry.startTime = Math.max(0, Math.min(companion.end - 100, companion.start + deltaMs));
+            else moveStartEdge(companion.entry, Math.max(0, Math.min(companion.end - 100, companion.start + deltaMs)));
           }
           if (moved) paintLive();
         };
@@ -74,10 +84,10 @@ export function initRuntimeAudioTracksDrag(ctx) {
           window.removeEventListener("pointerup", onUp);
           window.removeEventListener("pointercancel", onUp);
           if (!moved) {
-            layer.startTime = originalStart;
+            moveStartEdge(layer, originalStart);
             layer.endTime = originalEnd;
             for (const companion of companions) {
-              companion.entry.startTime = companion.start;
+              moveStartEdge(companion.entry, companion.start);
               companion.entry.endTime = companion.end;
             }
             return;
@@ -199,10 +209,77 @@ export function initRuntimeAudioTracksDrag(ctx) {
       }, { passive: false });
     }
 
+    // Dragging a keyframe diamond moves every keyframe sitting at
+    // that timeline moment (all channels of the layer) by the same
+    // amount, clamped inside the layer span. A plain click seeks
+    // the playhead to the keyframe instead.
+    function attachKeyframeDrag(marker, layer, keyframeMs, baseLeftPx) {
+      marker.title = "Drag keyframe";
+      marker.addEventListener("click", (event) => event.stopPropagation());
+      marker.addEventListener("pointerdown", (event) => {
+        if (event.button != null && event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        try { marker.setPointerCapture(event.pointerId); } catch {}
+        const snapshot = state.sceneSnapshot();
+        const startX = event.clientX;
+        const dragScale = pixelsPerMs();
+        const layerStart = layer.startTime || 0;
+        const layerEnd = layer.endTime != null ? layer.endTime : (state.activeScene.totalTime || 0);
+        const originSeconds = (keyframeMs - layerStart) / 1000;
+        const targets = [];
+        for (const channel of collectLayerChannels(layer)) {
+          for (const frame of channel.kfs) {
+            if (Math.abs(frame.t - originSeconds) < 0.0015) {
+              targets.push({ channel, frame, originalT: frame.t });
+            }
+          }
+        }
+        if (!targets.length) return;
+        let moved = false;
+        const onMove = (moveEvent) => {
+          const deltaPx = moveEvent.clientX - startX;
+          if (!moved && Math.abs(deltaPx) < 3) return;
+          moved = true;
+          const deltaSeconds = deltaPx / dragScale / 1000;
+          const minT = Math.max(0, originSeconds + deltaSeconds);
+          const clampedDelta = Math.min(
+            (layerEnd - layerStart) / 1000,
+            minT,
+          ) - originSeconds;
+          for (const target of targets) target.frame.t = target.originalT + clampedDelta;
+          marker.style.left = Math.round(baseLeftPx + clampedDelta * 1000 * dragScale) + "px";
+          if (state.renderEngine) state.renderEngine.renderAt(state.playheadTimeMs);
+        };
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          if (!moved) {
+            state.selectLayer(layer);
+            if (state.seekTo) state.seekTo(keyframeMs);
+            return;
+          }
+          for (const target of targets) {
+            target.channel.kfs.sort((a, b) => a.t - b.t);
+          }
+          state.pushUndo(snapshot);
+          state.isDirty = true;
+          state.appendLogMessage("[EDIT] Keyframe moved to " + Math.round(layerStart + targets[0].frame.t * 1000) + " ms");
+          state.renderTimeline();
+          if (state.renderEngine) state.renderEngine.renderAt(state.playheadTimeMs);
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      }, { passive: false });
+    }
+
   return {
     attachDropHandlers,
     makeEdgeHandle,
     attachBlockDrag,
     attachLabelReorder,
+    attachKeyframeDrag,
   };
 }

@@ -15,7 +15,8 @@ void main() {
     float level = dot(straight, vec3(0.2126, 0.7152, 0.0722));
     float top = max(1.0 - upperClip, lowerClip + 0.0001);
     float weight = clamp((level - lowerClip) / (top - lowerClip), 0.0, 1.0);
-    weight = exp2(log2(max(weight, 0.000001)) / gammaCorrection);
+    weight = weight * exp2((1.0 / gammaCorrection - 1.0)
+        * log2(max(weight, 0.000000000001)));
     if (reverseOutput) weight = 1.0 - weight;
     gl_FragColor = chosenColour * (weight * source.a);
 }

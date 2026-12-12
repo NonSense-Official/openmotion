@@ -8,7 +8,18 @@ export function renderCameraOptions(panel, layer) {
   prepareCameraLayer(layer);
   let activeTab = 'view';
 
+  let snapshotBeforeEdit = null;
+  if (panel._mcUndoPointerHook) panel.removeEventListener('pointerdown', panel._mcUndoPointerHook, true);
+  panel._mcUndoPointerHook = () => {
+    if (!snapshotBeforeEdit && host.sceneSnapshot) snapshotBeforeEdit = host.sceneSnapshot();
+  };
+  panel.addEventListener('pointerdown', panel._mcUndoPointerHook, true);
+
   const commit = (writeZoomToLocation = false) => {
+    if (snapshotBeforeEdit && host.pushUndo) {
+      host.pushUndo(snapshotBeforeEdit);
+      snapshotBeforeEdit = null;
+    }
     const location = layer.transform?.location;
     if (writeZoomToLocation && location) {
       if (Array.isArray(location.value)) location.value[2] = layer.cameraZoom;

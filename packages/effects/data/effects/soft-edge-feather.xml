@@ -9,7 +9,7 @@
 <range key="passCount" value="3" minimum="1" maximum="5" label="Pass Count" valueKind="wholeNumber" increment="1" />
 <note message="More passes give a better result but a slower preview. Three passes are recommended." />
 </settings>
-<repeat setting="iter" />
+<repeat setting="passCount" />
 <renderPasses><renderPass writesTo="downsampleBuffer1" /><renderPass writesTo="downsampleBuffer2" /><renderPass writesTo="horizontalBlurBuffer" /><renderPass /></renderPasses>
 <program programKind="fragment"><![CDATA[
 vec4 boxSpread(sampler2D tex, vec2 uv, vec2 direction, vec2 texSize) {

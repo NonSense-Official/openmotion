@@ -5,8 +5,7 @@
     </settings>
     <behavior language="javascript"><![CDATA[
 function evaluateFrame(frame, layer, settings) {
-    var elapsed = frame.time * frame.duration;
-    var phase = elapsed * settings.repetitionRate;
+    var phase = settings.repetitionRate;
     phase = phase - Math.floor(phase);
     if (phase > 0.5) layer.alpha = 0.0;
     return layer;

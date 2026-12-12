@@ -73,24 +73,27 @@ export function createGizmoController(dependencies) {
 
   let currentDrag = null;
 
-  function findCompositionParent(scene, layer) {
-    if (scene?.layers?.includes(layer)) return null;
-    for (const candidate of scene?.layers || []) {
-      if (candidate.tag === 'embedScene' && candidate.scene?.layers?.includes(layer)) return candidate;
-      if (candidate.scene) {
-        const nested = findCompositionParent(candidate.scene, layer);
-        if (nested) return nested;
-      }
+  // The full chain of composition layers between the root scene and the
+  // layer, outermost first. Returning only the innermost composition
+  // lost every outer composition: its start offset, its shaped time
+  // (reverse, freeze, speed curve), and its transform never reached the
+  // outline, so a layer nested two compositions deep was timed against
+  // the root playhead and drawn at the wrong place or not at all.
+  function findCompositionChain(scene, layer) {
+    if (!scene?.layers) return null;
+    if (scene.layers.includes(layer)) return [];
+    for (const candidate of scene.layers) {
+      if (candidate.tag !== 'embedScene' || !candidate.scene) continue;
+      const nested = findCompositionChain(candidate.scene, layer);
+      if (nested) return [{ embedLayer: candidate, parentScene: scene }, ...nested];
     }
     return null;
   }
 
   // Progress is null outside a layer time range, exactly like the renderer:
-  // such a layer is not on screen at the playhead, so it gets no outline.
-  // Evaluating it at progress 0 instead froze every inactive selected layer
-  // at its start pose while the timeline played. Only the active layer may
-  // be measured outside its range (clamped to the nearest edge) so its
-  // handles stay grabbable while scrubbing past it.
+  // such a layer is not on screen at the playhead, so it gets no outline,
+  // including the active selected layer. Evaluating it at a clamped edge
+  // froze the selection box on screen after the layer had ended.
   function clampedProgress(layer, scenePlayheadMs) {
     if (scenePlayheadMs < (layer.startTime || 0)) return 0;
     return 1;
@@ -105,8 +108,39 @@ export function createGizmoController(dependencies) {
     const displayScale = canvasBounds.height / engine.scene.height;
 
     const playheadMs = mcInternal.playheadTimeMs || 0;
-    const composition = findCompositionParent(engine.scene, layer);
-    const scenePlayheadMs = composition ? playheadMs - (composition.startTime || 0) : playheadMs;
+    const chain = findCompositionChain(engine.scene, layer) || [];
+
+    // Walk the playhead down through every composition exactly like the
+    // renderer: a composition layer plays its inner scene at its shaped
+    // progress times its duration, so a reversed, frozen, or speed-curved
+    // composition shows inner layers at that shaped time, not at the raw
+    // playhead minus the composition start. Any composition outside its
+    // own time range (or hidden) means the layer is not on screen.
+    let scenePlayheadMs = playheadMs;
+    let ownerScene = engine.scene;
+    const steps = [];
+    for (const step of chain) {
+      const embedLayer = step.embedLayer;
+      if (embedLayer.hidden || embedLayer.hiddenFlag) return null;
+      const sampled = engine.layerProgressAtTime
+        ? engine.layerProgressAtTime(embedLayer, scenePlayheadMs)
+        : 0;
+      if (sampled === null && !options.allowOutsideRange) return null;
+      const durationMs = Math.max(0, (embedLayer.endTime || 0) - (embedLayer.startTime || 0));
+      const elapsedSeconds = Math.min(
+        durationMs,
+        Math.max(0, scenePlayheadMs - (embedLayer.startTime || 0)),
+      ) / 1000;
+      const progress = sampled !== null ? sampled : clampedProgress(embedLayer, scenePlayheadMs);
+      const transform = engine.evaluateLayerTransform
+        ? engine.evaluateLayerTransform(embedLayer, progress, elapsedSeconds)
+        : null;
+      if (!transform) return null;
+      steps.push({ ...step, transform, elapsedSeconds });
+      scenePlayheadMs = progress * durationMs;
+      ownerScene = embedLayer.scene;
+    }
+
     const sampledValue = engine.layerProgressAtTime ? engine.layerProgressAtTime(layer, scenePlayheadMs) : 0;
     if (sampledValue === null && !options.allowOutsideRange) return null;
     const layerDurationMs = Math.max(0, (layer.endTime || 0) - (layer.startTime || 0));
@@ -122,44 +156,72 @@ export function createGizmoController(dependencies) {
     if (!evaluatedTransform) return null;
 
     const recorder = createMatrixRecorder();
-    if (composition) {
-      const compositionProgress = engine.layerProgressAtTime
-        ? engine.layerProgressAtTime(composition, playheadMs)
-        : 0;
-      if (compositionProgress === null && !options.allowOutsideRange) return null;
-      const compositionDurationMs = Math.max(
-        0,
-        (composition.endTime || 0) - (composition.startTime || 0),
-      );
-      const compositionElapsed = Math.min(
-        compositionDurationMs,
-        Math.max(0, playheadMs - (composition.startTime || 0)),
-      ) / 1000;
-      const compositionTransform = engine.evaluateLayerTransform(
-        composition,
-        compositionProgress !== null ? compositionProgress : clampedProgress(composition, playheadMs),
-        compositionElapsed,
-      );
-      engine.applyLayerChainTransform(recorder, composition, compositionTransform, displayScale, compositionElapsed);
-      const compositionSize = engine.measureLayerSize(composition, engine.scene);
-      recorder.scale(
-        compositionSize[0] / composition.scene.width,
-        compositionSize[1] / composition.scene.height,
-      );
-      recorder.translate(-composition.scene.width / 2, -composition.scene.height / 2);
-      engine.applyLayerChainTransform(recorder, layer, evaluatedTransform, 1, localTimeSeconds);
-    } else {
-      engine.applyLayerChainTransform(recorder, layer, evaluatedTransform, displayScale, localTimeSeconds);
+    // The renderer wraps the layer chain in the camera matrix (work
+    // pixels in, work pixels out). The gizmo has to do the same or its
+    // outline sits at the unzoomed pose while the layer is zoomed.
+    const cameraActive = Boolean(engine.cameraActive && engine.cameraMatrix);
+    const workScale = engine.workHeight && engine.scene.height
+      ? engine.workHeight / engine.scene.height
+      : displayScale;
+    if (cameraActive) {
+      const ratio = displayScale / workScale;
+      recorder.scale(ratio, ratio);
+      const camera = engine.cameraMatrix;
+      recorder.transform(camera[0], camera[1], camera[2], camera[3], camera[4], camera[5]);
     }
-    const naturalSize = engine.measureLayerSize ? engine.measureLayerSize(layer, engine.scene) : [100, 100];
+
+    // Unit scale of the scene currently being entered: root scene units
+    // map to display pixels (or work pixels under the camera). Once a
+    // composition is entered, the recorder itself carries that scale, so
+    // inner chains are applied in plain inner scene units. The old code
+    // entered a composition with a scale of 1 instead of the display
+    // scale, so inner offsets and sizes stayed in scene units while the
+    // composition center was in display pixels: the outline landed far
+    // from the layer, oversized or off stage, which read as no box.
+    let unitScale = cameraActive ? workScale : displayScale;
+    let combinedAlpha = evaluatedTransform.alpha;
+    if (engine.combinedAncestorAlpha) {
+      combinedAlpha *= engine.combinedAncestorAlpha(layer, localTimeSeconds);
+    }
+    for (const step of steps) {
+      const embedLayer = step.embedLayer;
+      combinedAlpha *= step.transform.alpha;
+      if (engine.combinedAncestorAlpha) {
+        combinedAlpha *= engine.combinedAncestorAlpha(embedLayer, step.elapsedSeconds);
+      }
+      // The parent chain (a moving null parent included) is evaluated by
+      // the renderer helper at this scene time, so the outline follows
+      // the pose the parent gives the layer at the playhead.
+      engine.applyLayerChainTransform(
+        recorder, embedLayer, step.transform, unitScale, step.elapsedSeconds,
+      );
+      const embedSize = engine.measureLayerSize(embedLayer, step.parentScene);
+      const innerScene = embedLayer.scene;
+      // The renderer letterboxes the inner scene into the composition
+      // box with a fit-minimum scale, centered; mirror that placement.
+      const fitRatio = Math.min(
+        embedSize[0] / innerScene.width,
+        embedSize[1] / innerScene.height,
+      );
+      const padX = (embedSize[0] - innerScene.width * fitRatio) / 2;
+      const padY = (embedSize[1] - innerScene.height * fitRatio) / 2;
+      recorder.scale(unitScale, unitScale);
+      recorder.translate(-embedSize[0] / 2 + padX, -embedSize[1] / 2 + padY);
+      recorder.scale(fitRatio, fitRatio);
+      unitScale = 1;
+    }
+    engine.applyLayerChainTransform(
+      recorder, layer, evaluatedTransform, unitScale, localTimeSeconds,
+    );
+    const naturalSize = engine.measureLayerSize ? engine.measureLayerSize(layer, ownerScene) : [100, 100];
 
     return {
       matrix: recorder.matrix,
-      displayWidth: naturalSize[0] * (composition ? 1 : displayScale),
-      displayHeight: naturalSize[1] * (composition ? 1 : displayScale),
+      displayWidth: naturalSize[0] * unitScale,
+      displayHeight: naturalSize[1] * unitScale,
       viewRect: canvasBounds,
       scaleFactor: displayScale,
-      alpha: evaluatedTransform.alpha,
+      alpha: combinedAlpha,
     };
   }
 
@@ -233,12 +295,17 @@ export function createGizmoController(dependencies) {
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, pixelWidth, pixelHeight);
 
-    const layer = getCurrentLayer();
-    if (!layer || layer.hidden || layer.tag === 'audio') {
-      // Multi-select can exist without an active layer (Select All does not
-      // pick one); its outlines still have to track the playhead.
+    // Outlines for every selected layer that is on screen at the
+    // playhead, apart from the active layer (which gets handles below).
+    // This runs no matter what state the active layer is in: returning
+    // early when the active layer was outside its time range erased the
+    // outlines of the other selected layers that were still visible,
+    // which is the missing-box half of the two-way gizmo bug. A selected
+    // layer outside its time range measures null and gets no outline,
+    // so outlines track the playhead instead of freezing at a pose.
+    function drawSelectedOutlines(excludeLayerId) {
       const selectedIds = mcInternal.selectedLayerIds;
-      if (!selectedIds || selectedIds.size < 2) return;
+      if (!selectedIds || selectedIds.size < 1) return;
       context.save();
       try {
         context.scale(ratio, ratio);
@@ -246,12 +313,13 @@ export function createGizmoController(dependencies) {
         context.lineWidth = 1.8;
         context.setLineDash([]);
         for (const id of selectedIds) {
+          if (excludeLayerId != null && String(id) === String(excludeLayerId)) continue;
           try {
             const other = mcInternal.resolveLayer ? mcInternal.resolveLayer(id) : null;
             if (!other || other.hidden || other.tag === 'audio') continue;
             const otherGeometry = measureLayerGeometry(other);
             if (!otherGeometry) continue;
-            if (otherGeometry.alpha !== undefined && Math.abs(otherGeometry.alpha) <= 0.002) continue;
+            if (otherGeometry.alpha !== undefined && otherGeometry.alpha <= 0) continue;
             const otherHandles = buildHandlePositions(otherGeometry);
             const otherCorners = [otherHandles.nw, otherHandles.ne, otherHandles.se, otherHandles.sw];
             if (!cornersAreFinite(otherCorners)) continue;
@@ -265,16 +333,34 @@ export function createGizmoController(dependencies) {
             context.closePath();
             context.stroke();
           } catch {
+            // One broken layer must not abort the whole redraw and leave
+            // partial outlines stuck on screen.
             continue;
           }
         }
       } finally {
         context.restore();
       }
+    }
+
+    const layer = getCurrentLayer();
+    if (!layer || layer.hidden || layer.tag === 'audio') {
+      // Multi-select can exist without an active layer (Select All does not
+      // pick one); its outlines still have to track the playhead.
+      drawSelectedOutlines(layer ? layer.id : null);
       return;
     }
-    const geometry = measureLayerGeometry(layer, { allowOutsideRange: true });
-    if (!geometry) return;
+    const geometry = measureLayerGeometry(layer);
+    if (!geometry) {
+      // Outside its time range (or otherwise not on screen): the canvas
+      // was already cleared above, and stale handle bounds must not stay
+      // grabbable where the box used to be. The other selected layers
+      // still get their outlines.
+      delete layer.gizmoBounds;
+      drawSelectedOutlines(layer.id);
+      return;
+    }
+    drawSelectedOutlines(layer.id);
 
     const offsetX = geometry.viewRect.left - stageBounds.left;
     const offsetY = geometry.viewRect.top - stageBounds.top;
@@ -287,41 +373,6 @@ export function createGizmoController(dependencies) {
     try {
     context.scale(ratio, ratio);
     context.translate(offsetX, offsetY);
-
-    const selectedIds = mcInternal.selectedLayerIds;
-    if (selectedIds && selectedIds.size > 1) {
-      context.strokeStyle = HANDLE_COLOR;
-      context.lineWidth = 1.8;
-      context.setLineDash([]);
-      for (const id of selectedIds) {
-        if (id === layer.id) continue;
-        try {
-          const other = mcInternal.resolveLayer ? mcInternal.resolveLayer(id) : null;
-          if (!other || other.hidden || other.tag === 'audio') continue;
-          // No allowOutsideRange here: a selected layer outside its time
-          // range is not rendered at this playhead, so it gets no outline.
-          // This is what keeps the outlines moving with the playhead
-          // instead of freezing at each layer start pose.
-          const otherGeometry = measureLayerGeometry(other);
-          if (!otherGeometry) continue;
-          if (otherGeometry.alpha !== undefined && Math.abs(otherGeometry.alpha) <= 0.002) continue;
-          const otherHandles = buildHandlePositions(otherGeometry);
-          const otherCorners = [otherHandles.nw, otherHandles.ne, otherHandles.se, otherHandles.sw];
-          if (!cornersAreFinite(otherCorners)) continue;
-          context.beginPath();
-          otherCorners.forEach((corner, index) => {
-            if (index === 0) context.moveTo(corner.x, corner.y);
-            else context.lineTo(corner.x, corner.y);
-          });
-          context.closePath();
-          context.stroke();
-        } catch {
-          // One broken layer must not abort the whole redraw and leave
-          // partial outlines stuck on screen.
-          continue;
-        }
-      }
-    }
 
     const cornerOrder = [handles.nw, handles.ne, handles.se, handles.sw];
     context.strokeStyle = HANDLE_COLOR;

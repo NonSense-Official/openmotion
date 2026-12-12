@@ -63,7 +63,8 @@ async function exportFramesWithFfmpeg({
   const width = canvas.width - (canvas.width % 2);
   const height = canvas.height - (canvas.height % 2);
   const frameDurationMs = 1000 / fps;
-  const totalFrames = Math.max(1, Math.round((endMs - startMs) / frameDurationMs) + 1);
+  // End time is exclusive, matching the WebCodecs path.
+  const totalFrames = Math.max(1, Math.round((endMs - startMs) / frameDurationMs));
   const exportStartedAt = performance.now();
   const reportProgress = (info) =>
     onProgress({ total: totalFrames, elapsedMs: performance.now() - exportStartedAt, ...info });

@@ -32,7 +32,8 @@ export function renderPreviewScriptFrame(renderer, timestamp) {
     renderer.scriptAnimator.evaluateFrame(
       makeTimeEnv(elapsedSeconds),
       elementState,
-      buildParamValueMap(renderer.currentEffect, renderer.paramValues)
+      buildParamValueMap(renderer.currentEffect, renderer.paramValues,
+        elapsedSeconds % 5)
     );
     renderer.lastScriptError = null;
   } catch (error) {

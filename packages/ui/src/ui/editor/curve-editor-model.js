@@ -80,11 +80,17 @@ export function segmentAtPlayhead(property) {
 
 export function writeEasing(property, value, everyFrame = false) {
   if (!property || !property.kfs || property.kfs.length === 0) return;
+  const segment = segmentAtPlayhead(property);
+  // Easing belongs to the segment ending at the next keyframe
+  // after the playhead. At or after the last keyframe there is no
+  // such segment, so a single-segment edit changes nothing
+  // instead of falling back to every keyframe.
+  if (!everyFrame && (!segment
+    || layerLocalSeconds() >= segment.frames[segment.frames.length - 1].t)) return;
   const before = mcInternal.sceneSnapshot ? mcInternal.sceneSnapshot() : null;
   const parse = internalFunction('parseEasingExpression');
   const parsed = parse ? parse(value) : null;
-  const segment = segmentAtPlayhead(property);
-  const targets = everyFrame || !segment ? property.kfs : [segment.end];
+  const targets = everyFrame ? property.kfs : [segment.end];
   targets.forEach((frame) => {
     frame.e = value;
     frame.easing = parsed;

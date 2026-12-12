@@ -33,6 +33,19 @@ function renderAudioVolume(panel, layer) {
     return frames.findIndex((frame) => Math.abs(Number(frame.t) - now) < 0.002);
   };
 
+  let snapshotBeforeEdit = null;
+  if (panel._mcUndoPointerHook) panel.removeEventListener('pointerdown', panel._mcUndoPointerHook, true);
+  panel._mcUndoPointerHook = () => {
+    if (!snapshotBeforeEdit && host.sceneSnapshot) snapshotBeforeEdit = host.sceneSnapshot();
+  };
+  panel.addEventListener('pointerdown', panel._mcUndoPointerHook, true);
+  const pushSnapshotBeforeEdit = () => {
+    if (snapshotBeforeEdit && host.pushUndo) {
+      host.pushUndo(snapshotBeforeEdit);
+      snapshotBeforeEdit = null;
+    }
+  };
+
   function paint() {
     const muted = volumePercent === 0;
     const keyframed = keyframeIndexHere() >= 0;
@@ -88,6 +101,7 @@ function renderAudioVolume(panel, layer) {
         if (index >= 0) layer.gain.kfs[index].v = [fraction];
       }
       host.setAudioGain?.(layer, fraction);
+      pushSnapshotBeforeEdit();
       host.isDirty = true;
       host.renderEngine?.renderAt?.(host.playheadTimeMs);
       if (slider) slider.value = volumePercent;
@@ -127,6 +141,7 @@ function renderAudioVolume(panel, layer) {
         layer.gain.kfs.sort((left, right) => left.t - right.t);
       }
       layer.userTouched = true;
+      pushSnapshotBeforeEdit();
       host.isDirty = true;
       host.renderEngine?.renderAt?.(host.playheadTimeMs);
       paint();

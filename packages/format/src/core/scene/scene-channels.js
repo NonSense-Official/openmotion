@@ -29,23 +29,31 @@ function evaluateChannelInto(channel, timeSeconds, outBuffer = [0, 0, 0, 0]) {
     return copyFrameValues(channel.value, outBuffer);
   }
 
-  if (timeSeconds <= frames[0].t) {
-    return copyFrameValues(frames[0].v, outBuffer);
+  // Nearest keyframe at or before the time, and nearest at or
+  // after it; on a tie (two keyframes at the same time) the first
+  // one in the list wins both sides, so the later duplicate never
+  // takes over the segment after it. Before the first keyframe
+  // the first value holds, after the last keyframe the last
+  // value holds.
+  let startFrame = null;
+  let endFrame = null;
+  for (const frame of frames) {
+    if (frame.t <= timeSeconds
+      && (!startFrame || timeSeconds - frame.t < timeSeconds - startFrame.t)) {
+      startFrame = frame;
+    }
+    if (frame.t >= timeSeconds
+      && (!endFrame || frame.t - timeSeconds < endFrame.t - timeSeconds)) {
+      endFrame = frame;
+    }
   }
-  if (timeSeconds >= frames[frames.length - 1].t) {
-    return copyFrameValues(frames[frames.length - 1].v, outBuffer);
+  if (!startFrame) return copyFrameValues(endFrame.v, outBuffer);
+  if (!endFrame || endFrame === startFrame) {
+    return copyFrameValues(startFrame.v, outBuffer);
   }
-
-  const segmentIndex = frames
-    .slice(0, -1)
-    .findIndex((frame, index) => timeSeconds >= frame.t && timeSeconds <= frames[index + 1].t);
-  if (segmentIndex < 0) {
-    return copyFrameValues(frames[0].v, outBuffer);
-  }
-  const startFrame = frames[segmentIndex];
-  const endFrame = frames[segmentIndex + 1];
   const span = endFrame.t - startFrame.t;
-  let blend = span > 1e-9 ? (timeSeconds - startFrame.t) / span : 1;
+  if (!(span > 1e-9)) return copyFrameValues(startFrame.v, outBuffer);
+  let blend = (timeSeconds - startFrame.t) / span;
   const easing = resolveEasingFunction(endFrame.e);
   if (easing) blend = easing(blend);
 

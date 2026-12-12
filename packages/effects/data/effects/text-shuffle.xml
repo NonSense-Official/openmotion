@@ -52,14 +52,14 @@
       let middle = "";
       for (let index = from; index < until; index++) {
         const letter = text.charAt(index);
-        const keep = hashUnit(index * 7.3921 + settings.randomSeed * 31.7)
+        const keep = hashUnit((index - from) * 7.3921 + settings.randomSeed * 31.7)
                 >= settings.level
             || (settings.preserveSpacing && letter === " ")
             || charset.length === 0;
         if (keep) {
           middle += letter;
         } else {
-          const pick = hashUnit(index * 7.3921
+          const pick = hashUnit((index - from) * 7.3921
               + (settings.patternEvolution + 0.5) * 17.31);
           middle += charset.charAt(
             Math.floor(pick * charset.length) % charset.length);

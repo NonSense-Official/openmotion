@@ -179,7 +179,11 @@ export function parseNativeProjectText(text) {
   if (!trimmed.startsWith('{')) return null;
   try {
     const parsed = JSON.parse(trimmed);
-    return isNativeProject(parsed) ? parsed : null;
+    if (isNativeProject(parsed)) return parsed;
+    // Package and template exports wrap the native document in a
+    // { name, isTemplate, exportedAt, project, media } envelope.
+    if (parsed && isNativeProject(parsed.project)) return parsed.project;
+    return null;
   } catch {
     return null;
   }
@@ -323,12 +327,15 @@ function layerToNative(layer) {
     },
     transform: nativeTransform,
     gain: channelToNative(layer.gain),
-    keyable: {
-      stroke: channelToNative(layer.strokeKeyable),
-      shadow: channelToNative(layer.shadowKeyable),
-      cornerRadius: channelToNative(layer.cornerRadiusKeyable),
-      fillColor: channelToNative(layer.fillColorKeyable),
-    },
+    keyable: (() => {
+      const keyable = {
+        stroke: channelToNative(layer.strokeKeyable),
+        shadow: channelToNative(layer.shadowKeyable),
+        cornerRadius: channelToNative(layer.cornerRadiusKeyable),
+        fillColor: channelToNative(layer.fillColorKeyable),
+      };
+      return Object.values(keyable).some(Boolean) ? keyable : undefined;
+    })(),
     camera: {
       type: layer.cameraType || 'perspective',
       fieldOfView: layer.fov || 0,
@@ -597,7 +604,10 @@ export function sceneFromNativeProject(document) {
       type: media.mimeType || '',
       filename: media.fileName || '',
       title: media.title || '',
-      duration: Number(media.durationMs) || 0,
+      // Version 1 documents carried the external media duration in
+      // microseconds in this field; version 2 stores milliseconds.
+      duration: (Number(media.durationMs) || 0)
+        / (Number(document.version) === LEGACY_NORMALIZED_KEYFRAME_VERSION ? 1000 : 1),
       width: Number(media.width) || 0,
       height: Number(media.height) || 0,
       orientation: Number(media.orientation) || 0,
@@ -716,7 +726,8 @@ function normalizeEasingName(value) {
   if (!value) return value;
   const words = String(value).trim().split(/\s+/).filter(Boolean);
   const local = words[0] === 'local';
-  const name = local ? words[1] : words[0];
+  const rest = local ? words.slice(1) : words;
+  const name = rest[0] === 'reverse' ? rest[1] : rest[0];
   if (!NATIVE_EASING_NAMES.has(name)) return 'linear';
   return words.join(' ');
 }

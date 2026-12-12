@@ -2037,6 +2037,7 @@ const EFFECT_KEY_MAPS = {
   "GAIN": "signalGain",
   "LACUNARITY": "layerSpacing",
   "LUMA": "brightnessChannel",
+  "AMP": "amplitudeAmount",
   "MCP": "amplitudeAmount",
   "SPEED": "rate",
   "inputImg": "sourceLayer"
@@ -3182,6 +3183,7 @@ const EFFECT_KEY_MAPS = {
   "FREQ": "zoomFactor",
   "LACUNARITY": "distanceAmount",
   "LUMA": "brightnessChannel",
+  "AMP": "amplitudeAmount",
   "MCP": "amplitudeAmount",
   "POS": "shiftAmount",
   "SMOOTHNESS": "softening",
@@ -3638,6 +3640,7 @@ const EFFECT_KEY_MAPS = {
   "GAIN": "signalGain",
   "LACUNARITY": "layerSpacing",
   "LUMA": "brightnessChannel",
+  "AMP": "amplitudeAmount",
   "MCP": "amplitudeAmount",
   "SPEED": "rate",
   "inputImg": "sourceLayer"

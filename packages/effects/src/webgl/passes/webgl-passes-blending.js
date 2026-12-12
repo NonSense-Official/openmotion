@@ -37,8 +37,9 @@ export const blendingMethods = {
         + ' vec4 lowerPixel = ' + sampleName + '(lowerTexture, v_texCoord);\n'
         + ' vec3 upperLayer = upperPixel.rgb;\n'
         + ' vec3 lowerLayer = lowerPixel.rgb * upperPixel.a;\n'
+        + ' float blendedAlpha = upperPixel.a;\n'
         + body
-        + '\n ' + outputName + ' = vec4(blendedColour, upperPixel.a);\n}\n';
+        + '\n ' + outputName + ' = vec4(blendedColour, blendedAlpha);\n}\n';
       try {
         const program = this.linkProgram(this.getBlitVertexShaderSource(), fragmentSource);
         compiled = {

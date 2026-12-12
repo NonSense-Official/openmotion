@@ -9,8 +9,9 @@
 <program programKind="fragment"><![CDATA[
 void main() {
     vec4 pixel = sampleTexture(sourceLayer.image, screenUv);
-    vec3 lifted = max(pixel.rgb + shiftAmount * pixel.a, vec3(0.000001));
-    vec3 bent = exp2(log2(lifted) / gammaCorrection + lightExposure);
+    vec3 lifted = max(pixel.rgb + shiftAmount * pixel.a, vec3(0.0));
+    vec3 bent = lifted * exp2((1.0 / gammaCorrection - 1.0)
+        * log2(max(lifted, vec3(0.000000000001))) + lightExposure);
     gl_FragColor = vec4(bent, pixel.a);
 }
 ]]></program>

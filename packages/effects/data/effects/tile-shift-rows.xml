@@ -15,11 +15,6 @@
       float folded = mod(dot(cell, vec2(719.310, 178.233)), 3.14);
       return fract(sin(folded) * 33758.5453);
     }
-    vec2 spinClockwise(vec2 point, float turn) {
-      vec2 basis = vec2(cos(turn), sin(turn));
-      return vec2(dot(point, basis),
-        dot(point, vec2(-basis.y, basis.x)));
-    }
     vec2 mirrorWrap(vec2 point) {
       return abs(mod(point - 1.0, 2.0) - 1.0);
     }
@@ -39,8 +34,8 @@
       vec2 point = gridAnchor();
       float turn = tiltAngle * 0.0174533;
       vec2 tilted = vec2(
-        point.x * sin(turn) + point.y * cos(turn),
-        -point.x * cos(turn) + point.y * sin(turn));
+        point.x * sin(turn) - point.y * cos(turn),
+        point.x * cos(turn) + point.y * sin(turn));
       vec2 cell = vec2(floor(tilted.x * quantity), floor(tilted.y * quantity / elongation));
       vec2 dice = vec2(
         cellRandom(vec2(cell.x, cell.y + 3937.7249 * randomSeed)),

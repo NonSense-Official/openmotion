@@ -20,7 +20,7 @@ function noiseTrio(x, y, seed) {
 function evaluateFrame(frame, layer, settings) {
     var samples;
     if (settings.basisPattern == 0) {
-        var moment = frame.time * frame.duration * settings.repetitionRate * 0.25;
+        var moment = settings.repetitionRate * 0.25;
         samples = [
             motioncraftScript.simplexNoise(moment, 0, settings.randomSeed),
             motioncraftScript.simplexNoise(0, moment * 2, settings.randomSeed),

@@ -13,6 +13,7 @@ import {
 } from '../editor/live-shape.js';
 import { closeTextPopups, closeTextEditor, getActiveTextEditorLayer } from '../editor/text-editor.js';
 import { appState } from './inspector-effects-model.js';
+import { layerTypeFlags } from '../shared/layer-type-flags.js';
 
 export let previousOnLayerSelected = null;
 
@@ -24,6 +25,17 @@ function setEnabledLook(element, enabled) {
   if (!element) return;
   element.style.opacity = enabled ? '1' : '0.3';
   element.style.pointerEvents = enabled ? 'auto' : 'none';
+}
+
+// Unsupported panel buttons stay in the grid as invisible placeholders
+// (the reference panel uses INVISIBLE, not GONE), so the remaining
+// buttons keep their positions for every layer type.
+function setPanelButtonShown(element, shown) {
+  if (!element) return;
+  element.style.display = 'flex';
+  element.style.visibility = shown ? 'visible' : 'hidden';
+  element.style.pointerEvents = shown ? 'auto' : 'none';
+  element.style.opacity = '1';
 }
 
 export function initLayerSelectionHook() {
@@ -59,18 +71,26 @@ export function initLayerSelectionHook() {
 
     if (layer) {
       const camera = layer.tag === 'camera';
-      const audio = layer.tag === 'audio';
-      const nullObject = layer.tag === 'nullobj';
-      const media = layer.fillType === 'media' || layer.fillImage || layer.fillVideo;
-      setDisplay(document.querySelector('.mc-panel-grid'), audio ? 'none' : 'grid');
-      for (const id of ['mc-btn-colorfill', 'mc-btn-bordershadow', 'mc-btn-blendopacity']) {
-        setDisplay(byId(id), nullObject ? 'none' : 'flex');
-      }
-      setDisplay(byId('mc-btn-editcontext'), nullObject || media ? 'none' : 'flex');
-      setDisplay(parts.cameraButton, camera ? 'flex' : 'none');
-      setDisplay(parts.contextButton, camera ? 'none' : 'flex');
-      setEnabledLook(parts.colorButton, !camera);
-      setEnabledLook(parts.borderButton, !camera);
+      const flags = layerTypeFlags(layer);
+      setDisplay(document.querySelector('.mc-panel-grid'), 'grid');
+      setPanelButtonShown(parts.colorButton, flags.hasFill);
+      setPanelButtonShown(parts.borderButton, flags.hasBorderAndShadow);
+      setPanelButtonShown(
+        byId('mc-btn-blendopacity'),
+        flags.hasBlendingMode || flags.hasOpacity,
+      );
+      setPanelButtonShown(byId('mc-btn-movetransform'), flags.hasTransform);
+      setPanelButtonShown(byId('mc-btn-effects'), flags.hasVisualEffects);
+      // The type-specific edit button: camera layers get the camera
+      // button in its place, audio and null objects get neither.
+      const hasEditContext = !camera && layer.tag !== 'audio' && layer.tag !== 'nullobj';
+      setPanelButtonShown(parts.contextButton, hasEditContext);
+      // Camera and edit-context share one grid cell, like the
+      // type-specific buttons sharing one slot in the reference panel.
+      if (parts.cameraButton) parts.cameraButton.style.gridArea = '2 / 2';
+      if (parts.contextButton) parts.contextButton.style.gridArea = '2 / 2';
+      setPanelButtonShown(parts.cameraButton, camera);
+      setEnabledLook(byId('mc-btn-audio'), flags.hasGain || flags.hasVolume);
       setDisplay(parts.defaultBar, 'none');
       setDisplay(parts.elementBar, 'flex');
       const titleField = byId('mc-elem-title');
@@ -92,13 +112,20 @@ export function initLayerSelectionHook() {
       }
     } else {
       setDisplay(document.querySelector('.mc-panel-grid'), 'grid');
-      for (const id of ['mc-btn-colorfill', 'mc-btn-bordershadow', 'mc-btn-blendopacity', 'mc-btn-editcontext']) {
-        setDisplay(byId(id), 'flex');
+      for (const id of [
+        'mc-btn-colorfill',
+        'mc-btn-bordershadow',
+        'mc-btn-blendopacity',
+        'mc-btn-movetransform',
+        'mc-btn-effects',
+        'mc-btn-editcontext',
+      ]) {
+        setPanelButtonShown(byId(id), true);
       }
-      setDisplay(parts.cameraButton, 'none');
-      setDisplay(parts.contextButton, 'flex');
-      setEnabledLook(parts.colorButton, true);
-      setEnabledLook(parts.borderButton, true);
+      if (parts.cameraButton) parts.cameraButton.style.gridArea = '2 / 2';
+      if (parts.contextButton) parts.contextButton.style.gridArea = '2 / 2';
+      setPanelButtonShown(parts.cameraButton, false);
+      setEnabledLook(byId('mc-btn-audio'), true);
       setDisplay(parts.defaultBar, 'flex');
       setDisplay(parts.elementBar, 'none');
       setDisplay(byId('mc-navbar-setting'), 'none');

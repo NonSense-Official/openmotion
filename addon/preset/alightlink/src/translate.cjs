@@ -394,6 +394,21 @@ function mapExternalEasing(value) {
   }
   if (!name) return 'linear';
   const numbers = params.filter((token) => Number.isFinite(parseFloat(token)));
+  const reversed = rest[0] === 'reverse';
+  // A reversed easing is 1 - base(1 - t). Elastic and bounce have
+  // dedicated native reverse names (handled above); a reversed cubic
+  // bezier is the same curve with mirrored handles; every other kind
+  // keeps an explicit reverse prefix the native curve reader applies.
+  if (reversed && name === 'bezier' && numbers.length >= 4) {
+    const [x1, y1, x2, y2] = numbers.map(parseFloat);
+    const mirrored = [1 - x2, 1 - y2, 1 - x1, 1 - y1, ...numbers.slice(4)];
+    return [local ? 'local' : '', name, ...mirrored].filter(Boolean).join(' ');
+  }
+  if (reversed && name !== 'spring-reverse' && name !== 'bounce-reverse'
+      && name !== 'linear') {
+    return [local ? 'local' : '', 'reverse', name, ...numbers]
+      .filter(Boolean).join(' ');
+  }
   return [local ? 'local' : '', name, ...numbers].filter(Boolean).join(' ');
 }
 
@@ -578,13 +593,49 @@ function fixedNativeChannel(value) {
   return { value: value.slice() };
 }
 
+function keyframesFromNode(node, layerDurationSeconds, readValue) {
+  return directChildren(node, 'kf')
+    .map((frameNode) => {
+      const time = parseFloat(frameNode.getAttribute('t'));
+      if (Number.isNaN(time)) return null;
+      const entry = {
+        time: time * layerDurationSeconds,
+        value: readValue(frameNode.getAttribute('v')),
+      };
+      const easing = mapExternalEasing(frameNode.getAttribute('e'));
+      if (easing) entry.easing = easing;
+      return entry;
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.time - b.time);
+}
+
+// Colour keyframe values arrive either as alpha-first hex or as a
+// numeric channel list; both become [red, green, blue, alpha].
+function readColorValue(value) {
+  const text = String(value || '').trim();
+  if (text.startsWith('#')) return readExternalHexColor(text);
+  const numbers = readNumberList(text);
+  return numbers.length ? fitVectorLength(numbers, 4, [0, 0, 0, 1]) : [0, 0, 0, 1];
+}
+
+function colorChannelFromNode(node, layerDurationSeconds = 0) {
+  const channel = { value: readColorValue(node.getAttribute('value')) };
+  const keyframes = keyframesFromNode(node, layerDurationSeconds, readColorValue);
+  if (keyframes.length) channel.keyframes = keyframes;
+  return channel;
+}
+
 function channelForType(node, dataType, componentCounts, booleanTypes, layerDurationSeconds = 0) {
   if (dataType === 'color') {
-    return fixedNativeChannel(readExternalHexColor(node.getAttribute('value')));
+    return colorChannelFromNode(node, layerDurationSeconds);
   }
   if (booleanTypes.has(dataType)) {
-    const raw = node.getAttribute('value');
-    return fixedNativeChannel([raw === 'true' || raw === '1' ? 1 : 0]);
+    const readBoolean = (raw) => [raw === 'true' || raw === '1' ? 1 : 0];
+    const channel = { value: readBoolean(node.getAttribute('value')) };
+    const keyframes = keyframesFromNode(node, layerDurationSeconds, readBoolean);
+    if (keyframes.length) channel.keyframes = keyframes;
+    return channel;
   }
   return channelFromNode(node, componentCounts[dataType] || 1, [0], layerDurationSeconds);
 }
@@ -763,18 +814,40 @@ function layerFromNode(node) {
       const declaredFill = child.getAttribute('value');
       if (declaredFill) layer.fill.mode = declaredFill;
       const colorNode = firstChild(child, 'fillColor');
-      if (colorNode) layer.fill.color = readExternalHexColor(colorNode.getAttribute('value'));
+      if (colorNode) readers.fillColor(colorNode);
     },
     fillColor: (child) => {
-      layer.fill.color = readExternalHexColor(child.getAttribute('value'));
+      const channel = colorChannelFromNode(child, layerDurationSeconds);
+      layer.fill.color = channel.value;
+      if (channel.keyframes) {
+        layer.keyable = { ...(layer.keyable || {}), fillColor: channel };
+      }
     },
     gradient: (child) => { layer.fill.gradient = gradientFromNode(child); },
     path: (child) => {
       layer.path = { commands: readPathElement(child).commands };
     },
     'path-stroke': (child) => { layer.pathStroke = readStrokeElement(child); },
-    shadow: (child) => { layer.shadow = shadowFromNode(child); },
-    border: (child) => { layer.border = borderFromNode(child); },
+    shadow: (child) => {
+      layer.shadow = shadowFromNode(child);
+      const sizeNode = firstChild(child, 'size');
+      if (sizeNode && directChildren(sizeNode, 'kf').length) {
+        layer.keyable = {
+          ...(layer.keyable || {}),
+          shadow: channelFromNode(sizeNode, 1, [layer.shadow.size], layerDurationSeconds),
+        };
+      }
+    },
+    border: (child) => {
+      layer.border = borderFromNode(child);
+      const sizeNode = firstChild(child, 'size');
+      if (sizeNode && directChildren(sizeNode, 'kf').length) {
+        layer.keyable = {
+          ...(layer.keyable || {}),
+          stroke: channelFromNode(sizeNode, 1, [layer.border.size], layerDurationSeconds),
+        };
+      }
+    },
     effect: (child) => { layer.effects.push(effectFromNode(child, layerDurationSeconds)); },
     stroke: (child) => {
       if (node.tagName === 'drawing') {
@@ -826,6 +899,14 @@ function layerFromNode(node) {
         layer.shape.size = channelFromNode(child, 2, [0, 0], layerDurationSeconds);
       } else if (name === 'cornerRadius') {
         layer.shape.cornerRadius = attrNumber(child, 'value');
+        if (directChildren(child, 'kf').length) {
+          layer.keyable = {
+            ...(layer.keyable || {}),
+            cornerRadius: channelFromNode(
+              child, 1, [layer.shape.cornerRadius], layerDurationSeconds,
+            ),
+          };
+        }
       } else if (name === 'blendMode' || name === 'blending' || name === 'blend') {
         const blendMode = child.getAttribute('value');
         if (blendMode) layer.blendMode = blendMode;
@@ -853,8 +934,8 @@ function sceneFromNode(node) {
     canvas: {
       width: attrNumber(node, 'width', 1080),
       height: attrNumber(node, 'height', 1920),
-      exportWidth: attrNumber(node, 'exportWidth'),
-      exportHeight: attrNumber(node, 'exportHeight'),
+      exportWidth: attrNumber(node, 'exportWidth') || attrNumber(node, 'width', 1080),
+      exportHeight: attrNumber(node, 'exportHeight') || attrNumber(node, 'height', 1920),
       background: readExternalHexColor(node.getAttribute('bgcolor')),
     },
     timeline: {
@@ -874,7 +955,9 @@ function sceneFromNode(node) {
         mimeType: attrText(child, 'type'),
         fileName: attrText(child, 'filename'),
         title: attrText(child, 'title'),
-        durationMs: attrNumber(child, 'duration'),
+        // External media duration is in microseconds (a 27.456s clip
+        // is written as 27456006); native durationMs is milliseconds.
+        durationMs: attrNumber(child, 'duration') / 1000,
         width: attrNumber(child, 'width'),
         height: attrNumber(child, 'height'),
         orientation: attrNumber(child, 'orientation'),

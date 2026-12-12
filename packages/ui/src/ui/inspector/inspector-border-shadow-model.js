@@ -9,6 +9,11 @@ export function adoptLegacyOutlineAndShadow(layer, host) {
     layer.strokePosition = layer.border.direction || 'outside';
     if (layer.border.color) {
       layer.strokeColor = stripAlphaChannel(host.colorChannelToHex ? host.colorChannelToHex(layer.border.color) : '#ffffff');
+      // The hex picker has no alpha channel; keep the imported border
+      // alpha aside so publishing does not silently make it opaque.
+      layer.strokeColorAlpha = layer.border.color[3] === undefined
+        ? 1
+        : layer.border.color[3];
     }
   }
   if (layer.shadowEnabled === undefined && layer.shadow) {
@@ -39,9 +44,15 @@ export function adoptLegacyOutlineAndShadow(layer, host) {
 
 export function publishBorderShadow(layer, host) {
   if (layer.strokeEnabled) {
+    const borderColor = (host.parseHexColor
+      ? host.parseHexColor(layer.strokeColor || '#ffffff')
+      : [1, 1, 1, 1]).slice();
+    if (layer.strokeColorAlpha !== undefined) {
+      borderColor[3] = layer.strokeColorAlpha;
+    }
     layer.border = {
       direction: layer.strokePosition || 'outside',
-      color: host.parseHexColor ? host.parseHexColor(layer.strokeColor || '#ffffff') : [1, 1, 1, 1],
+      color: borderColor,
       size: Number(layer.strokeWidth ?? 10),
       cap: layer.strokeCap || 'round',
       join: layer.strokeJoin || 'round',

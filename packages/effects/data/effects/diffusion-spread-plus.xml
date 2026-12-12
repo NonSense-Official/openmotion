@@ -18,11 +18,11 @@
             <option label="CGA Cyan/Magenta/White" value="7" />
             <option label="CGA Blue/Cyan/Magenta/White" value="8" />
             <option label="Saturate Then Posterize" value="9" />
-            <option label="Custom Two Colours" value="12" activates="color1,color2" />
-            <option label="Custom Three Colours" value="13" activates="color1,color2,color3" />
-            <option label="Custom Four Colours" value="14" activates="color1,color2,color3,color4" />
-            <option label="Custom Five Colours" value="15" activates="color1,color2,color3,color4,color5" />
-            <option label="Custom Six Colours" value="16" activates="color1,color2,color3,color4,color5,color6" />
+            <option label="Custom Two Colours" value="12" activates="colourSlot1,colourSlot2" />
+            <option label="Custom Three Colours" value="13" activates="colourSlot1,colourSlot2,colourSlot3" />
+            <option label="Custom Four Colours" value="14" activates="colourSlot1,colourSlot2,colourSlot3,colourSlot4" />
+            <option label="Custom Five Colours" value="15" activates="colourSlot1,colourSlot2,colourSlot3,colourSlot4,colourSlot5" />
+            <option label="Custom Six Colours" value="16" activates="colourSlot1,colourSlot2,colourSlot3,colourSlot4,colourSlot5,colourSlot6" />
         </choice>
         <numeric key="opacity" value="1" minimum="0" maximum="1" increment="0.01" label="Opacity" />
         <choice key="mixingMethod" value="0" presentation="dropDownList" label="Mixing Method">

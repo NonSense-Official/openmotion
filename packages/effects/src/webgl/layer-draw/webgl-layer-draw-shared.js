@@ -55,9 +55,12 @@ export function shadowSettings(layer) {
   const offsetY = layer.shadowY !== undefined
     ? Number(layer.shadowY)
     : (layer.shadow && layer.shadow.offset ? layer.shadow.offset[1] : 0);
+  // The shadow colour already carries its alpha (imported layers store
+  // it there, the inspector strips it into shadowAlpha). Returning the
+  // colour alpha here as well multiplied it twice: 0.6 became 0.36.
   const alpha = layer.shadowAlpha !== undefined
     ? Number(layer.shadowAlpha) / 100
-    : (layer.shadow && layer.shadow.color ? layer.shadow.color[3] : 0.6);
+    : 1;
   let color = [0, 0, 0, 1];
   if (layer.shadowColor) {
     color = typeof layer.shadowColor === 'string'

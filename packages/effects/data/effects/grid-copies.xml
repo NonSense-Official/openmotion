@@ -92,8 +92,8 @@ vec4 finishCopy(vec4 colour, float factor, float index) {
 void main() {
     vec2 point = fragmentPoint();
     float unit = sceneUnit();
-    float side = max(quantity, 1.0);
-    float total = min(quantity * quantity, 900.0);
+    float side = max(floor(quantity), 1.0);
+    float total = quantity < 1.0 ? 0.0 : min(side * side, 900.0);
     vec4 result = vec4(0.0);
     for (int step = 0; step < 900; step++) {
         float index = float(step);

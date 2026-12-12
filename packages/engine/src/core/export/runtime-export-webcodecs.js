@@ -77,7 +77,9 @@ export function initRuntimeExportWebCodecs(ctx) {
     const width = evenDimension(canvas.width);
     const height = evenDimension(canvas.height);
     const frameIntervalMs = 1000 / fps;
-    const totalFrames = Math.max(1, Math.round((endMs - startMs) / frameIntervalMs) + 1);
+    // End time is exclusive: a 3000ms range at 30fps is 90 frames,
+    // the last one starting at 2966.7ms, not a 91st frame at 3000ms.
+    const totalFrames = Math.max(1, Math.round((endMs - startMs) / frameIntervalMs));
     const exportApis = detectExportApis();
     const snapshot = createSnapshotCanvas(width, height, canvas);
     const audioRequested = hasAudioRequest(audio);
@@ -116,6 +118,31 @@ export function initRuntimeExportWebCodecs(ctx) {
 
     const videoProfile = await probeVideoEncoderProfile({ width, height, bitrate, fps });
     if (!videoProfile) {
+      if (!audioRequested) {
+        // WebCodecs exists but has no H.264 profile on this device;
+        // MediaRecorder still produces a video-only file, so do not
+        // force the FFmpeg WASM fallback for a silent export.
+        report({
+          phase: 'prepare',
+          stage: 'fallback',
+          message: 'No H.264 encoder profile: using MediaRecorder (real-time, no audio)',
+        });
+        const recorded = await exportWithMediaRecorder({
+          canvas,
+          snapshot,
+          renderFrame,
+          startMs,
+          intervalMs: frameIntervalMs,
+          totalFrames,
+          fps,
+          report,
+          isCancelled,
+        });
+        recorded.status = recorded.cancelled ? 'cancelled' : 'success';
+        recorded.audio = null;
+        report({ phase: 'done', ...recorded, bytes: recorded.blob.size });
+        return recorded;
+      }
       const error = new Error('No video codec (H.264) is supported by this browser encoder.');
       error.codecFailure = true;
       throw error;

@@ -24,8 +24,8 @@
       local.x *= aspect;
       float turn = -radians(tiltAngle);
       vec2 basis = vec2(cos(turn), sin(turn));
-      local = vec2(dot(local, basis),
-        dot(local, vec2(-basis.y, basis.x)));
+      local = vec2(dot(local, vec2(basis.x, -basis.y)),
+        dot(local, vec2(basis.y, basis.x)));
       local /= sizeFactor;
       local.x /= aspect;
       vec2 at = (vec4(local + 0.5, 0.0, 1.0)

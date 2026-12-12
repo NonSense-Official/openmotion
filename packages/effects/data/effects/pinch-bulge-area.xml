@@ -23,7 +23,7 @@
                 + middlePoint * vec2(0.001, -0.001);
             vec2 spoke = (screenUv - centre) * vec2(aspect, 1.0);
             float radius = sqrt(dot(spoke, spoke));
-            if (radius < radialReach) spoke *= radialStretch(radius);
+            if (radius > 0.0 && radius < radialReach) spoke *= radialStretch(radius);
             vec2 at = centre + spoke / vec2(aspect, 1.0);
             gl_FragColor = sampleTexture(sourceLayer.image, at);
         }

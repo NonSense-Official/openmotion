@@ -27,7 +27,7 @@
             else folded.y = 1.0 - folded.y + shiftAmount;
             vec2 at = (vec4(folded, 0.0, 1.0) * layerToScreenMatrix).xy;
             vec4 mirrored = sampleTexture(sourceLayer.image, at);
-            vec3 straight = plain.rgb / plain.a;
+            vec3 straight = plain.rgb / max(plain.a, 0.00001);
             vec4 combined = mirrored;
             if (mixingMethod == 1) {
                 combined = vec4(straight * mirrored.rgb, 1.0) * plain.a;

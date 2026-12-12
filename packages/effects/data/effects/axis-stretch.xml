@@ -9,7 +9,7 @@
   <program programKind="fragment"><![CDATA[
     vec2 spinPoint(vec2 point, float turn) {
       vec2 turned = vec2(cos(turn), sin(turn));
-      return vec2(dot(point, turned), dot(point, vec2(-turned.y, turned.x)));
+      return vec2(dot(point, vec2(turned.x, -turned.y)), dot(point, vec2(turned.y, turned.x)));
     }
     void main() {
       float turn = radians(tiltAngle);

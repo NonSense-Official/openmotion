@@ -28,11 +28,23 @@ const PARAM_VALUE_SHAPES = {
   color: (value) => ({ r: value[0], g: value[1], b: value[2], a: value[3] })
 };
 
-function buildParamValueMap(effect, values) {
+function buildParamValueMap(effect, values, layerSeconds = 0) {
   const mapped = {};
+  const scriptCode = effect.script && effect.script.code
+    ? effect.script.code : '';
+  const usesFrameTime = /frame\s*\.\s*(time|absoluteTime|duration)/
+    .test(scriptCode);
   for (const param of effect.params || []) {
     const shape = PARAM_VALUE_SHAPES[param.type];
-    mapped[param.id] = shape ? shape(values[param.id]) : values[param.id];
+    let value = shape ? shape(values[param.id]) : values[param.id];
+    if (typeof value === 'number') {
+      if (param.valueType === 'hertz' && !usesFrameTime) {
+        value = value * layerSeconds;
+      } else if (param.valueType === 'revolutionsPerMinute') {
+        value = value * 6 * layerSeconds;
+      }
+    }
+    mapped[param.id] = value;
   }
   return mapped;
 }

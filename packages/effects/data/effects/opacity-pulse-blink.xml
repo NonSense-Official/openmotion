@@ -11,8 +11,7 @@
     </settings>
     <behavior language="javascript"><![CDATA[
 function evaluateFrame(frame, layer, settings) {
-    var travel = frame.time * frame.duration * settings.repetitionRate
-               + settings.startingCycleOffset;
+    var travel = settings.repetitionRate + settings.startingCycleOffset;
     var swing = settings.waveAmount == 0
         ? Math.sin(travel * 3.14159)
         : motioncraftScript.triangle(travel / 2.0);

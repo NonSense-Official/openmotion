@@ -53,7 +53,7 @@ export function initRuntimeAudioTracksMain(ctx, drag) {
     innerEl.style.width = ctx.labelWidthPx + contentWidthPx + "px";
     let selectedEntry = null;
 
-    const { attachDropHandlers, makeEdgeHandle, attachBlockDrag, attachLabelReorder } = drag;
+    const { attachDropHandlers, makeEdgeHandle, attachBlockDrag, attachLabelReorder, attachKeyframeDrag } = drag;
 
     function appendRow(layer, index, depth, offsetMs) {
       const key = layerKey(layer, index);
@@ -183,6 +183,7 @@ export function initRuntimeAudioTracksMain(ctx, drag) {
         const marker = document.createElement("i");
         marker.className = "tl-kf" + (keyframeMs <= absoluteStartMs || keyframeMs >= absoluteEndMs ? " tl-kf-edge" : "");
         marker.style.left = markerLeftPx + "px";
+        if (attachKeyframeDrag) attachKeyframeDrag(marker, layer, keyframeMs, markerLeftPx);
         block.appendChild(marker);
       }
 

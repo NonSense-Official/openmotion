@@ -1,6 +1,7 @@
 import { uiState } from '../shared/ui-store.js';
 import { updateDockLayout } from './mobile-dock.js';
 import { byId, on } from './mobile-events-dom.js';
+import { layerTypeFlags } from '../shared/layer-type-flags.js';
 
 export function createLayerSubpanel(shared) {
   const { defaultNavigationBar, elementNavigationBar } = shared;
@@ -60,7 +61,21 @@ export function createLayerSubpanel(shared) {
     }
 
     // Selecting another layer while a subpanel is open re-renders that
-    // panel against the newly selected layer, no Back needed.
+    // panel against the newly selected layer, no Back needed. When the
+    // new layer type does not support the open panel at all, the panel
+    // closes instead of rendering controls the type does not have.
+    const panelSupportedBy = (title, layer) => {
+      const flags = layerTypeFlags(layer);
+      if (title === 'Color & Fill') return flags.hasFill;
+      if (title === 'Border & Shadow') return flags.hasBorderAndShadow;
+      if (title === 'Blending & Opacity') return flags.hasBlendingMode || flags.hasOpacity;
+      if (title === 'Move & Transform') return flags.hasTransform;
+      if (title === 'Effect' || title === 'Effects') return flags.hasVisualEffects;
+      if (title === 'Volume & Audio') return flags.hasGain || flags.hasVolume;
+      if (title === 'Camera Options') return layer.tag === 'camera';
+      return true;
+    };
+
     window.addEventListener('mc-layer-selected', (event) => {
       if (!openPanel || !container?.classList.contains('open')) return;
       const layer = event.detail?.layer ?? selected();
@@ -69,6 +84,10 @@ export function createLayerSubpanel(shared) {
         return;
       }
       if (layer === openPanel.layer) return;
+      if (!panelSupportedBy(openPanel.title, layer)) {
+        close();
+        return;
+      }
       open(openPanel.title, openPanel.render);
     });
 

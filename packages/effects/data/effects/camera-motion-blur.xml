@@ -11,10 +11,11 @@
     <behavior language="javascript"><![CDATA[
 function evaluateFrame(frame, layer, settings) {
   const wanted = [];
-  if (settings.tiltAngle && Math.abs(frame.angularVelocity) > 0.0001) wanted.push(0);
-  if (settings.sizeFactor && Math.abs(frame.scaleVelocity) > 0.0001) wanted.push(1);
-  const moving = Math.hypot(frame.velocity.x, frame.velocity.y) > 0.0001;
+  const moving = Math.abs(frame.velocity.x) > 0.0001
+    || Math.abs(frame.velocity.y) > 0.0001;
   if (settings.placement && moving) wanted.push(2);
+  if (settings.sizeFactor && Math.abs(frame.scaleVelocity) > 0.0001) wanted.push(1);
+  if (settings.tiltAngle && Math.abs(frame.angularVelocity) > 0.0001) wanted.push(0);
   layer.programVariants = wanted;
   return layer;
 }

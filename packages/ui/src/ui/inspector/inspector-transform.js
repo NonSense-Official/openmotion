@@ -37,7 +37,18 @@ function renderMoveTransform(host, layer) {
     return Boolean(activeTrack(data)?.kfs?.some((frame) => Math.abs(Number(frame.t) - seconds) < 0.002));
   }
 
+  let snapshotBeforeEdit = null;
+  if (host._mcUndoPointerHook) host.removeEventListener('pointerdown', host._mcUndoPointerHook, true);
+  host._mcUndoPointerHook = () => {
+    if (!snapshotBeforeEdit && app.sceneSnapshot) snapshotBeforeEdit = app.sceneSnapshot();
+  };
+  host.addEventListener('pointerdown', host._mcUndoPointerHook, true);
+
   function announceChange() {
+    if (snapshotBeforeEdit && app.pushUndo) {
+      app.pushUndo(snapshotBeforeEdit);
+      snapshotBeforeEdit = null;
+    }
     layer.userTouched = true;
     app.isDirty = true;
     app.rebuildAudioTracks?.();

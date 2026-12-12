@@ -98,7 +98,7 @@ vec2 scatterPoint(float index, float evolutionStep) {
 void main() {
     vec2 point = fragmentPoint();
     float unit = sceneUnit();
-    float total = min(quantity, 150.0);
+    float total = min(floor(quantity), 150.0);
     vec4 result = vec4(0.0);
     float evolutionFloor = floor(patternEvolution);
     float evolutionFrac = patternEvolution - evolutionFloor;

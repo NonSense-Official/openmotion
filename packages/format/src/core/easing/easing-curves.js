@@ -240,12 +240,15 @@ function readCurveExpression(expression) {
   if (!text) return null;
   const words = text.split(/\s+/);
   const local = words[0] === 'local';
-  const headWord = local ? words[1] : words[0];
+  const rest = local ? words.slice(1) : words;
+  const reversed = rest[0] === 'reverse';
+  const headWord = reversed ? rest[1] : rest[0];
   return {
     type: headWord,
-    params: words.slice(local ? 2 : 1).map(parseFloat),
+    params: rest.slice(reversed ? 2 : 1).map(parseFloat),
     raw: text,
-    reverse: headWord === 'spring-reverse' || headWord === 'bounce-reverse',
+    reverse: reversed
+      || headWord === 'spring-reverse' || headWord === 'bounce-reverse',
     local
   };
 }
@@ -294,6 +297,14 @@ function curveFromExpression(expression) {
     default:
       curve = straightLineCurves[type] || null;
       break;
+  }
+  // An explicit reverse prefix means 1 - base(1 - t). Spring and
+  // bounce already applied it through their reverse variants above.
+  if (curve && parsed.reverse
+      && type !== 'spring' && type !== 'spring-reverse'
+      && type !== 'bounce' && type !== 'bounce-reverse') {
+    const forward = curve;
+    curve = (t) => 1 - forward(1 - t);
   }
   curveCache.set(parsed.raw, curve);
   return curve;

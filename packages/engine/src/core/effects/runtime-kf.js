@@ -1,5 +1,6 @@
 import { sharedRuntimeState as state } from '../state/runtime-shared.js';
 import { parseEasingExpression } from '../easing/easing.js';
+import { evaluateChannel } from '../geometry/geometry.js';
 
 export function initRuntimeKf(ctx) {
   const log = (message) => state.appendLogMessage(message);
@@ -63,8 +64,18 @@ export function initRuntimeKf(ctx) {
     const existingIndex = channel.kfs.findIndex(
       (keyframe) => Math.abs(Number(keyframe.t) - timeSec) < toleranceSec,
     );
-    if (existingIndex >= 0) channel.kfs[existingIndex].v = value;
-    else channel.kfs.push({ t: timeSec, v: value, e: null, easing: null });
+    if (existingIndex >= 0) {
+      channel.kfs[existingIndex].v = value;
+    } else {
+      // A new keyframe captures the channel value at the playhead,
+      // interpolated from the surrounding keyframes, so inserting
+      // it does not change the animation. The resting channel value
+      // is only the fallback for a channel with no keyframes yet.
+      const captured = channel.kfs.length
+        ? evaluateChannel(channel, timeSec)
+        : value;
+      channel.kfs.push({ t: timeSec, v: captured.slice(), e: null, easing: null });
+    }
     channel.kfs.sort((left, right) => left.t - right.t);
     return timeSec;
   }
@@ -198,7 +209,13 @@ export function initRuntimeKf(ctx) {
       return;
     }
     const snapshot = state.sceneSnapshot();
-    channel.kfs.splice(index, 1);
+    const [removed] = channel.kfs.splice(index, 1);
+    // Removing the last keyframe leaves the channel at that
+    // keyframe's value instead of jumping back to a stale resting
+    // value.
+    if (!channel.kfs.length && removed && Array.isArray(removed.v)) {
+      channel.value = removed.v.slice();
+    }
     finishKeyframeEdit(snapshot, `[EDIT] Keyframe ${label} deleted @ ${timeSec.toFixed(3)}s`);
   }
 
@@ -207,11 +224,18 @@ export function initRuntimeKf(ctx) {
     if (!transform) return;
     const channel = keyableChannel(transform, propertyName);
     if (!channel || !channel.kfs || !channel.kfs.length) return;
+    // Easing lives on the keyframe ending the segment at the
+    // playhead: the first keyframe strictly after it. At or after
+    // the last keyframe there is no segment to change.
+    const layer = currentPropsLayer();
+    const timeSec = layerLocalSeconds(layer);
+    const target = [...channel.kfs]
+      .sort((left, right) => left.t - right.t)
+      .find((keyframe) => keyframe.t > timeSec);
+    if (!target) return;
     const snapshot = state.sceneSnapshot();
-    channel.kfs.forEach((keyframe) => {
-      keyframe.e = token;
-      keyframe.easing = parseEasingExpression(token);
-    });
+    target.e = token;
+    target.easing = parseEasingExpression(token);
     state.pushUndo(snapshot);
     markDirty();
     log(`[EDIT] Easing ${propertyName} → ${token}`);

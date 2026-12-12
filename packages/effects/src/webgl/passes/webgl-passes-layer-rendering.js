@@ -113,11 +113,11 @@ export const layerRenderingMethods = {
     }
     const scene = this.scene;
     const element = this.evaluateLayerTransform(layer, progress, layerTimeSec);
-    if (clamp01(element.alpha) <= 0.002) return;
+    if (clamp01(element.alpha) <= 0) return;
     const effectiveAlpha = clamp01(
       element.alpha * alphaScale * this.combinedAncestorAlpha(layer, layerTimeSec),
     );
-    if (effectiveAlpha <= 0.002) return;
+    if (effectiveAlpha <= 0) return;
 
     const layerSize = this.measureLayerSize(layer, scene);
     const sceneScale = this.workHeight / scene.height;
@@ -132,28 +132,51 @@ export const layerRenderingMethods = {
     if (this.padX || this.padY) ctx.translate(this.padX, this.padY);
 
     const layerMatrix = this.getLayerMatrixSlot(this.embeddedSceneLevel);
-    this.applyLayerChainTransform(ctx, layer, element, sceneScale, layerTimeSec);
+    // The camera maps work-pixel coordinates to work-pixel coordinates,
+    // so it wraps the whole parent chain: screen = camera * chain * local.
+    // Canvas content, placed media (through ctx.getTransform), bounds and
+    // the embedded-scene placement must all see the same full matrix;
+    // applying the camera only to placed textures left shapes and text
+    // unzoomed and culled them against a matrix without the chain.
+    let cameraDepthMatrix = null;
     if (this.cameraActive) {
-      let depthMatrix = IDENTITY_AFFINE_2D;
       const layerZ = (element.transform.location && element.transform.location.z) || 0;
+      let depthMatrix = null;
       if (this.activeCamera && this.activeCamera.cameraType !== 'orthographic' && layerZ !== 0) {
         const cameraZ = this.cameraDistance || 500;
         const depthScale = cameraZ / Math.max(1, cameraZ - layerZ);
-        const centerX = this.cameraLocation ? this.cameraLocation[0] : scene.width / 2;
-        const centerY = this.cameraLocation ? this.cameraLocation[1] : scene.height / 2;
+        const centerX = (this.cameraLocation ? this.cameraLocation[0] : scene.width / 2)
+          * sceneScale;
+        const centerY = (this.cameraLocation ? this.cameraLocation[1] : scene.height / 2)
+          * sceneScale;
         depthMatrix = [
-          IDENTITY_AFFINE_2D[0] * depthScale,
-          IDENTITY_AFFINE_2D[1] * depthScale,
-          IDENTITY_AFFINE_2D[2] * depthScale,
-          IDENTITY_AFFINE_2D[3] * depthScale,
-          centerX + (IDENTITY_AFFINE_2D[4] - centerX) * depthScale,
-          centerY + (IDENTITY_AFFINE_2D[5] - centerY) * depthScale,
+          depthScale, 0, 0, depthScale,
+          centerX * (1 - depthScale),
+          centerY * (1 - depthScale),
         ];
       }
-      multiplyAffine2D(layerMatrix, this.cameraMatrix, depthMatrix);
+      if (depthMatrix) {
+        cameraDepthMatrix = new Float64Array(6);
+        multiplyAffine2D(cameraDepthMatrix, this.cameraMatrix, depthMatrix);
+      } else {
+        cameraDepthMatrix = this.cameraMatrix;
+      }
+      ctx.transform(
+        cameraDepthMatrix[0], cameraDepthMatrix[1],
+        cameraDepthMatrix[2], cameraDepthMatrix[3],
+        cameraDepthMatrix[4], cameraDepthMatrix[5],
+      );
+    }
+    this.applyLayerChainTransform(ctx, layer, element, sceneScale, layerTimeSec);
+    const chainMatrix = [
+      IDENTITY_AFFINE_2D[0], IDENTITY_AFFINE_2D[1], IDENTITY_AFFINE_2D[2],
+      IDENTITY_AFFINE_2D[3], IDENTITY_AFFINE_2D[4], IDENTITY_AFFINE_2D[5],
+    ];
+    if (cameraDepthMatrix) {
+      multiplyAffine2D(layerMatrix, cameraDepthMatrix, chainMatrix);
     } else {
       for (let index = 0; index < 6; index += 1) {
-        layerMatrix[index] = IDENTITY_AFFINE_2D[index];
+        layerMatrix[index] = chainMatrix[index];
       }
     }
 
@@ -205,7 +228,13 @@ export const layerRenderingMethods = {
     if (layer.tag === 'embedScene' && layer.scene) {
       const embeddedWidth = Math.round(drawWidth);
       const embeddedHeight = Math.round(drawHeight);
-      const embeddedTimeMs = Math.max(0, layerTimeSec * 1000);
+      // Local time follows the shaped progress, so a reversed, frozen
+      // or speed-curved composition layer plays its inner scene the
+      // same way its own transform is evaluated. Raw elapsed time
+      // ignored all three.
+      const embeddedTimeMs = Math.max(
+        0, progress * (layer.endTime - layer.startTime),
+      );
       const embedded = this.renderEmbeddedScene(
         layer, layer.scene, embeddedWidth, embeddedHeight, embeddedTimeMs,
       );

@@ -169,6 +169,10 @@ export function initRuntimeRenderExportRun(ctx) {
         }
         if (choice === 'noaudio' || allFailed) {
           includeAudio = false;
+          // Without audio the FFmpeg fallback is no longer needed when
+          // a native recorder path exists; forcing it made video-only
+          // export depend on the FFmpeg WASM assets being present.
+          if (probe.mode === 'mediarecorder' && codec !== 'h265') useFfmpeg = false;
           runtime.clearAudioCache();
           setExportStatus('export without audio');
           runtime.appendLogMessage('[EXPORT][AUDIO] User chose to export without audio.');
@@ -204,7 +208,7 @@ export function initRuntimeRenderExportRun(ctx) {
       ? runtime.activeScene.totalTime
       : Math.min(runtime.activeScene.totalTime, Math.max(startMs + 100, endSec * 1000));
     const rangeMs = Math.max(100, endMs - startMs);
-    const totalFrames = Math.max(1, Math.round(rangeMs / (1000 / fps)) + 1);
+    const totalFrames = Math.max(1, Math.round(rangeMs / (1000 / fps)));
     const frameTimes = [];
     runtime.exportBarEl.value = 0;
     runtime.exportBarEl.max = totalFrames;
@@ -278,7 +282,11 @@ export function initRuntimeRenderExportRun(ctx) {
       }
 
       const elapsedMs = performance.now() - startedAt;
-      const filename = `${(runtime.activeScene.title || 'preset').replace(/[^\w.-]+/g, '_')}-${actualHeight}p${fps}fps.mp4`;
+      // MediaRecorder fallback produces WebM; the file name must match
+      // the actual container, not always claim MP4.
+      const extension = result.blob && /webm/i.test(result.blob.type || '')
+        ? 'webm' : 'mp4';
+      const filename = `${(runtime.activeScene.title || 'preset').replace(/[^\w.-]+/g, '_')}-${actualHeight}p${fps}fps.${extension}`;
 
       if (runtime.exportCancelRequested || result.status === 'cancelled' || result.cancelled) {
         runtime.exportStateText = 'cancelled';

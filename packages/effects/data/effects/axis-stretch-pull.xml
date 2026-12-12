@@ -15,9 +15,9 @@
     void main() {
       float turn = radians(tiltAngle);
       vec2 centred = layerUv - vec2(0.5);
-      vec2 turned = spinMatrix(turn) * centred;
+      vec2 turned = centred * spinMatrix(turn);
       turned = vec2(turned.x / sizeFactor, turned.y);
-      vec2 source = spinMatrix(-turn) * turned + vec2(0.5);
+      vec2 source = turned * spinMatrix(-turn) + vec2(0.5);
       vec2 at = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
       vec4 pulled = sampleTexture(sourceLayer.image, at);
       float gate = limitToLayer

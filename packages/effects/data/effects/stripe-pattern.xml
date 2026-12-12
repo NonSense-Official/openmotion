@@ -28,7 +28,7 @@
         vec4 origin = sampleTexture(sourceLayer.image, screenUv);
         vec2 point = patternPoint();
         float angle = tiltAngle * 0.0174533;
-        float alongAxis = dot(point, vec2(sin(angle), cos(angle)));
+        float alongAxis = dot(point, vec2(sin(angle), -cos(angle)));
         float cycle = fract(alongAxis * quantity + cycleOffset);
         float stripe = smoothstep(horizontalSize, horizontalSize - softening, cycle)
                      * smoothstep(0.0, softening, cycle);

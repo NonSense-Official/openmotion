@@ -109,7 +109,17 @@ function renderBlendingOpacity(panel, layer) {
     const now = playheadSeconds();
     return frames.findIndex((frame) => Math.abs(Number(frame.t) - now) < KEYFRAME_TOLERANCE_SECONDS);
   };
+  let snapshotBeforeEdit = null;
+  if (panel._mcUndoPointerHook) panel.removeEventListener('pointerdown', panel._mcUndoPointerHook, true);
+  panel._mcUndoPointerHook = () => {
+    if (!snapshotBeforeEdit && host.sceneSnapshot) snapshotBeforeEdit = host.sceneSnapshot();
+  };
+  panel.addEventListener('pointerdown', panel._mcUndoPointerHook, true);
   const redrawPreview = () => {
+    if (snapshotBeforeEdit && host.pushUndo) {
+      host.pushUndo(snapshotBeforeEdit);
+      snapshotBeforeEdit = null;
+    }
     host.isDirty = true;
     host.renderEngine?.renderAt(host.playheadTimeMs);
   };

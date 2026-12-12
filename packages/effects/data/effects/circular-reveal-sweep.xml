@@ -15,6 +15,7 @@
     </settings>
     <program programKind="fragment"><![CDATA[
 float ramp(float edge0, float edge1, float x) {
+    if (edge0 == edge1) return x < edge0 ? 0.0 : 1.0;
     float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
     return t * t * (3.0 - 2.0 * t);
 }
@@ -28,7 +29,7 @@ void main() {
     float extra = heading == 2 ? tip * 0.5 / quantity : 0.0;
     float rotate = (startingAngle - 90.0 + extra) * 0.0174533;
     mat2 turn = mat2(cos(rotate), -sin(rotate), sin(rotate), cos(rotate));
-    point = turn * point;
+    point = point * turn;
     float soft = max(0.01, edgeSoftness * 0.0174533);
     float angle = mod((atan(point.y, point.x) + 3.14159) * quantity, 6.2831853072);
     float tipRad = tip * 0.0174533;

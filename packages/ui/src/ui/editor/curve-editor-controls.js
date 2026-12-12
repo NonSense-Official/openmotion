@@ -75,7 +75,8 @@ export function createCurveEditorControls(context) {
       editor.easingValue = `bezier ${editor.firstHandle.x} ${editor.firstHandle.y} ${editor.secondHandle.x} ${editor.secondHandle.y}`;
       const property = animatedProperty();
       const segment = segmentAtPlayhead(property);
-      if (property && segment) {
+      if (property && segment
+        && layerLocalSeconds() < segment.frames[segment.frames.length - 1].t) {
         const parse = internalFunction('parseEasingExpression');
         segment.end.e = editor.easingValue;
         segment.end.easing = parse ? parse(editor.easingValue) : null;

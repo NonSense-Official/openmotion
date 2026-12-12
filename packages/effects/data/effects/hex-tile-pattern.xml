@@ -21,8 +21,8 @@
         const vec2 CELL = vec2(1.0, 1.73);
         vec2 spinClockwise(vec2 point, float turn) {
             vec2 basis = vec2(cos(turn), sin(turn));
-            return vec2(dot(point, basis),
-                dot(point, vec2(-basis.y, basis.x)));
+            return vec2(dot(point, vec2(basis.x, -basis.y)),
+                dot(point, vec2(basis.y, basis.x)));
         }
         vec2 nearestCellOffset(vec2 point) {
             vec2 first = fract(point / CELL) * CELL - CELL * 0.5;

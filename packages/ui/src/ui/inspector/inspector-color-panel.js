@@ -24,7 +24,21 @@ export function renderColorFill(host, layer) {
   const editedColor = () => (mode === 'solid' ? state.solid : state.stopColors[state.editingStop - 1]);
   const isGradient = () => mode === 'linear' || mode === 'radial';
 
+  // Snapshot before the first edit of a gesture, pushed to undo on
+  // that first mutation; the next pointerdown starts a new gesture.
+  let snapshotBeforeEdit = null;
+  if (host._mcUndoPointerHook) host.removeEventListener('pointerdown', host._mcUndoPointerHook, true);
+  host._mcUndoPointerHook = () => {
+    if (!snapshotBeforeEdit && app.sceneSnapshot) snapshotBeforeEdit = app.sceneSnapshot();
+  };
+  host.addEventListener('pointerdown', host._mcUndoPointerHook, true);
+  host.addEventListener('focusin', host._mcUndoPointerHook, true);
+
   function refresh() {
+    if (snapshotBeforeEdit && app.pushUndo) {
+      app.pushUndo(snapshotBeforeEdit);
+      snapshotBeforeEdit = null;
+    }
     app.isDirty = true;
     app.renderEngine?.renderAt?.(app.playheadTimeMs);
     app.scheduleProjectSave?.();

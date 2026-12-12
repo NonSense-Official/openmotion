@@ -10,10 +10,10 @@
             <option label="EGA Vibrant" value="3" />
             <option label="Three-Bit RGB" value="4" />
             <option label="Two-Bit Grey" value="5" />
-            <option label="Custom Three Colours" value="6" activates="color1,color2,color3,shades" />
-            <option label="Custom Four Colours" value="7" activates="color1,color2,color3,color4,shades" />
-            <option label="Custom Six Colours" value="8" activates="color1,color2,color3,color4,color5,color6,shades" />
-            <option label="Custom Eight Colours" value="9" activates="color1,color2,color3,color4,color5,color6,color7,color8,shades" />
+            <option label="Custom Three Colours" value="6" activates="colourSlot1,colourSlot2,colourSlot3,includeShadeColours" />
+            <option label="Custom Four Colours" value="7" activates="colourSlot1,colourSlot2,colourSlot3,colourSlot4,includeShadeColours" />
+            <option label="Custom Six Colours" value="8" activates="colourSlot1,colourSlot2,colourSlot3,colourSlot4,colourSlot5,colourSlot6,includeShadeColours" />
+            <option label="Custom Eight Colours" value="9" activates="colourSlot1,colourSlot2,colourSlot3,colourSlot4,colourSlot5,colourSlot6,colourSlot7,colourSlot8,includeShadeColours" />
         </choice>
         <numeric key="opacity" value="1" minimum="0" maximum="1" increment="0.01" label="Opacity" />
         <group heading="Custom Colour Palette" />

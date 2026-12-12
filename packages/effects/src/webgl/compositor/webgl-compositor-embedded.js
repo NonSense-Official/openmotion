@@ -22,7 +22,13 @@ export const compositorEmbeddedMethods = {
       raster: this.raster,
       rasterCtx: this.rasterCtx,
       cameraActive: this.cameraActive,
-      cameraMatrix: this.savedCameraMatrixScratch ? this.savedCameraMatrixScratch : (this.savedCameraMatrixScratch = new Float64Array(6)),
+      activeCamera: this.activeCamera,
+      cameraLocation: this.cameraLocation,
+      cameraDistance: this.cameraDistance,
+      cameraFov: this.cameraFov,
+      // Per-call copy: a shared scratch was overwritten by a nested
+      // embedded scene before the outer one restored it.
+      cameraMatrix: new Float64Array(6),
       embeddedSceneLevel: this.embeddedSceneLevel,
       subSceneDepth: this.subSceneDepth,
     };
@@ -78,6 +84,10 @@ export const compositorEmbeddedMethods = {
       this.raster = saved.raster;
       this.rasterCtx = saved.rasterCtx;
       this.cameraActive = saved.cameraActive;
+      this.activeCamera = saved.activeCamera;
+      this.cameraLocation = saved.cameraLocation;
+      this.cameraDistance = saved.cameraDistance;
+      this.cameraFov = saved.cameraFov;
       for (let i = 0; i < 6; i++) this.cameraMatrix[i] = saved.cameraMatrix[i];
       this.embeddedSceneLevel = saved.embeddedSceneLevel;
       this.subSceneDepth = saved.subSceneDepth;

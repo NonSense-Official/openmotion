@@ -3,40 +3,40 @@
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <group heading="Colour Slot 1" hintKind="editFirst" />
-        <toggle key="colourSlot1" value="true" label="Colour Slot 1" activates="c1mode" />
+        <toggle key="colourSlot1" value="true" label="Colour Slot 1" activates="colourSlot1Method" />
         <choice key="colourSlot1Method" presentation="inlineOptions" value="0" initiallyEnabled="false">
-            <option label="Remove Matching Colour" value="0" activates="c1color,c1threshold,c1feather,c1luma" />
-            <option label="Keep Matching Colour" value="1" activates="c1color,c1threshold,c1feather,c1luma" />
+            <option label="Remove Matching Colour" value="0" activates="chosenColour,cutoffLevel,edgeSoftness,brightnessSensitivity" />
+            <option label="Keep Matching Colour" value="1" activates="chosenColour,cutoffLevel,edgeSoftness,brightnessSensitivity" />
         </choice>
         <color key="chosenColour" value="#00FF00" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
         <numeric key="cutoffLevel" value="0.10" minimum="0.0" maximum="1.0" increment="0.001" label="Cutoff Level" initiallyEnabled="false" />
         <numeric key="edgeSoftness" value="0.05" minimum="0.0" maximum="0.75" increment="0.001" label="Edge Softness" initiallyEnabled="false" />
         <numeric key="brightnessSensitivity" value="0.25" minimum="0.01" maximum="2." increment="0.001" label="Brightness Sensitivity" initiallyEnabled="false" />
         <group heading="Colour Slot 2" />
-        <toggle key="colourSlot2" value="true" label="Colour Slot 2" activates="c2mode" />
+        <toggle key="colourSlot2" value="true" label="Colour Slot 2" activates="colourSlot2Method" />
         <choice key="colourSlot2Method" presentation="inlineOptions" value="0" initiallyEnabled="false">
-            <option label="Remove Matching Colour" value="0" activates="c2color,c2threshold,c2feather,c2luma" />
-            <option label="Keep Matching Colour" value="1" activates="c2color,c2threshold,c2feather,c2luma" />
+            <option label="Remove Matching Colour" value="0" activates="chosenColour2,cutoffLevel2,edgeSoftness2,brightnessSensitivity2" />
+            <option label="Keep Matching Colour" value="1" activates="chosenColour2,cutoffLevel2,edgeSoftness2,brightnessSensitivity2" />
         </choice>
         <color key="chosenColour2" value="#00FF00" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
         <numeric key="cutoffLevel2" value="0.10" minimum="0.0" maximum="1.0" increment="0.001" label="Cutoff Level" initiallyEnabled="false" />
         <numeric key="edgeSoftness2" value="0.05" minimum="0.0" maximum="0.75" increment="0.001" label="Edge Softness" initiallyEnabled="false" />
         <numeric key="brightnessSensitivity2" value="0.25" minimum="0.01" maximum="2." increment="0.001" label="Brightness Sensitivity" initiallyEnabled="false" />
         <group heading="Colour Slot 3" />
-        <toggle key="colourSlot3" value="false" label="Colour Slot 3" activates="c3mode" />
+        <toggle key="colourSlot3" value="false" label="Colour Slot 3" activates="colourSlot3Method" />
         <choice key="colourSlot3Method" presentation="inlineOptions" value="0" initiallyEnabled="false">
-            <option label="Remove Matching Colour" value="0" activates="c3color,c3threshold,c3feather,c3luma" />
-            <option label="Keep Matching Colour" value="1" activates="c3color,c3threshold,c3feather,c3luma" />
+            <option label="Remove Matching Colour" value="0" activates="chosenColour3,cutoffLevel3,edgeSoftness3,brightnessSensitivity3" />
+            <option label="Keep Matching Colour" value="1" activates="chosenColour3,cutoffLevel3,edgeSoftness3,brightnessSensitivity3" />
         </choice>
         <color key="chosenColour3" value="#00FF00" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
         <numeric key="cutoffLevel3" value="0.10" minimum="0.0" maximum="1.0" increment="0.001" label="Cutoff Level" initiallyEnabled="false" />
         <numeric key="edgeSoftness3" value="0.05" minimum="0.0" maximum="0.75" increment="0.001" label="Edge Softness" initiallyEnabled="false" />
         <numeric key="brightnessSensitivity3" value="0.25" minimum="0.01" maximum="2." increment="0.001" label="Brightness Sensitivity" initiallyEnabled="false" />
         <group heading="Colour Slot 4" />
-        <toggle key="colourSlot4" value="false" label="Colour Slot 4" activates="c4mode" />
+        <toggle key="colourSlot4" value="false" label="Colour Slot 4" activates="colourSlot4Method" />
         <choice key="colourSlot4Method" presentation="inlineOptions" value="0" initiallyEnabled="false">
-            <option label="Remove Matching Colour" value="0" activates="c4color,c4threshold,c4feather,c4luma" />
-            <option label="Keep Matching Colour" value="1" activates="c4color,c4threshold,c4feather,c4luma" />
+            <option label="Remove Matching Colour" value="0" activates="chosenColour4,cutoffLevel4,edgeSoftness4,brightnessSensitivity4" />
+            <option label="Keep Matching Colour" value="1" activates="chosenColour4,cutoffLevel4,edgeSoftness4,brightnessSensitivity4" />
         </choice>
         <color key="chosenColour4" value="#00FF00" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
         <numeric key="cutoffLevel4" value="0.10" minimum="0.0" maximum="1.0" increment="0.001" label="Cutoff Level" initiallyEnabled="false" />
@@ -62,6 +62,7 @@ void main() {
 ]]></program>
     <program programKind="fragment" variant="0"><![CDATA[
 float ramp(float edge0, float edge1, float x) {
+    if (edge0 == edge1) return x < edge0 ? 0.0 : 1.0;
     float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
     return t * t * (3.0 - 2.0 * t);
 }

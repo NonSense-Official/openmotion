@@ -174,15 +174,7 @@ export const scriptStateMethods = {
         env.scaleVelocity = state.velocity.scale;
         env.angularVelocity = state.velocity.angle;
 
-        const angleBeforeScript = element.transform.angle;
         programEntry.animator.evaluateFrame(env, element, params);
-        if (effect.hasRpmParam === undefined) {
-          effect.hasRpmParam = effect.params.some((param) => param.id === 'rpm');
-        }
-        if (effect.hasRpmParam && element.transform.angle !== angleBeforeScript) {
-          const rpm = this.readEffectParamValue(programEntry, effect, 'rpm', channelTimeSec);
-          element.transform.angle = angleBeforeScript + rpm * layerTimeSec;
-        }
         effect.programVariantNames = Array.isArray(element.programVariants)
           ? element.programVariants.map(String)
           : null;
@@ -291,8 +283,12 @@ export const scriptStateMethods = {
         values[item.id] = Boolean(evaluated[0]);
       } else {
         let scalar = Array.isArray(evaluated) ? evaluated[0] : evaluated;
-        if (item.valueType === 'hertz' && scaleHzByTime && typeof layerTimeSec === 'number') {
-          scalar = scalar * layerTimeSec;
+        if (typeof layerTimeSec === 'number') {
+          if (item.valueType === 'hertz' && scaleHzByTime) {
+            scalar = scalar * layerTimeSec;
+          } else if (item.valueType === 'revolutionsPerMinute') {
+            scalar = scalar * 6 * layerTimeSec;
+          }
         }
         values[item.id] = scalar;
       }

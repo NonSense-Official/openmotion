@@ -8,8 +8,8 @@ export const EASING_GROUPS = {
   bounce: [
     { label: 'BOUNCE IN', value: 'bounce 0.3 0.8', from: [0.3, 0], to: [0.8, 1], icon: './icons/icon-056.svg' },
     { label: 'BOUNCE OUT', value: 'bounce-reverse 0.3 0.8', from: [0.2, 0], to: [0.7, 1], icon: './icons/icon-056.svg' },
-    { label: 'ELASTIC IN', value: 'spring 0.5 0.5 0.5 0', from: [0.5, 0], to: [0.5, 1], icon: './icons/icon-056.svg' },
-    { label: 'ELASTIC OUT', value: 'spring-reverse 0.5 0.5 0.5 0', from: [0.5, 0], to: [0.5, 1], icon: './icons/icon-056.svg' },
+    { label: 'ELASTIC IN', value: 'spring-reverse 0.25 1 0.5 1', from: [0.5, 0], to: [0.5, 1], icon: './icons/icon-056.svg' },
+    { label: 'ELASTIC OUT', value: 'spring 0.25 1 0.5 1', from: [0.5, 0], to: [0.5, 1], icon: './icons/icon-056.svg' },
   ],
   steps: [
     { label: 'STEP 2', value: 'steps 0.5 0', from: [0, 0], to: [1, 1], icon: './icons/icon-059.svg' },
@@ -18,10 +18,10 @@ export const EASING_GROUPS = {
     { label: 'STEP 16', value: 'steps 0.0625 0', from: [0, 0], to: [1, 1], icon: './icons/icon-059.svg' },
   ],
   custom: [
-    { label: 'CYCLIC SINE', value: 'cycle 0.5 0.5 0.5 0 0', from: [0.5, 0], to: [0.5, 1], icon: './icons/icon-058.svg' },
+    { label: 'CYCLIC SINE', value: 'cycle 0.2857143 0 0.5 0 0', from: [0.5, 0], to: [0.5, 1], icon: './icons/icon-058.svg' },
     { label: 'FAST OSCILLATION', value: 'cycle 0.25 0.8 0.5 0 0', from: [0.25, 0], to: [0.8, 1], icon: './icons/icon-058.svg' },
-    { label: 'ELASTIC STEP', value: 'spring-steps 0.25 0.5', from: [0.25, 0], to: [0.5, 1], icon: './icons/icon-058.svg' },
-    { label: 'RANDOM', value: 'noise 0.2 0.8', from: [0.2, 0], to: [0.8, 1], icon: './icons/icon-058.svg' },
+    { label: 'ELASTIC STEP', value: 'spring-steps 0.2 0.5', from: [0.25, 0], to: [0.5, 1], icon: './icons/icon-058.svg' },
+    { label: 'RANDOM', value: 'noise 0.5 0.5 0.5 0.5 0.5 0', from: [0.2, 0], to: [0.8, 1], icon: './icons/icon-058.svg' },
   ],
 };
 

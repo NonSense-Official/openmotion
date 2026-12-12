@@ -22,6 +22,7 @@ void main() {
 ]]></program>
     <program programKind="fragment" variant="0"><![CDATA[
 float ramp(float edge0, float edge1, float x) {
+    if (edge0 == edge1) return x < edge0 ? 0.0 : 1.0;
     float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
     return t * t * (3.0 - 2.0 * t);
 }

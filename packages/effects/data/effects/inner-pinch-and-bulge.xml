@@ -19,7 +19,7 @@
             vec2 spoke = (layerUv - vec2(0.5)) * vec2(aspect, 1.0) - centre;
             float radius = sqrt(dot(spoke, spoke));
             vec2 warped = spoke;
-            if (radius < radialReach) {
+            if (radius > 0.0 && radius < radialReach) {
                 float share = radius / radialReach;
                 float stretch;
                 if (effectPower > 0.0) {
