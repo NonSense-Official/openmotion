@@ -27,10 +27,21 @@ export function initRuntimeProject() {
       ctx.currentProjectId = value;
     },
   );
+  // uploadedFiles must stay one shared reference: replace-media
+  // reassigns the array on the runtime bag, and the save path reads
+  // it from ctx. Publishing the initial array as a snapshot split
+  // the two, so saves wrote an empty uploads list and photos were
+  // missing after refresh even though the files were on the server.
+  defineSharedProperty(
+    'uploadedFiles',
+    () => ctx.uploadedFiles,
+    (value) => {
+      ctx.uploadedFiles = value;
+    },
+  );
   publishProjectTools({
     blankProjectDocument: ctx.blankProjectDocument,
     showLandingScreen: ctx.showLandingScreen,
-    uploadedFiles: ctx.uploadedFiles,
     makeProjectId: ctx.makeProjectId,
     scheduleProjectSave: ctx.scheduleProjectSave,
     saveProjectToServer: ctx.saveProjectToServer,

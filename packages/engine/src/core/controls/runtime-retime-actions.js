@@ -1,5 +1,12 @@
 import { sharedRuntimeState } from '../state/runtime-shared.js';
-import { scaleLayerKeyframes, shiftLayerKeyframes } from '../geometry/geometry.js';
+import {
+  scaleLayerKeyframes,
+  shiftLayerKeyframes,
+  hasSpeedMap,
+  layerSourceMsAt,
+  speedKeyframesFromProgressCurve,
+  freezeSpeedKeyframes,
+} from '../geometry/geometry.js';
 
 export function initRuntimeRetimeActions() {
   const runtime = sharedRuntimeState;
@@ -72,19 +79,37 @@ export function initRuntimeRetimeActions() {
     for (const target of targets) {
       const start = target.startTime || 0;
       const end = layerEndMs(target);
-      if (playhead <= start + 50 || playhead >= end - 50) continue;
+      // Minimum layer duration is 1 ms; trimming to within a
+      // millisecond of either edge is allowed.
+      if (playhead < start + 1 || playhead > end - 1) continue;
 
       const usesSourceRange = target.inTime != null || target.outTime != null || target.src || target.fillVideo;
+      // The source position at the playhead comes from the speed
+      // map when one is present, so the trimmed layer keeps
+      // showing the same source frame at the same timeline time.
+      const mappedSourceMs = layerSourceMsAt(target, playhead - start);
+      const sourceAtPlayhead = mappedSourceMs != null
+        ? mappedSourceMs
+        : (target.inTime || 0) + (playhead - start) * (target.speed || 1);
       if (side === 'l') {
-        if (usesSourceRange) target.inTime = (target.inTime || 0) + (playhead - start);
+        if (usesSourceRange) target.inTime = sourceAtPlayhead;
         // Keyframe time is relative to the layer start; shifting it
         // back by the trim amount keeps every keyframe at the same
         // absolute timeline position, including ones now before the
         // layer start.
         shiftLayerKeyframes(target, -(playhead - start) / 1000);
+        if (target.freezeTimeSec != null) {
+          target.freezeTimeSec -= (playhead - start) / 1000;
+        }
+        if (target.speedCurveOffsetMs != null) {
+          target.speedCurveOffsetMs -= playhead - start;
+        }
+        if (target.reverseSpanMs != null) {
+          target.reverseSpanMs -= playhead - start;
+        }
         target.startTime = playhead;
       } else {
-        if (usesSourceRange) target.outTime = (target.inTime || 0) + (playhead - start);
+        if (usesSourceRange) target.outTime = sourceAtPlayhead;
         target.endTime = playhead;
       }
       trimmedCount += 1;
@@ -128,6 +153,12 @@ export function initRuntimeRetimeActions() {
     const snapshot = runtime.sceneSnapshot();
     const clampedSpeed = Math.max(0.1, Math.min(16, Number(speed) || 1));
     rememberSourceDuration(target);
+    // A scalar speed is a single speed keyframe; setting one
+    // replaces any keyframed speed map on the layer.
+    if (hasSpeedMap(target)) {
+      target.speedMap = undefined;
+      target.speedCurvePreset = undefined;
+    }
     target.speed = clampedSpeed;
     target.timeScale = clampedSpeed;
 
@@ -196,22 +227,59 @@ export function initRuntimeRetimeActions() {
     renderAtPlayhead();
   }
 
+  function layerHasSource(layer) {
+    return Boolean(layer && (layer.src || layer.fillVideo || layer.scene));
+  }
+
+  function isFreezeSpeedMap(layer) {
+    const keyframes = layer && layer.speedMap && layer.speedMap.keyframes;
+    return Array.isArray(keyframes) && keyframes.length > 1
+      && keyframes.every((frame) => Number(frame.speed) <= 0.0011);
+  }
+
   function toggleFreezeFrame(layer) {
     const target = layer || currentLayer();
     if (!target) return;
     const snapshot = runtime.sceneSnapshot();
+    const start = target.startTime || 0;
+    const duration = Math.max(1, layerEndMs(target) - start);
+    const elapsedMs = Math.max(0, Math.min(duration, runtime.playheadTimeMs - start));
 
-    if (target.freezeTime != null) {
-      target.freezeTime = null;
+    if (isFreezeSpeedMap(target)) {
+      target.speedMap = undefined;
       target.freezeFrame = false;
       runtime.appendLogMessage('[SPEED] Freeze frame disabled');
-    } else {
-      const start = target.startTime || 0;
-      const duration = Math.max(1, layerEndMs(target) - start);
-      const position = Math.max(0, Math.min(1, (runtime.playheadTimeMs - start) / duration));
-      target.freezeTime = position;
+    } else if (target.freezeTime != null || target.freezeTimeSec != null) {
+      target.freezeTime = null;
+      target.freezeTimeSec = null;
+      target.freezeFrame = false;
+      runtime.appendLogMessage('[SPEED] Freeze frame disabled');
+    } else if (layerHasSource(target)) {
+      // Freeze in the speed map model: near-zero speed anchored
+      // at the source frame under the playhead, with the trim
+      // start moved to that frame so the mapping holds it.
+      const mappedSourceMs = layerSourceMsAt(target, elapsedMs);
+      const frozenSourceMs = mappedSourceMs != null
+        ? mappedSourceMs
+        : (target.inTime || 0) + elapsedMs * (target.speed || 1);
+      target.inTime = frozenSourceMs;
+      target.speedMap = { keyframes: freezeSpeedKeyframes(frozenSourceMs, duration) };
+      target.speedCurve = null;
+      target.speedCurvePreset = undefined;
       target.freezeFrame = true;
-      runtime.appendLogMessage(`[SPEED] Freeze frame active at ${(position * 100).toFixed(1)}%`);
+      runtime.appendLogMessage(
+        `[SPEED] Freeze frame active at source ${(frozenSourceMs / 1000).toFixed(2)}s`,
+      );
+    } else {
+      // No source timeline to freeze: hold the channel time at
+      // the playhead position in absolute layer seconds, so a
+      // later trim or split does not move the frozen pose.
+      target.freezeTimeSec = elapsedMs / 1000;
+      target.freezeTime = elapsedMs / duration;
+      target.freezeFrame = true;
+      runtime.appendLogMessage(
+        `[SPEED] Freeze frame active at ${((elapsedMs / duration) * 100).toFixed(1)}%`,
+      );
     }
 
     runtime.pushUndo(snapshot);
@@ -224,6 +292,15 @@ export function initRuntimeRetimeActions() {
     if (!target) return;
     const snapshot = runtime.sceneSnapshot();
     target.reversed = !target.reversed;
+    // Anchor the reversal to the layer duration at toggle time
+    // in absolute milliseconds; trimming or splitting later
+    // keeps the same channel-time mapping instead of rescaling
+    // it to the new duration. A speed map has no negative
+    // speed, so reverse does not apply to speed-mapped source
+    // time.
+    target.reverseSpanMs = target.reversed
+      ? Math.max(1, layerEndMs(target) - (target.startTime || 0))
+      : undefined;
     runtime.pushUndo(snapshot);
     runtime.isDirty = true;
     runtime.appendLogMessage(`[SPEED] Reverse playback ${target.reversed ? 'active' : 'inactive'}`);
@@ -245,9 +322,34 @@ export function initRuntimeRetimeActions() {
     const target = layer || currentLayer();
     if (!target) return;
     const snapshot = runtime.sceneSnapshot();
-    target.speedCurve = !curveType || curveType === 'linear'
-      ? null
-      : { type: curveType, evaluate: speedCurves[curveType] || ((t) => t) };
+    const durationMs = Math.max(1, layerEndMs(target) - (target.startTime || 0));
+    if (layerHasSource(target)) {
+      // A speed curve on a source layer becomes speed keyframes
+      // on the source timeline; the transform channels keep
+      // their raw timing, matching the speed map model.
+      if (!curveType || curveType === 'linear' || !speedCurves[curveType]) {
+        target.speedMap = undefined;
+        target.speedCurvePreset = undefined;
+      } else {
+        const inTimeMs = Number(target.inTime) || 0;
+        const sourceSpanMs = target.outTime > inTimeMs
+          ? target.outTime - inTimeMs
+          : durationMs * (target.speed || 1);
+        target.speedMap = {
+          keyframes: speedKeyframesFromProgressCurve(
+            speedCurves[curveType], inTimeMs, sourceSpanMs, durationMs,
+          ),
+        };
+        target.speedCurvePreset = curveType;
+      }
+      target.speedCurve = null;
+    } else {
+      target.speedCurve = !curveType || curveType === 'linear'
+        ? null
+        : { type: curveType, evaluate: speedCurves[curveType] || ((t) => t) };
+      target.speedCurveSpanMs = target.speedCurve ? durationMs : undefined;
+      target.speedCurveOffsetMs = target.speedCurve ? 0 : undefined;
+    }
     runtime.pushUndo(snapshot);
     runtime.isDirty = true;
     runtime.appendLogMessage(`[SPEED] Speed curve set to ${curveType || 'linear'}`);

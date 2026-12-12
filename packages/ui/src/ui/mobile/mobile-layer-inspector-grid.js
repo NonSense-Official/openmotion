@@ -49,7 +49,8 @@ export function createLayerInspectorGrid(engine, getSubpanel) {
       if (layer.tag === 'camera') subpanel.open('Camera Options', renderCameraOptions);
       else if (engine.isGroup?.(layer)) engine.enterGroup?.(layer);
       else if (layer.tag === 'text') openTextEditor(layer);
-      else if (layer.path || layer.points || layer.tag === 'drawing' || layer.tag === 'vector') openEditPoints(layer);
+      else if (layer.tag === 'drawing') window.openDrawingMode?.(layer);
+      else if (layer.path || layer.points || layer.tag === 'vector') openEditPoints(layer);
       else openLiveShape(layer);
     });
   }

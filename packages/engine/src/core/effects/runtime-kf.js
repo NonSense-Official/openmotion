@@ -58,14 +58,33 @@ export function initRuntimeKf(ctx) {
     return state.playheadTimeMs / 1000 - ((layer && layer.startTime) || 0) / 1000;
   }
 
-  function upsertKeyframe(layer, channel, value, toleranceSec) {
+  // Adding or removing a keyframe matches by frame, not by a
+  // millisecond tolerance: a keyframe counts as being at the
+  // playhead when both fall in the same frame at the scene
+  // frame rate.
+  function sceneFramesPerSecond() {
+    const fps = state.activeScene && Number(state.activeScene.fps);
+    return fps > 0 ? fps : 30;
+  }
+
+  function sameFrame(leftSec, rightSec) {
+    const fps = sceneFramesPerSecond();
+    return Math.floor(leftSec * fps + 1e-6) === Math.floor(rightSec * fps + 1e-6);
+  }
+
+  function keyframeIndexAtFrame(channel, timeSec) {
+    return (channel.kfs || []).findIndex(
+      (keyframe) => sameFrame(Number(keyframe.t), timeSec),
+    );
+  }
+
+  function upsertKeyframe(layer, channel, value) {
     if (!channel.kfs) channel.kfs = [];
     const timeSec = layerLocalSeconds(layer);
-    const existingIndex = channel.kfs.findIndex(
-      (keyframe) => Math.abs(Number(keyframe.t) - timeSec) < toleranceSec,
-    );
+    const existingIndex = keyframeIndexAtFrame(channel, timeSec);
     if (existingIndex >= 0) {
-      channel.kfs[existingIndex].v = value;
+      // A keyframe already sits in this frame; adding another
+      // one here changes nothing.
     } else {
       // A new keyframe captures the channel value at the playhead,
       // interpolated from the surrounding keyframes, so inserting
@@ -142,7 +161,7 @@ export function initRuntimeKf(ctx) {
     if (special) {
       const snapshot = state.sceneSnapshot();
       if (special.syncValue) special.syncValue();
-      const timeSec = upsertKeyframe(layer, special.channel, special.value, 0.002);
+      const timeSec = upsertKeyframe(layer, special.channel, special.value);
       finishKeyframeEdit(snapshot, `[EDIT] Keyframe ${special.label} @ ${timeSec.toFixed(3)}s`);
       return;
     }
@@ -160,7 +179,7 @@ export function initRuntimeKf(ctx) {
     const value = Array.isArray(channel.value)
       ? channel.value.concat()
       : [Number(channel.value) || 0];
-    const timeSec = upsertKeyframe(layer || currentPropsLayer(), channel, value, 0.001);
+    const timeSec = upsertKeyframe(layer || currentPropsLayer(), channel, value);
     finishKeyframeEdit(snapshot, `[EDIT] Keyframe ${propertyName} @ ${timeSec.toFixed(3)}s`);
   }
 
@@ -184,26 +203,21 @@ export function initRuntimeKf(ctx) {
     const layer = explicitLayer || currentPropsLayer();
     let channel;
     let label;
-    let toleranceSec;
 
     if (specialNames.includes(propertyName)) {
       const special = existingSpecialChannel(layer, propertyName);
       channel = special && special.channel;
       label = special && special.label;
-      toleranceSec = 0.002;
     } else {
       const transform = (layer && layer.transform) || currentTransform();
       if (!transform) return;
       channel = keyableChannel(transform, propertyName);
       label = propertyName;
-      toleranceSec = 0.001;
     }
 
     if (!channel || !channel.kfs || !channel.kfs.length) return;
     const timeSec = layerLocalSeconds(layer);
-    const index = channel.kfs.findIndex(
-      (keyframe) => Math.abs(Number(keyframe.t) - timeSec) < toleranceSec,
-    );
+    const index = keyframeIndexAtFrame(channel, timeSec);
     if (index < 0) {
       log('[EDIT] no keyframe at the playhead');
       return;
@@ -244,6 +258,73 @@ export function initRuntimeKf(ctx) {
     } catch {}
   }
 
+  // Copy and paste a single keyframe: copy takes the keyframe
+  // in the playhead frame of one channel (value, easing and
+  // smoothing), paste writes it at the playhead frame of the
+  // same channel on the selected layer, replacing a keyframe
+  // already in that frame.
+  let keyframeClipboard = null;
+
+  function channelForProperty(layer, propertyName) {
+    const special = existingSpecialChannel(layer, propertyName);
+    if (special) return special;
+    const transform = (layer && layer.transform) || currentTransform();
+    if (!transform) return null;
+    const channel = keyableChannel(transform, propertyName);
+    return channel ? { channel, label: propertyName } : null;
+  }
+
+  function copyKeyframeAtPlayhead(propertyName, explicitLayer) {
+    const layer = explicitLayer || currentPropsLayer();
+    const found = layer && channelForProperty(layer, propertyName);
+    if (!found || !found.channel || !found.channel.kfs) return false;
+    const index = keyframeIndexAtFrame(found.channel, layerLocalSeconds(layer));
+    if (index < 0) {
+      log('[EDIT] no keyframe at the playhead to copy');
+      return false;
+    }
+    const frame = found.channel.kfs[index];
+    keyframeClipboard = {
+      propertyName,
+      value: (frame.v || []).slice(),
+      easing: frame.e || null,
+      smoothing: frame.smoothing || null,
+    };
+    log(`[EDIT] Keyframe ${found.label} copied`);
+    return true;
+  }
+
+  function pasteKeyframeAtPlayhead(propertyName, explicitLayer) {
+    if (!keyframeClipboard) {
+      log('[EDIT] no copied keyframe to paste');
+      return false;
+    }
+    const layer = explicitLayer || currentPropsLayer();
+    const name = propertyName || keyframeClipboard.propertyName;
+    const found = layer && channelForProperty(layer, name);
+    if (!found || !found.channel) return false;
+    if (!found.channel.kfs) found.channel.kfs = [];
+    const snapshot = state.sceneSnapshot();
+    const timeSec = layerLocalSeconds(layer);
+    const entry = {
+      t: timeSec,
+      v: keyframeClipboard.value.slice(),
+      e: keyframeClipboard.easing,
+      easing: keyframeClipboard.easing
+        ? parseEasingExpression(keyframeClipboard.easing)
+        : null,
+      ...(keyframeClipboard.smoothing
+        ? { smoothing: keyframeClipboard.smoothing }
+        : {}),
+    };
+    const index = keyframeIndexAtFrame(found.channel, timeSec);
+    if (index >= 0) found.channel.kfs[index] = entry;
+    else found.channel.kfs.push(entry);
+    found.channel.kfs.sort((left, right) => left.t - right.t);
+    finishKeyframeEdit(snapshot, `[EDIT] Keyframe ${found.label} pasted @ ${timeSec.toFixed(3)}s`);
+    return true;
+  }
+
   return {
     currentPropsLayer,
     currentTransform,
@@ -252,5 +333,7 @@ export function initRuntimeKf(ctx) {
     insertKeyframe,
     removeKeyframeAtPlayhead,
     setKeyframeEasing,
+    copyKeyframeAtPlayhead,
+    pasteKeyframeAtPlayhead,
   };
 }

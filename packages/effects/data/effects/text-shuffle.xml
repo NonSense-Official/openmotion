@@ -38,9 +38,8 @@
       "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+=-!@#$%^*()[]{}:;\\/,.<>~`",
       "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzΩµ+=-!@#$%^*()[]{}:;\\/,.<>~`∈∑ΨΦδγβϰψπλ∞≤≥≠àãëæñüóç¶‽∙✓✗➝←"
     ];
-    function hashUnit(seedValue) {
-      const wave = Math.sin(seedValue * 12.9898 + 78.233) * 43758.5453123;
-      return wave - Math.floor(wave);
+    function noiseUnit(index, seedValue) {
+      return (motioncraftScript.simplexNoise(index * 7.3921, seedValue) + 1) / 2;
     }
     function evaluateFrame(frame, layer, settings) {
       const text = layer.text || "";
@@ -52,17 +51,19 @@
       let middle = "";
       for (let index = from; index < until; index++) {
         const letter = text.charAt(index);
-        const keep = hashUnit((index - from) * 7.3921 + settings.randomSeed * 31.7)
+        const keep = noiseUnit(index - from, settings.randomSeed)
                 >= settings.level
             || (settings.preserveSpacing && letter === " ")
             || charset.length === 0;
         if (keep) {
           middle += letter;
         } else {
-          const pick = hashUnit((index - from) * 7.3921
-              + (settings.patternEvolution + 0.5) * 17.31);
-          middle += charset.charAt(
-            Math.floor(pick * charset.length) % charset.length);
+          const roll = (motioncraftScript.simplexNoise(
+              (index - from) * 7.3921, settings.patternEvolution + 0.5) + 1)
+            * 92.1734 * charset.length;
+          const pick = ((Math.floor(roll) % charset.length)
+            + charset.length) % charset.length;
+          middle += charset.charAt(pick);
         }
       }
       layer.text = text.slice(0, from) + middle + text.slice(until);

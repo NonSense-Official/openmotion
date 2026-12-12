@@ -186,10 +186,39 @@ function uninstallAddon(id) {
   return { id, removed: true };
 }
 
+const addonMtimeById = new Map();
+
+function addonSourceMtime(folder) {
+  let newest = 0;
+  const visit = (dir) => {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) visit(full);
+      else if (/\.(cjs|js|json)$/.test(entry.name)) {
+        try { newest = Math.max(newest, fs.statSync(full).mtimeMs); } catch {}
+      }
+    }
+  };
+  visit(folder);
+  return newest;
+}
+
 function getAddonHandler(id, method) {
   const manifest = readInstalledManifest(id);
   if (!manifest) throw new Error("Addon is not installed");
-  const handler = require(path.join(addonFolder(id), manifest.entry));
+  // Installed addon files can be updated in place (sync/reinstall
+  // without the install endpoint); a plain require() would keep
+  // serving the stale translator until server restart. Drop the
+  // require cache whenever any addon source file changed on disk.
+  const folder = addonFolder(id);
+  const mtime = addonSourceMtime(folder);
+  if (addonMtimeById.get(id) !== mtime) {
+    clearRequireCache(folder);
+    addonMtimeById.set(id, mtime);
+  }
+  const handler = require(path.join(folder, manifest.entry));
   if (!handler || typeof handler[method] !== "function") {
     throw new Error(`Addon handler does not provide ${method}`);
   }

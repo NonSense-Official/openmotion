@@ -51,6 +51,7 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
       text: true,
       effects: true,
       speed: true,
+      volume: true,
     };
     const names = {
       colorFill: 'Color & Fill',
@@ -60,12 +61,14 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
       text: 'Text',
       effects: 'Effects',
       speed: 'Speed',
+      volume: 'Volume',
     };
     const rows = [
       [
         ['mc-ps-btn-color', 'colorFill', 'icon-043.svg', 'Color & Fill', 'Color & Fill'],
         ['mc-ps-btn-border', 'borderShadow', 'icon-034.svg', 'Border & Shadow', 'Border & Shadow'],
         ['mc-ps-btn-blend', 'blendingOpacity', 'icon-032.svg', 'Blending & Opacity', 'Blending & Opacity'],
+        ['mc-ps-btn-volume', 'volume', 'icon-029.svg', 'Volume', 'Volume'],
       ],
       [
         ['mc-ps-btn-transform', 'moveTransform', 'icon-098.svg', 'Move & Transform', 'Move & Transform'],
@@ -188,7 +191,7 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
         id: 'mc-cp-duplicate',
         file: 'icon-044.svg',
         alt: 'Duplicate',
-        label: countLabel('Duplikat', selectedCount),
+        label: countLabel('Duplicate', selectedCount),
         enabled: hasSelection,
         run: () => engine.duplicateLayers?.(layer),
       }),

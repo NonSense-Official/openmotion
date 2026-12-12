@@ -243,7 +243,11 @@ export const effectChainMethods = {
       }
       const placedForBorder = placed && placed.matrix
         ? placed
-        : { matrix: [1, 0, 0, 1, 0, 0], width: surfaceWidth, height: surfaceHeight };
+        : {
+          matrix: [1, 0, 0, 1, surfaceWidth / 2, surfaceHeight / 2],
+          width: surfaceWidth,
+          height: surfaceHeight,
+        };
       this.applyBorderShadowPass(layer, placedForBorder, pair, surfaceWidth, surfaceHeight);
     }
 

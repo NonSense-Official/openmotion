@@ -2,6 +2,7 @@ import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
 import {
   sceneFromProjectText,
   parseNativeProjectText,
+  parsePackageMediaAssets,
 } from '../native/native-project.js';
 import {
   looksLikeExternalXml,
@@ -134,6 +135,17 @@ export function initRuntimeSceneImportProject(ctx) {
         }
         let entry = { name: file.name, text };
         if (parseNativeProjectText(text)) {
+          // Package/template files bundle their media bytes; register
+          // them before the scene assembles so slots resolve locally
+          // instead of opening as missing media on another machine.
+          const assets = parsePackageMediaAssets(text);
+          if (assets.length && typeof runtime.registerPackageMedia === 'function') {
+            runtime.registerPackageMedia(assets.map((asset) => ({
+              name: asset.name,
+              url: asset.dataUrl,
+              mime: asset.mimeType || '',
+            })));
+          }
           sceneFiles.push(entry);
         } else if (looksLikeExternalXml(text)) {
           // External preset documents only open through an installed

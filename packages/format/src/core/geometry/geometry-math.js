@@ -11,6 +11,21 @@ export {
 } from './geometry-media.js';
 
 export {
+  SPEED_MAP_MIN_SPEED,
+  normalizeSpeedKeyframes,
+  speedKeyframesOf,
+  hasSpeedMap,
+  speedValueAtSourceMs,
+  buildSpeedTimeMapping,
+  sourceMsAtItemMs,
+  speedAtItemMs,
+  layerSpeedMapping,
+  layerSourceMsAt,
+  speedKeyframesFromProgressCurve,
+  freezeSpeedKeyframes
+} from './geometry-speed-map.js';
+
+export {
   readFixedNumbers as parseFixedNumberList,
   identity3 as IDENTITY_MAT3,
   identity4 as IDENTITY_MAT4,

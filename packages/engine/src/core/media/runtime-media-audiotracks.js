@@ -1,5 +1,11 @@
 import { sharedRuntimeState } from '../state/runtime-shared.js';
-import { collectActiveAudioLayers, evaluateLayerGain } from '../geometry/geometry.js';
+import {
+  collectActiveAudioLayers,
+  evaluateLayerGain,
+  layerSourceMsAt,
+  layerSpeedMapping,
+  speedAtItemMs,
+} from '../geometry/geometry.js';
 
 export function initRuntimeMediaAudioTracks(ctx) {
   const state = sharedRuntimeState;
@@ -26,8 +32,11 @@ export function initRuntimeMediaAudioTracks(ctx) {
     return Math.max(0, firstAudioInTimeMs() + (playheadPositionMs - ctx.audioOffsetMs) * (ctx.audioRate || 1));
   }
 
-  function effectivePlaybackRate(layer) {
-    const layerSpeed = layer && Number.isFinite(layer.speed) && layer.speed > 0 ? layer.speed : 1;
+  function effectivePlaybackRate(layer, itemMs) {
+    const mapping = layer ? layerSpeedMapping(layer) : null;
+    const layerSpeed = mapping
+      ? speedAtItemMs(mapping, itemMs || 0)
+      : layer && Number.isFinite(layer.speed) && layer.speed > 0 ? layer.speed : 1;
     return Math.max(0.0625, Math.min(4, layerSpeed * (ctx.audioRate || 1)));
   }
 
@@ -202,7 +211,10 @@ export function initRuntimeMediaAudioTracks(ctx) {
 
   function audioSourceTimeAt(track, positionMs) {
     const windowMs = audioTrackWindow(track);
-    return (track.layer.inTime || 0) + (positionMs - ctx.audioOffsetMs - windowMs.start) * effectivePlaybackRate(track.layer);
+    const itemMs = positionMs - ctx.audioOffsetMs - windowMs.start;
+    const mappedSourceMs = layerSourceMsAt(track.layer, itemMs);
+    if (mappedSourceMs != null) return mappedSourceMs;
+    return (track.layer.inTime || 0) + itemMs * effectivePlaybackRate(track.layer, itemMs);
   }
 
   function applyPitchSetting(element) {
@@ -229,7 +241,7 @@ export function initRuntimeMediaAudioTracks(ctx) {
       track.playPending = false;
       return;
     }
-    const rate = effectivePlaybackRate(track.layer);
+    const rate = effectivePlaybackRate(track.layer, positionMs - ctx.audioOffsetMs - windowMs.start);
     if (Math.abs(element.playbackRate - rate) > 0.0001) element.playbackRate = rate;
     applyPitchSetting(element);
 
@@ -292,7 +304,7 @@ export function initRuntimeMediaAudioTracks(ctx) {
     if (layer) {
       const gain = evaluateLayerGain(layer, ctx.playheadMs);
       if (Math.abs(ctx.mainAudioEl.volume - gain) > 0.001) ctx.mainAudioEl.volume = gain;
-      const rate = effectivePlaybackRate(layer);
+      const rate = effectivePlaybackRate(layer, ctx.playheadMs - (layer.startTime || 0));
       if (Math.abs(ctx.mainAudioEl.playbackRate - rate) > 0.0001) ctx.mainAudioEl.playbackRate = rate;
       if (ctx.playing && ctx.mainAudioEl.paused && !ctx.mainAudioBlocked && ctx.mainAudioEl.readyState >= 2) {
         seekMainAudioToPlayhead();

@@ -20,6 +20,26 @@ function hasLoadedFfmpeg() {
   return !!(runtime.instance && runtime.instance.loaded);
 }
 
+let assetsAvailablePromise = null;
+
+// The FFmpeg WASM assets are deployment files, not bundled code: on a
+// server without them every FFmpeg fallback is doomed, but the export
+// flow only found out after rendering. Probe once so callers can pick
+// a working path (or ask the user) before any frame is rendered.
+function ffmpegAssetsAvailable() {
+  if (hasLoadedFfmpeg()) return Promise.resolve(true);
+  if (!assetsAvailablePromise) {
+    const config = { ...resolvePublicConfig(), ...(runtime.testConfig || {}) };
+    const headOk = (url) => fetch(url, { method: 'HEAD' })
+      .then((response) => response.ok)
+      .catch(() => false);
+    assetsAvailablePromise = Promise.all([headOk(config.moduleURL), headOk(config.wasmURL)])
+      .then(([moduleOk, wasmOk]) => moduleOk && wasmOk)
+      .catch(() => false);
+  }
+  return assetsAvailablePromise;
+}
+
 function discardFfmpeg() {
   if (runtime.instance) {
     try {
@@ -100,5 +120,6 @@ export {
   makeFfmpegFailure,
   makeAudioFailure,
   reasonText,
-  ensureFfmpegReady
+  ensureFfmpegReady,
+  ffmpegAssetsAvailable
 };

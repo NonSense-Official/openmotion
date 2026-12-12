@@ -1,6 +1,7 @@
 import {
   channelTimeSeconds,
   computeLayerScreenSpace,
+  layerSourceMsAt,
   computeTransformedBounds,
   GLSL_BLEND_MODES,
   IDENTITY_AFFINE_2D,
@@ -230,10 +231,13 @@ export const layerRenderingMethods = {
       const embeddedHeight = Math.round(drawHeight);
       // Local time follows the shaped progress, so a reversed, frozen
       // or speed-curved composition layer plays its inner scene the
-      // same way its own transform is evaluated. Raw elapsed time
-      // ignored all three.
+      // same way its own transform is evaluated. A speed map instead
+      // anchors the inner scene at the trim start and integrates
+      // the keyframed speed, while the layer channels stay raw.
+      const shapedElapsedMs = progress * (layer.endTime - layer.startTime);
+      const mappedSourceMs = layerSourceMsAt(layer, shapedElapsedMs);
       const embeddedTimeMs = Math.max(
-        0, progress * (layer.endTime - layer.startTime),
+        0, mappedSourceMs != null ? mappedSourceMs : shapedElapsedMs,
       );
       const embedded = this.renderEmbeddedScene(
         layer, layer.scene, embeddedWidth, embeddedHeight, embeddedTimeMs,
@@ -253,11 +257,17 @@ export const layerRenderingMethods = {
           height: embeddedHeight,
         };
       } else {
+        this.canvasBorderShadowSuppressed = true;
         this.drawLayerContent(layer, layerSize, ctx);
+        this.canvasBorderShadowSuppressed = false;
       }
     } else {
       const rasterStart = this.profiler ? performance.now() : 0;
+      // Border and shadow are shaded by the WebGL pass in the effect
+      // chain; drawing them into the raster as well doubled both.
+      this.canvasBorderShadowSuppressed = true;
       placed = this.drawLayerContent(layer, layerSize, ctx);
+      this.canvasBorderShadowSuppressed = false;
       if (this.profiler) this.profiler.raster += performance.now() - rasterStart;
     }
     if (focusBlurApplied) ctx.filter = 'none';

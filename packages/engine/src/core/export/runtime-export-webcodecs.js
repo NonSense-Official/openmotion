@@ -27,7 +27,22 @@ export function initRuntimeExportWebCodecs(ctx) {
   }
 
   function drawSnapshot(snapshot, sourceCanvas, width, height) {
-    if (snapshot.ctx) snapshot.ctx.drawImage(sourceCanvas, 0, 0, width, height);
+    // Tile-based mobile GPUs may hand drawImage an unfinished WebGL
+    // buffer; finish the frame before capturing it.
+    try {
+      const gl = sourceCanvas.getContext('webgl2') || sourceCanvas.getContext('webgl');
+      if (gl && typeof gl.finish === 'function') gl.finish();
+    } catch {}
+    if (snapshot.ctx) {
+      // The snapshot must be fully opaque. A transparent snapshot
+      // reaches hardware H.264 encoders as zeroed YUV planes, which
+      // decode as solid green, so paint an opaque base first and let
+      // the rendered frame cover it.
+      snapshot.ctx.globalCompositeOperation = 'source-over';
+      snapshot.ctx.fillStyle = '#000';
+      snapshot.ctx.fillRect(0, 0, width, height);
+      snapshot.ctx.drawImage(sourceCanvas, 0, 0, width, height);
+    }
     return snapshot.canvas;
   }
 
@@ -186,9 +201,41 @@ export function initRuntimeExportWebCodecs(ctx) {
     }
 
     report({ phase: 'mux', stage: 'open' });
-    const muxer = await Mp4PacketMuxer.create({ fps });
+    let muxer;
+    try {
+      muxer = await Mp4PacketMuxer.create({ fps });
+    } catch (error) {
+      if (audioRequested) {
+        const wrapped = error && typeof error === 'object' ? error : new Error(String(error));
+        wrapped.muxFailure = true;
+        throw wrapped;
+      }
+      // Muxer module unreachable (offline/CDN blocked): a silent export
+      // can still finish through MediaRecorder instead of dying on the
+      // FFmpeg WASM fallback, whose assets may also be absent.
+      report({
+        phase: 'prepare',
+        stage: 'fallback',
+        message: 'MP4 muxer unavailable: using MediaRecorder (real-time, no audio)',
+      });
+      const recorded = await exportWithMediaRecorder({
+        canvas,
+        snapshot,
+        renderFrame,
+        startMs,
+        intervalMs: frameIntervalMs,
+        totalFrames,
+        fps,
+        report,
+        isCancelled,
+      });
+      recorded.status = recorded.cancelled ? 'cancelled' : 'success';
+      recorded.audio = null;
+      report({ phase: 'done', ...recorded, bytes: recorded.blob.size });
+      return recorded;
+    }
     muxer.addVideoTrack();
-    if (encodedAudio) muxer.addAudioTrack();
+    if (encodedAudio) muxer.addAudioTrack(encodedAudio.codec || 'aac');
     await muxer.start();
 
     if (encodedAudio) {
@@ -196,6 +243,7 @@ export function initRuntimeExportWebCodecs(ctx) {
         await muxer.queueAudioPacket(packet.chunk, packet.metadata);
       }
       audioSummary = {
+        codec: encodedAudio.codec || 'aac',
         packets: encodedAudio.packets.length,
         sampleRate: encodedAudio.sampleRate,
         channels: encodedAudio.channels,
@@ -265,10 +313,33 @@ export function initRuntimeExportWebCodecs(ctx) {
         renderFrame(frameTimeMs);
         const renderedAt = performance.now();
 
-        const videoFrame = new VideoFrame(drawSnapshot(snapshot, canvas, width, height), {
-          timestamp: Math.round(frameIndex * frameIntervalMs * 1000),
-          duration: Math.round(frameIntervalMs * 1000),
-        });
+        drawSnapshot(snapshot, canvas, width, height);
+        // Hand the encoder an explicit RGBA pixel buffer, never the
+        // snapshot canvas itself. A VideoFrame built from a canvas is
+        // backed by that canvas texture, and this loop redraws the
+        // same snapshot canvas for the next frame while hardware
+        // encoders are still reading queued frames asynchronously;
+        // the encoder then reads a cleared texture and emits zeroed
+        // YUV planes, which decode as solid green. Software encoders
+        // copy synchronously, which hid this in headless tests. The
+        // opaque snapshot also keeps alpha at 255 everywhere.
+        const timestamp = Math.round(frameIndex * frameIntervalMs * 1000);
+        const duration = Math.round(frameIntervalMs * 1000);
+        const videoFrame = snapshot.ctx
+          ? new VideoFrame(snapshot.ctx.getImageData(0, 0, width, height).data, {
+            format: 'RGBA',
+            codedWidth: width,
+            codedHeight: height,
+            timestamp,
+            duration,
+            colorSpace: {
+              primaries: 'bt709',
+              transfer: 'iec61966-2-1',
+              matrix: 'rgb',
+              fullRange: true,
+            },
+          })
+          : new VideoFrame(snapshot.canvas, { timestamp, duration, alpha: 'discard' });
         frameStartedAt.set(videoFrame.timestamp, performance.now());
         encoder.encode(videoFrame, { keyFrame: frameIndex % keyFrameInterval === 0 });
         encoderStats.maxQueue = Math.max(encoderStats.maxQueue, encoder.encodeQueueSize);

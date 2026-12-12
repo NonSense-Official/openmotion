@@ -10,7 +10,8 @@ export {
   ensureFfmpegReady as loadFFmpeg,
   discardFfmpeg as resetFFmpeg,
   replaceConfigForTests as setFFmpegConfigForTests,
-  replaceModuleLoaderForTests as setFFmpegModuleLoaderForTests
+  replaceModuleLoaderForTests as setFFmpegModuleLoaderForTests,
+  ffmpegAssetsAvailable
 } from "./ffmpeg-runtime.js";
 
 export {

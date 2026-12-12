@@ -48,9 +48,9 @@ void main() {
   arm.y *= size.y / size.x;
   float sweep = radians(abs(angularVelocity * fineTuning));
   int taps = int(clamp(abs(sweep) * length(arm) * max(screenSizePixels.x, screenSizePixels.y), 1.01, 100.01));
-  vec4 acc = vec4(0.0);
-  for (int i = 0; i < taps; i++) {
-    float turn = sweep * ((float(i) + 0.5) / float(taps) - 0.5);
+  vec4 acc = sampleTexture(sourceLayer.image, screenUv);
+  for (int i = 1; i < taps; i++) {
+    float turn = sweep * (float(i) / float(taps) - 0.5);
     float c = cos(turn); float s = sin(turn);
     vec2 rotated = vec2(arm.x * c + arm.y * s, arm.y * c - arm.x * s);
     rotated.y *= size.x / size.y;
@@ -89,9 +89,9 @@ void main() {
   float spanPixels = abs(scaleVelocity * fineTuning) * 0.5 * length(layerUv - pivotLayer);
   int taps = int(clamp(spanPixels, 1.01, 100.01));
   vec2 span = normalize(arm) * (sqrt(2.0) / max(screenSizePixels.x, screenSizePixels.y)) * spanPixels;
-  vec4 acc = vec4(0.0);
-  for (int i = 0; i < taps; i++) {
-    float u = (float(i) + 0.5) / float(taps) - 0.5;
+  vec4 acc = sampleTexture(sourceLayer.image, screenUv);
+  for (int i = 1; i < taps; i++) {
+    float u = float(i) / float(max(taps - 1, 1)) - 0.5;
     vec2 shift = span * u;
     shift.y *= size.x / size.y;
     acc += sampleTexture(sourceLayer.image, screenUv - shift);
@@ -122,9 +122,9 @@ void main() {
   vec2 size = textureSizeOf(sourceLayer.dimensions);
   vec2 spanUv = linearVelocity * fineTuning / screenSizePixels;
   int taps = int(clamp(length(spanUv) * max(screenSizePixels.x, screenSizePixels.y), 1.01, 100.01));
-  vec4 acc = vec4(0.0);
-  for (int i = 0; i < taps; i++) {
-    float u = (float(i) + 0.5) / float(taps) - 0.5;
+  vec4 acc = sampleTexture(sourceLayer.image, screenUv);
+  for (int i = 1; i < taps; i++) {
+    float u = float(i) / float(max(taps - 1, 1)) - 0.5;
     vec2 shift = spanUv * u;
     shift.y *= size.x / size.y;
     acc += sampleTexture(sourceLayer.image, screenUv - shift);

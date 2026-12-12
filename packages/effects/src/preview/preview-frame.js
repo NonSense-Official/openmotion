@@ -34,10 +34,15 @@ export function stopPreviewRenderLoop(renderer) {
 function uploadFrameUniforms(renderer, elapsedSeconds) {
   const { width, height } = renderer.canvas;
   const vec2Uniforms = [
-    ['layerUv', 1, 1],
+    ['outputRegionOrigin', 0, 0],
+    ['outputRegionSize', 1, 1],
+    ['inputRegionOrigin', 0, 0],
+    ['inputRegionSize', 1, 1],
+    ['compositionRegionOrigin', 0, 0],
+    ['compositionRegionSize', 1, 1],
     ['layerSizePixels', width, height],
-    ['screenUv', 1, 1],
     ['screenSizePixels', width, height],
+    ['sceneSizePixels', width, height],
     ['layerCenterPixels', width * 0.5, height * 0.5],
     ['layerCenterUv', 0.5, 0.5],
     ['layerSizeUv', 1, 1],

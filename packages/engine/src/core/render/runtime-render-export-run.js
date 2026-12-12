@@ -1,5 +1,6 @@
 import { sharedRuntimeState } from '../state/runtime-shared.js';
 import { probeExportCapabilities } from '../../effects/webgl/engine/webgl-engine.js';
+import { ffmpegAssetsAvailable } from '../../io/ffmpeg/ffmpeg-export.js';
 import { createExportProgressHandler } from './runtime-render-export-progress.js';
 
 export function initRuntimeRenderExportRun(ctx) {
@@ -73,11 +74,30 @@ export function initRuntimeRenderExportRun(ctx) {
     });
     runtime.appendLogMessage(`[EXPORT] Probe: mode=${probe.mode}, video.ok=${probe.video.ok}${probe.video.reason ? ` (${probe.video.reason})` : ''}, audio.requested=${wantsAudio}, audio.ok=${probe.audio.ok}${probe.audio.reason ? ` (${probe.audio.reason})` : ''}`);
 
-    const ffmpegAllowed = globalThis.MC_DISABLE_FFMPEG_FALLBACK !== true;
+    // FFmpeg WASM is only a real fallback when its deployment assets
+    // exist on this server. Without them, deciding "fall back to
+    // FFmpeg" for missing AAC/H.264 just renders frames into a dead
+    // end; treat it as unavailable so the user is asked up front.
+    const ffmpegDecisionNeeded = codec === 'h265'
+      || probe.mode === 'none'
+      || (wantsAudio && (probe.mode !== 'webcodecs' || !probe.audio.ok));
+    const ffmpegAllowed = globalThis.MC_DISABLE_FFMPEG_FALLBACK !== true
+      && (!ffmpegDecisionNeeded || await ffmpegAssetsAvailable());
+    if (ffmpegDecisionNeeded && !ffmpegAllowed) {
+      runtime.appendLogMessage('[EXPORT] FFmpeg WASM assets not available on this server; not using it as fallback.');
+    }
     let useFfmpeg = false;
     let includeAudio = wantsAudio && probe.audio.ok;
 
     if (codec === 'h265') {
+      if (!ffmpegAllowed) {
+        const reason = 'H.265 export needs the FFmpeg WASM assets, which are not available on this server. Choose H.264 instead.';
+        runtime.appendLogMessage(`[EXPORT] Cannot export: ${reason}`);
+        setExportStatus(`FAILED: ${reason}`);
+        runtime.showBusyError(`Export is not supported on this device: ${reason}`);
+        finishExportEarly('failed', reason);
+        return;
+      }
       runtime.appendLogMessage('[EXPORT] H.265 codec selected: using FFmpeg WASM (fallback).');
       useFfmpeg = true;
     }

@@ -119,7 +119,7 @@ function pointBar() {
   return `
     <div id="mc-navbar-editpoints">
       ${barButton('mc-btn-editpoints-back', 'Back / Done', 'icon-031.svg', 'Back')}
-      ${barTitle('mc-editpoints-title', 'Edit Point')}
+      ${barTitle('mc-editpoints-title', 'Edit Points')}
       ${barButton('mc-btn-editpoints-prev', 'Previous Contour', 'icon-116.svg', 'Prev', { hidden: true })}
       ${barButton('mc-btn-editpoints-next', 'Next Contour', 'icon-100.svg', 'Next', { hidden: true })}
       <div class="mc-actionbar-segmented">

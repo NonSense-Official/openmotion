@@ -41,9 +41,9 @@ void main() {
   float sweep = tiltAngle * 0.0174533;
   float arcPixels = abs(sweep) * length(arm) * imageSize.x;
   int taps = int(clamp(arcPixels, 1.01, 100.01));
-  vec4 acc = vec4(0.0);
-  for (int i = 0; i < taps; i++) {
-    float turn = sweep * ((float(i) + 0.5) / float(taps) - 0.5);
+  vec4 acc = sampleTexture(sourceLayer.image, screenUv.st);
+  for (int i = 1; i < taps; i++) {
+    float turn = sweep * (float(i) / float(taps) - 0.5);
     float c = cos(turn); float s = sin(turn);
     vec2 rotated = vec2(arm.x * c + arm.y * s, arm.y * c - arm.x * s);
     

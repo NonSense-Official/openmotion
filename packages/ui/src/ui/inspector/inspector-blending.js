@@ -4,44 +4,44 @@ const BLEND_GROUPS = [
   ['normal', 'Normal', [
     ['normal', 'Normal', 'normal'],
   ]],
-  ['darken', 'Gelapkan', [
-    ['darken', 'Gelapkan', 'darken'],
-    ['multiply', 'Gandakan', 'multiply'],
+  ['darken', 'Darken', [
+    ['darken', 'Darken', 'darken'],
+    ['multiply', 'Multiply', 'multiply'],
     ['color-burn', 'Color Burn', 'color-burn'],
     ['linear-burn', 'Linear Burn', 'multiply'],
     ['darker-color', 'Darker Color', 'darken'],
   ]],
-  ['lighten', 'Cerahkan', [
-    ['lighten', 'Cerahkan', 'lighten'],
-    ['screen', 'Kasa', 'screen'],
+  ['lighten', 'Lighten', [
+    ['lighten', 'Lighten', 'lighten'],
+    ['screen', 'Screen', 'screen'],
     ['color-dodge', 'Color Dodge', 'color-dodge'],
     ['linear-dodge', 'Linear Dodge', 'color-dodge'],
     ['lighter-color', 'Lighter Color', 'lighten'],
   ]],
   ['contrast', 'Contrast', [
-    ['overlay', 'Hamparan', 'overlay'],
-    ['soft-light', 'Light Soft', 'soft-light'],
-    ['hard-light', 'Light Hard', 'hard-light'],
+    ['overlay', 'Overlay', 'overlay'],
+    ['soft-light', 'Soft Light', 'soft-light'],
+    ['hard-light', 'Hard Light', 'hard-light'],
     ['soft-overlay', 'Soft Overlay', 'overlay'],
     ['vivid-light', 'Vivid Light', 'hard-light'],
-    ['linear-light', 'Light Linear', 'hard-light'],
-    ['pin-light', 'Light Pin', 'hard-light'],
+    ['linear-light', 'Linear Light', 'hard-light'],
+    ['pin-light', 'Pin Light', 'hard-light'],
   ]],
-  ['difference', 'Perbedaan', [
-    ['difference', 'Perbedaan', 'difference'],
-    ['exclusion', 'Exception', 'exclusion'],
+  ['difference', 'Difference', [
+    ['difference', 'Difference', 'difference'],
+    ['exclusion', 'Exclusion', 'exclusion'],
     ['subtract', 'Subtract', 'difference'],
-    ['divide', 'Bagi', 'color-dodge'],
+    ['divide', 'Divide', 'color-dodge'],
   ]],
   ['color', 'Color', [
     ['hue', 'Hue', 'hue'],
     ['saturation', 'Saturation', 'saturation'],
     ['color', 'Color', 'color'],
-    ['luminance', 'Luminosity', 'luminosity'],
+    ['luminance', 'Luminance', 'luminosity'],
   ]],
   ['mask', 'Mask', [
     ['mask', 'Mask', 'mask'],
-    ['exclude', 'Kecualikan Mask', 'exclude'],
+    ['exclude', 'Exclude', 'exclude'],
   ]],
 ];
 

@@ -120,6 +120,10 @@ export const layerFinishingMethods = {
   },
 
   applyLayerShadow(ctx, layer) {
+    // The WebGL border/shadow pass shades the finished raster; the
+    // canvas shadow is only for the 2D embedded fallback, otherwise
+    // the shadow lands twice and its alpha is counted twice.
+    if (this.canvasBorderShadowSuppressed) return false;
     const shadow = shadowSettings(layer);
     const enabled = layer.shadowEnabled !== undefined
       ? Boolean(layer.shadowEnabled)
@@ -227,6 +231,7 @@ export const layerFinishingMethods = {
   },
 
   drawLayerStroke(ctx, layer, width, height, cornerRadius) {
+    if (this.canvasBorderShadowSuppressed) return;
     const stroke = strokeSettings(layer);
     if (!stroke.enabled || stroke.width <= 0) return;
     const scale = this.workHeight / (layer.ownerScene || this.scene).height;

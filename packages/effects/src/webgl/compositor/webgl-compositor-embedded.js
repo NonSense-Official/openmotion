@@ -101,6 +101,10 @@ export const compositorEmbeddedMethods = {
     this.workWidth = width;
     this.workHeight = height;
     this.subSceneDepth++;
+    // The 2D fallback has no WebGL border/shadow pass, so inner
+    // layers keep their canvas border and shadow here.
+    const savedSuppressed = this.canvasBorderShadowSuppressed;
+    this.canvasBorderShadowSuppressed = false;
     for (const layer of scene.layers) layer.ownerScene = scene;
     ctx.save();
     try {
@@ -123,6 +127,7 @@ export const compositorEmbeddedMethods = {
       ctx.restore();
     } finally {
       this.subSceneDepth--;
+      this.canvasBorderShadowSuppressed = savedSuppressed;
       this.workWidth = savedWorkWidth;
       this.workHeight = savedWorkHeight;
     }

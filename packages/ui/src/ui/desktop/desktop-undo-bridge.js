@@ -35,6 +35,8 @@ export function createDesktopUndoBridge(context) {
 
   window.insertKeyframe = forward("insertKeyframe");
   window.removeKeyframeAtPlayhead = forward("removeKeyframeAtPlayhead");
+  window.copyKeyframeAtPlayhead = forward("copyKeyframeAtPlayhead");
+  window.pasteKeyframeAtPlayhead = forward("pasteKeyframeAtPlayhead");
   window.resolveLayer = forward("resolveLayer");
   window.deleteSelectedLayers = forward("deleteSelectedLayers");
   window.clearSelection = forward("clearSelection");

@@ -44,6 +44,44 @@ function cornerContribution(gradientIndex, delta) {
   return falloff * falloff * dot;
 }
 
+const SKEW_2D = (Math.sqrt(3) - 1) / 2;
+const UNSKEW_2D = (3 - Math.sqrt(3)) / 6;
+
+function simplexNoise2D(rawX, rawY) {
+  const x = Number(rawX) || 0;
+  const y = Number(rawY) || 0;
+  const skew = (x + y) * SKEW_2D;
+  const cellX = Math.floor(x + skew);
+  const cellY = Math.floor(y + skew);
+  const unskew = (cellX + cellY) * UNSKEW_2D;
+  const localX = x - (cellX - unskew);
+  const localY = y - (cellY - unskew);
+  const stepX = localX > localY ? 1 : 0;
+  const stepY = localX > localY ? 0 : 1;
+  const corners = [
+    [0, 0, localX, localY],
+    [stepX, stepY, localX - stepX + UNSKEW_2D, localY - stepY + UNSKEW_2D],
+    [1, 1, localX - 1 + 2 * UNSKEW_2D, localY - 1 + 2 * UNSKEW_2D]
+  ];
+  const wrappedX = cellX & 255;
+  const wrappedY = cellY & 255;
+  let total = 0;
+  for (const [offsetX, offsetY, deltaX, deltaY] of corners) {
+    let falloff = 0.5 - deltaX * deltaX - deltaY * deltaY;
+    if (falloff < 0) continue;
+    const gradientIndex = PERMUTATION[
+      wrappedX + offsetX + PERMUTATION[wrappedY + offsetY]
+    ] % 12;
+    const base = gradientIndex * 3;
+    falloff *= falloff;
+    total += falloff * falloff * (
+      GRADIENT_DIRECTIONS[base] * deltaX
+      + GRADIENT_DIRECTIONS[base + 1] * deltaY
+    );
+  }
+  return 70 * total;
+}
+
 function simplexNoise3D(rawX, rawY, rawZ) {
   const point = [
     Number(rawX) || 0,
@@ -80,4 +118,13 @@ function simplexNoise3D(rawX, rawY, rawZ) {
   return 32 * total;
 }
 
-export { triangleWave, simplexNoise3D };
+// Two arguments select the 2D field and three select the 3D field,
+// matching the host script API arity. Treating a 2D call as 3D with
+// z = 0 gives a different pattern for the same seed.
+function simplexNoise(rawX, rawY, rawZ) {
+  return rawZ === undefined
+    ? simplexNoise2D(rawX, rawY)
+    : simplexNoise3D(rawX, rawY, rawZ);
+}
+
+export { triangleWave, simplexNoise, simplexNoise2D, simplexNoise3D };

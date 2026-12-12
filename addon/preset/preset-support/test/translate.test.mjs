@@ -104,3 +104,27 @@ test('bundled preset source translates with no unknown effects', () => {
   walk(document.layers);
   assert.ok(ids.every((id) => !id.includes('unknown')));
 });
+
+test('speedMap keyframes import on the source timeline', () => {
+  const xml = `<scene title="Speed" width="720" height="1280" totalTime="8000" fps="30">
+  <shape id="clip" label="Clip" startTime="1000" endTime="5000" inTime="1000" outTime="4000" fillType="media" fillVideo="amproj:clip.mp4" s=".rect">
+    <transform><location value="360,640,0"><kf t="0" v="360,640,0" s="auto" /><kf t="1" v="360,320,0" /></location></transform>
+    <speedMap><kf t="0" v="1" /><kf t="2000" v="0.5" e="cubicBezier 0.42 0 0.58 1" /><kf t="4000" v="2" /></speedMap>
+  </shape>
+  <shape id="still" label="Still" startTime="0" endTime="4000" speed="0.5" fillType="color" s=".rect" />
+</scene>`;
+  const document = importExternalProject(xml, 'speed.xml');
+  const layer = document.layers[0];
+  // t is a source position in milliseconds here, not a fraction
+  // of the 4s layer span like transform keyframes.
+  assert.deepEqual(layer.speedMap, {
+    keyframes: [
+      { sourceMs: 0, speed: 1 },
+      { sourceMs: 2000, speed: 0.5, easing: 'bezier 0.42 0 0.58 1' },
+      { sourceMs: 4000, speed: 2 },
+    ],
+  });
+  assert.equal(layer.transform.position.keyframes[0].smoothing, 'auto');
+  assert.equal(document.layers[1].speed, 0.5);
+  assert.equal(document.layers[1].speedMap, undefined);
+});

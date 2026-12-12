@@ -11,107 +11,253 @@ import {
   strokeColourOverride,
 } from '../passes/webgl-passes-utility-effects.js';
 
+// Border and shadow follow the Alight Motion internal effects
+// (internal-border*.xml and internal-shadow.xml from the APK):
+//
+// Border is an exact two-pass distance transform, not a radial
+// dilation guess. Pass one walks the X axis and records, per pixel,
+// the distance to the nearest opaque pixel and to the nearest
+// transparent pixel, packed into two 8-bit pairs the same way AM
+// encodes them. Pass two walks the Y axis over that buffer, combines
+// both axes with length(), and shades each border layer with AM's
+// smoothstep(1 - 1.5/size, 1, distance/size) falloff. Outside borders
+// composite under the layer masked by (1 - alpha), inside borders
+// over it masked by alpha, centered borders over it unmasked, in
+// list order, up to eight layers like AM.
+//
+// Shadow is a true separable Gaussian: a horizontal pass then a
+// vertical pass over a half-resolution buffer, using AM's incremental
+// Gaussian weights, paired-tap linear sampling, and truncation at
+// 2.14596602 sigma. The layer shadow size is the blur radius in scene
+// units; AM's internal sigma works out to half the radius in pixels
+// (sigma * rate 0.5 at downsample 2), so sigmaPx = radiusPx / 2.
+// The shadow composites under the layer masked by (1 - alpha),
+// exactly like AM's final pass, so alpha is never counted twice.
+// Direction "inside" (AM's internal shadow has no such parameter;
+// it only arrives through imported data) renders a real inner shadow:
+// the blurred complement clipped to the layer alpha, band on the side
+// opposite the offset.
+
+const MAX_BORDERS = 8;
+
+function borderEntries(layer, stroke, strokeSize, strokeColor) {
+  const entries = [];
+  if (Array.isArray(layer.borders)) {
+    for (const border of layer.borders) {
+      if (!border || border.enabled === false) continue;
+      const size = Number(border.size);
+      if (!(size > 0)) continue;
+      const color = typeof border.color === 'string'
+        ? parseHexColor(border.color)
+        : (border.color || [1, 1, 1, 1]);
+      if (!color || !(color[3] > 0.001)) continue;
+      entries.push({
+        size,
+        color,
+        position: border.direction || border.position || 'outside',
+      });
+      if (entries.length >= MAX_BORDERS) break;
+    }
+    if (entries.length) return entries;
+  }
+  if (stroke.enabled && strokeSize > 0 && strokeColor && strokeColor[3] > 0.001) {
+    entries.push({ size: strokeSize, color: strokeColor, position: stroke.position });
+  }
+  return entries;
+}
+
 export const borderShadowPassMethods = {
-  getBorderShadowProgram() {
-    if (this.borderShadowProgram !== undefined) return this.borderShadowProgram;
+  getBorderShadowProgram(name) {
+    if (!this.borderShadowPrograms) this.borderShadowPrograms = {};
+    if (this.borderShadowPrograms[name] !== undefined) {
+      return this.borderShadowPrograms[name];
+    }
     const isWebGL2 = this.webglVersion >= 2;
     const header = isWebGL2
       ? '#version 300 es\nprecision highp float;\nin vec2 v_texCoord;\nout vec4 fragmentColorOutput;\n'
       : 'precision highp float;\nvarying vec2 v_texCoord;\n';
-    const outputName = isWebGL2 ? 'fragmentColorOutput' : 'gl_FragColor';
-    const sampleName = isWebGL2 ? 'texture' : 'texture2D';
-    const fragmentSource = header + `
+    const out = isWebGL2 ? 'fragmentColorOutput' : 'gl_FragColor';
+    const tex = isWebGL2 ? 'texture' : 'texture2D';
+    // Dynamic loop bounds keep the distance walk at the border size
+    // instead of a fixed 512 steps; WebGL1 needs constant bounds.
+    const distLoop = (axis) => (isWebGL2
+      ? 'for (float ' + axis + ' = -u_radius; ' + axis + ' < u_radius; ' + axis + ' += 1.0)'
+      : 'for (int i = -256; i < 256; i++) { float ' + axis + ' = float(i); if (abs(' + axis + ') <= u_radius)');
+    const blurLoop = isWebGL2
+      ? 'for (int tap = 0; float(tap) * 2.0 < numBlurPixelsPerSide && tap < 128; tap++)'
+      : 'for (int tap = 0; tap < 128; tap++)';
+    const bodies = {
+      // Distance transform, X axis. rg = distance to nearest opaque,
+      // ba = distance to nearest transparent, AM float packing.
+      distX: `
 uniform sampler2D u_image;
 uniform vec2 u_texel;
-uniform float u_mode;
-uniform float u_bw;
-uniform vec4 u_bc;
-uniform float u_sr;
-uniform vec2 u_so;
-uniform vec4 u_sc;
-uniform float u_useShadow;
-uniform float u_shOut;
-float alphaAt(vec2 uv) { return ${sampleName}(u_image, uv).a; }
-void main() {
-    vec4 center = ${sampleName}(u_image, v_texCoord);
-    vec4 result = center;
-    const float COS_STEP = 0.8660254;
-    const float SIN_STEP = 0.5;
-    if (u_bw > 0.0) {
-        float growRadius = u_mode < 0.5 ? u_bw : (u_mode > 1.5 ? u_bw * 0.5 : 0.0);
-        float shrinkRadius = u_mode < 0.5 ? 0.0 : (u_mode > 1.5 ? u_bw * 0.5 : u_bw);
-        float grownAlpha = center.a;
-        float shrunkAlpha = center.a;
-        for (int ring = 1; ring <= 6; ring++) {
-            float ringFraction = float(ring) / 6.0;
-            float startAngle = (ring - (ring / 2) * 2 == 1) ? 0.0 : 0.2617994;
-            vec2 direction = vec2(cos(startAngle), sin(startAngle));
-            for (int step = 0; step < 12; step++) {
-                if (growRadius > 0.0) {
-                    grownAlpha = max(grownAlpha, alphaAt(v_texCoord + direction * (growRadius * ringFraction) * u_texel));
-                }
-                if (shrinkRadius > 0.0) {
-                    shrunkAlpha = min(shrunkAlpha, alphaAt(v_texCoord + direction * (shrinkRadius * ringFraction) * u_texel));
-                }
-                direction = vec2(
-                    direction.x * COS_STEP - direction.y * SIN_STEP,
-                    direction.x * SIN_STEP + direction.y * COS_STEP
-                );
-            }
-        }
-        float borderAlpha = u_mode < 0.5
-            ? grownAlpha
-            : (u_mode < 1.5 ? center.a - shrunkAlpha : grownAlpha - shrunkAlpha);
-        borderAlpha = clamp(borderAlpha, 0.0, 1.0);
-        vec4 borderLayer = vec4(u_bc.rgb * u_bc.a, u_bc.a) * borderAlpha;
-        if (u_mode < 0.5) result = result + borderLayer * (1.0 - result.a);
-        else result = borderLayer + result * (1.0 - borderLayer.a);
-    }
-    if (u_useShadow > 0.5) {
-        vec2 shadowBase = v_texCoord - u_so;
-        float sigma = max(u_sr * 0.5, 0.0001);
-        float weightedAlpha = alphaAt(shadowBase) * 0.15;
-        float weightTotal = 0.15;
-        if (u_sr > 0.5) {
-            for (int ring = 1; ring <= 6; ring++) {
-                float ringFraction = float(ring) / 6.0;
-                float radius = u_sr * ringFraction;
-                float weight = exp(-0.5 * (radius * radius) / (sigma * sigma)) * ringFraction;
-                float startAngle = (ring - (ring / 2) * 2 == 1) ? 0.0 : 0.2617994;
-                vec2 direction = vec2(cos(startAngle), sin(startAngle));
-                for (int step = 0; step < 12; step++) {
-                    weightedAlpha += alphaAt(shadowBase + direction * radius * u_texel) * weight;
-                    weightTotal += weight;
-                    direction = vec2(
-                        direction.x * COS_STEP - direction.y * SIN_STEP,
-                        direction.x * SIN_STEP + direction.y * COS_STEP
-                    );
-                }
-            }
-        } else {
-            weightedAlpha = alphaAt(shadowBase);
-            weightTotal = 1.0;
-        }
-        float shadowAlpha = weightedAlpha / weightTotal;
-        if (u_shOut > 0.5) shadowAlpha *= (1.0 - center.a);
-        vec4 shadowLayer = vec4(u_sc.rgb * u_sc.a, u_sc.a) * shadowAlpha;
-        result = result + shadowLayer * (1.0 - result.a);
-    }
-    ${outputName} = result;
+uniform float u_radius;
+vec2 encodeFloat(float v) {
+    highp vec2 enc = fract(vec2(1.0, 255.0) * v);
+    enc.x -= enc.y / 255.0;
+    return enc;
 }
-`;
+void main() {
+    float nearestOpaque = u_radius * 2.0;
+    float nearestClear = u_radius * 2.0;
+    ${distLoop('x')} {
+            float a = ${tex}(u_image, v_texCoord + vec2(x * u_texel.x, 0.0)).a;
+            if (a > 0.0) nearestOpaque = min(nearestOpaque, abs(x));
+            if (a < 0.003) nearestClear = min(nearestClear, abs(x));
+    }${isWebGL2 ? '' : '}'}
+    ${out} = vec4(encodeFloat(nearestOpaque / 16383.0), encodeFloat(nearestClear / 16383.0));
+}
+`,
+      // Distance transform, Y axis, plus border shading. u_borders
+      // holds sizePx, direction (-1 in, 0 center, 1 out) per layer;
+      // u_borderColors holds premultiplied-ready rgba per layer.
+      distY: `
+uniform sampler2D u_image;
+uniform sampler2D u_mask;
+uniform sampler2D u_dist;
+uniform vec2 u_texel;
+uniform float u_radius;
+uniform vec2 u_borders[${MAX_BORDERS}];
+uniform vec4 u_borderColors[${MAX_BORDERS}];
+uniform int u_borderCount;
+float decodeFloat(vec2 v) { return dot(v, vec2(1.0, 1.0 / 255.0)); }
+void main() {
+    float nearestOpaque = u_radius * 2.0;
+    float nearestClear = u_radius * 2.0;
+    ${distLoop('y')} {
+            vec4 distSample = ${tex}(u_dist, v_texCoord + vec2(0.0, y * u_texel.y));
+            float xOpaque = decodeFloat(distSample.rg) * 16383.0;
+            float xClear = decodeFloat(distSample.ba) * 16383.0;
+            nearestOpaque = min(nearestOpaque, length(vec2(xOpaque, abs(y))));
+            nearestClear = min(nearestClear, length(vec2(xClear, abs(y))));
+    }${isWebGL2 ? '' : '}'}
+    float nearestMid = max(nearestOpaque, nearestClear);
+    vec4 original = ${tex}(u_image, v_texCoord);
+    float maskAlpha = ${tex}(u_mask, v_texCoord).a;
+    vec4 result = original;
+    for (int i = 0; i < ${MAX_BORDERS}; i++) {
+        if (i < u_borderCount) {
+            float size = u_borders[i].x;
+            float direction = u_borders[i].y;
+            vec4 color = u_borderColors[i];
+            if (size > 0.003) {
+                float borderDistance = direction < -0.5 ? nearestClear
+                    : (direction > 0.5 ? nearestOpaque : nearestMid);
+                float falloff = 1.0 - smoothstep(1.0 - 1.5 / size, 1.0, borderDistance / size);
+                vec4 layer = vec4(color.rgb * color.a, color.a) * falloff;
+                if (direction < -0.5) {
+                    layer *= maskAlpha;
+                    result = layer + result * (1.0 - layer.a);
+                } else if (direction > 0.5) {
+                    layer *= (1.0 - maskAlpha);
+                    result = result + layer * (1.0 - result.a);
+                } else {
+                    result = layer + result * (1.0 - layer.a);
+                }
+            }
+        }
+    }
+    ${out} = result;
+}
+`,
+      // One separable Gaussian axis over the alpha channel, AM
+      // incremental weights with paired linear taps. u_axis is the
+      // step in uv for one full-resolution pixel along the axis;
+      // u_shift offsets the sample centre (shadow offset, applied
+      // once on the horizontal pass). Alpha only: the shadow colour
+      // is applied in the composite pass.
+      blurAxis: `
+uniform sampler2D u_image;
+uniform vec2 u_axis;
+uniform vec2 u_shift;
+uniform float u_sigma;
+void main() {
+    vec2 st = v_texCoord - u_shift;
+    if (u_sigma <= 0.0) {
+        float a = (st.x >= 0.0 && st.x <= 1.0 && st.y >= 0.0 && st.y <= 1.0)
+            ? ${tex}(u_image, st).a : 0.0;
+        ${out} = vec4(0.0, 0.0, 0.0, a);
+        return;
+    }
+    const float PI = 3.14159265;
+    float numBlurPixelsPerSide = 2.14596602 * u_sigma;
+    highp vec3 incrementalGaussian;
+    incrementalGaussian.x = 1.0 / (sqrt(2.0 * PI) * u_sigma);
+    incrementalGaussian.y = exp(-0.5 / (u_sigma * u_sigma));
+    incrementalGaussian.z = incrementalGaussian.y * incrementalGaussian.y;
+    float avgValue = 0.0;
+    highp float coefficientSum = 0.0;
+    if (st.x >= 0.0 && st.x <= 1.0 && st.y >= 0.0 && st.y <= 1.0) {
+        avgValue += ${tex}(u_image, st).a * incrementalGaussian.x;
+    }
+    coefficientSum += incrementalGaussian.x;
+    ${blurLoop} {
+        float i = 1.0 + float(tap) * 2.0;
+        if (i <= numBlurPixelsPerSide) {
+            float offset0 = i;
+            float offset1 = i + 1.0;
+            incrementalGaussian.xy *= incrementalGaussian.yz;
+            coefficientSum += 2.0 * incrementalGaussian.x;
+            float weight0 = incrementalGaussian.x;
+            incrementalGaussian.xy *= incrementalGaussian.yz;
+            coefficientSum += 2.0 * incrementalGaussian.x;
+            float weight1 = incrementalGaussian.x;
+            float weightL = weight0 + weight1;
+            float offsetL = (offset0 * weight0 + offset1 * weight1) / weightL;
+            vec2 stL = st - offsetL * u_axis;
+            vec2 stR = st + offsetL * u_axis;
+            if (stL.x >= 0.0 && stL.x <= 1.0 && stL.y >= 0.0 && stL.y <= 1.0) {
+                avgValue += ${tex}(u_image, stL).a * weightL;
+            }
+            if (stR.x >= 0.0 && stR.x <= 1.0 && stR.y >= 0.0 && stR.y <= 1.0) {
+                avgValue += ${tex}(u_image, stR).a * weightL;
+            }
+        }
+    }
+    ${out} = vec4(0.0, 0.0, 0.0, avgValue / coefficientSum);
+}
+`,
+      // Composite the blurred shadow alpha with the layer. Outside:
+      // under the layer, masked by (1 - alpha), AM's exact form.
+      // Inside: blurred complement clipped to the layer alpha, over
+      // the layer fill.
+      shadowComposite: `
+uniform sampler2D u_image;
+uniform sampler2D u_shadow;
+uniform vec4 u_sc;
+uniform float u_inside;
+void main() {
+    vec4 original = ${tex}(u_image, v_texCoord);
+    float blurred = ${tex}(u_shadow, v_texCoord).a;
+    vec4 result;
+    if (u_inside > 0.5) {
+        float innerAlpha = clamp(1.0 - blurred, 0.0, 1.0) * original.a;
+        vec4 layer = vec4(u_sc.rgb * u_sc.a, u_sc.a) * innerAlpha;
+        result = layer + original * (1.0 - layer.a);
+    } else {
+        float shadowAlpha = blurred * (1.0 - original.a);
+        vec4 layer = vec4(u_sc.rgb * u_sc.a, u_sc.a) * shadowAlpha;
+        result = original + layer * (1.0 - original.a);
+    }
+    ${out} = result;
+}
+`,
+    };
     let compiled = null;
     try {
-      const program = this.linkProgram(this.getBlitVertexShaderSource(), fragmentSource);
+      const program = this.linkProgram(
+        this.getBlitVertexShaderSource(), header + bodies[name],
+      );
       compiled = {
         program,
         uniforms: this.collectUniformLocations(program),
         attribs: this.collectAttribLocations(program),
       };
     } catch (error) {
-      this.log('[SCENE] Program border/shadow failed: ' + errorHeadline(error));
+      this.log('[SCENE] Program border/shadow ' + name + ' failed: ' + errorHeadline(error));
     }
-    this.borderShadowProgram = compiled;
+    this.borderShadowPrograms[name] = compiled;
     return compiled;
   },
 
@@ -135,6 +281,7 @@ void main() {
         ? parseHexColor(layer.strokeColor)
         : layer.strokeColor)
       : (layer.border && layer.border.color ? layer.border.color : [1, 1, 1, 1]));
+    const borders = borderEntries(layer, stroke, strokeSize, strokeColor);
 
     const shadow = shadowSettings(layer);
     let shadowSize = shadow.radius;
@@ -150,25 +297,26 @@ void main() {
       shadowColor[3] = (shadowColor[3] !== undefined ? shadowColor[3] : 1) * shadow.alpha;
     }
     const shadowOffset = [shadow.offsetX, shadow.offsetY];
-
-    const hasStroke = Boolean(
-      stroke.enabled && strokeSize > 0 && strokeColor && strokeColor[3] > 0.001,
+    const shadowInside = Boolean(
+      layer.shadow && layer.shadow.direction === 'inside',
     );
+
+    const hasBorder = borders.length > 0;
     const hasShadow = Boolean(
       shadow.enabled && shadowColor && shadowColor[3] > 0.001
       && (shadowSize > 0 || shadowOffset[0] !== 0 || shadowOffset[1] !== 0),
     );
-    if (!hasStroke && !hasShadow) return false;
-    const pass = this.getBorderShadowProgram();
-    if (!pass) return false;
+    if (!hasBorder && !hasShadow) return false;
 
     const gl = this.gl;
     const matrix = placed.matrix;
     const sceneScale = this.workHeight / (layer.ownerScene || this.scene).height;
     const matrixScale = Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])) || 1;
     const pixelScale = sceneScale * matrixScale;
-    const borderWidthPx = hasStroke ? strokeSize * pixelScale : 0;
+    const borderSizesPx = borders.map((border) => border.size * pixelScale);
+    const maxBorderPx = hasBorder ? Math.max(...borderSizesPx) : 0;
     const shadowRadiusPx = hasShadow ? shadowSize * pixelScale : 0;
+    const shadowSigmaPx = shadowRadiusPx * 0.5;
 
     let shadowShiftU = 0;
     let shadowShiftV = 0;
@@ -199,7 +347,8 @@ void main() {
       if (screenY < minY) minY = screenY;
       if (screenY > maxY) maxY = screenY;
     }
-    const paddingPx = borderWidthPx + shadowRadiusPx + shadowReachPx + 2;
+    const blurReachPx = Math.ceil(2.14596602 * shadowSigmaPx) + 2;
+    const paddingPx = maxBorderPx + blurReachPx + shadowReachPx + 2;
     const regionLeft = Math.max(0, Math.floor(minX - paddingPx));
     const regionRight = Math.min(surfaceWidth, Math.ceil(maxX + paddingPx));
     const regionTop = Math.max(0, Math.floor(minY - paddingPx));
@@ -208,12 +357,37 @@ void main() {
 
     const identityMatrix = this.identityMatrix3Scratch
       || (this.identityMatrix3Scratch = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]));
-    let modeValue = 0;
-    if (hasStroke) {
-      if (stroke.position === 'inside') modeValue = 1;
-      else if (stroke.position === 'centered' || stroke.position === 'center') modeValue = 2;
-    }
-    const uniforms = pass.uniforms;
+    const scratch = this.acquireRenderTarget(
+      surfaceWidth, surfaceHeight, 'fx:border-shadow:',
+    );
+    let passes = 0;
+
+    const runPass = (pass, target, width, height, setup) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+      gl.viewport(0, 0, width, height);
+      gl.useProgram(pass.program);
+      this.bindQuadAttribs(pass.attribs);
+      if (pass.uniforms.u_transform) {
+        gl.uniformMatrix3fv(pass.uniforms.u_transform, false, identityMatrix);
+      }
+      setup(pass.uniforms);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      passes += 1;
+    };
+    const bindTexture = (unit, texture) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+    };
+    // Intermediate buffers are read with an offset by the next pass,
+    // so their scissor grows by that reach; otherwise stale texels
+    // outside the region leak into the region edge as a hard band.
+    const setScissor = (expandPx) => {
+      const left = Math.max(0, regionLeft - expandPx);
+      const right = Math.min(surfaceWidth, regionRight + expandPx);
+      const top = Math.max(0, regionTop - expandPx);
+      const bottom = Math.min(surfaceHeight, regionBottom + expandPx);
+      gl.scissor(left, surfaceHeight - bottom, right - left, bottom - top);
+    };
 
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(
@@ -223,58 +397,134 @@ void main() {
       regionBottom - regionTop,
     );
     gl.disable(gl.BLEND);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, pair.surfaceB.fbo);
-    gl.viewport(0, 0, surfaceWidth, surfaceHeight);
-    gl.useProgram(pass.program);
-    this.bindQuadAttribs(pass.attribs);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, pair.surfaceA.tex);
-    if (uniforms.u_image) gl.uniform1i(uniforms.u_image, 0);
-    if (uniforms.u_transform) gl.uniformMatrix3fv(uniforms.u_transform, false, identityMatrix);
-    if (uniforms.u_texel) gl.uniform2f(uniforms.u_texel, 1 / surfaceWidth, 1 / surfaceHeight);
-    if (uniforms.u_mode) gl.uniform1f(uniforms.u_mode, modeValue);
-    if (uniforms.u_bw) gl.uniform1f(uniforms.u_bw, borderWidthPx);
-    if (uniforms.u_bc) {
-      gl.uniform4f(
-        uniforms.u_bc,
-        hasStroke ? strokeColor[0] : 0,
-        hasStroke ? strokeColor[1] : 0,
-        hasStroke ? strokeColor[2] : 0,
-        hasStroke ? strokeColor[3] : 0,
-      );
-    }
-    if (uniforms.u_useShadow) gl.uniform1f(uniforms.u_useShadow, hasShadow ? 1 : 0);
-    if (uniforms.u_sr) gl.uniform1f(uniforms.u_sr, shadowRadiusPx);
-    if (uniforms.u_so) gl.uniform2f(uniforms.u_so, shadowShiftU, shadowShiftV);
-    if (uniforms.u_sc) {
-      gl.uniform4f(
-        uniforms.u_sc,
-        hasShadow ? shadowColor[0] : 0,
-        hasShadow ? shadowColor[1] : 0,
-        hasShadow ? shadowColor[2] : 0,
-        hasShadow ? shadowColor[3] : 0,
-      );
-    }
-    if (uniforms.u_shOut) {
-      const shadowInside = hasShadow && layer.shadow
-        ? layer.shadow.direction === 'inside'
-        : false;
-      gl.uniform1f(uniforms.u_shOut, shadowInside ? 0 : 1);
-    }
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, pair.surfaceA.fbo);
-    gl.useProgram(this.blitProgram);
-    this.bindQuadAttribs(this.blitAttribs);
-    gl.bindTexture(gl.TEXTURE_2D, pair.surfaceB.tex);
-    if (this.blitUniforms.u_image) gl.uniform1i(this.blitUniforms.u_image, 0);
-    if (this.blitUniforms.u_alpha) gl.uniform1f(this.blitUniforms.u_alpha, 1);
-    if (this.blitUniforms.u_transform) {
-      gl.uniformMatrix3fv(this.blitUniforms.u_transform, false, identityMatrix);
+    // The layer itself lives in pair.surfaceA; every stage writes to
+    // scratch surfaces and the final composite lands back in
+    // pair.surfaceA, so the effect chain sees one finished texture.
+    // Shadow runs first (it sits under the layer), border second
+    // (it shades over and under the layer edge); the border distance
+    // transform reads the shadowed alpha only outside the layer,
+    // where the shadow alpha is below the opaque threshold in the
+    // common case. To keep the border tied to the layer silhouette
+    // rather than the shadow, the distance passes read the pristine
+    // copy in scratch.surfaceB.
+    let currentTex = pair.surfaceA.tex;
+    const pristine = scratch.surfaceB;
+    runPass(
+      { program: this.blitProgram, uniforms: this.blitUniforms, attribs: this.blitAttribs },
+      pristine, surfaceWidth, surfaceHeight,
+      (uniforms) => {
+        bindTexture(0, currentTex);
+        if (uniforms.u_image) gl.uniform1i(uniforms.u_image, 0);
+        if (uniforms.u_alpha) gl.uniform1f(uniforms.u_alpha, 1);
+      },
+    );
+
+    if (hasShadow) {
+      const blurPass = this.getBorderShadowProgram('blurAxis');
+      const compositePass = this.getBorderShadowProgram('shadowComposite');
+      if (blurPass && compositePass) {
+        // Half-resolution blur buffers, like AM's downsample 2.
+        const halfWidthPx = Math.max(1, Math.ceil(surfaceWidth / 2));
+        const halfHeightPx = Math.max(1, Math.ceil(surfaceHeight / 2));
+        const blurPair = this.acquireRenderTarget(
+          halfWidthPx, halfHeightPx, 'fx:border-shadow-blur:',
+        );
+        const blurExpand = Math.ceil(blurReachPx / 2) + 2;
+        gl.scissor(
+          Math.max(0, Math.floor(regionLeft / 2) - blurExpand),
+          Math.max(0, Math.floor((surfaceHeight - regionBottom) / 2) - blurExpand),
+          Math.ceil((regionRight - regionLeft) / 2) + 1 + blurExpand * 2,
+          Math.ceil((regionBottom - regionTop) / 2) + 1 + blurExpand * 2,
+        );
+        runPass(blurPass, blurPair.surfaceA, halfWidthPx, halfHeightPx, (uniforms) => {
+          bindTexture(0, pristine.tex);
+          if (uniforms.u_image) gl.uniform1i(uniforms.u_image, 0);
+          if (uniforms.u_axis) gl.uniform2f(uniforms.u_axis, 1 / surfaceWidth, 0);
+          if (uniforms.u_shift) gl.uniform2f(uniforms.u_shift, shadowShiftU, shadowShiftV);
+          if (uniforms.u_sigma) gl.uniform1f(uniforms.u_sigma, shadowSigmaPx);
+        });
+        runPass(blurPass, blurPair.surfaceB, halfWidthPx, halfHeightPx, (uniforms) => {
+          bindTexture(0, blurPair.surfaceA.tex);
+          if (uniforms.u_image) gl.uniform1i(uniforms.u_image, 0);
+          if (uniforms.u_axis) gl.uniform2f(uniforms.u_axis, 0, 1 / surfaceHeight);
+          if (uniforms.u_shift) gl.uniform2f(uniforms.u_shift, 0, 0);
+          if (uniforms.u_sigma) gl.uniform1f(uniforms.u_sigma, shadowSigmaPx);
+        });
+        setScissor(0);
+        runPass(compositePass, pair.surfaceB, surfaceWidth, surfaceHeight, (uniforms) => {
+          bindTexture(0, pristine.tex);
+          if (uniforms.u_image) gl.uniform1i(uniforms.u_image, 0);
+          bindTexture(1, blurPair.surfaceB.tex);
+          if (uniforms.u_shadow) gl.uniform1i(uniforms.u_shadow, 1);
+          if (uniforms.u_sc) {
+            gl.uniform4f(uniforms.u_sc, shadowColor[0], shadowColor[1], shadowColor[2], shadowColor[3]);
+          }
+          if (uniforms.u_inside) gl.uniform1f(uniforms.u_inside, shadowInside ? 1 : 0);
+        });
+        currentTex = pair.surfaceB.tex;
+      }
     }
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    if (hasBorder) {
+      const distXPass = this.getBorderShadowProgram('distX');
+      const distYPass = this.getBorderShadowProgram('distY');
+      if (distXPass && distYPass) {
+        const radiusPx = Math.min(255, Math.ceil(maxBorderPx));
+        setScissor(radiusPx + 1);
+        runPass(distXPass, scratch.surfaceA, surfaceWidth, surfaceHeight, (uniforms) => {
+          bindTexture(0, pristine.tex);
+          if (uniforms.u_image) gl.uniform1i(uniforms.u_image, 0);
+          if (uniforms.u_texel) gl.uniform2f(uniforms.u_texel, 1 / surfaceWidth, 1 / surfaceHeight);
+          if (uniforms.u_radius) gl.uniform1f(uniforms.u_radius, radiusPx);
+        });
+        const target = currentTex === pair.surfaceB.tex ? pair.surfaceA : pair.surfaceB;
+        setScissor(0);
+        runPass(distYPass, target, surfaceWidth, surfaceHeight, (uniforms) => {
+          bindTexture(0, currentTex);
+          if (uniforms.u_image) gl.uniform1i(uniforms.u_image, 0);
+          bindTexture(1, scratch.surfaceA.tex);
+          if (uniforms.u_dist) gl.uniform1i(uniforms.u_dist, 1);
+          bindTexture(2, pristine.tex);
+          if (uniforms.u_mask) gl.uniform1i(uniforms.u_mask, 2);
+          if (uniforms.u_texel) gl.uniform2f(uniforms.u_texel, 1 / surfaceWidth, 1 / surfaceHeight);
+          if (uniforms.u_radius) gl.uniform1f(uniforms.u_radius, radiusPx);
+          if (uniforms.u_borderCount) gl.uniform1i(uniforms.u_borderCount, borders.length);
+          if (uniforms.u_borders) {
+            const flat = new Float32Array(MAX_BORDERS * 2);
+            borders.forEach((border, index) => {
+              flat[index * 2] = borderSizesPx[index];
+              flat[index * 2 + 1] = border.position === 'inside'
+                ? -1
+                : (border.position === 'centered' || border.position === 'center' ? 0 : 1);
+            });
+            gl.uniform2fv(uniforms.u_borders, flat);
+          }
+          if (uniforms.u_borderColors) {
+            const flat = new Float32Array(MAX_BORDERS * 4);
+            borders.forEach((border, index) => {
+              flat.set(border.color.slice(0, 4), index * 4);
+            });
+            gl.uniform4fv(uniforms.u_borderColors, flat);
+          }
+        });
+        currentTex = target.tex;
+      }
+    }
+
+    if (currentTex !== pair.surfaceA.tex) {
+      runPass(
+        { program: this.blitProgram, uniforms: this.blitUniforms, attribs: this.blitAttribs },
+        pair.surfaceA, surfaceWidth, surfaceHeight,
+        (uniforms) => {
+          bindTexture(0, currentTex);
+          if (uniforms.u_image) gl.uniform1i(uniforms.u_image, 0);
+          if (uniforms.u_alpha) gl.uniform1f(uniforms.u_alpha, 1);
+        },
+      );
+    }
     gl.disable(gl.SCISSOR_TEST);
-    this.stats.passes += 2;
+    this.stats.passes += passes;
     return true;
   },
 };

@@ -25,6 +25,29 @@ function colorToCss(color) {
   return typeof color === 'string' ? color : formatRgbaString(color);
 }
 
+function drawMissingMediaPlaceholder(ctx, layer, width, height) {
+  const left = -width / 2;
+  const top = -height / 2;
+  ctx.fillStyle = 'rgba(58,58,72,0.85)';
+  ctx.fillRect(left, top, width, height);
+  ctx.strokeStyle = 'rgba(255,92,92,0.9)';
+  ctx.lineWidth = Math.max(1, Math.min(width, height) * 0.01);
+  ctx.beginPath();
+  ctx.moveTo(left, top);
+  ctx.lineTo(left + width, top + height);
+  ctx.moveTo(left + width, top);
+  ctx.lineTo(left, top + height);
+  ctx.stroke();
+  const label = String(layer.fillVideo || layer.fillImage || layer.label || 'missing media')
+    .split('/').pop().replace(/^motioncraft-media:/, '');
+  const fontSize = Math.max(8, Math.min(28, Math.min(width, height) * 0.08));
+  ctx.font = `600 ${fontSize}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillText(label, 0, 0, Math.max(10, width * 0.92));
+}
+
 export const compositorContentMethods = {
   drawLayerContent(layer, sizeHint, ctx) {
     const [width, height] = this.scaleSizeToWorkHeight(layer, sizeHint);
@@ -184,6 +207,7 @@ export const compositorContentMethods = {
       || findTextEffect(layer, 'texttransform');
     if (motionEffect) {
       drawMotionText(layer, ctx, {
+        suppressStroke: this.canvasBorderShadowSuppressed,
         lines, firstLineY, lineHeight, width, fontSizePx,
         letterSpacing, heightScale, progress,
         params: readEffectParams(motionEffect, layerLocalSeconds(layer)),
@@ -200,7 +224,7 @@ export const compositorContentMethods = {
       } else {
         ctx.fillText(lineText, anchorX, lineY);
       }
-      strokeTextLine(layer, ctx, lineText, anchorX, lineY, heightScale);
+      if (!this.canvasBorderShadowSuppressed) strokeTextLine(layer, ctx, lineText, anchorX, lineY, heightScale);
     });
     ctx.restore();
   },
@@ -210,7 +234,24 @@ export const compositorContentMethods = {
     if (media && media.tagName === 'VIDEO' && this.mediaMode !== 'export') {
       syncVideoClock(this, layer, media);
     }
-    if (!media) return undefined;
+    // Missing media must be visible, not transparent: an unresolved
+    // slot or a broken image/video element draws the placeholder, in
+    // preview and in exported frames alike. Media still loading
+    // (incomplete image, video without metadata) stays transparent.
+    const mediaBroken = !media
+      || (media.tagName === 'IMG' && media.complete && !media.naturalWidth)
+      || (media.tagName === 'VIDEO' && media.error);
+    if (mediaBroken) {
+      ctx.save();
+      if (hasCustomShape) {
+        this.traceLayerShapePath(ctx, layer, width, height, cornerRadius);
+        ctx.clip();
+      }
+      drawMissingMediaPlaceholder(ctx, layer, width, height);
+      ctx.restore();
+      this.drawLayerStroke(ctx, layer, width, height, cornerRadius);
+      return undefined;
+    }
     const handled = this.prepareDirectVideoPlacement(layer, media, width, height, hasCustomShape, ctx);
     if (handled) return handled;
     ctx.save();
@@ -293,10 +334,20 @@ function motionAmount(params, fraction, count) {
   return amount;
 }
 
-function shuffledFraction(order, count, seed) {
-  if (count <= 1) return 0;
-  const wave = Math.sin((order + 1) * 39.425 + seed * 17.17) * 43758.5453;
-  return wave - Math.floor(wave);
+function shuffledFractions(count, seed) {
+  // A shuffled order is a permutation of the sequential fractions:
+  // every component keeps a distinct slot, only the assignment is
+  // seeded. Raw hash fractions can cluster and leave gaps.
+  const rolls = Array.from({ length: count }, (_, order) => {
+    const wave = Math.sin((order + 1) * 39.425 + seed * 17.17) * 43758.5453;
+    return { order, roll: wave - Math.floor(wave) };
+  });
+  rolls.sort((left, right) => left.roll - right.roll || left.order - right.order);
+  const fractions = new Array(count);
+  rolls.forEach((entry, rank) => {
+    fractions[entry.order] = count <= 1 ? 0.5 : (rank + 0.5) / count;
+  });
+  return fractions;
 }
 
 function splitComponents(lineText, mode) {
@@ -307,7 +358,7 @@ function splitComponents(lineText, mode) {
 
 function drawMotionText(layer, ctx, options) {
   const {
-    lines, firstLineY, lineHeight, width, fontSizePx,
+    lines, firstLineY, lineHeight, width, fontSizePx, suppressStroke,
     letterSpacing, heightScale, progress, params,
   } = options;
   const mode = Math.round(paramNumber(params, 'singleComponent', 1));
@@ -333,6 +384,7 @@ function drawMotionText(layer, ctx, options) {
 
   const lineTokens = lines.map((lineText) => splitComponents(lineText, mode));
   const total = lineTokens.flat().filter((token) => token.trim()).length;
+  const shuffledSlots = shuffled ? shuffledFractions(total, seed) : null;
   let order = 0;
 
   lines.forEach((lineText, lineIndex) => {
@@ -356,7 +408,7 @@ function drawMotionText(layer, ctx, options) {
       // 0 and the last just before 1, so a starting point swept to 100%
       // passes every component and the text settles completely.
       const fraction = shuffled
-        ? shuffledFraction(order, total, seed)
+        ? shuffledSlots[order]
         : (total <= 1 ? 0.5 : (order + 0.5) / total);
       order += 1;
       const amount = motionAmount(params, fraction, total);
@@ -381,13 +433,13 @@ function drawMotionText(layer, ctx, options) {
         ctx.rotate(tilt * amount);
         ctx.scale(scaleX, scale);
         ctx.fillText(token, 0, 0);
-        strokeTextLine(layer, ctx, token, 0, 0, heightScale);
+        if (!suppressStroke) strokeTextLine(layer, ctx, token, 0, 0, heightScale);
       } else {
         ctx.translate(shiftX, shiftY);
         ctx.rotate(tilt * amount);
         ctx.scale(scaleX, scale);
         ctx.fillText(token, centerX, lineY);
-        strokeTextLine(layer, ctx, token, centerX, lineY, heightScale);
+        if (!suppressStroke) strokeTextLine(layer, ctx, token, centerX, lineY, heightScale);
       }
       ctx.restore();
     });

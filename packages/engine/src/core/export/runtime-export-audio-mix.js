@@ -219,7 +219,7 @@ export function initRuntimeExportAudioMix(ctx, decode) {
 
     const profile = await probeAudioEncoderProfile({ sampleRate, bitrate, channels: channelCount });
     if (!profile || !profile.ok) {
-      throw new Error('AudioEncoder rejects AAC in all combination sample rate / channel.');
+      throw new Error('AudioEncoder rejects AAC and Opus in all combination sample rate / channel.');
     }
 
     const encoderSampleRate = profile.sampleRate;
@@ -293,9 +293,10 @@ export function initRuntimeExportAudioMix(ctx, decode) {
     }
 
     if (encoderError) throw encoderError;
-    if (!packets.length) throw new Error('AAC encoder produced no audio packets');
+    if (!packets.length) throw new Error('Audio encoder produced no audio packets');
     return {
       packets,
+      codec: profile.codec || 'aac',
       sampleRate: encoderSampleRate,
       channels: encoderChannels,
       seconds: durationSeconds,

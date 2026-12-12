@@ -26,6 +26,8 @@ export function initRuntimeFxKf() {
     refreshKeyframeButtons: ctx.refreshKeyframeButtons,
     insertKeyframe: ctx.insertKeyframe,
     removeKeyframeAtPlayhead: ctx.removeKeyframeAtPlayhead,
+    copyKeyframeAtPlayhead: ctx.copyKeyframeAtPlayhead,
+    pasteKeyframeAtPlayhead: ctx.pasteKeyframeAtPlayhead,
     setKeyframeEasing: ctx.setKeyframeEasing,
     openCurveEditor: ctx.openCurveEditor,
   });

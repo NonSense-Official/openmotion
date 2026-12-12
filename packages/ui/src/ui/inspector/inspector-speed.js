@@ -28,7 +28,7 @@ function renderSpeedControl(panel, layer) {
     stretchMode: layer.timeStretchMode || 'stretch',
     reversed: Boolean(layer.reversed),
     frozen: layer.freezeTime != null || Boolean(layer.freezeFrame),
-    curve: layer.speedCurve?.type || 'linear',
+    curve: layer.speedCurve?.type || layer.speedCurvePreset || 'linear',
     curvePanelOpen: false,
   };
 

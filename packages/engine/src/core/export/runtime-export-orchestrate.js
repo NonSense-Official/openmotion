@@ -240,8 +240,16 @@ export function initRuntimeExportOrchestrate(ctx) {
 
     const stream = captureCanvas.captureStream(0);
     const videoTrack = stream.getVideoTracks()[0];
-    const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
-      .find((candidate) => MediaRecorder.isTypeSupported(candidate)) || 'video/webm';
+    // Prefer an MP4/H.264 recording when the browser offers one: this
+    // fallback runs when WebCodecs has no H.264, and the user asked for
+    // MP4, so a WebM file should be the last resort, not the default.
+    const mimeType = [
+      'video/mp4;codecs=avc1',
+      'video/mp4',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+    ].find((candidate) => MediaRecorder.isTypeSupported(candidate)) || 'video/webm';
     const recordedChunks = [];
     const recorder = new MediaRecorder(stream, {
       mimeType,
@@ -298,7 +306,9 @@ export function initRuntimeExportOrchestrate(ctx) {
       } catch {}
     }
 
-    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+    // Blob type must name the real container so the saved file extension
+    // (derived from blob.type) matches the bytes.
+    const blob = new Blob(recordedChunks, { type: mimeType.split(';')[0] });
     const result = {
       status: cancelled ? 'cancelled' : 'success',
       blob,

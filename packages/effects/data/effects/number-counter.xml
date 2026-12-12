@@ -5,27 +5,45 @@
         <numeric key="multiplyAmount" value="1" minimum="-2" maximum="2" increment=".01" label="Multiply Amount" marks="1" />
     </settings>
     <behavior language="javascript"><![CDATA[
+    // Thousands grouping with the reference formatter's exact edge
+    // behaviour: the integer part passes through a 32-bit truncation,
+    // so very large values wrap, a negative fraction below one loses
+    // its sign, and non-finite values render as 0.
+    function formatGrouped(value, places) {
+      const rounded = value.toFixed(places);
+      const whole = rounded | 0;
+      const signWidth = value < 0 ? 1 : 0;
+      const fraction = Math.abs(rounded - whole);
+      const fractionText = String(fraction.toFixed(places)).substr(2, places);
+      const digits = String(whole);
+      let cut = digits.length;
+      let grouped = "";
+      while ((cut -= 3) > signWidth) {
+        grouped = "," + digits.substr(cut, 3) + grouped;
+      }
+      return digits.substr(0, cut + 3) + grouped
+        + (fractionText ? "." + fractionText : "");
+    }
     function formatValue(token, value) {
-      const dotAt = token.indexOf(".");
-      const places = dotAt < 0
-        ? 0
-        : token.slice(dotAt + 1).replace(/,/g, "").length;
+      let places = 0;
+      if (token.includes(".")) {
+        places = token.split(".").pop().replace(",", "").length;
+      }
       if (!token.includes(",")) return value.toFixed(places);
-      return new Intl.NumberFormat("en-US", {
-        minimumFractionDigits: places,
-        maximumFractionDigits: places
-      }).format(value);
+      return formatGrouped(value, places);
     }
     function evaluateFrame(frame, layer, settings) {
       if (!layer.text) return layer;
-      layer.text = layer.text.replace(
-        /[-+]?(?:[0-9,]*\.[0-9,]*|[0-9,]+)/g,
-        (token) => {
-          if (!/[0-9]/.test(token)) return token;
-          const base = parseFloat(token.replace(/,/g, ""));
-          return formatValue(
-            token, base * settings.multiplyAmount + settings.addAmount);
-        });
+      const segments = layer.text.match(
+        /([-+]?[0-9,]*\.[0-9,]*)|([-+]?[0-9,]+)|(.)/giu);
+      if (!segments) return layer;
+      const numeric = /(^[-+]?[0-9,]*\.[0-9,]*$)|(^[-+]?[0-9,]+$)/iu;
+      layer.text = segments.map((token) => {
+        if (!numeric.test(token)) return token;
+        const base = Number.parseFloat(token.replace(/,/g, ""));
+        return formatValue(
+          token, base * settings.multiplyAmount + settings.addAmount);
+      }).join("");
       return layer;
     }
   ]]></behavior>

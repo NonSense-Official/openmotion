@@ -1,5 +1,5 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
-import { shiftLayerKeyframes } from '../geometry/geometry.js';
+import { shiftLayerKeyframes, layerSourceMsAt } from '../geometry/geometry.js';
 
 export function initRuntimeLayersEditOps() {
   function copyLayer(layer) {
@@ -158,7 +158,7 @@ export function initRuntimeLayersEditOps() {
           : runtime.activeScene
             ? runtime.activeScene.totalTime
             : 0;
-      if (playhead <= startsAt + 50 || playhead >= endsAt - 50) continue;
+      if (playhead < startsAt + 1 || playhead > endsAt - 1) continue;
 
       const laterHalf = copyLayer(target);
       laterHalf.id = freshLayerId();
@@ -170,9 +170,28 @@ export function initRuntimeLayersEditOps() {
       // half shifts its keyframes back by the split offset to keep
       // them at the same timeline position.
       shiftLayerKeyframes(laterHalf, -elapsedInside / 1000);
+      // Absolute shaping anchors shift with the later half so
+      // freeze, reverse and speed curve mappings stay continuous
+      // across the split.
+      if (laterHalf.freezeTimeSec != null) {
+        laterHalf.freezeTimeSec -= elapsedInside / 1000;
+      }
+      if (laterHalf.speedCurveOffsetMs != null) {
+        laterHalf.speedCurveOffsetMs -= elapsedInside;
+      }
+      if (laterHalf.reverseSpanMs != null) {
+        laterHalf.reverseSpanMs -= elapsedInside;
+      }
       if (target.inTime != null || target.outTime != null || target.src || target.fillVideo) {
-        laterHalf.inTime = (target.inTime || 0) + elapsedInside;
-        target.outTime = (target.inTime || 0) + elapsedInside;
+        // The split source position comes from the speed map
+        // when present; both halves keep the same keyframes and
+        // the later half anchors its mapping at that position.
+        const mappedSourceMs = layerSourceMsAt(target, elapsedInside);
+        const sourceAtSplit = mappedSourceMs != null
+          ? mappedSourceMs
+          : (target.inTime || 0) + elapsedInside * (target.speed || 1);
+        laterHalf.inTime = sourceAtSplit;
+        target.outTime = sourceAtSplit;
       }
 
       const position = siblings.indexOf(target);
@@ -185,7 +204,7 @@ export function initRuntimeLayersEditOps() {
 
     if (!splitCount) {
       return runtime.appendLogMessage(
-        '[EDIT] split: drag the playhead into the layer first (±50ms from end)',
+        '[EDIT] split: drag the playhead into the layer first',
       );
     }
     commitEdit(snapshot);

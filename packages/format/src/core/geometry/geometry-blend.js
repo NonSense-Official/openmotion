@@ -146,12 +146,14 @@ const shaderBlendBodies = {
     + ' float upperLuma = length(lumaWeights * upperLayer);'
     + ' float lowerLuma = length(lumaWeights * lowerLayer);'
     + ' vec3 blendedColour = upperLuma > lowerLuma ? upperLayer : lowerLayer;',
-  divide: 'vec3 blendedColour = lowerLayer / max(upperLayer, vec3(0.0001));',
+  // Divide, color burn, and color dodge divide directly, with no
+  // denominator clamp, matching the reference blend definitions.
+  divide: 'vec3 blendedColour = lowerLayer / upperLayer;',
   subtract: 'vec3 blendedColour = lowerLayer - upperLayer;',
   'linear-burn': 'vec3 blendedColour = upperLayer + lowerLayer - vec3(1.0);',
   'color-burn': 'vec3 headroom = vec3(1.0) - lowerLayer;'
-    + ' vec3 blendedColour = vec3(1.0) - headroom / max(upperLayer, vec3(0.0001));',
-  'color-dodge': 'vec3 blendedColour = lowerLayer / max(vec3(1.0) - upperLayer, vec3(0.0001));',
+    + ' vec3 blendedColour = vec3(1.0) - headroom / upperLayer;',
+  'color-dodge': 'vec3 blendedColour = lowerLayer / (vec3(1.0) - upperLayer);',
   exclusion: 'vec3 blendedColour = lowerLayer + upperLayer - 2.0 * lowerLayer * upperLayer;',
   difference: 'vec3 blendedColour = abs(lowerLayer - upperLayer);',
   diff: 'vec3 blendedColour = abs(lowerLayer - upperLayer);',

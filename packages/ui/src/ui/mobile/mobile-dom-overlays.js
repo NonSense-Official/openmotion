@@ -334,7 +334,7 @@ function textPopups() {
           <div class="mc-text-swatches-grid" id="mc-text-swatches-grid"></div>
           <div class="mc-text-custom-color-row">
             <button type="button" id="mc-btn-text-eyedropper" class="mc-text-eyedropper-btn" title="Pick a color from the screen">
-              <span>Pipet</span>
+              <span>Eyedropper</span>
             </button>
             <input type="color" id="mc-text-native-picker" class="mc-text-native-color-picker" value="#ffffff">
             <input type="text" id="mc-text-hex-input" class="mc-text-hex-input" value="#FFFFFF" maxlength="9">

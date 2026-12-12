@@ -142,8 +142,8 @@ class Mp4PacketMuxer {
     this.output.addVideoTrack(this.videoSource, { frameRate: this.fps });
   }
 
-  addAudioTrack() {
-    this.audioSource = new this.library.EncodedAudioPacketSource('aac');
+  addAudioTrack(codec = 'aac') {
+    this.audioSource = new this.library.EncodedAudioPacketSource(codec);
     this.output.addAudioTrack(this.audioSource);
   }
 
@@ -227,23 +227,30 @@ function detectExportApis() {
 }
 
 async function probeVideoEncoderProfile({ width, height, bitrate, fps }) {
-  for (const profile of H264_CODEC_PROFILES) {
-    const config = {
-      codec: profile.codec,
-      width,
-      height,
-      bitrate,
-      framerate: fps,
-      latencyMode: 'realtime',
-      hardwareAcceleration: 'prefer-hardware',
-      avc: { format: 'avc' }
-    };
-    try {
-      const support = await VideoEncoder.isConfigSupported(config);
-      if (support && support.supported) {
-        return { id: profile.id, codec: profile.codec, config };
-      }
-    } catch {}
+  // Prefer hardware, but do not stop there: headless and many Linux
+  // Chrome builds reject every prefer-hardware H.264 config while the
+  // software encoder (OpenH264) accepts the same profiles. Probing only
+  // prefer-hardware made export report "no H.264" on those devices.
+  for (const hardwareAcceleration of ['prefer-hardware', 'prefer-software']) {
+    for (const profile of H264_CODEC_PROFILES) {
+      const config = {
+        codec: profile.codec,
+        width,
+        height,
+        bitrate,
+        framerate: fps,
+        latencyMode: 'realtime',
+        hardwareAcceleration,
+        alpha: 'discard',
+        avc: { format: 'avc' }
+      };
+      try {
+        const support = await VideoEncoder.isConfigSupported(config);
+        if (support && support.supported) {
+          return { id: profile.id, codec: profile.codec, config };
+        }
+      } catch {}
+    }
   }
   return null;
 }
@@ -264,32 +271,48 @@ async function probeAudioEncoderProfile({
   const sampleRateCandidates = uniqueValues([sampleRate, 48000, 44100, 32000, 24000, 22050, 16000]);
   const channelCandidates = uniqueValues([channels, 2, 1]);
 
-  for (const candidateRate of sampleRateCandidates) {
-    for (const candidateChannels of channelCandidates) {
-      const config = {
-        codec: 'mp4a.40.2',
-        sampleRate: candidateRate,
-        numberOfChannels: candidateChannels,
-        bitrate: Math.round(bitrate),
-        aac: { format: 'aac' }
-      };
-      try {
-        const support = await AudioEncoder.isConfigSupported(config);
-        if (support && support.supported) {
-          return {
-            ok: true,
-            config: support.config || config,
-            sampleRate: candidateRate,
-            channels: candidateChannels
-          };
-        }
-      } catch {}
+  // AAC first (the MP4 norm). Chrome on Linux ships no AAC encoder at
+  // all, so fall back to Opus, which the MP4 muxer also accepts:
+  // H.264 + Opus in MP4 beats a silent export or a dead FFmpeg fallback.
+  const codecCandidates = [
+    { id: 'aac', make: (rate, chans) => ({
+      codec: 'mp4a.40.2',
+      sampleRate: rate,
+      numberOfChannels: chans,
+      bitrate: Math.round(bitrate),
+      aac: { format: 'aac' }
+    }) },
+    { id: 'opus', make: (rate, chans) => ({
+      codec: 'opus',
+      sampleRate: rate,
+      numberOfChannels: chans,
+      bitrate: Math.round(bitrate)
+    }) },
+  ];
+
+  for (const candidate of codecCandidates) {
+    for (const candidateRate of sampleRateCandidates) {
+      for (const candidateChannels of channelCandidates) {
+        const config = candidate.make(candidateRate, candidateChannels);
+        try {
+          const support = await AudioEncoder.isConfigSupported(config);
+          if (support && support.supported) {
+            return {
+              ok: true,
+              codec: candidate.id,
+              config: support.config || config,
+              sampleRate: candidateRate,
+              channels: candidateChannels
+            };
+          }
+        } catch {}
+      }
     }
   }
 
   return {
     ok: false,
-    reason: 'AudioEncoder rejects AAC at every sample rate and channel combination'
+    reason: 'AudioEncoder rejects AAC and Opus at every sample rate and channel combination'
   };
 }
 

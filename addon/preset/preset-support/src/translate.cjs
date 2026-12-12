@@ -569,6 +569,8 @@ function channelFromNode(node, componentCount = 1, fallback = [0], layerDuration
       };
       const easing = mapExternalEasing(frameNode.getAttribute('e'));
       if (easing) entry.easing = easing;
+      const smoothing = frameNode.getAttribute('s');
+      if (smoothing && smoothing !== 'none') entry.smoothing = smoothing;
       return entry;
     })
     .filter(Boolean)
@@ -604,6 +606,8 @@ function keyframesFromNode(node, layerDurationSeconds, readValue) {
       };
       const easing = mapExternalEasing(frameNode.getAttribute('e'));
       if (easing) entry.easing = easing;
+      const smoothing = frameNode.getAttribute('s');
+      if (smoothing && smoothing !== 'none') entry.smoothing = smoothing;
       return entry;
     })
     .filter(Boolean)
@@ -858,6 +862,28 @@ function layerFromNode(node) {
           points: strokePointsFromText(child.getAttribute('points')),
         });
       }
+    },
+    speedMap: (child) => {
+      // Speed keyframes sit on the source timeline: t is a
+      // source position in milliseconds (not a layer fraction
+      // like every other keyframe), v is the playback speed at
+      // that position, and the segment easing is linear or
+      // cubic bezier. A single keyframe is written as the
+      // scalar speed attribute instead of this element.
+      const keyframes = directChildren(child, 'kf')
+        .map((frameNode) => {
+          const sourceMs = parseFloat(frameNode.getAttribute('t'));
+          const speed = parseFloat(frameNode.getAttribute('v'));
+          if (!Number.isFinite(sourceMs) || !Number.isFinite(speed)) return null;
+          const entry = { sourceMs, speed };
+          const easing = mapExternalEasing(frameNode.getAttribute('e'));
+          if (easing && easing !== 'linear') entry.easing = easing;
+          return entry;
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.sourceMs - b.sourceMs);
+      if (keyframes.length > 1) layer.speedMap = { keyframes };
+      else if (keyframes.length === 1) layer.speed = keyframes[0].speed;
     },
     gain: (child) => { layer.gain = channelFromNode(child, 1, [1], layerDurationSeconds); },
     fov: (child) => {

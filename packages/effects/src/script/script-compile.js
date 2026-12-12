@@ -1,4 +1,4 @@
-import { triangleWave, simplexNoise3D } from './script-noise.js';
+import { triangleWave, simplexNoise } from './script-noise.js';
 
 function compileScriptEffect(effect, log) {
   if (!effect.script || !effect.script.code) {
@@ -7,7 +7,7 @@ function compileScriptEffect(effect, log) {
   const host = {
     log: (message) => log('[SCRIPT] ' + message),
     triangle: triangleWave,
-    simplexNoise: simplexNoise3D
+    simplexNoise
   };
   const label = effect.filename || effect.id;
   let evaluateFrame;

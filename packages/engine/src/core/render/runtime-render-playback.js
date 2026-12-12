@@ -149,7 +149,7 @@ export function initRuntimeRenderPlayback(ctx) {
         }
         runtime.statusEl.textContent = error.message.slice(0, 60);
         runtime.statusEl.style.color = '#ff8888';
-        setPlaying(false);
+        if (runtime.isPlayingState) setPlaying(false);
       }
 
       const renderMs = performance.now() - renderStartedAt;

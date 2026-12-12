@@ -43,9 +43,9 @@ vec4 placeBehind(vec4 accumulated, vec4 copy) {
 void main() {
     vec2 point = fragmentPoint();
     float unit = sceneUnit();
-    float total = min(floor(quantity), 256.0);
+    float total = min(floor(quantity), 9999.0);
     vec4 result = vec4(0.0);
-    for (int step = 0; step < 256; step++) {
+    for (int step = 0; step < 9999; step++) {
         float index = float(step);
         if (index >= total) break;
         float u = total <= 1.0 ? 0.0 : index / (total - 1.0);

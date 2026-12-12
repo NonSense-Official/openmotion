@@ -18,6 +18,45 @@ export function initRuntimeProjectOpen(ctx) {
     });
   }
 
+  // Projects saved while the uploads list was lost still carry every
+  // media file name in the document and the files themselves under
+  // /uploads/<projectId>/. Rebuild the upload records from the scene
+  // media so those photos render again and the next save persists
+  // the list instead of writing the empty one back.
+  function restoreSceneMediaUploads(projectId) {
+    if (!projectId || !runtime.activeScene) return;
+    const knownUris = new Set(
+      (ctx.uploadedFiles || []).map((upload) => upload.uri).filter(Boolean),
+    );
+    runtime.walkSceneTree(runtime.activeScene, (scene) => {
+      (scene.media || []).forEach((media) => {
+        const fileName = media.filename || '';
+        if (!media.uri || !fileName) return;
+        if (/^(blob:|data:|https?:|\/)/i.test(fileName)) return;
+        const url = '/uploads/' + projectId + '/' + encodeURIComponent(fileName);
+        if (!runtime.mediaByName.has(fileName)) {
+          runtime.mediaByName.set(fileName, { name: fileName, src: url });
+          runtime.sampleEntries.push(runtime.mediaByName.get(fileName));
+          if (!runtime.sampleNames.includes(fileName)) {
+            runtime.sampleNames.push(fileName);
+          }
+        }
+        if (!runtime.mediaChoiceByUri.has(media.uri)) {
+          runtime.mediaChoiceByUri.set(media.uri, fileName);
+        }
+        if (!knownUris.has(media.uri)) {
+          knownUris.add(media.uri);
+          ctx.uploadedFiles.push({
+            uri: media.uri,
+            name: fileName,
+            file: fileName,
+            url,
+          });
+        }
+      });
+    });
+  }
+
   function rewriteUploadedAudioSources(uploads) {
     const audioUploads = (uploads || []).filter((upload) => upload.kind === 'audio' && upload.url);
     if (!audioUploads.length || !runtime.activeScene) return false;
@@ -67,6 +106,7 @@ export function initRuntimeProjectOpen(ctx) {
         ),
       );
       restoreUploadedMedia(uploads);
+      restoreSceneMediaUploads(projectId);
       if (runtime.renderEngine) {
         runtime.renderEngine.setImages(runtime.buildImageMediaMap());
         runtime.isDirty = true;

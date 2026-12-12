@@ -1,3 +1,5 @@
+import { layerSourceMsAt } from './geometry-speed-map.js';
+
 function mediaTrimWindow(layer, durationSec) {
   const startMs = Math.max(0, Number(layer.inTime) || 0);
   const requestedOutMs = Number(layer.outTime) || 0;
@@ -10,6 +12,13 @@ function mediaTrimWindow(layer, durationSec) {
 function mediaTimeAt(layer, localTimeMs, durationSec) {
   if (!(Number.isFinite(durationSec) && durationSec > 0)) return null;
   const trimWindow = mediaTrimWindow(layer, durationSec);
+  // A speed map anchors the source position at the trim start
+  // and integrates the keyframed speed from there; it replaces
+  // the scalar rate, curve, reverse and freeze shaping below.
+  const mappedSourceMs = layerSourceMsAt(layer, localTimeMs);
+  if (mappedSourceMs != null) {
+    return Math.max(0, Math.min(durationSec - 0.001, mappedSourceMs / 1000));
+  }
   const trimLengthMs = trimWindow.endMs - trimWindow.startMs;
   if (!(trimLengthMs > 1)) return trimWindow.startMs / 1000;
   if (layer && layer.freezeTime != null) {

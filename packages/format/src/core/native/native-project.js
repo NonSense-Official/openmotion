@@ -189,6 +189,25 @@ export function parseNativeProjectText(text) {
   }
 }
 
+// Bundled media assets carried by a package/template envelope:
+// [{ uri, name, mimeType, dataUrl }]. Older packages only stored media
+// metadata, so they return an empty list and open with missing media.
+export function parsePackageMediaAssets(text) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed.startsWith('{')) return [];
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (!parsed || !isNativeProject(parsed.project)) return [];
+    const assets = Array.isArray(parsed.mediaAssets) ? parsed.mediaAssets : [];
+    return assets.filter((asset) => asset
+      && typeof asset.name === 'string' && asset.name
+      && typeof asset.dataUrl === 'string'
+      && asset.dataUrl.startsWith('data:'));
+  } catch {
+    return [];
+  }
+}
+
 function channelToNative(channel) {
   if (!channel || (!Array.isArray(channel.value) && !(channel.kfs || []).length)) {
     return undefined;
@@ -196,6 +215,7 @@ function channelToNative(channel) {
   const keyframes = (channel.kfs || []).map((frame) => {
     const entry = { time: frame.t, value: (frame.v || []).slice() };
     if (frame.e) entry.easing = frame.e;
+    if (frame.smoothing) entry.smoothing = frame.smoothing;
     return entry;
   });
   const native = { value: (channel.value || []).slice() };
@@ -210,6 +230,7 @@ function channelFromNative(native, fallback, timeScale = 1) {
     v: Array.isArray(frame.value) ? frame.value.slice() : [0],
     e: frame.easing || null,
     easing: readCurveExpression(frame.easing || null),
+    ...(frame.smoothing ? { smoothing: frame.smoothing } : {}),
   }));
   keyframes.sort((a, b) => a.t - b.t);
   return {
@@ -256,8 +277,39 @@ function gradientFromNative(native) {
 
 const EDITOR_FIELDS = [
   'mask', 'maskType', 'opaque', 'cameraZoom', 'freezeTime', 'freezeFrame',
-  'reversed', 'timeStretchMode', 'link', 'fillAudio',
+  'freezeTimeSec', 'reversed', 'reverseSpanMs', 'speedCurvePreset',
+  'speedCurveSpanMs',
+  'speedCurveOffsetMs', 'timeStretchMode', 'link', 'fillAudio',
 ];
+
+function speedMapToNative(layer) {
+  const raw = Array.isArray(layer.speedMap)
+    ? layer.speedMap
+    : layer.speedMap && layer.speedMap.keyframes;
+  if (!Array.isArray(raw) || raw.length < 2) return undefined;
+  return {
+    keyframes: raw.map((frame) => ({
+      sourceMs: Number(frame.sourceMs) || 0,
+      speed: Number(frame.speed) || 1,
+      ...(frame.easing ? { easing: frame.easing } : {}),
+    })),
+  };
+}
+
+function speedMapFromNative(native) {
+  const raw = native && native.speedMap && native.speedMap.keyframes;
+  if (!Array.isArray(raw) || raw.length < 2) return undefined;
+  return {
+    keyframes: raw
+      .map((frame) => ({
+        sourceMs: Number(frame.sourceMs),
+        speed: Number(frame.speed),
+        easing: frame.easing || null,
+      }))
+      .filter((frame) => Number.isFinite(frame.sourceMs) && Number.isFinite(frame.speed))
+      .sort((left, right) => left.sourceMs - right.sourceMs),
+  };
+}
 
 function layerToNative(layer) {
   const transform = layer.transform || {};
@@ -301,6 +353,7 @@ function layerToNative(layer) {
     hidden: Boolean(layer.hidden),
     blendMode: layer.blendMode || 'normal',
     speed: layer.speed == null ? 1 : layer.speed,
+    speedMap: speedMapToNative(layer),
     source: layer.src ? nativeMediaUri(layer.src) : '',
     fill: {
       mode: layer.fillType || '',
@@ -434,6 +487,7 @@ function layerFromNative(native, documentVersion = NATIVE_PROJECT_VERSION) {
     parentId: native.parentId || '',
     blendMode: native.blendMode || 'normal',
     speed: native.speed == null ? 1 : Number(native.speed),
+    speedMap: speedMapFromNative(native),
     gain: readChannel(native.gain, [1]),
     fontSize: text.size == null ? 18 : Number(text.size),
     font: text.font || '',

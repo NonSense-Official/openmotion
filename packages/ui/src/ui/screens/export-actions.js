@@ -79,13 +79,67 @@ function runProjectExport() {
   }
 }
 
-function runPackageExport(asTemplate) {
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+// "Bundle all assets" must carry the media bytes, not just metadata:
+// resolve every scene media entry to a fetchable source (upload URL,
+// blob URL, preset file) and embed it as a data URL in the envelope.
+// Entries that cannot be fetched are skipped and stay missing-media
+// slots on import, same as before.
+async function collectBundledMediaAssets(project) {
+  const runtime = engine();
+  const entries = [];
+  const visit = (container) => {
+    for (const entry of container?.media || []) entries.push(entry);
+    for (const layer of container?.layers || []) {
+      if (layer.scene) visit(layer.scene);
+    }
+  };
+  visit(project);
+  const assets = [];
+  const seen = new Set();
+  for (const entry of entries) {
+    const name = entry.fileName || entry.filename || entry.title
+      || String(entry.uri || '').split('/').pop();
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    const known = runtime?.mediaByName?.get?.(name)
+      || runtime?.lookupMedia?.(name)
+      || runtime?.lookupMedia?.(entry.uri);
+    let source = known?.src || known?.url || '';
+    if (!source && /^(https?:|blob:|data:|\/)/.test(entry.uri || '')) source = entry.uri;
+    if (!source) continue;
+    try {
+      const response = await fetch(source);
+      if (!response.ok) continue;
+      const blob = await response.blob();
+      assets.push({
+        uri: entry.uri || '',
+        name,
+        mimeType: entry.mimeType || blob.type || '',
+        dataUrl: await blobToDataUrl(blob),
+      });
+    } catch {}
+  }
+  return assets;
+}
+
+async function runPackageExport(asTemplate) {
+  const project = serializedProject();
   const payload = {
     name: sceneTitle('Template MotionCraft'),
     isTemplate: Boolean(asTemplate),
     exportedAt: new Date().toISOString(),
-    project: serializedProject(),
+    project,
     media: engine()?.activeScene?.media || [],
+    mediaAssets: await collectBundledMediaAssets(project),
   };
   const extension = asTemplate ? '.mctemplate' : '.mcproject';
   saveBlob(

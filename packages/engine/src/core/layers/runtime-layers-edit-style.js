@@ -80,6 +80,7 @@ export function initRuntimeLayersEditStyle(ops) {
           ? copyLayer(source.visualEffects)
           : [],
       speed: source.speed != null ? source.speed : source.timeScale != null ? source.timeScale : 1.0,
+      volume: source.gain != null ? clonedOrNull(source.gain) ?? source.gain : null,
     };
     runtime.appendLogMessage('Layer style copied');
     return window.__mcClipboardStyle;
@@ -97,10 +98,10 @@ export function initRuntimeLayersEditStyle(ops) {
   // null object, or audio layer.
   function styleFlagsFor(layer) {
     if (layer.tag === 'audio') {
-      return { fill: false, border: false, blending: false, transform: false, effects: false, text: false };
+      return { fill: false, border: false, blending: false, transform: false, effects: false, text: false, volume: true };
     }
     if (layer.tag === 'camera' || layer.tag === 'nullobj') {
-      return { fill: false, border: false, blending: false, transform: true, effects: true, text: false };
+      return { fill: false, border: false, blending: false, transform: true, effects: true, text: false, volume: false };
     }
     return {
       fill: true,
@@ -109,6 +110,7 @@ export function initRuntimeLayersEditStyle(ops) {
       transform: true,
       effects: true,
       text: layer.tag === 'text',
+      volume: true,
     };
   }
 
@@ -148,6 +150,9 @@ export function initRuntimeLayersEditStyle(ops) {
     if (flags.fill && options.speed !== false && style.speed != null) {
       layer.speed = style.speed;
       layer.timeScale = style.speed;
+    }
+    if (flags.volume && options.volume !== false && style.volume != null) {
+      layer.gain = copyLayer(style.volume);
     }
   }
 

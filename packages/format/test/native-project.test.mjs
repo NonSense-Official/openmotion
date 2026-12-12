@@ -10,6 +10,7 @@ import {
   blankNativeProject,
   sceneFromProjectText,
   parseNativeProjectText,
+  parsePackageMediaAssets,
 } from '../src/core/native/native-project.js';
 import {
   parseShapeXml,
@@ -79,6 +80,27 @@ test('package envelope opens as its native project', () => {
     name: 'Wrapped', isTemplate: false, project: document, media: [],
   });
   assert.deepEqual(parseNativeProjectText(envelope), document);
+  // Older packages carry no media bytes.
+  assert.deepEqual(parsePackageMediaAssets(envelope), []);
+});
+
+test('package envelope exposes bundled media assets', () => {
+  const document = blankNativeProject({ name: 'Bundled' });
+  const asset = {
+    uri: 'motioncraft-media:photo.png',
+    name: 'photo.png',
+    mimeType: 'image/png',
+    dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+  };
+  const envelope = JSON.stringify({
+    name: 'Bundled',
+    isTemplate: false,
+    project: document,
+    media: [],
+    mediaAssets: [asset, { name: 'broken.png', dataUrl: 'https://example.invalid/x.png' }],
+  });
+  assert.deepEqual(parsePackageMediaAssets(envelope), [asset]);
+  assert.deepEqual(parsePackageMediaAssets(JSON.stringify(document)), []);
 });
 
 test('built-in shape definitions parse, compile, and outline', (t) => {

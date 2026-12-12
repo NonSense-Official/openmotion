@@ -112,7 +112,7 @@ export function initRuntimeRenderExportResult(ctx) {
       const caption = document.createElement('div');
       caption.className = 'mono';
       const codecLabel = result.codec === 'h265' ? 'H.265' : 'H.264';
-      caption.textContent = `exported file preview (MP4/${codecLabel} + AAC, ${result.audio.channels}ch ${result.audio.sampleRate}Hz)`;
+      caption.textContent = `exported file preview (MP4/${codecLabel} + ${(result.audio.codec || 'aac').toUpperCase()}, ${result.audio.channels}ch ${result.audio.sampleRate}Hz)`;
       runtime.exportResultEl.appendChild(preview);
       runtime.exportResultEl.appendChild(caption);
     }
@@ -125,7 +125,7 @@ export function initRuntimeRenderExportResult(ctx) {
     if (result.profile) {
       status += `\nper frame: video seek ${result.profile.prepare.toFixed(0)} ms | render ${result.profile.render.toFixed(0)} | take+encode ${result.profile.encode.toFixed(0)} | queue ${result.profile.queue.toFixed(0)}`;
     }
-    status += `\ntrack audio: ${result.audio ? `AAC ${result.audio.channels}ch ${result.audio.sampleRate}Hz` : 'none'}`
+    status += `\ntrack audio: ${result.audio ? `${(result.audio.codec || 'aac').toUpperCase()} ${result.audio.channels}ch ${result.audio.sampleRate}Hz` : 'none'}`
       + `\naverage ${(elapsedMs / result.frames).toFixed(1)} ms/frame (${(result.frames / (elapsedMs / 1000)).toFixed(1)} frames/second during export)\n`
       + sparkline(frameTimes);
     setExportStatus(status);
@@ -136,7 +136,7 @@ export function initRuntimeRenderExportResult(ctx) {
       ));
       runtime.appendLogMessage(`[EXPORT] Profile per frame (ms): ${roundedProfile}; file ${result.width}x${result.height}`);
     }
-    runtime.appendLogMessage(`[EXPORT] Done: ${result.frames} frames, ${formatBytes(result.blob.size)}, codec ${result.codec}, mode ${result.mode}, audio ${result.audio ? 'AAC' : 'none'}, ${formatDurationMs(elapsedMs)}.`);
+    runtime.appendLogMessage(`[EXPORT] Done: ${result.frames} frames, ${formatBytes(result.blob.size)}, codec ${result.codec}, mode ${result.mode}, audio ${result.audio ? (result.audio.codec || 'aac').toUpperCase() : 'none'}, ${formatDurationMs(elapsedMs)}.`);
 
     try {
       const detail = {

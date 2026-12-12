@@ -27,6 +27,31 @@ function setEnabledLook(element, enabled) {
   element.style.pointerEvents = enabled ? 'auto' : 'none';
 }
 
+// The gain button is only live when the layer carries audio, or when
+// its gain is keyframed (more than one keyframe) so the keyframes stay
+// editable on a layer without audio. Otherwise it is dimmed and
+// disabled, matching the reference element panel.
+function layerCarriesAudio(layer, app) {
+  if (!layer) return false;
+  if (layer.tag === 'audio' || layer.tag === 'video') return true;
+  if (layer.fillVideo) return true;
+  const mediaRef = layer.fillImage || layer.src;
+  const media = app?.activeScene?.media;
+  if (mediaRef && Array.isArray(media)) {
+    const entry = media.find((item) => item.uri === mediaRef || item.url === mediaRef);
+    if (entry && /^(video|audio)\//.test(entry.type || '')) return true;
+  }
+  const inner = layer.scene?.layers || layer.layers || layer.children;
+  if (Array.isArray(inner)) return inner.some((child) => layerCarriesAudio(child, app));
+  return false;
+}
+
+function gainButtonLive(layer, app) {
+  if (layerCarriesAudio(layer, app)) return true;
+  const frames = layer?.gain?.kfs;
+  return Array.isArray(frames) && frames.length > 1;
+}
+
 // Unsupported panel buttons stay in the grid as invisible placeholders
 // (the reference panel uses INVISIBLE, not GONE), so the remaining
 // buttons keep their positions for every layer type.
@@ -72,7 +97,24 @@ export function initLayerSelectionHook() {
     if (layer) {
       const camera = layer.tag === 'camera';
       const flags = layerTypeFlags(layer);
-      setDisplay(document.querySelector('.mc-panel-grid'), 'grid');
+      const grid = document.querySelector('.mc-panel-grid');
+      setDisplay(grid, 'grid');
+      // Reference layout: Color & Fill / Border & Shadow / Blending &
+      // Opacity on the first row, Move & Transform / type-specific
+      // edit / Effects on the second. A null object has no
+      // type-specific button, and its constraints are rewired so Move
+      // & Transform and Effects split the second row between them
+      // instead of leaving an empty middle cell.
+      const nullObject = layer.tag === 'nullobj';
+      if (grid) grid.style.gridTemplateColumns = nullObject ? 'repeat(6, minmax(0, 1fr))' : '';
+      const place = (element, area) => {
+        if (element) element.style.gridArea = area;
+      };
+      place(parts.colorButton, nullObject ? '1 / 1 / 2 / 3' : '1 / 1');
+      place(parts.borderButton, nullObject ? '1 / 3 / 2 / 5' : '1 / 2');
+      place(byId('mc-btn-blendopacity'), nullObject ? '1 / 5 / 2 / 7' : '1 / 3');
+      place(byId('mc-btn-movetransform'), nullObject ? '2 / 1 / 3 / 4' : '2 / 1');
+      place(byId('mc-btn-effects'), nullObject ? '2 / 4 / 3 / 7' : '2 / 3');
       setPanelButtonShown(parts.colorButton, flags.hasFill);
       setPanelButtonShown(parts.borderButton, flags.hasBorderAndShadow);
       setPanelButtonShown(
@@ -87,10 +129,17 @@ export function initLayerSelectionHook() {
       setPanelButtonShown(parts.contextButton, hasEditContext);
       // Camera and edit-context share one grid cell, like the
       // type-specific buttons sharing one slot in the reference panel.
-      if (parts.cameraButton) parts.cameraButton.style.gridArea = '2 / 2';
-      if (parts.contextButton) parts.contextButton.style.gridArea = '2 / 2';
+      place(parts.cameraButton, nullObject ? '2 / 3 / 3 / 5' : '2 / 2');
+      place(parts.contextButton, nullObject ? '2 / 3 / 3 / 5' : '2 / 2');
       setPanelButtonShown(parts.cameraButton, camera);
-      setEnabledLook(byId('mc-btn-audio'), flags.hasGain || flags.hasVolume);
+      const gainLive = gainButtonLive(layer, app);
+      setEnabledLook(byId('mc-btn-audio'), gainLive);
+      const gainIcon = byId('mc-btn-audio')?.querySelector('img');
+      if (gainIcon) {
+        gainIcon.src = layerCarriesAudio(layer, app)
+          ? './icons/icon-029.svg'
+          : './icons/icon-102.svg';
+      }
       setDisplay(parts.defaultBar, 'none');
       setDisplay(parts.elementBar, 'flex');
       const titleField = byId('mc-elem-title');
@@ -100,10 +149,19 @@ export function initLayerSelectionHook() {
       setDisplay(parts.elementPanel, 'flex');
 
       if (parts.contextLabel && parts.contextIcon) {
+        // Type-specific button labels from the reference panel: a
+        // linked scene reads Element Properties instead of Edit
+        // Group, a freeform shape reads Edit Points, a live shape
+        // reads Edit Shape, and a drawing reads Edit Drawing.
+        const linkedScene = Boolean(
+          layer.linkedSceneUUID || layer.linkedSceneId || layer.linkedScene,
+        );
         const contexts = [
+          [Boolean(app.isGroup?.(layer)) && linkedScene, 'Element Properties', './icons/icon-080.svg'],
           [Boolean(app.isGroup?.(layer)), 'Edit Group', './icons/icon-080.svg'],
           [layer.tag === 'text', 'Edit Text', './icons/icon-063.svg'],
-          [Boolean(layer.path || layer.points || layer.tag === 'drawing' || layer.tag === 'vector'), 'Edit Point', './icons/icon-065.svg'],
+          [layer.tag === 'drawing', 'Edit Drawing', './icons/icon-065.svg'],
+          [Boolean(layer.path || layer.points || layer.tag === 'vector'), 'Edit Points', './icons/icon-065.svg'],
           [true, 'Edit Shape', './icons/icon-013.svg'],
         ];
         const [, label, icon] = contexts.find(([matches]) => matches);
@@ -111,19 +169,23 @@ export function initLayerSelectionHook() {
         parts.contextIcon.src = icon;
       }
     } else {
-      setDisplay(document.querySelector('.mc-panel-grid'), 'grid');
-      for (const id of [
-        'mc-btn-colorfill',
-        'mc-btn-bordershadow',
-        'mc-btn-blendopacity',
-        'mc-btn-movetransform',
-        'mc-btn-effects',
-        'mc-btn-editcontext',
-      ]) {
-        setPanelButtonShown(byId(id), true);
+      const grid = document.querySelector('.mc-panel-grid');
+      setDisplay(grid, 'grid');
+      if (grid) grid.style.gridTemplateColumns = '';
+      const areas = {
+        'mc-btn-colorfill': '1 / 1',
+        'mc-btn-bordershadow': '1 / 2',
+        'mc-btn-blendopacity': '1 / 3',
+        'mc-btn-movetransform': '2 / 1',
+        'mc-btn-effects': '2 / 3',
+        'mc-btn-editcontext': '2 / 2',
+      };
+      for (const [id, area] of Object.entries(areas)) {
+        const element = byId(id);
+        if (element) element.style.gridArea = area;
+        setPanelButtonShown(element, true);
       }
       if (parts.cameraButton) parts.cameraButton.style.gridArea = '2 / 2';
-      if (parts.contextButton) parts.contextButton.style.gridArea = '2 / 2';
       setPanelButtonShown(parts.cameraButton, false);
       setEnabledLook(byId('mc-btn-audio'), true);
       setDisplay(parts.defaultBar, 'flex');
