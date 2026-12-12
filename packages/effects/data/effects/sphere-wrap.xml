@@ -8,7 +8,7 @@
 <toggle key="reflection" value="false" label="Reflection" />
 <numeric key="distanceAmount" value="0" minimum="-10.0" maximum="10.0" label="Distance Amount" increment="0.01" marks="1.0" />
 <group heading="Lighting Source" />
-<toggle key="turnOnLighting" value="true" label="Turn On Lighting" activates="lightIntensity,lightColor,lightDir,lightDepth" />
+<toggle key="turnOnLighting" value="true" label="Turn On Lighting" activates="forceLevel,chosenColour,heading,heightAngle" />
 <numeric key="forceLevel" value="1.0" minimum="0" maximum="2" increment="0.001" label="Force Level" valueKind="percentage" initiallyEnabled="false" />
 <color key="chosenColour" value="#FFFFFF" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
 <vector2 key="heading" value="75,-75" label="Heading" initiallyEnabled="false" />

@@ -8,11 +8,11 @@
 <numeric key="trimAmount" value="1" minimum="0.01" maximum="2.0" label="Trim Amount" increment="0.001" marks="1.0" />
 <numeric key="distanceAmount" value="0" minimum="0" maximum="10.0" label="Distance Amount" increment="0.001" marks="1.0" />
 <group heading="Solid Fill" />
-<toggle key="solidFill" value="false" label="Solid Fill" activates="solidColor,thickness" />
+<toggle key="solidFill" value="false" label="Solid Fill" activates="chosenColour,strokeThickness" />
 <color key="chosenColour" value="#DD4455" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
 <numeric key="strokeThickness" value="1" minimum="0" maximum="2" label="Stroke Thickness" increment="0.01" marks="1.0" initiallyEnabled="false" />
 <group heading="Lighting Source" />
-<toggle key="turnOnLighting" value="false" label="Turn On Lighting" activates="lightIntensity,lightColor,shine,spec, ambient,lightDepth" />
+<toggle key="turnOnLighting" value="false" label="Turn On Lighting" activates="forceLevel,chosenColour2,glossLevel,highlightStrength,ambientLight,heightAngle" />
 <numeric key="forceLevel" value="1.0" minimum="0" maximum="1" increment="0.001" label="Force Level" valueKind="percentage" initiallyEnabled="false" />
 <color key="chosenColour2" value="#FFFFFF" label="Chosen Colour" allowsAlpha="false" initiallyEnabled="false" />
 <numeric key="glossLevel" value="0.8" minimum="0.0" maximum="1.0" label="Gloss Level" increment="0.01" marks="0.5" />

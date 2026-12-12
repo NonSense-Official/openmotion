@@ -2,7 +2,7 @@
 <effectDefinition identifier="motioncraft.effect.single-colour-tint" title="Single Colour Tint" summary="Tints the existing colours toward one hue while leaving lightness untouched." family="color" keywords="colour,stylish" retired="true" previewImage="./icons/icon-066.svg">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
-        <color-wheel key="tint" label="Colour Wash" />
+        <color-wheel key="tint" value="0,0,0" label="Colour Wash" />
     </settings>
     <program programKind="fragment"><![CDATA[
         vec2 chromaPair(vec3 c) {

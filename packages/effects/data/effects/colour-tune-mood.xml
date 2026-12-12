@@ -2,10 +2,10 @@
 <effectDefinition identifier="motioncraft.effect.colour-tune-mood" title="Colour Tune Mood" summary="Lift, gamma, gain and offset wheels grade shadows, midtones, highlights and the whole image." appliesTo="media" family="color" keywords="colour,colourGrade" previewImage="./icons/icon-066.svg" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
-        <color-wheel key="lift" label="Lift Amount" biased="true" />
-        <color-wheel key="gamma" label="Gamma Correction" biased="true" />
-        <color-wheel key="gain" label="Signal Gain" biased="true" />
-        <color-wheel key="offset" label="Shift Amount" biased="true" />
+        <color-wheel key="lift" value="0,0,0" label="Lift Amount" biased="true" />
+        <color-wheel key="gamma" value="0,0,0" label="Gamma Correction" biased="true" />
+        <color-wheel key="gain" value="0,0,0" label="Signal Gain" biased="true" />
+        <color-wheel key="offset" value="0,0,0" label="Shift Amount" biased="true" />
     </settings>
     <program programKind="fragment"><![CDATA[
         vec2 discChroma(vec3 disc) {

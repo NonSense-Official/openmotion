@@ -82,9 +82,9 @@
                 * rotateAndOrient).xyz;
             vec3 size = vec3(sizePlane(), depthAmount);
             vec2 uv = (local.xy / size.xy + 1.0) * 0.5;
-            vec2 screenUv = toScreen(uv);
-            float originAlpha = sampleTexture(sourceLayer.image, screenUv).a;
-            float alphaBlur = sampleTexture(blurBuffer.image, screenUv).a;
+            vec2 mappedUv = toScreen(uv);
+            float originAlpha = sampleTexture(sourceLayer.image, mappedUv).a;
+            float alphaBlur = sampleTexture(blurBuffer.image, mappedUv).a;
             float density = max(saturate(alphaBlur * 2.0), originAlpha);
             float stepAlpha = (1.0 - density)
                 * length(size) * 2.0 * (1.0 + strength) / calculationPrecision;
@@ -157,9 +157,9 @@
             vec2 planeSize = sizePlane();
             local /= vec4(planeSize, depthAmount, 1.0);
             vec2 uv = (local.xy + 1.0) * 0.5;
-            vec2 screenUv = toScreen(uv);
-            vec4 colorBase = sampleTexture(sourceLayer.image, screenUv);
-            vec4 colorBlur = sampleTexture(blurBuffer.image, screenUv);
+            vec2 mappedUv = toScreen(uv);
+            vec4 colorBase = sampleTexture(sourceLayer.image, mappedUv);
+            vec4 colorBlur = sampleTexture(blurBuffer.image, mappedUv);
             vec4 textureValue;
             if (colorBlur.a > colorBase.a && colorBlur.a > 0.25) {
                 textureValue = colorBlur / colorBlur.a;

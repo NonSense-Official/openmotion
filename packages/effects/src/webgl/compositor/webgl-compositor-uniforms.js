@@ -38,6 +38,9 @@ export const compositorUniformMethods = {
 
     setVec2(uniforms.layerSizePixels, layerWidth, layerHeight);
     setVec2(uniforms.screenSizePixels, screenWidth, screenHeight);
+    setVec2(uniforms.sceneSizePixels,
+      this.scene && this.scene.width ? this.scene.width : screenWidth,
+      this.scene && this.scene.height ? this.scene.height : screenHeight);
     setVec2(uniforms.layerCenterPixels,
       box ? box.centerPx[0] : screenWidth / 2,
       box ? box.centerPx[1] : screenHeight / 2);

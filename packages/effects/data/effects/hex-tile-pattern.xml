@@ -55,9 +55,9 @@
                 fillUv *= 1.0 - 2.0 / min(layerSizePixels.x, layerSizePixels.y);
             }
             fillUv += 0.5;
-            vec2 screenUv = (vec4(fillUv, 0.0, 1.0) * layerToScreenMatrix).xy;
-            vec4 color = sampleTexture(sourceLayer.image, screenUv);
-            if (limitToLayer) display *= sampleTexture(sourceLayer.image, screenUv).a;
+            vec2 samplePoint = (vec4(fillUv, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec4 color = sampleTexture(sourceLayer.image, samplePoint);
+            if (limitToLayer) display *= sampleTexture(sourceLayer.image, samplePoint).a;
             gl_FragColor = color * display;
         }
     ]]></program>

@@ -12,7 +12,7 @@
     <color key="colourSlot1" value="#000000" label="Colour Slot 1" allowsAlpha="true" />
     <color key="colourSlot2" value="#FFFFFF" label="Colour Slot 2" allowsAlpha="true" />
     <numeric key="opacity" value="1.0" minimum="0.0" maximum="1.0" increment="0.001" label="Opacity" valueKind="percentage" />
-    <choice key="mixingMethod" presentation="dropDownList" label="Mixing Method">
+    <choice key="mixingMethod" presentation="dropDownList" value="0" label="Mixing Method">
       <option label="Standard" value="0" />
       <option label="Multiply Amount" value="1" />
       <option label="Screen Blend" value="2" />

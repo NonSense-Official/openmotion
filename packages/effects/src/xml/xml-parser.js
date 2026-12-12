@@ -181,6 +181,9 @@ function parseEffectXml(xmlText, filename = '') {
     filename,
     params: readParams(documentNode),
     passes: readPasses(documentNode),
+    repeatSetting: (documentNode.querySelector('repeat') || {}).getAttribute
+      ? documentNode.querySelector('repeat').getAttribute('setting')
+      : null,
     shader: fragmentShaders.length ? fragmentShaders[0] : null,
     vertexShader: null,
     script: readScript(documentNode)

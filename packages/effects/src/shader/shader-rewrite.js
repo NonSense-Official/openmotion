@@ -155,11 +155,11 @@ function rewriteBufferSpan(segment, bufferParamIds) {
     } else if (
       segment.startsWith('screenUv', i) &&
       !/\w/.test(segment[i - 1] || '') &&
-      !/\w/.test(segment[i + 10] || '') &&
+      !/\w/.test(segment[i + 8] || '') &&
       !insidePlainTextureCall.some(Boolean)
     ) {
       output += 'bufferUv';
-      i += 10;
+      i += 8;
       replaced = true;
     } else {
       output += ch;
@@ -242,15 +242,15 @@ function buildFragmentShaderSource(effect, log = console.log, options = {}) {
       ? '#define bufferUv ((screenUv - outputRegionOrigin) / max(outputRegionSize, vec2(0.000001)))'
       : '',
     needsInputSampler
-      ? 'vec4 sampleLayerInput(vec2 screenUv) {\n' +
+      ? 'vec4 sampleLayerInput(vec2 inputUv) {\n' +
         '    vec2 size = max(inputRegionSize, vec2(0.000001));\n' +
-        '    vec2 uv = (screenUv - inputRegionOrigin) / size;\n' +
+        '    vec2 uv = (inputUv - inputRegionOrigin) / size;\n' +
         '    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);\n' +
         '    return ' + sample + '(sourceLayerImage, uv);\n}'
       : '',
     needsCompSampler
-      ? 'vec4 sampleComposition(sampler2D t, vec2 screenUv) {\n' +
-        '    vec2 uv = (screenUv - compositionRegionOrigin) / max(compositionRegionSize, vec2(0.000001));\n' +
+      ? 'vec4 sampleComposition(sampler2D t, vec2 inputUv) {\n' +
+        '    vec2 uv = (inputUv - compositionRegionOrigin) / max(compositionRegionSize, vec2(0.000001));\n' +
         '    return ' + sample + '(t, uv);\n}'
       : '',
     convertEffectSource(body, webglVersion, 'fragment', findNameCollisions(params, [

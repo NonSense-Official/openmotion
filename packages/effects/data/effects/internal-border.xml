@@ -107,6 +107,7 @@
                 result = stackLine(result, heading5, innerDimensions5, innerColour5, nearest, original.a);
                 result = stackLine(result, heading6, innerDimensions6, innerColour6, nearest, original.a);
                 result = stackLine(result, heading7, innerDimensions7, innerColour7, nearest, original.a);
+                result = stackLine(result, heading8, innerDimensions8, innerColour8, nearest, original.a);
                 gl_FragColor = result;
             }
         }

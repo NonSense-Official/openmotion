@@ -9,14 +9,113 @@ import {
   SCRATCH_AFFINE_A,
 } from '../../../core/geometry/geometry.js';
 import { clamp01, parentOf } from './webgl-passes-shared.js';
+import {
+  findUtilityEffect,
+  utilityNumber,
+  utilityParamValues,
+} from './webgl-passes-utility-effects.js';
+
+// Parent Link Helper: scale and rotation inherited from ancestors can be
+// locked (not inherited at all) or weighted (inherited by a percentage).
+// Ancestor position always applies, so a locked child still orbits its
+// parent without turning or resizing with it.
+function adjustInheritedTransform(element, values) {
+  const scaleMode = Math.round(utilityNumber(values, 'sizeFactor', 0));
+  const rotateMode = Math.round(utilityNumber(values, 'turnAngle', 0));
+  if (scaleMode === 0 && rotateMode === 0) return element;
+  const transform = { ...element.transform };
+  if (scaleMode === 1) {
+    transform.scale = { x: 1, y: 1 };
+  } else if (scaleMode === 2) {
+    const weight = utilityNumber(values, 'sizeWeight', 1);
+    transform.scale = {
+      x: 1 + (element.transform.scale.x - 1) * weight,
+      y: 1 + (element.transform.scale.y - 1) * weight,
+    };
+  }
+  if (rotateMode === 1) {
+    transform.angle = 0;
+  } else if (rotateMode === 2) {
+    transform.angle = element.transform.angle
+      * utilityNumber(values, 'turnWeight', 1);
+  }
+  return { ...element, transform };
+}
 
 export const layerRenderingMethods = {
   renderLayer(layer, progress, layerTimeSec) {
     if (layer.hidden || layer.hiddenFlag) return;
+    const echoEffect = this.echoRenderDepth
+      ? null
+      : findUtilityEffect(layer, 'keyframe-trail');
+    if (!echoEffect) {
+      this.renderLayerOnce(layer, progress, layerTimeSec, 1);
+      return;
+    }
+    const values = utilityParamValues(echoEffect, progress);
+    const seconds = utilityNumber(values, 'durationInSeconds', 0.5);
+    const count = Math.max(0, Math.min(20,
+      Math.round(utilityNumber(values, 'quantity', 1))));
+    const alpha = Math.max(0, Math.min(1, utilityNumber(values, 'opacity', 1)));
+    const behind = Math.round(utilityNumber(values, 'compositeAmount', 1)) === 1;
+    if (count === 0 || seconds === 0) {
+      this.renderLayerOnce(layer, progress, layerTimeSec, 1);
+      return;
+    }
+    const absoluteMs = layer.startTime + layerTimeSec * 1000;
+    const echoes = [];
+    for (let index = 1; index <= count; index += 1) {
+      const echoMs = absoluteMs - seconds * 1000 * index / count;
+      if (echoMs < layer.startTime || echoMs > layer.endTime) continue;
+      echoes.push({
+        progress: this.resolveEffectTime(layer, echoMs),
+        layerTimeSec: (echoMs - layer.startTime) / 1000,
+        alpha: 1 - (1 - alpha) * index / count,
+        index,
+      });
+    }
+    const renderEcho = (echo) => {
+      this.echoRenderDepth = (this.echoRenderDepth || 0) + 1;
+      try {
+        this.renderLayerOnce(layer, echo.progress, echo.layerTimeSec, echo.alpha);
+      } finally {
+        this.echoRenderDepth -= 1;
+      }
+    };
+    if (behind) {
+      // Farthest echo at the very back, main layer last.
+      for (let index = echoes.length - 1; index >= 0; index -= 1) {
+        renderEcho(echoes[index]);
+      }
+      this.renderLayerOnce(layer, progress, layerTimeSec, 1);
+    } else {
+      this.renderLayerOnce(layer, progress, layerTimeSec, 1);
+      const savedText = layer.evaluatedText;
+      const savedLocalMs = layer.localTimeMs;
+      const savedVelocity = layer.velocityHistory
+        ? { ...layer.velocityHistory }
+        : null;
+      // Nearest echo first so the farthest echo ends up on top.
+      for (const echo of echoes) renderEcho(echo);
+      layer.evaluatedText = savedText;
+      layer.localTimeMs = savedLocalMs;
+      if (savedVelocity && layer.velocityHistory) {
+        Object.assign(layer.velocityHistory, savedVelocity);
+      }
+    }
+  },
+
+  renderLayerOnce(layer, progress, layerTimeSec, alphaScale) {
+    if (layer.hidden || layer.hiddenFlag) return;
+    if (findUtilityEffect(layer, 'frame-time-steps')) {
+      layerTimeSec = progress * (layer.endTime - layer.startTime) / 1000;
+    }
     const scene = this.scene;
     const element = this.evaluateLayerTransform(layer, progress, layerTimeSec);
     if (clamp01(element.alpha) <= 0.002) return;
-    const effectiveAlpha = clamp01(element.alpha * this.combinedAncestorAlpha(layer, layerTimeSec));
+    const effectiveAlpha = clamp01(
+      element.alpha * alphaScale * this.combinedAncestorAlpha(layer, layerTimeSec),
+    );
     if (effectiveAlpha <= 0.002) return;
 
     const layerSize = this.measureLayerSize(layer, scene);
@@ -217,14 +316,66 @@ export const layerRenderingMethods = {
     IDENTITY_AFFINE_2D[4] = 0;
     IDENTITY_AFFINE_2D[5] = 0;
     const absoluteMs = layer.startTime + layerTimeSec * 1000;
+    const helper = findUtilityEffect(layer, 'parent-link-helper');
+    const helperValues = helper
+      ? utilityParamValues(helper, this.resolveEffectTime(layer, absoluteMs))
+      : null;
+    const ancestorLocation = { x: 0, y: 0 };
+    const ancestorStartLocation = { x: 0, y: 0 };
     for (const chainLayer of chain) {
-      const chainElement = chainLayer === layer
+      let chainElement = chainLayer === layer
         ? element
         : this.evaluateLayerTransform(
           chainLayer,
           this.resolveEffectTime(chainLayer, absoluteMs),
           (absoluteMs - chainLayer.startTime) / 1000,
         );
+      if (chainLayer !== layer) {
+        ancestorLocation.x += chainElement.transform.location.x;
+        ancestorLocation.y += chainElement.transform.location.y;
+        if (helperValues
+          && Math.round(utilityNumber(helperValues, 'automaticRotation', 0)) !== 0) {
+          const startElement = this.evaluateLayerTransform(
+            chainLayer,
+            this.resolveEffectTime(chainLayer, layer.startTime),
+            (layer.startTime - chainLayer.startTime) / 1000,
+          );
+          ancestorStartLocation.x += startElement.transform.location.x;
+          ancestorStartLocation.y += startElement.transform.location.y;
+          // Re-evaluate at the current time: evaluating the start pose
+          // overwrote the ancestor script state.
+          chainElement = this.evaluateLayerTransform(
+            chainLayer,
+            this.resolveEffectTime(chainLayer, absoluteMs),
+            (absoluteMs - chainLayer.startTime) / 1000,
+          );
+        }
+        if (helperValues) {
+          chainElement = adjustInheritedTransform(chainElement, helperValues);
+        }
+      } else if (helperValues) {
+        const autoRotate = Math.round(
+          utilityNumber(helperValues, 'automaticRotation', 0),
+        );
+        if (autoRotate === 1 || autoRotate === 2) {
+          const size = this.measureLayerSize(layer, this.scene);
+          const baseRadius = Math.max(size[0] || 0, size[1] || 0) / 2;
+          let radius = baseRadius
+            + utilityNumber(helperValues, 'radialReachAdjustment', 0);
+          if (Math.abs(radius) < 1) radius = radius < 0 ? -1 : 1;
+          const travel = autoRotate === 1
+            ? ancestorLocation.x - ancestorStartLocation.x
+            : -(ancestorLocation.y - ancestorStartLocation.y);
+          const rollDegrees = travel / radius * 180 / Math.PI;
+          chainElement = {
+            ...chainElement,
+            transform: {
+              ...chainElement.transform,
+              angle: chainElement.transform.angle + rollDegrees,
+            },
+          };
+        }
+      }
       this.applyElementTransform(ctx, chainElement, sceneScale, SCRATCH_AFFINE_A);
       multiplyAffine2D(IDENTITY_AFFINE_2D, IDENTITY_AFFINE_2D, SCRATCH_AFFINE_A);
     }

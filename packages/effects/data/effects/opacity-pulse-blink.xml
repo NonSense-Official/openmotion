@@ -11,7 +11,7 @@
     </settings>
     <behavior language="javascript"><![CDATA[
         function evaluateFrame(frame, layer, settings) {
-            const point = settings.repetitionRate + settings.startingCycleOffset;
+            const point = frame.time * frame.duration * settings.repetitionRate + settings.startingCycleOffset;
             const raw = settings.waveAmount == 0
                 ? Math.sin(point * 3.14159)
                 : motioncraftScript.triangle(point / 2.0);

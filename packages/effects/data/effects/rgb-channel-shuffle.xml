@@ -7,7 +7,7 @@
             <option label="Green Channel" value="1" />
             <option label="Channel B" value="2" />
             <option label="Channel A" value="3" />
-            <option label="Vertical Value" value="4" />
+            <option label="Luminance" value="4" />
             <option label="0" value="5" />
             <option label="1" value="6" />
         </choice>
@@ -16,7 +16,7 @@
             <option label="Green Channel" value="1" />
             <option label="Channel B" value="2" />
             <option label="Channel A" value="3" />
-            <option label="Vertical Value" value="4" />
+            <option label="Luminance" value="4" />
             <option label="0" value="5" />
             <option label="1" value="6" />
         </choice>
@@ -25,7 +25,7 @@
             <option label="Green Channel" value="1" />
             <option label="Channel B" value="2" />
             <option label="Channel A" value="3" />
-            <option label="Vertical Value" value="4" />
+            <option label="Luminance" value="4" />
             <option label="0" value="5" />
             <option label="1" value="6" />
         </choice>
@@ -34,7 +34,7 @@
             <option label="Green Channel" value="1" />
             <option label="Channel B" value="2" />
             <option label="Channel A" value="3" />
-            <option label="Vertical Value" value="4" />
+            <option label="Luminance" value="4" />
             <option label="0" value="5" />
             <option label="1" value="6" />
         </choice>

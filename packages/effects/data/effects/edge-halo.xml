@@ -4,6 +4,7 @@
 <media key="sourceLayer" sourceKind="layerContent" />
 <media key="edgeBuffer" sourceKind="passBuffer" />
 <media key="horizontalBlurBuffer" sourceKind="passBuffer" />
+<media key="blurScratchBuffer" sourceKind="passBuffer" />
 <numeric key="softening" value="5." minimum="1." maximum="10." increment="0.01" label="Softening" />
 <numeric key="cutoffLevel" value="0.7" minimum="0." maximum="1." increment="0.01" label="Cutoff Level" />
 <toggle key="reverseOutput" value="false" label="Reverse Output" />
@@ -17,16 +18,67 @@
 <numeric key="colourWash" value="0.0" minimum="0.0" maximum="1.0" increment="0.01" label="Colour Wash" valueKind="percentage" />
 </settings>
 <renderPasses>
-<renderPass writesTo="edgeBuffer" usesEffect="motioncraft.effect.edge-detection-helper" />
-<renderPass writesTo="horizontalBlurBuffer" usesEffect="motioncraft.effect.soft-gaussian-blur" readsFrom="edge" />
+<renderPass writesTo="edgeBuffer" />
+<renderPass writesTo="blurScratchBuffer" />
+<renderPass writesTo="horizontalBlurBuffer" />
 <renderPass />
 </renderPasses>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
+vec4 blurLine(sampler2D tex, vec2 uv, vec2 dir, float strengthValue) {
+    float radius = strengthValue * 0.0475 * length(previewSizePixels);
+    if (radius < 0.5) return sampleTexture(tex, uv);
+    float sigma = max(radius / 2.146, 0.001);
+    vec2 stepUv = dir / screenSizePixels;
+    vec4 sum = sampleTexture(tex, uv);
+    float weightSum = 1.0;
+    for (int i = 1; i <= 24; i++) {
+        float offset = radius * float(i) / 24.0;
+        float w = exp(-offset * offset / (2.0 * sigma * sigma));
+        sum += (sampleTexture(tex, uv + stepUv * offset)
+              + sampleTexture(tex, uv - stepUv * offset)) * w;
+        weightSum += 2.0 * w;
+    }
+    return sum / weightSum;
+}
+float edgeBrightness(vec2 uv) {
+    return dot(sampleTexture(sourceLayer.image, uv).rgb, vec3(0.2126, 0.7152, 0.0722));
+}
+bool edgePasses() {
+    if (passNumber == 0) {
+        vec2 stepUv = softening / textureSizeOf(sourceLayer.dimensions);
+        float nw = edgeBrightness(screenUv + vec2(-stepUv.x, stepUv.y));
+        float n = edgeBrightness(screenUv + vec2(0.0, stepUv.y));
+        float ne = edgeBrightness(screenUv + vec2(stepUv.x, stepUv.y));
+        float w = edgeBrightness(screenUv + vec2(-stepUv.x, 0.0));
+        float e = edgeBrightness(screenUv + vec2(stepUv.x, 0.0));
+        float sw = edgeBrightness(screenUv + vec2(-stepUv.x, -stepUv.y));
+        float s2 = edgeBrightness(screenUv + vec2(0.0, -stepUv.y));
+        float se = edgeBrightness(screenUv + vec2(stepUv.x, -stepUv.y));
+        float gx = (ne + 3.333 * e + se) - (nw + 3.333 * w + sw);
+        float gy = (nw + 3.333 * n + ne) - (sw + 3.333 * s2 + se);
+        float edge = clamp(length(vec2(gx, gy)) * 3.0 - cutoffLevel, 0.0, 1.0);
+        vec4 base = sampleTexture(sourceLayer.image, screenUv);
+        gl_FragColor = reverseOutput ? vec4(vec3(1.0 - edge), 1.0) * base.a
+                                     : vec4(vec3(edge), 1.0) * base;
+        return true;
+    }
+    if (passNumber == 1) {
+        gl_FragColor = blurLine(edgeBuffer.image, screenUv, vec2(1.0, 0.0), blurAmount);
+        return true;
+    }
+    if (passNumber == 2) {
+        gl_FragColor = blurLine(blurScratchBuffer.image, screenUv, vec2(0.0, 1.0), blurAmount);
+        return true;
+    }
+    return false;
+}
+
 vec3 liftBrightness(vec3 c,float amount){
  float grey=dot(c,vec3(0.299,0.587,0.114));
  return saturate(c+vec3(amount)*(0.35+0.65*grey));
 }
 void main(){
+ if (edgePasses()) return;
  vec4 halo=sampleTexture(horizontalBlurBuffer.image,screenUv.st);
  vec4 base=sampleTexture(sourceLayer.image,screenUv.st);
  vec3 haloRgb=halo.rgb/max(halo.a,1e-5);

@@ -21,7 +21,7 @@ void main(){
  vec2 grad=vec2((c+3.333*f+i)-(a+3.333*e+g),(a+3.333*b+c)-(g+3.333*h+i));
  float strength=clamp(length(grad)*3.0-cutoffLevel,0.0,1.0);
  vec4 base=sampleTexture(sourceLayer.image,screenUv);
- gl_FragColor=reverseOutput?vec4(vec3(strength),1.0)*base:vec4(vec3(1.0-strength),1.0)*base.a;
+ gl_FragColor=reverseOutput?vec4(vec3(1.0-strength),1.0)*base.a:vec4(vec3(strength),1.0)*base;
 }
 ]]></program>
 </effectDefinition>

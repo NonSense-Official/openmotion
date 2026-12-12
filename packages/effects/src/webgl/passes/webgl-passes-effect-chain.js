@@ -1,6 +1,7 @@
 import {
   COLOR_ATTACHMENT_0,
   computeTransformedBounds,
+  evaluateChannelInto,
   shouldRunEffectCategory,
   snapBoundsToBucket,
 } from '../../../core/geometry/geometry.js';
@@ -70,6 +71,113 @@ function pickTarget(engine, targetName, width, height, fallbackTarget) {
   return engine.acquireRenderTarget(width, height, 'fx:buf:' + targetName + ':', true).surfaceA;
 }
 
+const STRENGTH_ALIASES = ['effectPower', 'blurAmount', 'strength', 'softening', 'diffusionAmount'];
+const subEffectCache = new WeakMap();
+const repeatScratch = [];
+
+function repeatCountFor(definition, effect, progress) {
+  const setting = definition && definition.repeatSetting;
+  if (!setting || !effect || !Array.isArray(effect.params)) return 1;
+  const bound = effect.params.find((param) => param.id === setting);
+  if (!bound || !bound.channel) return 1;
+  const value = evaluateChannelInto(bound.channel, progress, repeatScratch);
+  const count = Math.round(Array.isArray(value) ? value[0] : value);
+  return Number.isFinite(count) ? Math.min(64, Math.max(1, count)) : 1;
+}
+
+function buildSubEffect(parentEffect, subDefinition) {
+  let byId = subEffectCache.get(parentEffect);
+  if (!byId) {
+    byId = new Map();
+    subEffectCache.set(parentEffect, byId);
+  }
+  const cached = byId.get(subDefinition.id);
+  if (cached) return cached;
+  const parentParams = Array.isArray(parentEffect.params) ? parentEffect.params : [];
+  const params = (subDefinition.params || [])
+    .filter((param) => param.type !== 'media')
+    .map((param) => {
+      let bound = parentParams.find((candidate) => candidate.id === param.id);
+      if (!bound && STRENGTH_ALIASES.includes(param.id)) {
+        bound = parentParams.find((candidate) => STRENGTH_ALIASES.includes(candidate.id));
+      }
+      return bound ? { id: param.id, channel: bound.channel } : { id: param.id, channel: null };
+    });
+  const subEffect = { id: subDefinition.id, params };
+  byId.set(subDefinition.id, subEffect);
+  return subEffect;
+}
+
+function runSubEffectPass(engine, config) {
+  const subEntry = engine.programs.get(config.passDefinition.usesEffect);
+  if (!subEntry || !subEntry.programsByGroup) return false;
+  const subDefinition = subEntry.definition;
+  const subEffect = buildSubEffect(config.effect, subDefinition);
+  const subPasses = subDefinition.passes && subDefinition.passes.length
+    ? subDefinition.passes
+    : [null];
+  let inputTexture = config.inputTexture;
+  const readsFrom = config.passDefinition.readsFrom;
+  if (readsFrom && config.passBuffers) {
+    inputTexture = config.passBuffers.get(readsFrom)
+      || config.passBuffers.get(readsFrom + 'Buffer')
+      || inputTexture;
+  }
+  const repeats = repeatCountFor(subDefinition, subEffect, config.progress);
+  for (let repeatIndex = 0; repeatIndex < repeats; repeatIndex += 1) {
+    const subBuffers = new Map();
+    const lastRepeat = repeatIndex === repeats - 1;
+    for (let passIndex = 0; passIndex < subPasses.length; passIndex += 1) {
+      const subPass = subPasses[passIndex];
+      const groupEntry = subEntry.programsByGroup.get(subEntry.groupOrder[0]);
+      if (!groupEntry) return false;
+      const targetName = subPass && subPass.target ? subPass.target : null;
+      let target;
+      if (targetName) {
+        target = pickTarget(
+          engine,
+          subDefinition.id + ':' + targetName,
+          config.viewportWidth,
+          config.viewportHeight,
+          null,
+        );
+      } else if (lastRepeat) {
+        target = config.target;
+      } else {
+        target = pickTarget(
+          engine,
+          '__subRepeat' + (repeatIndex % 2),
+          config.viewportWidth,
+          config.viewportHeight,
+          null,
+        );
+      }
+      executePass(engine, {
+        entry: groupEntry,
+        effect: subEffect,
+        definition: subDefinition,
+        progress: config.progress,
+        layerTimeSec: config.layerTimeSec,
+        surfaceWidth: config.surfaceWidth,
+        surfaceHeight: config.surfaceHeight,
+        velocity: config.velocity,
+        sceneScale: config.sceneScale,
+        passIndex,
+        inputTexture,
+        passBuffers: subBuffers,
+        target,
+        viewportWidth: config.viewportWidth,
+        viewportHeight: config.viewportHeight,
+        domainFrom: config.domainFrom,
+        domainTo: config.domainTo,
+      });
+      if (targetName) subBuffers.set(targetName, target.tex);
+      else inputTexture = target.tex;
+    }
+  }
+  return true;
+}
+
 export const effectChainMethods = {
   runEffectChain(
     layer,
@@ -130,56 +238,78 @@ export const effectChainMethods = {
             continue;
           }
           const definitionPasses = (definition && definition.passes) || [];
-          const passBuffers = new Map();
           const groupNames = effect.programVariantNames == null
             ? [programEntry.groupOrder[0]]
             : effect.programVariantNames;
-          const runOne = (passDefinition, groupName, passIndex) => {
-            const groupEntry = programEntry.programsByGroup.get(String(groupName));
-            if (!groupEntry) return false;
-            const targetName = passDefinition && passDefinition.target
-              ? passDefinition.target
-              : null;
-            const target = pickTarget(
-              this, targetName, surfaceWidth, surfaceHeight, nextTarget,
-            );
-            executePass(this, {
-              entry: groupEntry,
-              effect,
-              definition,
-              progress,
-              layerTimeSec,
-              surfaceWidth,
-              surfaceHeight,
-              velocity,
-              sceneScale,
-              passIndex,
-              inputTexture: currentTexture,
-              passBuffers,
-              target,
-              viewportWidth: surfaceWidth,
-              viewportHeight: surfaceHeight,
-            });
-            if (targetName) {
-              passBuffers.set(targetName, target.tex);
+          const repeats = repeatCountFor(definition, effect, progress);
+          for (let repeatIndex = 0; repeatIndex < repeats; repeatIndex += 1) {
+            const passBuffers = new Map();
+            const runOne = (passDefinition, groupName, passIndex) => {
+              const targetName = passDefinition && passDefinition.target
+                ? passDefinition.target
+                : null;
+              const target = pickTarget(
+                this, targetName, surfaceWidth, surfaceHeight, nextTarget,
+              );
+              if (passDefinition && passDefinition.usesEffect) {
+                const ran = runSubEffectPass(this, {
+                  passDefinition,
+                  effect,
+                  progress,
+                  layerTimeSec,
+                  surfaceWidth,
+                  surfaceHeight,
+                  velocity,
+                  sceneScale,
+                  inputTexture: currentTexture,
+                  passBuffers,
+                  target,
+                  viewportWidth: surfaceWidth,
+                  viewportHeight: surfaceHeight,
+                });
+                if (!ran) return false;
+              } else {
+                const groupEntry = programEntry.programsByGroup.get(String(groupName));
+                if (!groupEntry) return false;
+                executePass(this, {
+                  entry: groupEntry,
+                  effect,
+                  definition,
+                  progress,
+                  layerTimeSec,
+                  surfaceWidth,
+                  surfaceHeight,
+                  velocity,
+                  sceneScale,
+                  passIndex,
+                  inputTexture: currentTexture,
+                  passBuffers,
+                  target,
+                  viewportWidth: surfaceWidth,
+                  viewportHeight: surfaceHeight,
+                });
+              }
+              if (targetName) {
+                passBuffers.set(targetName, target.tex);
+              } else {
+                currentTexture = nextTarget.tex;
+                nextTarget = nextTarget === pair.surfaceA ? pair.surfaceB : pair.surfaceA;
+              }
+              return true;
+            };
+            if (definitionPasses.length > 1) {
+              for (let passIndex = 0; passIndex < definitionPasses.length; passIndex += 1) {
+                const groupName = groupNames[
+                  Math.min(passIndex, groupNames.length - 1)
+                ];
+                runOne(definitionPasses[passIndex], groupName, passIndex);
+              }
             } else {
-              currentTexture = nextTarget.tex;
-              nextTarget = nextTarget === pair.surfaceA ? pair.surfaceB : pair.surfaceA;
-            }
-            return true;
-          };
-          if (definitionPasses.length > 1) {
-            for (let passIndex = 0; passIndex < definitionPasses.length; passIndex += 1) {
-              const groupName = groupNames[
-                Math.min(passIndex, groupNames.length - 1)
-              ];
-              runOne(definitionPasses[passIndex], groupName, passIndex);
-            }
-          } else {
-            let passIndex = 0;
-            for (const groupName of groupNames) {
-              if (runOne(definitionPasses[passIndex], groupName, passIndex)) {
-                passIndex += 1;
+              let passIndex = 0;
+              for (const groupName of groupNames) {
+                if (runOne(definitionPasses[passIndex], groupName, passIndex)) {
+                  passIndex += 1;
+                }
               }
             }
           }
@@ -249,59 +379,83 @@ export const effectChainMethods = {
       const passPair = this.acquireRenderTarget(passDomain.w, passDomain.h, 'fx:pass:');
       let passNextTarget = currentTexture === passPair.surfaceA.tex ? passPair.surfaceB : passPair.surfaceA;
       const definitionPasses = (definition && definition.passes) || [];
-      const passBuffers = new Map();
       const groupNames = effect.programVariantNames == null
         ? [programEntry.groupOrder[0]]
         : effect.programVariantNames;
-      const runOne = (passDefinition, groupName, passIndex) => {
-        const groupEntry = programEntry.programsByGroup.get(String(groupName));
-        if (!groupEntry) return false;
-        const targetName = passDefinition && passDefinition.target
-          ? passDefinition.target
-          : null;
-        const target = pickTarget(
-          this, targetName, passDomain.w, passDomain.h, passNextTarget,
-        );
-        executePass(this, {
-          entry: groupEntry,
-          effect,
-          definition,
-          progress,
-          layerTimeSec,
-          surfaceWidth,
-          surfaceHeight,
-          velocity,
-          sceneScale,
-          passIndex,
-          inputTexture: currentTexture,
-          passBuffers,
-          target,
-          viewportWidth: passDomain.w,
-          viewportHeight: passDomain.h,
-          domainFrom: currentDomain,
-          domainTo: passDomain,
-        });
-        if (targetName) {
-          passBuffers.set(targetName, target.tex);
+      const repeats = repeatCountFor(definition, effect, progress);
+      for (let repeatIndex = 0; repeatIndex < repeats; repeatIndex += 1) {
+        const passBuffers = new Map();
+        const runOne = (passDefinition, groupName, passIndex) => {
+          const targetName = passDefinition && passDefinition.target
+            ? passDefinition.target
+            : null;
+          const target = pickTarget(
+            this, targetName, passDomain.w, passDomain.h, passNextTarget,
+          );
+          if (passDefinition && passDefinition.usesEffect) {
+            const ran = runSubEffectPass(this, {
+              passDefinition,
+              effect,
+              progress,
+              layerTimeSec,
+              surfaceWidth,
+              surfaceHeight,
+              velocity,
+              sceneScale,
+              inputTexture: currentTexture,
+              passBuffers,
+              target,
+              viewportWidth: passDomain.w,
+              viewportHeight: passDomain.h,
+              domainFrom: currentDomain,
+              domainTo: passDomain,
+            });
+            if (!ran) return false;
+          } else {
+            const groupEntry = programEntry.programsByGroup.get(String(groupName));
+            if (!groupEntry) return false;
+            executePass(this, {
+              entry: groupEntry,
+              effect,
+              definition,
+              progress,
+              layerTimeSec,
+              surfaceWidth,
+              surfaceHeight,
+              velocity,
+              sceneScale,
+              passIndex,
+              inputTexture: currentTexture,
+              passBuffers,
+              target,
+              viewportWidth: passDomain.w,
+              viewportHeight: passDomain.h,
+              domainFrom: currentDomain,
+              domainTo: passDomain,
+            });
+          }
+          if (targetName) {
+            passBuffers.set(targetName, target.tex);
+          } else {
+            currentTexture = passNextTarget.tex;
+            currentDomain = passDomain;
+            passNextTarget = passNextTarget === passPair.surfaceA ? passPair.surfaceB : passPair.surfaceA;
+          }
+          return true;
+        };
+        if (definitionPasses.length > 1) {
+          for (let passIndex = 0; passIndex < definitionPasses.length; passIndex += 1) {
+            const groupName = groupNames[
+              Math.min(passIndex, groupNames.length - 1)
+            ];
+            runOne(definitionPasses[passIndex], groupName, passIndex);
+          }
         } else {
-          currentTexture = passNextTarget.tex;
-          currentDomain = passDomain;
-          passNextTarget = passNextTarget === passPair.surfaceA ? passPair.surfaceB : passPair.surfaceA;
-        }
-        return true;
-      };
-      if (definitionPasses.length > 1) {
-        for (let passIndex = 0; passIndex < definitionPasses.length; passIndex += 1) {
-          const groupName = groupNames[
-            Math.min(passIndex, groupNames.length - 1)
-          ];
-          runOne(definitionPasses[passIndex], groupName, passIndex);
-        }
-      } else {
-        let passIndex = 0;
-        for (const groupName of groupNames) {
-          if (runOne(definitionPasses[passIndex], groupName, passIndex)) {
-            passIndex += 1;
+          let passIndex = 0;
+          for (const groupName of groupNames) {
+            if (runOne(definitionPasses[passIndex], groupName, passIndex)) {
+              passIndex += 1;
+            }
           }
         }
       }

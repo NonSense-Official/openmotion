@@ -1,4 +1,9 @@
 import { clamp01, parentOf } from './webgl-passes-shared.js';
+import {
+  findUtilityEffect,
+  utilityNumber,
+  utilityParamValues,
+} from './webgl-passes-utility-effects.js';
 
 function shapedProgress(layer, rawProgress) {
   let progress = clamp01(rawProgress);
@@ -9,7 +14,23 @@ function shapedProgress(layer, rawProgress) {
     progress = layer.speedCurve.evaluate(progress);
   }
   if (layer && layer.reversed) progress = 1 - progress;
-  return progress;
+  return quantizeProgress(layer, progress);
+}
+
+// Frame Time Steps: hold the layer animation on a coarse time grid with a
+// fixed number of steps per second, measured from the layer start.
+function quantizeProgress(layer, progress) {
+  if (!layer) return progress;
+  const effect = findUtilityEffect(layer, 'frame-time-steps');
+  if (!effect) return progress;
+  const durationSec = (layer.endTime - layer.startTime) / 1000;
+  if (!(durationSec > 0)) return progress;
+  const values = utilityParamValues(effect, progress);
+  const stepsPerSecond = utilityNumber(values, 'stepsPerSecond', 5);
+  if (!(stepsPerSecond > 0)) return progress;
+  const stepCount = durationSec * stepsPerSecond;
+  if (progress >= 1) return 1;
+  return Math.floor(progress * stepCount) / stepCount;
 }
 
 export const layerTimingMethods = {

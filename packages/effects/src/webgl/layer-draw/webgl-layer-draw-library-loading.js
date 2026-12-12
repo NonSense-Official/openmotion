@@ -15,12 +15,19 @@ export function createLibraryLoadingMethods(getFetcher) {
       this.overscanSceneCache = null;
       this.effectBindingCache = new WeakMap();
       let loadedCount = 0;
-      for (const effectId of effectIds) {
+      const queue = [...effectIds];
+      while (queue.length) {
+        const effectId = queue.shift();
         if (this.programs.has(effectId)) continue;
         try {
           const definition = await fetchDefinition(effectId);
           this.programs.set(effectId, { ...this.compileEffectPrograms(definition), definition });
           loadedCount += 1;
+          for (const pass of definition.passes || []) {
+            if (pass.usesEffect && !this.programs.has(pass.usesEffect)) {
+              queue.push(pass.usesEffect);
+            }
+          }
         } catch (error) {
           this.failedEffects.add(effectId);
           this.log('[SCENE] Effect ' + effectId + ' skipped: ' + errorHeadline(error));
@@ -40,6 +47,11 @@ export function createLibraryLoadingMethods(getFetcher) {
         const definition = await fetcher(id);
         if (!definition) return false;
         this.programs.set(id, { ...this.compileEffectPrograms(definition), definition });
+        for (const pass of definition.passes || []) {
+          if (pass.usesEffect && !this.programs.has(pass.usesEffect)) {
+            await this.loadEffect(pass.usesEffect, fetchDefinition);
+          }
+        }
         return true;
       } catch (error) {
         this.failedEffects.add(id);

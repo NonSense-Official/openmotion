@@ -72,6 +72,7 @@ export const scriptStateMethods = {
     }
     element.alpha = evaluateScalarChannel(layer.transform.opacity, progress);
     element.transform.angle = evaluateScalarChannel(layer.transform.rotation, progress);
+    element.text = layer.textContent || '';
     if (layer.size) {
       evaluateChannelInto(layer.size, progress, state.size);
       layer.evaluatedSize = state.size;
@@ -91,9 +92,9 @@ export const scriptStateMethods = {
         const fps = (this.scene && this.scene.fps) || 30;
         env.time = progress;
         env.duration = (layer.endTime - layer.startTime) / 1000;
-        env.index = Math.round(layerTimeSec * fps);
+        env.absoluteTime = layer.startTime / 1000 + layerTimeSec;
+        env.index = Math.round(env.absoluteTime * fps);
         env.fps = fps;
-        env.absoluteTime = layerTimeSec;
         env.startOffset = 0;
         const sceneWidth = (this.scene && this.scene.width) || 1;
         const sceneHeight = (this.scene && this.scene.height) || 1;
@@ -124,6 +125,9 @@ export const scriptStateMethods = {
     }
     this.updateLayerVelocity(layer, state, element.transform.angle, layerTimeSec);
     element.velocity = state.velocity;
+    layer.evaluatedText = typeof element.text === 'string'
+      ? element.text
+      : (layer.textContent || '');
     return element;
   },
 

@@ -3,6 +3,8 @@
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="blurBuffer" sourceKind="passBuffer" />
+<media key="blurScratchBuffer" sourceKind="passBuffer" />
+<media key="blurFinalBuffer" sourceKind="passBuffer" />
         <numeric key="quantity" value="10.0" minimum="0.5" maximum="200.0" label="Quantity" increment="0.1" marks="10" />
         <numeric key="verticalSize" value="1.0" minimum="0.0" maximum="15.0" label="Vertical Size" increment="0.01" marks="0.5" />
         <numeric key="tiltAngle" value="0.0" minimum="-3600.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />
@@ -22,10 +24,44 @@
         <toggle key="limitToLayer" label="Limit to Layer" value="true" />
     </settings>
     <renderPasses>
-        <renderPass writesTo="blurBuffer" usesEffect="motioncraft.effect.soft-gaussian-blur" />
-        <renderPass />
-    </renderPasses>
+<renderPass writesTo="blurBuffer" />
+<renderPass writesTo="blurScratchBuffer" />
+<renderPass writesTo="blurFinalBuffer" />
+<renderPass />
+</renderPasses>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
+vec4 blurLine(sampler2D tex, vec2 uv, vec2 dir, float strengthValue) {
+    float radius = strengthValue * 0.0475 * length(previewSizePixels);
+    if (radius < 0.5) return sampleTexture(tex, uv);
+    float sigma = max(radius / 2.146, 0.001);
+    vec2 stepUv = dir / screenSizePixels;
+    vec4 sum = sampleTexture(tex, uv);
+    float weightSum = 1.0;
+    for (int i = 1; i <= 24; i++) {
+        float offset = radius * float(i) / 24.0;
+        float w = exp(-offset * offset / (2.0 * sigma * sigma));
+        sum += (sampleTexture(tex, uv + stepUv * offset)
+              + sampleTexture(tex, uv - stepUv * offset)) * w;
+        weightSum += 2.0 * w;
+    }
+    return sum / weightSum;
+}
+bool blurPasses() {
+    if (passNumber == 0) {
+        gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
+        return true;
+    }
+    if (passNumber == 1) {
+        gl_FragColor = blurLine(blurBuffer.image, screenUv, vec2(1.0, 0.0), strength);
+        return true;
+    }
+    if (passNumber == 2) {
+        gl_FragColor = blurLine(blurScratchBuffer.image, screenUv, vec2(0.0, 1.0), strength);
+        return true;
+    }
+    return false;
+}
+
         vec2 turn(vec2 p, float radians) {
             float c = cos(radians);
             float s = sin(radians);
@@ -46,6 +82,7 @@
             return reverseOutput ? h : 1.0 - h;
         }
         void main() {
+            if (blurPasses()) return;
             float stripAngle = (tiltAngle + 180.0) * 0.0174532925;
             float lightRadians = lightTilt * 0.0174532925;
             vec2 lightDir = vec2(cos(lightRadians), sin(lightRadians));
@@ -72,8 +109,8 @@
                 float stripY = 1.0 - ((1.0 - bandFraction) + layerIndex) / verticalSize;
 
                 vec4 centrePx = sampleTexture(sourceLayer.image, toScreen(samplePoint));
-                vec4 leftPx = sampleTexture(blurBuffer.image, toScreen(samplePoint + vec2(-sideReach, 0.0)));
-                vec4 rightPx = sampleTexture(blurBuffer.image, toScreen(samplePoint + vec2(sideReach, 0.0)));
+                vec4 leftPx = sampleTexture(blurFinalBuffer.image, toScreen(samplePoint + vec2(-sideReach, 0.0)));
+                vec4 rightPx = sampleTexture(blurFinalBuffer.image, toScreen(samplePoint + vec2(sideReach, 0.0)));
                 float centreH = heightOf(centrePx);
                 float leftH = heightOf(leftPx);
                 float rightH = heightOf(rightPx);

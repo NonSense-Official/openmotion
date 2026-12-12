@@ -143,9 +143,9 @@
             vec3 normal = normalAt(point);
             vec4 local = vec4(point - placement / 100.0, 1.0) * orientAndRotate;
             vec2 uv = vec2(atan(local.x, local.z), local.y);
-            vec2 screenUv = (vec4(processUv(uv), 0.0, 1.0)
+            vec2 mappedUv = (vec4(processUv(uv), 0.0, 1.0)
                 * layerToScreenMatrix).xy;
-            vec4 textureValue = sampleTexture(sourceLayer.image, screenUv);
+            vec4 textureValue = sampleTexture(sourceLayer.image, mappedUv);
             gl_FragColor = colorizeSurface(textureValue, point, normal, distanceValue);
         }
 ]]></program>

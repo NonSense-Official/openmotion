@@ -2,7 +2,7 @@
 <effectDefinition identifier="motioncraft.effect.single-hue-recolour" definitionVersion="2" title="Single Hue Recolour" summary="Keeps the layer brightness and steers its colour toward a single chosen hue." family="color" keywords="colour,stylish" previewImage="./effect-thumb/single-hue-recolour.webp">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
-        <color-wheel key="tint" label="Colour Wash" />
+        <color-wheel key="tint" value="0,0,0" label="Colour Wash" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
         vec3 halfWheel(float degrees) {

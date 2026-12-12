@@ -17,16 +17,22 @@
     <toggle key="blinkingCursor" value="false" label="Blinking Cursor" />
   </settings>
   <behavior language="javascript"><![CDATA[
-    function evaluateFrame(frame, layer, settings, previousSettings) {
-      const shapeCursor = ["", "_", "█", "▌", "▁", "▏", "▕", "▯", "▎"];
-      let cursorValue = shapeCursor[settings.cursorStyle] || "";
-      const length = layer.text.length;
-      const from = Math.round(length * settings.startingPoint);
-      const until = Math.round(length * settings.endingPoint);
-      const still = from == Math.round(length * previousSettings.start) &&
-                   until == Math.round(length * previousSettings.end);
-      if (settings.blinkingCursor && still && (frame.time * frame.duration * 2) % 2 > 1) cursorValue = "";
-      layer.text = layer.text.slice(from, until) + cursorValue;
+    const cursorShapes = ["", "_", "█", "▌", "▁", "▏", "▕", "▯", "▎"];
+    const lastRangeByLayer = new WeakMap();
+    function evaluateFrame(frame, layer, settings) {
+      const text = layer.text || "";
+      const from = Math.round(text.length * settings.startingPoint);
+      const until = Math.round(text.length * settings.endingPoint);
+      let cursor = cursorShapes[Math.round(settings.cursorStyle)] || "";
+      const lastRange = lastRangeByLayer.get(layer);
+      const settled = Boolean(lastRange)
+        && lastRange.from === from && lastRange.until === until;
+      lastRangeByLayer.set(layer, { from, until });
+      if (settings.blinkingCursor && settled) {
+        const elapsed = frame.time * frame.duration;
+        if (Math.floor(elapsed * 2) % 2 === 1) cursor = "";
+      }
+      layer.text = text.slice(from, until) + cursor;
       return layer;
     }
   ]]></behavior>

@@ -14,7 +14,7 @@
         <range key="effectPower" value="1.0" minimum="0.0" maximum="100.0" label="@text/strength" valueKind="wholeNumber" increment="1" />
         <range key="passCount" value="1" minimum="1" maximum="9" label="@text/iterations" valueKind="wholeNumber" increment="1" />
     </settings>
-    <repeat setting="iter" />
+    <repeat setting="passCount" />
     <renderPasses>
         <renderPass writesTo="horizontalBlurBuffer" />
         <renderPass />

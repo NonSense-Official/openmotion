@@ -66,6 +66,7 @@ const FRAME_UNIFORMS = [
 
 const LAYER_UNIFORMS = [
   ['vec2', 'layerSizePixels'], ['vec2', 'screenSizePixels'],
+  ['vec2', 'sceneSizePixels'],
   ['vec2', 'layerCenterPixels'], ['vec2', 'layerCenterUv'],
   ['vec2', 'layerSizeUv'], ['vec2', 'pivotUv'],
   ['mat4', 'layerToScreenMatrix'], ['mat4', 'screenToLayerMatrix'],

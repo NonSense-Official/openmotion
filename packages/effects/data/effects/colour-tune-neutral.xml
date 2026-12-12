@@ -2,10 +2,10 @@
 <effectDefinition identifier="motioncraft.effect.colour-tune-neutral" title="Colour Tune Neutral" summary="Four colour wheels push shadows, midtones, highlights and overall balance in chosen directions." appliesTo="media" family="color" keywords="colour,colourGrade" previewImage="./icons/icon-066.svg">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
-        <color-wheel key="lift" label="Lift Amount" biased="true" />
-        <color-wheel key="gamma" label="Gamma Correction" biased="true" />
-        <color-wheel key="gain" label="Signal Gain" biased="true" />
-        <color-wheel key="offset" label="Shift Amount" biased="true" />
+        <color-wheel key="lift" value="0,0,0" label="Lift Amount" biased="true" />
+        <color-wheel key="gamma" value="0,0,0" label="Gamma Correction" biased="true" />
+        <color-wheel key="gain" value="0,0,0" label="Signal Gain" biased="true" />
+        <color-wheel key="offset" value="0,0,0" label="Shift Amount" biased="true" />
     </settings>
     <program programKind="fragment"><![CDATA[
         vec2 wheelShift(vec3 disc) {

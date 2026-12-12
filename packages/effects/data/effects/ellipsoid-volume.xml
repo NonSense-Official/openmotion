@@ -132,9 +132,9 @@
             vec2 uv = vec2(
                 1.0 - mod(atan(local.x, local.z) / 6.2831 + 1.0, 1.0),
                 1.0 - 2.0 * atan(length(local.xz), local.y) / 6.2831);
-            vec2 screenUv = (vec4(adjustUv(uv), 0.0, 1.0)
+            vec2 mappedUv = (vec4(adjustUv(uv), 0.0, 1.0)
                 * layerToScreenMatrix).xy;
-            vec4 textureValue = sampleTexture(sourceLayer.image, screenUv);
+            vec4 textureValue = sampleTexture(sourceLayer.image, mappedUv);
             gl_FragColor = lighting(textureValue, point, normal, distanceValue);
         }
 ]]></program>

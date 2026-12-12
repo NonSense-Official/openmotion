@@ -73,9 +73,9 @@
             vec2 measured = (point - 0.5) * fineDetail * 5.0 + 0.5;
             float shift = (turbulence(measured) - 0.1) * effectPower * 0.1;
             vec2 uv = layerUv + normalize(layerUv - 0.5) * shift;
-            vec2 screenUv = (vec4(uv, 0.0, 1.0) * layerToScreenMatrix).xy;
-            vec4 origin = sampleTexture(sourceLayer.image, screenUv);
-            float alphaShift = sampleTexture(sourceLayer.image, screenUv).a;
+            vec2 shiftedUv = (vec4(uv, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec4 origin = sampleTexture(sourceLayer.image, shiftedUv);
+            float alphaShift = sampleTexture(sourceLayer.image, shiftedUv).a;
             gl_FragColor = origin * alphaShift;
         }
 ]]></program>

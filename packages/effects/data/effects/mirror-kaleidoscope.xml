@@ -21,8 +21,8 @@
             vec2 point = vec2(distanceValue * cos(angle), -distanceValue * sin(angle));
             point.x /= ratio;
             vec2 uvLayer = center + point;
-            vec2 screenUv = (vec4(uvLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
-            gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
+            vec2 samplePoint = (vec4(uvLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
+            gl_FragColor = sampleTexture(sourceLayer.image, samplePoint);
         }
     ]]></program>
 </effectDefinition>

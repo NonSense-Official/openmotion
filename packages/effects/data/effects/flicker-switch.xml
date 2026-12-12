@@ -13,7 +13,7 @@
 function evaluateFrame(frame, layer, settings){
  var waves;
  if(settings.basisPattern==0){
-  var t=settings.repetitionRate/4.0;
+  var t=frame.time*frame.duration*settings.repetitionRate*0.25;
   waves=[motioncraftScript.simplexNoise(t,0,settings.randomSeed),motioncraftScript.simplexNoise(0,t*2,settings.randomSeed),motioncraftScript.simplexNoise(t*4+234.34,t*4+547.931,settings.randomSeed)];
  }else{
   var x=layer.transform.location.x*settings.repetitionRate/500.0;

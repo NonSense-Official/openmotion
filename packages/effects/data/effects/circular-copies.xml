@@ -1,6 +1,7 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.circular-copies" title="Circular Copies" summary="Surrounds a centre point with layer copies arranged in a circle." family="repeat" keywords="repeat" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.circular-copies" title="Circular Copies" summary="Surrounds a centre point with layer copies arranged in a circle." family="repeat" keywords="repeat" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="20">
     <settings>
+        <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="quantity" value="8" minimum="0" maximum="150" increment="1" label="Quantity" />
         <numeric key="radialReach" value="300" minimum="0" maximum="2000" increment="1" label="Radial Reach" />
         <numeric key="facing" value="0.0" minimum="-1800.0" maximum="1800.0" label="Facing" marks="-90,-45,0,45,90" snapPoints="-90,-45,0,45,90" valueKind="degrees" increment="1" />
@@ -35,4 +36,62 @@
         <toggle key="shuffledOrder" value="false" label="Shuffled Order" />
         <numeric key="randomSeed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
     </settings>
+<program programKind="fragment" precisionLevel="high"><![CDATA[
+float hashUnit(float n){return fract(sin(n*127.1+311.7)*43758.5453123);}
+vec2 rotatePoint(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c-v.y*s,v.x*s+v.y*c);}
+float unitScale(){return screenSizePixels.y/max(sceneSizePixels.y,1.0);}
+vec4 sampleCopy(vec2 p,vec2 center,float angleDeg,float scaleFactor){
+  if(scaleFactor<=0.0001)return vec4(0.0);
+  vec2 local=rotatePoint(p-center,-angleDeg*0.0174532925)/scaleFactor;
+  if(abs(local.x)>layerSizePixels.x||abs(local.y)>layerSizePixels.y)return vec4(0.0);
+  vec2 uv=0.5+vec2(local.x,-local.y)/max(layerSizePixels,vec2(1.0));
+  vec2 pos=(vec4(uv,0.0,1.0)*layerToScreenMatrix).xy;
+  return sampleTexture(sourceLayer.image,pos);
+}
+vec4 compositeOver(vec4 dst,vec4 src){return src+dst*(1.0-src.a);}
+vec2 outputPoint(){vec2 local=(layerUv-0.5)*layerSizePixels;return vec2(local.x,-local.y);}
+
+float rangeFactor(float idx,float total){
+  float u=total<=1.0?0.0:idx/(total-1.0);
+  if(shuffledOrder)u=hashUnit(idx*17.31+randomSeed*91.7+4.13);
+  float span=max(endingPoint-startingPoint,0.0001);
+  float x=(u-startingPoint)/span+cycleOffset;
+  if(cycleOffset==0.0){x=clamp(x,0.0,1.0);}else{x=fract(x);}
+  x=clamp(x*(1.0+overlapAmount)-overlapAmount*0.5,0.0,1.0);
+  if(outlineShape==1){x=step(0.5,x);}
+  else if(outlineShape==2){x=x*x*(3.0-2.0*x);}
+  else if(outlineShape==3){x=1.0-abs(2.0*x-1.0);}
+  if(easeInAmount!=0.0)x=pow(max(x,0.0),max(1.0+easeInAmount,0.05));
+  if(easeOutAmount!=0.0)x=1.0-pow(max(1.0-x,0.0),max(1.0+easeOutAmount,0.05));
+  if(reverseOutput)x=1.0-x;
+  return clamp(x,0.0,1.0);
+}
+vec4 applyRangeFinish(vec4 col,float f,float idx){
+  float blendF=clamp(mixAmount*f,0.0,1.0);
+  if(alternateCopiesCount&&mod(idx,2.0)<0.5)blendF=0.0;
+  col.rgb=mix(col.rgb,chosenColour.rgb*col.a,blendF);
+  col*=mix(1.0,opacity,f);
+  return col;
+}
+
+void main(){
+  vec2 p=outputPoint();
+  float unit=unitScale();
+  float total=min(quantity,150.0);
+  vec4 result=vec4(0.0);
+  for(int k=0;k<150;k++){
+    float idx=total-1.0-float(k);
+    if(idx<0.0)break;
+    float f=rangeFactor(idx,total);
+    float sweepStep=sweepAngle>=359.9?sweepAngle/max(total,1.0):(total>1.0?sweepAngle/(total-1.0):0.0);
+    float radialAngle=(tiltAngle+sweepStep*idx)*0.0174532925;
+    vec2 center=(vec2(cos(radialAngle),sin(radialAngle))*radialReach*unit)+shiftAmount*f*unit;
+    float angle=(facing+degrees(radialAngle))+tiltAngle2*f;
+    float scaleF=(sizeFactor)*mix(1.0,sizeFactor2,f);
+    vec4 col=sampleCopy(p,center,angle,scaleF);
+    if(col.a>0.0)result=compositeOver(result,applyRangeFinish(col,f,idx));
+  }
+  gl_FragColor=result;
+}
+]]></program>
 </effectDefinition>

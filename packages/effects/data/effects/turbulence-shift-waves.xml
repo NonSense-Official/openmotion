@@ -7,11 +7,11 @@
     <numeric key="effectPower" value="0.25" minimum="0.0" maximum="2.5" label="Effect Power" increment="0.001" snapPoints="0.5" marks="0.5" />
     <numeric key="patternEvolution" value="0.0" minimum="-50" maximum="50" label="Pattern Evolution" increment="0.01" snapPoints="1" marks="1" />
     <choice key="heading" presentation="inlineOptions" value="4">
-      <option label="Phi Angle" value="5" activates="singleAxis" />
-      <option label="Radial Direction" value="3" activates="singleAxis" />
+      <option label="Phi Angle" value="5" activates="limitSamplingAxis" />
+      <option label="Radial Direction" value="3" activates="limitSamplingAxis" />
       <option label="Phi Radius" value="4" />
-      <option label="Horizontal Value" value="0" activates="singleAxis" />
-      <option label="Vertical Value" value="1" activates="singleAxis" />
+      <option label="Horizontal Value" value="0" activates="limitSamplingAxis" />
+      <option label="Vertical Value" value="1" activates="limitSamplingAxis" />
       <option label="Both Axes" value="2" />
     </choice>
     <numeric key="sizeFactor" value="1.0" minimum="0.01" maximum="50.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" />

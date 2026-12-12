@@ -1,4 +1,16 @@
-import { shouldRunEffectCategory } from '../../../core/geometry/geometry.js';
+import {
+  evaluateScalarChannel,
+  evaluateShapeParams,
+  formatRgbaString,
+  shouldRunEffectCategory,
+} from '../../../core/geometry/geometry.js';
+import {
+  drawingRevealWindow,
+  layerLocalProgress,
+  polylineLengths,
+  slicePolyline,
+  strokeColourOverride,
+} from '../passes/webgl-passes-utility-effects.js';
 import {
   clearFramebuffer,
   shadowSettings,
@@ -133,6 +145,87 @@ export const layerFinishingMethods = {
     return true;
   },
 
+  // Outline polyline in raster coordinates, used to clip the stroke by arc
+  // length for Drawing Reveal.
+  layerOutlinePoints(layer, width, height, cornerRadius, scale) {
+    const shapeType = layer.shapeType || 'motioncraft.shape.rectangle';
+    const shapeDefinition = this.shapeDefs && this.shapeDefs.get(shapeType);
+    if (shapeDefinition) {
+      try {
+        const points = shapeDefinition.buildOutline(
+          evaluateShapeParams(shapeDefinition, layer, layerLocalProgress(layer)),
+        );
+        if (points && points.length) {
+          const mapped = points.map((point) => [point[0] * scale, point[1] * scale]);
+          const usable = mapped.every(
+            (point) => Number.isFinite(point[0]) && Number.isFinite(point[1]),
+          ) && mapped.some((point) => point[0] !== 0 || point[1] !== 0);
+          if (usable) {
+            mapped.push(mapped[0].slice());
+            return mapped;
+          }
+        }
+      } catch {
+        // fall through to the built-in outlines below
+      }
+    }
+    const halfWidth = width / 2;
+    const halfHeight = height / 2;
+    if (shapeType === 'motioncraft.shape.circle'
+      || shapeType === 'motioncraft.shape.pie-slice') {
+      const points = [];
+      let startAngle = 0;
+      let endAngle = Math.PI * 2;
+      if (shapeType === 'motioncraft.shape.pie-slice') {
+        const progress = layerLocalProgress(layer);
+        startAngle = (layer.startAngle
+          ? evaluateScalarChannel(layer.startAngle, progress) : 0) * Math.PI / 180;
+        endAngle = (layer.endAngle
+          ? evaluateScalarChannel(layer.endAngle, progress) : 360) * Math.PI / 180;
+        points.push([0, 0]);
+      }
+      const steps = 96;
+      for (let step = 0; step <= steps; step += 1) {
+        const angle = startAngle + (endAngle - startAngle) * step / steps;
+        points.push([
+          Math.cos(angle) * Math.max(0.5, halfWidth),
+          Math.sin(angle) * Math.max(0.5, halfHeight),
+        ]);
+      }
+      if (shapeType === 'motioncraft.shape.pie-slice') points.push([0, 0]);
+      return points;
+    }
+    if (shapeType === 'motioncraft.shape.rounded-rectangle' && cornerRadius > 0.5) {
+      const radius = Math.min(cornerRadius, Math.min(width, height) / 2);
+      const corners = [
+        [halfWidth - radius, -halfHeight + radius, -Math.PI / 2],
+        [halfWidth - radius, halfHeight - radius, 0],
+        [-halfWidth + radius, halfHeight - radius, Math.PI / 2],
+        [-halfWidth + radius, -halfHeight + radius, Math.PI],
+      ];
+      const points = [];
+      for (const [centerX, centerY, startAngle] of corners) {
+        const steps = 16;
+        for (let step = 0; step <= steps; step += 1) {
+          const angle = startAngle + (Math.PI / 2) * step / steps;
+          points.push([
+            centerX + Math.cos(angle) * radius,
+            centerY + Math.sin(angle) * radius,
+          ]);
+        }
+      }
+      points.push(points[0].slice());
+      return points;
+    }
+    return [
+      [-halfWidth, -halfHeight],
+      [halfWidth, -halfHeight],
+      [halfWidth, halfHeight],
+      [-halfWidth, halfHeight],
+      [-halfWidth, -halfHeight],
+    ];
+  },
+
   drawLayerStroke(ctx, layer, width, height, cornerRadius) {
     const stroke = strokeSettings(layer);
     if (!stroke.enabled || stroke.width <= 0) return;
@@ -150,11 +243,40 @@ export const layerFinishingMethods = {
       }
     };
 
+    const progress = layerLocalProgress(layer);
+    const colourOverride = strokeColourOverride(layer, progress);
+    const reveal = drawingRevealWindow(layer, progress);
+
     ctx.save();
-    ctx.strokeStyle = stroke.color;
+    ctx.strokeStyle = colourOverride
+      ? formatRgbaString(colourOverride)
+      : stroke.color;
     ctx.lineCap = stroke.cap;
     ctx.lineJoin = stroke.join;
-    if (stroke.position === 'inside') {
+    if (reveal) {
+      if (stroke.position === 'inside') {
+        traceOutline(ctx);
+        ctx.clip();
+      } else if (stroke.position === 'outside') {
+        traceOutline(ctx);
+        ctx.rect(-100000, -100000, 200000, 200000);
+        ctx.clip('evenodd');
+      }
+      const points = this.layerOutlinePoints(layer, width, height, cornerRadius, scale);
+      const { lengths, total } = polylineLengths(points);
+      if (total > 0) {
+        const visible = slicePolyline(
+          points, lengths, reveal.from * total, reveal.to * total,
+        );
+        ctx.beginPath();
+        visible.forEach((point, index) => {
+          if (index === 0) ctx.moveTo(point[0], point[1]);
+          else ctx.lineTo(point[0], point[1]);
+        });
+        ctx.lineWidth = stroke.position === 'centered' ? lineWidth : lineWidth * 2;
+        ctx.stroke();
+      }
+    } else if (stroke.position === 'inside') {
       traceOutline(ctx);
       ctx.clip();
       traceOutline(ctx);

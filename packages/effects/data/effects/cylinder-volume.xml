@@ -143,8 +143,8 @@
             vec2 tipUv = (local.xz / (radialReach * 2.0) + 1.0) / 2.0;
             if (normalLocal.y < 0.0) tipUv.y = 1.0 - tipUv.y;
             vec2 uv = mix(sideUv, tipUv, abs(normalLocal.y));
-            vec2 screenUv = (vec4(processUv(uv), 0.0, 1.0) * layerToScreenMatrix).xy;
-            vec4 textureValue = sampleTexture(sourceLayer.image, screenUv);
+            vec2 mappedUv = (vec4(processUv(uv), 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec4 textureValue = sampleTexture(sourceLayer.image, mappedUv);
             gl_FragColor = colorize(textureValue, point, normalWorld, distanceValue);
         }
 ]]></program>

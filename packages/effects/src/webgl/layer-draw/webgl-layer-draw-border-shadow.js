@@ -6,6 +6,7 @@ import {
   shadowSettings,
   strokeSettings,
 } from './webgl-layer-draw-shared.js';
+import { strokeColourOverride } from '../passes/webgl-passes-utility-effects.js';
 
 export const borderShadowPassMethods = {
   getBorderShadowProgram() {
@@ -120,11 +121,12 @@ void main() {
     if (layer.strokeKeyable && layer.strokeKeyable.kfs && layer.strokeKeyable.kfs.length) {
       strokeSize = evaluateChannelInto(layer.strokeKeyable, playheadSec)[0] || 0;
     }
-    const strokeColor = layer.strokeColor
+    const colourOverride = strokeColourOverride(layer);
+    const strokeColor = colourOverride || (layer.strokeColor
       ? (typeof layer.strokeColor === 'string'
         ? parseHexColor(layer.strokeColor)
         : layer.strokeColor)
-      : (layer.border && layer.border.color ? layer.border.color : [1, 1, 1, 1]);
+      : (layer.border && layer.border.color ? layer.border.color : [1, 1, 1, 1]));
 
     const shadow = shadowSettings(layer);
     let shadowSize = shadow.radius;

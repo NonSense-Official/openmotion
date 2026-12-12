@@ -10,17 +10,17 @@
             vec4 pixel = sampleTexture(sourceLayer.image, screenUv);
             float alpha = pixel.a;
 
-            float level = dot(pixel.rgb, vec3(0.299, -0.14713, 0.615));
-            float chromaA = dot(pixel.rgb, vec3(0.587, -0.28886, -0.51499));
-            float chromaB = dot(pixel.rgb, vec3(0.114, 0.436, -0.10001));
+            float level = dot(pixel.rgb, vec3(0.299, 0.587, 0.114));
+            float chromaA = dot(pixel.rgb, vec3(-0.14713, -0.28886, 0.436));
+            float chromaB = dot(pixel.rgb, vec3(0.615, -0.51499, -0.10001));
 
             float pivot = 0.5 * alpha;
             level = (level - pivot) * (tonalContrast + 1.0) + pivot + lightness * alpha;
 
             vec3 adjusted = vec3(
-                level + chromaA + chromaB,
-                -0.39465 * chromaA + 2.03211 * chromaB,
-                1.13983 * level - 0.58060 * chromaA
+                level + 1.13983 * chromaB,
+                level - 0.39465 * chromaA - 0.58060 * chromaB,
+                level + 2.03211 * chromaA
             );
             gl_FragColor = vec4(adjusted, alpha);
         }

@@ -1,7 +1,12 @@
 import {
+  evaluateChannelInto,
   evaluateMediaTimeSec,
   formatRgbaString,
 } from '../../../core/geometry/geometry.js';
+import {
+  drawingRevealWindow,
+  strokeColourOverride,
+} from '../passes/webgl-passes-utility-effects.js';
 
 function ensureFontStylesheet(family, weights) {
   if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
@@ -94,17 +99,23 @@ export const compositorContentMethods = {
     const fontSizePx = Math.max(1, (layer.fontSize || 18) * heightScale * sizeFactor * 2);
     const font = resolveLayerFont(this, layer);
 
-    const spacingEffect = layer.effects
-      && layer.effects.find((effect) => effect.id && effect.id.includes('textspacing'));
-    const spacingParams = spacingEffect && spacingEffect.params;
+    const durationMs = layer.durationMs || (layer.endTime - layer.startTime) || 0;
+    const progress = durationMs > 0
+      ? Math.max(0, Math.min(1, (layer.localTimeMs || 0) / durationMs))
+      : 0;
+    const spacingEffect = findTextEffect(layer, 'text-letter-spacing')
+      || findTextEffect(layer, 'textspacing');
+    const spacingParams = spacingEffect
+      ? readEffectParams(spacingEffect, progress)
+      : null;
     let letterSpacing = layer.letterSpacing !== undefined
       ? layer.letterSpacing
-      : (spacingParams && spacingParams.letterspacing !== undefined
-        ? parseFloat(spacingParams.letterspacing) : 0);
+      : (spacingParams && spacingParams.letterGap
+        ? spacingParams.letterGap[0] : 0);
     let lineSpacing = layer.lineSpacing !== undefined
       ? layer.lineSpacing
-      : (spacingParams && spacingParams.linespacing !== undefined
-        ? parseFloat(spacingParams.linespacing) : 1);
+      : (spacingParams && spacingParams.lineGap
+        ? spacingParams.lineGap[0] : 1);
     if (Number.isNaN(letterSpacing)) letterSpacing = 0;
     if (Number.isNaN(lineSpacing) || lineSpacing <= 0) lineSpacing = 1;
 
@@ -118,12 +129,50 @@ export const compositorContentMethods = {
     ctx.textBaseline = 'middle';
     this.applyLayerShadow(ctx, layer);
 
-    const lines = (layer.textContent || '').split('\n');
+    const lines = (layer.evaluatedText !== undefined
+      ? layer.evaluatedText
+      : (layer.textContent || '')).split('\n');
     const lineHeight = fontSizePx * 1.2 * lineSpacing;
     const firstLineY = -(lines.length * lineHeight) / 2 + lineHeight / 2;
     let anchorX = 0;
     if (layer.align === 'left' || justified) anchorX = -width / 2;
     else if (layer.align === 'right') anchorX = width / 2;
+
+    const revealWindow = drawingRevealWindow(layer, progress);
+    if (revealWindow) {
+      // Glyph outlines are not available to the canvas rasterizer, so the
+      // text stroke is revealed with a left-to-right clip over the widest
+      // line, matching the visible start/end portion of the outline.
+      let widest = 0;
+      for (const lineText of lines) {
+        widest = Math.max(widest, ctx.measureText(lineText).width);
+      }
+      if (widest > 0) {
+        let left = -widest / 2;
+        if (layer.align === 'left' || justified) left = -width / 2;
+        else if (layer.align === 'right') left = width / 2 - widest;
+        ctx.beginPath();
+        ctx.rect(
+          left + widest * revealWindow.from,
+          -height,
+          Math.max(0, widest * (revealWindow.to - revealWindow.from)),
+          height * 2,
+        );
+        ctx.clip();
+      }
+    }
+
+    const motionEffect = findTextEffect(layer, 'text-motion-transform')
+      || findTextEffect(layer, 'texttransform');
+    if (motionEffect) {
+      drawMotionText(layer, ctx, {
+        lines, firstLineY, lineHeight, width, fontSizePx,
+        letterSpacing, heightScale, progress,
+        params: readEffectParams(motionEffect, progress),
+      });
+      ctx.restore();
+      return;
+    }
 
     lines.forEach((lineText, lineIndex) => {
       if (!lineText) return;
@@ -158,6 +207,161 @@ export const compositorContentMethods = {
     return undefined;
   },
 };
+
+function findTextEffect(layer, idPart) {
+  if (!layer.effects) return null;
+  return layer.effects.find((effect) => effect.id
+    && effect.id.includes(idPart)
+    && !effect.disabled
+    && effect.hidden !== true
+    && effect.hidden !== 'true') || null;
+}
+
+function readEffectParams(effect, progress) {
+  const values = {};
+  for (const param of effect.params || []) {
+    if (!param || !param.id) continue;
+    values[param.id] = param.channel
+      ? evaluateChannelInto(param.channel, progress, [])
+      : (Array.isArray(param.value) ? param.value : [param.value]);
+  }
+  return values;
+}
+
+function paramNumber(params, key, fallback) {
+  const value = params[key] && params[key][0];
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function clamp01(value) {
+  return Math.max(0, Math.min(1, value));
+}
+
+function motionAmount(params, fraction, count) {
+  const phase = paramNumber(params, 'cycleOffset', 0);
+  let low = paramNumber(params, 'startingPoint', 0) + phase;
+  let high = paramNumber(params, 'endingPoint', 1) + phase;
+  if (high < low) [low, high] = [high, low];
+  const overlap = Math.max(0, Math.min(10, paramNumber(params, 'overlapAmount', 0)));
+  const width = count > 0 ? overlap / count : 0;
+  const shape = Math.round(paramNumber(params, 'outlineShape', 0));
+
+  let amount;
+  if (shape === 2) {
+    const center = (low + high) / 2;
+    const half = (high - low) / 2 + width / 2;
+    amount = half > 0 ? clamp01(1 - Math.abs(fraction - center) / half) : 0;
+  } else {
+    const inside = Math.min(fraction - low, high - fraction);
+    amount = width > 0 ? clamp01(0.5 + inside / width) : (inside >= 0 ? 1 : 0);
+    if (shape === 1) amount = amount * amount * (3 - 2 * amount);
+  }
+
+  const ease = fraction - low < high - fraction
+    ? paramNumber(params, 'easeInAmount', 0)
+    : paramNumber(params, 'easeOutAmount', 0);
+  if (ease > 0) amount = Math.pow(amount, 1 + ease * 2);
+  else if (ease < 0) amount = 1 - Math.pow(1 - amount, 1 - ease * 2);
+  return amount;
+}
+
+function shuffledFraction(order, count, seed) {
+  if (count <= 1) return 0;
+  const hash = Math.sin((order + 1) * 127.1 + seed * 311.7) * 43758.5453;
+  return hash - Math.floor(hash);
+}
+
+function splitComponents(lineText, mode) {
+  if (mode === 3) return [lineText];
+  if (mode === 2) return lineText.match(/\S+|\s+/g) || [];
+  return Array.from(lineText);
+}
+
+function drawMotionText(layer, ctx, options) {
+  const {
+    lines, firstLineY, lineHeight, width, fontSizePx,
+    letterSpacing, heightScale, progress, params,
+  } = options;
+  const mode = Math.round(paramNumber(params, 'singleComponent', 1));
+  const anchorAtComponent = Math.round(paramNumber(params, 'anchorPoint', 0)) === 1;
+  const shift = params.shiftAmount || [0, 0];
+  const tilt = paramNumber(params, 'tiltAngle', 0) * Math.PI / 180;
+  const sizeFactor = paramNumber(params, 'sizeFactor', 0);
+  const elongation = paramNumber(params, 'elongation', 0);
+  const opacity = paramNumber(params, 'opacity', 0);
+  const shuffled = Boolean(params.shuffledOrder && params.shuffledOrder[0]);
+  const seed = paramNumber(params, 'randomSeed', 0);
+  const overrideFill = Boolean(params.overrideFillColour && params.overrideFillColour[0]);
+  const fillColour = params.fillColour || [0, 1, 0, 1];
+  const baseFill = Array.isArray(layer.fillColor || layer.color)
+    ? (layer.fillColor || layer.color)
+    : [1, 1, 1, 1];
+  const gapPx = letterSpacing * fontSizePx;
+
+  if ('letterSpacing' in ctx && typeof ctx.letterSpacing === 'string') {
+    ctx.letterSpacing = '0px';
+  }
+  ctx.textAlign = 'center';
+
+  const lineTokens = lines.map((lineText) => splitComponents(lineText, mode));
+  const total = lineTokens.flat().filter((token) => token.trim()).length;
+  let order = 0;
+
+  lines.forEach((lineText, lineIndex) => {
+    const tokens = lineTokens[lineIndex];
+    const widths = tokens.map((token) => ctx.measureText(token).width
+      + gapPx * Array.from(token).length);
+    const lineWidth = widths.reduce((sum, value) => sum + value, 0);
+    let cursorX;
+    if (layer.align === 'left' || layer.align === 'justify') cursorX = -width / 2;
+    else if (layer.align === 'right') cursorX = width / 2 - lineWidth;
+    else cursorX = -lineWidth / 2;
+    const lineY = firstLineY + lineIndex * lineHeight;
+
+    tokens.forEach((token, tokenIndex) => {
+      const tokenWidth = widths[tokenIndex];
+      const centerX = cursorX + tokenWidth / 2;
+      cursorX += tokenWidth;
+      if (!token.trim()) return;
+
+      const fraction = shuffled
+        ? shuffledFraction(order, total, seed)
+        : (total <= 1 ? 0 : order / (total - 1));
+      order += 1;
+      const amount = motionAmount(params, fraction, total);
+      const scale = Math.max(0, 1 + sizeFactor * amount);
+      const scaleX = scale * Math.max(0, 1 + elongation * amount);
+      const alpha = clamp01(1 + opacity * amount);
+      if (alpha <= 0 || scaleX <= 0 || scale <= 0) return;
+
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      if (overrideFill) {
+        const mixed = baseFill.map((channel, index) => {
+          const target = fillColour[index] === undefined ? channel : fillColour[index];
+          return channel + (target - channel) * amount;
+        });
+        ctx.fillStyle = formatRgbaString(mixed);
+      }
+      const shiftX = (shift[0] || 0) * heightScale * amount;
+      const shiftY = (shift[1] || 0) * heightScale * amount;
+      if (anchorAtComponent) {
+        ctx.translate(centerX + shiftX, lineY + shiftY);
+        ctx.rotate(tilt * amount);
+        ctx.scale(scaleX, scale);
+        ctx.fillText(token, 0, 0);
+        strokeTextLine(layer, ctx, token, 0, 0, heightScale);
+      } else {
+        ctx.translate(shiftX, shiftY);
+        ctx.rotate(tilt * amount);
+        ctx.scale(scaleX, scale);
+        ctx.fillText(token, centerX, lineY);
+        strokeTextLine(layer, ctx, token, centerX, lineY, heightScale);
+      }
+      ctx.restore();
+    });
+  });
+}
 
 function resolveLayerFont(engine, layer) {
   const font = { family: 'Roboto', weight: 'normal', style: 'normal' };
@@ -225,9 +429,12 @@ function strokeTextLine(layer, ctx, lineText, anchorX, lineY, heightScale) {
   ctx.shadowColor = 'rgba(0,0,0,0)';
   ctx.shadowBlur = 0;
   ctx.lineWidth = strokeWidth * heightScale;
-  ctx.strokeStyle = layer.strokeColor
-    ? colorToCss(layer.strokeColor)
-    : (layer.border && layer.border.color ? formatRgbaString(layer.border.color) : '#ffffff');
+  const colourOverride = strokeColourOverride(layer);
+  ctx.strokeStyle = colourOverride
+    ? formatRgbaString(colourOverride)
+    : (layer.strokeColor
+      ? colorToCss(layer.strokeColor)
+      : (layer.border && layer.border.color ? formatRgbaString(layer.border.color) : '#ffffff'));
   ctx.lineCap = layer.strokeCap === 'square' ? 'square'
     : layer.strokeCap === 'butt' ? 'butt' : 'round';
   ctx.lineJoin = layer.strokeJoin === 'bevel' ? 'bevel'

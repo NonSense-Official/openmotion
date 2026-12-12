@@ -5,7 +5,7 @@
     </settings>
     <behavior language="javascript"><![CDATA[
         function evaluateFrame(frame, layer, settings) {
-            var cyclePosition = settings.repetitionRate - Math.floor(settings.repetitionRate);
+            var cyclePosition = (frame.time * frame.duration * settings.repetitionRate) % 1.0;
             if (cyclePosition > 0.5) {
                 layer.alpha = 0.0;
             }
