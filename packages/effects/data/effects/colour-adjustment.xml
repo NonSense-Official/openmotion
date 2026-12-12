@@ -8,26 +8,26 @@
         <range key="colourVibrancy" value="1.0" minimum="1.0" maximum="2.0" label="Colour Vibrancy" />
     </settings>
     <program programKind="fragment"><![CDATA[
-        vec3 splitTone(vec3 c) {
-            return vec3(dot(c, vec3(0.299, 0.587, 0.114)),
-                        dot(c, vec3(-0.14713, -0.28886, 0.436)),
-                        dot(c, vec3(0.615, -0.51499, -0.10001)));
-        }
-        vec3 joinTone(vec3 t) {
-            return vec3(t.x + 1.13983 * t.z,
-                        t.x - 0.39465 * t.y - 0.58060 * t.z,
-                        t.x + 2.03211 * t.y);
-        }
-        void main() {
-            vec4 px = sampleTexture(sourceLayer.image, screenUv);
-            vec3 tone = splitTone(px.rgb);
-            float chromaLen = length(tone.yz);
-            float alreadyRich = min(1.0, chromaLen * 2.5);
-            vec2 boosted = tone.yz * colourVibrancy;
-            tone.yz = mix(boosted, tone.yz, alreadyRich) * (1.0 + colourRichness);
-            float pivot = 0.5 * px.a;
-            tone.x = pivot + (tone.x - pivot) * (1.0 + tonalContrast) + lightness * px.a;
-            gl_FragColor = vec4(joinTone(tone), px.a);
-        }
-    ]]></program>
+vec3 splitColour(vec3 c) {
+    float y = dot(c, vec3(0.299, 0.587, 0.114));
+    return vec3(y, 0.492 * (c.b - y), 0.877 * (c.r - y));
+}
+vec3 joinColour(vec3 t) {
+    float r = t.x + t.z / 0.877;
+    float b = t.x + t.y / 0.492;
+    float g = (t.x - 0.299 * r - 0.114 * b) / 0.587;
+    return vec3(r, g, b);
+}
+
+void main() {
+    vec4 pixel = sampleTexture(sourceLayer.image, screenUv);
+    vec3 parts = splitColour(pixel.rgb);
+    float alreadyStrong = min(1.0, length(parts.yz) * 2.5);
+    float chromaScale = mix(colourVibrancy, 1.0, alreadyStrong) * (1.0 + colourRichness);
+    parts.yz *= chromaScale;
+    float pivot = 0.5 * pixel.a;
+    parts.x = pivot + (parts.x - pivot) * (1.0 + tonalContrast) + lightness * pixel.a;
+    gl_FragColor = vec4(joinColour(parts), pixel.a);
+}
+]]></program>
 </effectDefinition>

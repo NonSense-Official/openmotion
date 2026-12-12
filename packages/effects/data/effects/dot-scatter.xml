@@ -14,33 +14,56 @@
 <numeric key="randomSeed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-float cellHash(vec2 p){ return fract(sin(dot(p,vec2(73.7,157.3)))*19341.17); }
-float blendedNoise(vec2 p){
- vec2 c=floor(p); vec2 f=fract(p); vec2 w=f*f*(3.0-2.0*f);
- return mix(mix(cellHash(c),cellHash(c+vec2(1.,0.)),w.x),mix(cellHash(c+vec2(0.,1.)),cellHash(c+vec2(1.,1.)),w.x),w.y);
-}
-vec2 pointInCell(vec2 p){ return vec2(blendedNoise(p),blendedNoise(p+vec2(419.1,263.7))); }
-void main(){
- vec4 base=sampleTexture(sourceLayer.image,screenUv);
- vec2 plane=layerUv.st; plane.x*=layerSizePixels.x/layerSizePixels.y;
- plane=(plane-vec2(0.5)-placement/1200.0)*sizeFactor;
- vec2 home=floor(plane); vec2 inside=fract(plane);
- float nearest=1000.0; vec2 owner=vec2(0.); float slot=0.;
- float turn=cycleOffset*6.2831853;
- for(int dy=-1;dy<=1;dy++) for(int dx=-1;dx<=1;dx++){
-  vec2 around=vec2(float(dx),float(dy));
-  for(int k=0;k<int(thickness);k++){
-   vec2 raw=pointInCell(home+around+vec2(211.9,337.3)*float(k)+vec2(67.1,149.9)*randomSeed);
-   vec2 dotAt=vec2(0.5)+0.5*sin(turn+6.2831853*raw);
-   float d=length(around+dotAt-inside);
-   if(d<nearest){ nearest=d; owner=home+around; slot=float(k); }
-  }
- }
- float pick=cellHash(owner+vec2(slot,-slot)+vec2(503.3,127.7)*randomSeed);
- float cover=smoothstep(1.0-radialReach,1.0-radialReach*(1.0-edgeSoftness),1.0-nearest);
- vec4 under=base*filledOutput;
- vec4 dotCol=mix(colourSlot1,colourSlot2,pick)*cover*base.a;
- gl_FragColor=dotCol+under*(1.0-dotCol.a);
-}
-]]></program>
+
+    // Nearest-dot scatter: every cell owns a few dots placed by hashing,
+    // the closest dot paints the pixel with a soft radial falloff.
+    float cellValue(vec2 cell) {
+        vec2 scrambled = fract(cell * vec2(0.1031, 0.1137));
+        scrambled += dot(scrambled, scrambled.yx + 31.71);
+        return fract((scrambled.x + scrambled.y) * scrambled.x);
+    }
+
+    vec2 dotPlacement(vec2 cell) {
+        return vec2(cellValue(cell), cellValue(cell + vec2(47.31, 19.73)));
+    }
+
+    void main() {
+        vec4 base = sampleTexture(sourceLayer.image, screenUv);
+        vec2 plane = layerUv;
+        plane.x *= layerSizePixels.x / layerSizePixels.y;
+        plane = (plane - 0.5 - placement / 1200.0) * sizeFactor;
+        vec2 homeCell = floor(plane);
+        vec2 insideCell = fract(plane);
+        float nearestDistance = 1000.0;
+        vec2 ownerCell = vec2(0.0);
+        float ownerSlot = 0.0;
+        float turn = cycleOffset * 6.2831853;
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                vec2 neighbour = vec2(float(dx), float(dy));
+                for (int slot = 0; slot < 3; slot++) {
+                    if (slot >= int(thickness)) break;
+                    vec2 seedPoint = dotPlacement(homeCell + neighbour
+                        + vec2(211.9, 337.3) * float(slot)
+                        + vec2(67.1, 149.9) * randomSeed);
+                    vec2 dotAt = 0.5 + 0.5 * sin(turn + 6.2831853 * seedPoint);
+                    float distanceToDot = length(neighbour + dotAt - insideCell);
+                    if (distanceToDot < nearestDistance) {
+                        nearestDistance = distanceToDot;
+                        ownerCell = homeCell + neighbour;
+                        ownerSlot = float(slot);
+                    }
+                }
+            }
+        }
+        float pick = cellValue(ownerCell + vec2(ownerSlot, -ownerSlot)
+                               + vec2(503.3, 127.7) * randomSeed);
+        float cover = smoothstep(1.0 - radialReach,
+                                 1.0 - radialReach * (1.0 - edgeSoftness),
+                                 1.0 - nearestDistance);
+        vec4 under = base * filledOutput;
+        vec4 dotColour = mix(colourSlot1, colourSlot2, pick) * cover * base.a;
+        gl_FragColor = dotColour + under * (1.0 - dotColour.a);
+    }
+    ]]></program>
 </effectDefinition>

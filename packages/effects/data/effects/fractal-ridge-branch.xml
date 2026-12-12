@@ -14,82 +14,72 @@
         <range key="detailLayers" value="6" minimum="1" maximum="9" label="Detail Layers" increment="1" valueKind="wholeNumber" marks="1,2,3,4,5,6,7,8,9" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec4 hashAngle(vec4 value) {
-            return mod((value * 34.0 + 1.0) * value, 289.0);
-        }
-        float simplex3(vec3 v) {
-            vec3 grid = floor(v + dot(v, vec3(1.0 / 3.0)));
-            vec3 d0 = v - grid + dot(grid, vec3(1.0 / 6.0));
-            vec3 g = step(d0.yzx, d0.xyz);
-            vec3 l = 1.0 - g;
-            vec3 i1 = min(g, l.zxy);
-            vec3 i2 = max(g, l.zxy);
-            vec3 d1 = d0 - i1 + 1.0 / 6.0;
-            vec3 d2 = d0 - i2 + 1.0 / 3.0;
-            vec3 d3 = d0 - 0.5;
-            vec3 gridMod = mod(grid, 289.0);
-            vec4 p = hashAngle(hashAngle(hashAngle(
-                gridMod.z + vec4(0.0, i1.z, i2.z, 1.0))
-                + gridMod.y + vec4(0.0, i1.y, i2.y, 1.0))
-                + gridMod.x + vec4(0.0, i1.x, i2.x, 1.0));
-            vec3 ns = vec3(2.0, 0.5, 1.0) / 7.0 - vec3(0.0, 1.0, 0.0);
-            vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
-            vec4 xBase = floor(j * ns.z);
-            vec4 yBase = floor(j - 7.0 * xBase);
-            vec4 x = xBase * ns.x + ns.y;
-            vec4 y = yBase * ns.x + ns.y;
-            vec4 h = 1.0 - abs(x) - abs(y);
-            vec4 b0 = vec4(x.xy, y.xy);
-            vec4 b1 = vec4(x.zw, y.zw);
-            vec4 s0 = floor(b0) * 2.0 + 1.0;
-            vec4 s1 = floor(b1) * 2.0 + 1.0;
-            vec4 sh = -step(h, vec4(0.0));
-            vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
-            vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
-            vec3 p0 = vec3(a0.xy, h.x);
-            vec3 p1 = vec3(a0.zw, h.y);
-            vec3 p2 = vec3(a1.xy, h.z);
-            vec3 p3 = vec3(a1.zw, h.w);
-            vec4 norm = 1.79284291400159 - 0.85373472095314 * vec4(
-                dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3));
-            p0 *= norm.x;
-            p1 *= norm.y;
-            p2 *= norm.z;
-            p3 *= norm.w;
-            vec4 m = max(0.6 - vec4(dot(d0, d0), dot(d1, d1),
-                                    dot(d2, d2), dot(d3, d3)), 0.0);
-            m *= m;
-            return 42.0 * dot(m * m, vec4(dot(p0, d0), dot(p1, d1),
-                                          dot(p2, d2), dot(p3, d3)));
-        }
-        float patternRidge(vec2 position) {
-            float result = 0.0;
-            float frequency = 1.0;
-            float amplitude = 0.5;
-            float weightPrevious = 1.0;
-            vec2 shiftParallax = depthShift * vec2(-1.0, 1.0) / 100.0;
-            for (int i = 0; i < int(detailLayers); i++) {
-                float n = 0.9 - abs(simplex3(vec3(position * frequency, patternEvolution)));
-                n *= n;
-                result += n * amplitude + n * amplitude * weightPrevious;
-                weightPrevious = n;
-                frequency *= 2.0;
-                position += shiftParallax;
-                amplitude *= 0.5;
+
+    // Ridge fractal from our own 3D gradient noise: each octave folds the
+    // noise around zero so the zero crossings become branching ridges.
+    float cornerValue(vec3 corner) {
+        vec3 scrambled = fract(corner * vec3(0.1031, 0.1137, 0.0973));
+        scrambled += dot(scrambled, scrambled.yzx + 31.71);
+        return fract((scrambled.x + scrambled.y) * scrambled.z);
+    }
+
+    vec3 cornerGradient(vec3 corner) {
+        float seed = cornerValue(corner);
+        float turn = seed * 6.2831853;
+        float height = fract(seed * 17.31) * 2.0 - 1.0;
+        float ring = sqrt(max(0.0, 1.0 - height * height));
+        return vec3(cos(turn) * ring, sin(turn) * ring, height);
+    }
+
+    float gradientField(vec3 point) {
+        vec3 cell = floor(point);
+        vec3 local = fract(point);
+        vec3 curve = local * local * local * (local * (local * 6.0 - 15.0) + 10.0);
+        float result = 0.0;
+        for (int dz = 0; dz <= 1; dz++) {
+            for (int dy = 0; dy <= 1; dy++) {
+                for (int dx = 0; dx <= 1; dx++) {
+                    vec3 offset = vec3(float(dx), float(dy), float(dz));
+                    vec3 weight = mix(1.0 - curve, curve, offset);
+                    result += weight.x * weight.y * weight.z
+                            * dot(cornerGradient(cell + offset), local - offset);
+                }
             }
-            return result;
         }
-        void main() {
-            vec4 origin = sampleTexture(sourceLayer.image, screenUv);
-            vec2 point = vec2(layerUv.x * layerSizePixels.x / layerSizePixels.y, layerUv.y);
-            point += shiftAmount * vec2(-0.002, 0.002);
-            point += mod(randomSeed * vec2(821.921, 437.317), vec2(4.365, 7.701));
-            vec2 scaleAxis = elongation < 0.0
-                ? vec2(sizeFactor - elongation, sizeFactor)
-                : vec2(sizeFactor, sizeFactor + elongation);
-            float pattern = patternRidge((point - 0.5) * scaleAxis + 0.5) * forceLevel;
-            vec4 color = mix(colourSlot1, colourSlot2, pattern) * origin.a;
-            gl_FragColor = color + origin * (1.0 - color.a);
+        return result * 1.6;
+    }
+
+    float ridgeStack(vec2 position) {
+        float total = 0.0;
+        float frequency = 1.0;
+        float amplitude = 0.5;
+        float previous = 1.0;
+        vec2 parallax = depthShift * vec2(-1.0, 1.0) / 100.0;
+        for (int octave = 0; octave < 9; octave++) {
+            if (octave >= int(detailLayers)) break;
+            float ridge = 0.9 - abs(gradientField(
+                vec3(position * frequency, patternEvolution)));
+            ridge *= ridge;
+            total += ridge * amplitude * (1.0 + previous);
+            previous = ridge;
+            frequency *= 2.0;
+            position += parallax;
+            amplitude *= 0.5;
         }
-]]></program>
+        return total;
+    }
+
+    void main() {
+        vec4 origin = sampleTexture(sourceLayer.image, screenUv);
+        vec2 point = vec2(layerUv.x * layerSizePixels.x / layerSizePixels.y, layerUv.y);
+        point += shiftAmount * vec2(-0.002, 0.002);
+        point += mod(randomSeed * vec2(821.921, 437.317), vec2(4.365, 7.701));
+        vec2 axisScale = elongation < 0.0
+            ? vec2(sizeFactor - elongation, sizeFactor)
+            : vec2(sizeFactor, sizeFactor + elongation);
+        float pattern = ridgeStack((point - 0.5) * axisScale + 0.5) * forceLevel;
+        vec4 colour = mix(colourSlot1, colourSlot2, pattern) * origin.a;
+        gl_FragColor = colour + origin * (1.0 - colour.a);
+    }
+    ]]></program>
 </effectDefinition>

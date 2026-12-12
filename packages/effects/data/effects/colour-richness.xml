@@ -7,20 +7,23 @@
     <note message="Vibrance boosts colour richness gently in the midrange tones without pushing colours too far, which suits video and photographs." />
   </settings>
   <program programKind="fragment"><![CDATA[
-    void main() {
-      vec4 origin = sampleTexture(sourceLayer.image, screenUv);
-      vec3 color = origin.rgb;
-      float bright = dot(color, vec3(0.299, 0.587, 0.114));
-      vec2 chroma = vec2(dot(color, vec3(-0.14713, -0.28886, 0.436)),
-                        dot(color, vec3(0.615, -0.51499, -0.10001)));
-      float saturationStart = min(1.0, length(chroma) * 2.5);
-      chroma = mix(chroma * colourVibrancy, chroma, saturationStart);
-      chroma *= colourRichness + 1.0;
-      vec3 result = vec3(
-        bright + 1.13983 * chroma.y,
-        bright - 0.39465 * chroma.x - 0.58060 * chroma.y,
-        bright + 2.03211 * chroma.x);
-      gl_FragColor = vec4(result, origin.a);
-    }
-  ]]></program>
+vec3 splitColour(vec3 c) {
+    float y = dot(c, vec3(0.299, 0.587, 0.114));
+    return vec3(y, 0.492 * (c.b - y), 0.877 * (c.r - y));
+}
+vec3 joinColour(vec3 t) {
+    float r = t.x + t.z / 0.877;
+    float b = t.x + t.y / 0.492;
+    float g = (t.x - 0.299 * r - 0.114 * b) / 0.587;
+    return vec3(r, g, b);
+}
+
+void main() {
+    vec4 origin = sampleTexture(sourceLayer.image, screenUv);
+    vec3 parts = splitColour(origin.rgb);
+    float alreadyStrong = min(1.0, length(parts.yz) * 2.5);
+    parts.yz *= mix(colourVibrancy, 1.0, alreadyStrong) * (1.0 + colourRichness);
+    gl_FragColor = vec4(joinColour(parts), origin.a);
+}
+]]></program>
 </effectDefinition>

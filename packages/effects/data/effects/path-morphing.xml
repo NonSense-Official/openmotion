@@ -3,5 +3,28 @@
     <settings>
         <numeric key="completion" value="0.0" minimum="0.0" maximum="1.0" valueKind="percentage" increment="0.001" label="Completion" marks="-1.0,0.0,1.0" />
     </settings>
-    <behavior builtIn="motioncraft.builtInScript.path-morphing" />
+    <behavior language="javascript"><![CDATA[
+function evaluateFrame(frame, layer, settings) {
+  const geometry = layer.geometry || {};
+  const outline = geometry.outline;
+  if (!outline || outline.length < 2) return layer;
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+  for (const point of outline) {
+    minX = Math.min(minX, point[0]); maxX = Math.max(maxX, point[0]);
+    minY = Math.min(minY, point[1]); maxY = Math.max(maxY, point[1]);
+  }
+  const width = Math.max(1, maxX - minX);
+  const height = Math.max(1, maxY - minY);
+  const share = Math.max(0, Math.min(1, settings.completion));
+  const bend = Math.sin(share * Math.PI);
+  const aspect = width / height;
+  layer.transform.scale.x *= 1 + bend * (aspect - 1) * 0.25;
+  layer.transform.scale.y *= 1 - bend * (aspect - 1) * 0.25;
+  if (layer.transform.skew) {
+    layer.transform.skew.x += bend * (aspect - 1) * 0.1;
+  }
+  return layer;
+}
+]]></behavior>
 </effectDefinition>

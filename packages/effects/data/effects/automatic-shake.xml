@@ -9,15 +9,22 @@
 <numeric key="slackAmount" minimum="0" maximum="1" increment="0.01" value="0.25" label="Slack Amount" valueKind="percentage" />
 </settings>
 <behavior language="javascript"><![CDATA[
-function evaluateFrame(frame, layer, settings){
-  const seconds=frame.index/frame.fps;
-  const phase=settings.patternEvolution+seconds*settings.rate-settings.rate;
-  const radians=settings.tiltAngle*Math.PI/180;
-  const baseX=layer.transform.location.x, baseY=layer.transform.location.y;
-  const along=motioncraftScript.simplexNoise(baseX+settings.randomSeed*54623.245,baseY,phase+settings.randomSeed*49235.319798)*settings.vectorMagnitude;
-  const across=motioncraftScript.simplexNoise(baseX,baseY+settings.randomSeed*8723.5647,phase+7468.329+settings.randomSeed*19337.940385)*settings.vectorMagnitude*settings.slackAmount;
-  layer.transform.location.x=baseX+along*Math.cos(radians)-across*Math.sin(radians);
-  layer.transform.location.y=baseY+along*Math.sin(radians)+across*Math.cos(radians);
+function evaluateFrame(frame, layer, settings) {
+  const place = layer.transform.location;
+  const clock = frame.index / frame.fps;
+  const drift = settings.patternEvolution + (clock - 1) * settings.rate;
+  const seed = settings.randomSeed;
+  const heading = settings.tiltAngle * Math.PI / 180;
+  const axis = { x: Math.cos(heading), y: Math.sin(heading) };
+  const mainPush = motioncraftScript.simplexNoise(
+    place.x + seed * 54623.245, place.y,
+    drift + seed * 49235.319798) * settings.vectorMagnitude;
+  const sidePush = motioncraftScript.simplexNoise(
+    place.x, place.y + seed * 8723.5647,
+    drift + 7468.329 + seed * 19337.940385)
+    * settings.vectorMagnitude * settings.slackAmount;
+  place.x += mainPush * axis.x - sidePush * axis.y;
+  place.y += mainPush * axis.y + sidePush * axis.x;
   return layer;
 }
 ]]></behavior>

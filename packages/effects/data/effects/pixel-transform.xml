@@ -14,29 +14,37 @@
     </choice>
   </settings>
   <program programKind="fragment"><![CDATA[
-    vec4 stack(vec4 bottom, vec4 top) { return bottom * (1.0 - top.a) + top; }
+    vec4 layerOver(vec4 below, vec4 above) {
+      return above + below * (1.0 - above.a);
+    }
     void main() {
-      vec2 local = layerUv - shiftAmount / 500.0 * vec2(1.0, -1.0) - 0.5;
-      float ratio = layerSizePixels.x / layerSizePixels.y;
-      local.x *= ratio;
-      float radian = -tiltAngle * 0.0174533;
-      float s = sin(radian); float c = cos(radian);
-      local = vec2(local.x * c + local.y * s, -local.x * s + local.y * c);
+      float aspect = layerSizePixels.x / layerSizePixels.y;
+      vec2 local = layerUv - shiftAmount * vec2(0.002, -0.002)
+        - vec2(0.5);
+      local.x *= aspect;
+      float turn = -radians(tiltAngle);
+      vec2 basis = vec2(cos(turn), sin(turn));
+      local = vec2(dot(local, basis),
+        dot(local, vec2(-basis.y, basis.x)));
       local /= sizeFactor;
-      local.x /= ratio;
-      vec2 source = local + 0.5;
-      vec2 position = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
-      if (samplingMethod == 0) position = (floor(position * screenSizePixels) + 0.5) / screenSizePixels;
-      vec4 changed = sampleTexture(sourceLayer.image, position);
+      local.x /= aspect;
+      vec2 at = (vec4(local + 0.5, 0.0, 1.0)
+        * layerToScreenMatrix).xy;
+      if (samplingMethod == 0) {
+        at = (floor(at * screenSizePixels) + 0.5) / screenSizePixels;
+      }
+      vec4 changed = sampleTexture(sourceLayer.image, at);
       if (limitToLayer) {
-        vec4 origin = sampleTexture(sourceLayer.image, screenUv);
-        gl_FragColor = stack(origin * filledOutput, changed * origin.a * opacity);
+        vec4 plain = sampleTexture(sourceLayer.image, screenUv);
+        gl_FragColor = layerOver(plain * filledOutput,
+          changed * plain.a * opacity);
       } else if (filledOutput > 0.0001) {
-        vec4 origin = sampleTexture(sourceLayer.image, screenUv);
-        gl_FragColor = stack(origin * filledOutput, changed * opacity);
+        vec4 plain = sampleTexture(sourceLayer.image, screenUv);
+        gl_FragColor = layerOver(plain * filledOutput,
+          changed * opacity);
       } else {
         gl_FragColor = changed * opacity;
       }
     }
-  ]]></program>
+]]></program>
 </effectDefinition>

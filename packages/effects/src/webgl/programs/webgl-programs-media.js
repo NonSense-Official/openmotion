@@ -1,4 +1,7 @@
-import { evaluateScalarChannel } from '../../../core/geometry/geometry.js';
+import {
+  channelTimeSeconds,
+  evaluateScalarChannel,
+} from '../../../core/geometry/geometry.js';
 
 export const mediaTrackingMethods = {
   setImages(images) {
@@ -135,7 +138,9 @@ export const mediaTrackingMethods = {
         if (this.hiddenLayers && this.hiddenLayers.has(layer.id)) continue;
         const layerTime = this.layerProgressAtTime(layer, sceneTimeMs);
         if (layerTime === null) continue;
-        if (evaluateScalarChannel(layer.transform.opacity, layerTime) <= 0.002) continue;
+        if (evaluateScalarChannel(
+          layer.transform.opacity, channelTimeSeconds(layer, layerTime),
+        ) <= 0.002) continue;
         if (this.combinedAncestorAlpha(layer, (sceneTimeMs - layer.startTime) / 1000) <= 0.002) continue;
         activeVideos.add(media);
       }

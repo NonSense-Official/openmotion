@@ -22,7 +22,7 @@ function isNativeProjectDocument(value) {
   return Boolean(
     value && typeof value === "object"
     && value.format === "motioncraft-project"
-    && Number(value.version) === 1
+    && (Number(value.version) === 1 || Number(value.version) === 2)
     && value.canvas && typeof value.canvas === "object"
     && value.timeline && typeof value.timeline === "object"
     && Array.isArray(value.layers),

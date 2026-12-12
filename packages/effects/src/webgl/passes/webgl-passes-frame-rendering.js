@@ -1,4 +1,5 @@
 import {
+  channelTimeSeconds,
   evaluateChannelInto,
   evaluateScalarChannel,
   findActiveCamera,
@@ -23,7 +24,8 @@ export const frameRenderingMethods = {
     const durationMs = camera.endTime - camera.startTime;
     const rawProgress = durationMs > 0 ? (timeMs - camera.startTime) / durationMs : 0;
     const progress = clamp01(rawProgress);
-    const location = evaluateChannelInto(camera.transform.location, progress, this.cameraLocationScratch);
+    const channelTimeSec = channelTimeSeconds(camera, progress);
+    const location = evaluateChannelInto(camera.transform.location, channelTimeSec, this.cameraLocationScratch);
     const fov = camera.fov > 0 ? camera.fov : 60;
     const cameraDistance = Math.max(0.001, Math.abs(location[2]));
     let viewScale = camera.cameraType === 'orthographic'
@@ -31,10 +33,10 @@ export const frameRenderingMethods = {
       : scene.height / 2 / Math.tan(fov * Math.PI / 360) / cameraDistance;
     const sceneScale = this.workHeight / scene.height;
     const cameraScale = camera.transform && camera.transform.scale
-      ? evaluateChannelInto(camera.transform.scale, progress, this.cameraLocationScratch)
+      ? evaluateChannelInto(camera.transform.scale, channelTimeSec, this.cameraLocationScratch)
       : [1, 1];
     viewScale *= cameraScale[0] || 1;
-    const rotationRad = (evaluateScalarChannel(camera.transform.rotation, progress) || 0)
+    const rotationRad = (evaluateScalarChannel(camera.transform.rotation, channelTimeSec) || 0)
       * Math.PI / 180;
     const rotatedX = Math.cos(-rotationRad) * viewScale;
     const rotatedY = Math.sin(-rotationRad) * viewScale;

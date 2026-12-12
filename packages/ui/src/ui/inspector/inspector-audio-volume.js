@@ -23,7 +23,9 @@ function renderAudioVolume(panel, layer) {
   let volumePercent = Math.max(0, Math.min(500, Math.round(gainFraction * 100)));
   let lastAudiblePercent = volumePercent > 0 ? volumePercent : 100;
 
-  const playheadSeconds = () => (host.playheadTimeMs || 0) / 1000;
+  // Keyframe time is seconds relative to the layer start.
+  const playheadSeconds = () => (host.playheadTimeMs || 0) / 1000
+    - (layer.startTime || 0) / 1000;
   const keyframeIndexHere = () => {
     const frames = layer.gain?.kfs;
     if (!frames) return -1;

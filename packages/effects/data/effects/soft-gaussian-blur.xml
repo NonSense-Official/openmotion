@@ -9,38 +9,38 @@
 </settings>
 <renderPasses><renderPass writesTo="downsampledLayer" /><renderPass writesTo="horizontalBlurBuffer" /><renderPass writesTo="verticalBlurBuffer" /><renderPass /></renderPasses>
 <behavior language="javascript"><![CDATA[
-function evaluateFrame(frame, layer, settings){
- layer.programVariants=settings.effectPower>0.0001?[0]:[];
- return layer;
+function evaluateFrame(frame, layer, settings) {
+  layer.programVariants = settings.effectPower > 0.0001 ? [0] : [];
+  return layer;
 }
 ]]></behavior>
 <program programKind="fragment" precisionLevel="high" variant="0"><![CDATA[
-vec4 bellBlur(sampler2D tex,vec2 uv,vec2 texelStep,float radiusPx){
- if(effectPower<=0.0) return vec4(0.0);
- float sigma=max(radiusPx/2.14596602,1e-5);
- float centerWeight=0.3989422804/sigma;
- float ratio=exp(-0.5/(sigma*sigma));
- vec4 sum=sampleTexture(tex,uv)*centerWeight;
- float weightSum=centerWeight;
- float w=centerWeight;
- for(float i=1.0;i<=radiusPx;i+=2.0){
-  w*=ratio*ratio; float w0=w;
-  w*=ratio*ratio; float w1=w;
-  float pair=w0+w1;
-  float offset=(i*w0+(i+1.0)*w1)/max(pair,1e-8);
-  sum+=(sampleTexture(tex,uv-texelStep*offset)+sampleTexture(tex,uv+texelStep*offset))*pair;
-  weightSum+=2.0*pair;
- }
- return sum/weightSum;
+// Direct bell weights: each integer offset gets exp(-d*d/(2 sigma*sigma)).
+vec4 bellSweep(sampler2D tex, vec2 uv, vec2 texelStep, float radiusPx) {
+  float sigma = max(radiusPx / 2.14596602, 1e-5);
+  vec4 acc = vec4(0.0);
+  float weightTotal = 0.0;
+  int limit = int(ceil(radiusPx));
+  for (int d = -limit; d <= limit; d++) {
+    float w = exp(-float(d * d) / (2.0 * sigma * sigma));
+    acc += sampleTexture(tex, uv + texelStep * float(d)) * w;
+    weightTotal += w;
+  }
+  return acc / weightTotal;
 }
-float kernelRadius(){ return effectPower*0.0475*length(previewSizePixels); }
-void main(){
- if(passNumber==0) gl_FragColor=sampleTexture(sourceLayer.image,screenUv.st);
- else if(passNumber==1) gl_FragColor=bellBlur(downsampledLayer.image,screenUv.st,vec2(1.0/downsampledLayer.dimensions.x,0.0),kernelRadius());
- else if(passNumber==2){
-  vec4 blurred=bellBlur(horizontalBlurBuffer.image,screenUv.st,vec2(0.0,1.0/horizontalBlurBuffer.dimensions.y),kernelRadius());
-  gl_FragColor=effectPower<=0.0?sampleTexture(sourceLayer.image,screenUv.st):blurred;
- }else gl_FragColor=sampleTexture(verticalBlurBuffer.image,screenUv.st);
+void main() {
+  float radiusPx = effectPower * 0.0475 * length(previewSizePixels);
+  if (passNumber == 0 || effectPower <= 0.0) {
+    gl_FragColor = sampleTexture(sourceLayer.image, screenUv.st);
+  } else if (passNumber == 1) {
+    gl_FragColor = bellSweep(downsampledLayer.image, screenUv.st,
+                             vec2(1.0 / downsampledLayer.dimensions.x, 0.0), radiusPx);
+  } else if (passNumber == 2) {
+    gl_FragColor = bellSweep(horizontalBlurBuffer.image, screenUv.st,
+                             vec2(0.0, 1.0 / horizontalBlurBuffer.dimensions.y), radiusPx);
+  } else {
+    gl_FragColor = sampleTexture(verticalBlurBuffer.image, screenUv.st);
+  }
 }
 ]]></program>
 </effectDefinition>

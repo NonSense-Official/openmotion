@@ -1,5 +1,6 @@
 import {
   COLOR_ATTACHMENT_0,
+  channelTimeSeconds,
   computeTransformedBounds,
   evaluateChannelInto,
   shouldRunEffectCategory,
@@ -52,7 +53,7 @@ function executePass(engine, config) {
   engine.uploadEffectParams(
     config.entry,
     config.effect,
-    config.progress,
+    config.channelTimeSec,
     engine.effectTextureSources,
     engine.workWidth,
     engine.workHeight,
@@ -66,21 +67,38 @@ function executePass(engine, config) {
   engine.stats.passes += 1;
 }
 
-function pickTarget(engine, targetName, width, height, fallbackTarget) {
+function bufferDownscaleFactor(definition, targetName) {
+  if (!definition || !targetName || !Array.isArray(definition.params)) return 1;
+  const param = definition.params.find((candidate) => candidate.id === targetName);
+  const factor = param ? Number(param.downscaleFactor) : 1;
+  return Number.isFinite(factor) && factor > 1 ? factor : 1;
+}
+
+function scaledSize(width, height, factor) {
+  return {
+    width: Math.max(1, Math.ceil(width / factor)),
+    height: Math.max(1, Math.ceil(height / factor)),
+  };
+}
+
+function pickTarget(engine, targetName, width, height, fallbackTarget, factor = 1) {
   if (!targetName) return fallbackTarget;
-  return engine.acquireRenderTarget(width, height, 'fx:buf:' + targetName + ':', true).surfaceA;
+  const size = scaledSize(width, height, factor);
+  return engine.acquireRenderTarget(
+    size.width, size.height, 'fx:buf:' + targetName + ':', true,
+  ).surfaceA;
 }
 
 const STRENGTH_ALIASES = ['effectPower', 'blurAmount', 'strength', 'softening', 'diffusionAmount'];
 const subEffectCache = new WeakMap();
 const repeatScratch = [];
 
-function repeatCountFor(definition, effect, progress) {
+function repeatCountFor(definition, effect, channelTimeSec) {
   const setting = definition && definition.repeatSetting;
   if (!setting || !effect || !Array.isArray(effect.params)) return 1;
   const bound = effect.params.find((param) => param.id === setting);
   if (!bound || !bound.channel) return 1;
-  const value = evaluateChannelInto(bound.channel, progress, repeatScratch);
+  const value = evaluateChannelInto(bound.channel, channelTimeSec, repeatScratch);
   const count = Math.round(Array.isArray(value) ? value[0] : value);
   return Number.isFinite(count) ? Math.min(64, Math.max(1, count)) : 1;
 }
@@ -123,7 +141,7 @@ function runSubEffectPass(engine, config) {
       || config.passBuffers.get(readsFrom + 'Buffer')
       || inputTexture;
   }
-  const repeats = repeatCountFor(subDefinition, subEffect, config.progress);
+  const repeats = repeatCountFor(subDefinition, subEffect, config.channelTimeSec);
   for (let repeatIndex = 0; repeatIndex < repeats; repeatIndex += 1) {
     const subBuffers = new Map();
     const lastRepeat = repeatIndex === repeats - 1;
@@ -132,6 +150,8 @@ function runSubEffectPass(engine, config) {
       const groupEntry = subEntry.programsByGroup.get(subEntry.groupOrder[0]);
       if (!groupEntry) return false;
       const targetName = subPass && subPass.target ? subPass.target : null;
+      const factor = bufferDownscaleFactor(subDefinition, targetName);
+      const viewport = scaledSize(config.viewportWidth, config.viewportHeight, factor);
       let target;
       if (targetName) {
         target = pickTarget(
@@ -140,6 +160,7 @@ function runSubEffectPass(engine, config) {
           config.viewportWidth,
           config.viewportHeight,
           null,
+          factor,
         );
       } else if (lastRepeat) {
         target = config.target;
@@ -156,7 +177,7 @@ function runSubEffectPass(engine, config) {
         entry: groupEntry,
         effect: subEffect,
         definition: subDefinition,
-        progress: config.progress,
+        channelTimeSec: config.channelTimeSec,
         layerTimeSec: config.layerTimeSec,
         surfaceWidth: config.surfaceWidth,
         surfaceHeight: config.surfaceHeight,
@@ -166,8 +187,8 @@ function runSubEffectPass(engine, config) {
         inputTexture,
         passBuffers: subBuffers,
         target,
-        viewportWidth: config.viewportWidth,
-        viewportHeight: config.viewportHeight,
+        viewportWidth: targetName ? viewport.width : config.viewportWidth,
+        viewportHeight: targetName ? viewport.height : config.viewportHeight,
         domainFrom: config.domainFrom,
         domainTo: config.domainTo,
       });
@@ -200,6 +221,7 @@ export const effectChainMethods = {
     const sceneScale = this.scene && this.scene.height
       ? this.workHeight / this.scene.height
       : 1;
+    const channelTimeSec = channelTimeSeconds(layer, progress);
 
     if (placed && placed.texture) {
       this.drawTextureIntoTarget(
@@ -241,21 +263,23 @@ export const effectChainMethods = {
           const groupNames = effect.programVariantNames == null
             ? [programEntry.groupOrder[0]]
             : effect.programVariantNames;
-          const repeats = repeatCountFor(definition, effect, progress);
+          const repeats = repeatCountFor(definition, effect, channelTimeSec);
           for (let repeatIndex = 0; repeatIndex < repeats; repeatIndex += 1) {
             const passBuffers = new Map();
             const runOne = (passDefinition, groupName, passIndex) => {
               const targetName = passDefinition && passDefinition.target
                 ? passDefinition.target
                 : null;
+              const factor = bufferDownscaleFactor(definition, targetName);
+              const viewport = scaledSize(surfaceWidth, surfaceHeight, factor);
               const target = pickTarget(
-                this, targetName, surfaceWidth, surfaceHeight, nextTarget,
+                this, targetName, surfaceWidth, surfaceHeight, nextTarget, factor,
               );
               if (passDefinition && passDefinition.usesEffect) {
                 const ran = runSubEffectPass(this, {
                   passDefinition,
                   effect,
-                  progress,
+                  channelTimeSec,
                   layerTimeSec,
                   surfaceWidth,
                   surfaceHeight,
@@ -264,8 +288,8 @@ export const effectChainMethods = {
                   inputTexture: currentTexture,
                   passBuffers,
                   target,
-                  viewportWidth: surfaceWidth,
-                  viewportHeight: surfaceHeight,
+                  viewportWidth: viewport.width,
+                  viewportHeight: viewport.height,
                 });
                 if (!ran) return false;
               } else {
@@ -275,7 +299,7 @@ export const effectChainMethods = {
                   entry: groupEntry,
                   effect,
                   definition,
-                  progress,
+                  channelTimeSec,
                   layerTimeSec,
                   surfaceWidth,
                   surfaceHeight,
@@ -285,8 +309,8 @@ export const effectChainMethods = {
                   inputTexture: currentTexture,
                   passBuffers,
                   target,
-                  viewportWidth: surfaceWidth,
-                  viewportHeight: surfaceHeight,
+                  viewportWidth: viewport.width,
+                  viewportHeight: viewport.height,
                 });
               }
               if (targetName) {
@@ -382,21 +406,23 @@ export const effectChainMethods = {
       const groupNames = effect.programVariantNames == null
         ? [programEntry.groupOrder[0]]
         : effect.programVariantNames;
-      const repeats = repeatCountFor(definition, effect, progress);
+      const repeats = repeatCountFor(definition, effect, channelTimeSec);
       for (let repeatIndex = 0; repeatIndex < repeats; repeatIndex += 1) {
         const passBuffers = new Map();
         const runOne = (passDefinition, groupName, passIndex) => {
           const targetName = passDefinition && passDefinition.target
             ? passDefinition.target
             : null;
+          const factor = bufferDownscaleFactor(definition, targetName);
+          const viewport = scaledSize(passDomain.w, passDomain.h, factor);
           const target = pickTarget(
-            this, targetName, passDomain.w, passDomain.h, passNextTarget,
+            this, targetName, passDomain.w, passDomain.h, passNextTarget, factor,
           );
           if (passDefinition && passDefinition.usesEffect) {
             const ran = runSubEffectPass(this, {
               passDefinition,
               effect,
-              progress,
+              channelTimeSec,
               layerTimeSec,
               surfaceWidth,
               surfaceHeight,
@@ -405,8 +431,8 @@ export const effectChainMethods = {
               inputTexture: currentTexture,
               passBuffers,
               target,
-              viewportWidth: passDomain.w,
-              viewportHeight: passDomain.h,
+              viewportWidth: viewport.width,
+              viewportHeight: viewport.height,
               domainFrom: currentDomain,
               domainTo: passDomain,
             });
@@ -418,7 +444,7 @@ export const effectChainMethods = {
               entry: groupEntry,
               effect,
               definition,
-              progress,
+              channelTimeSec,
               layerTimeSec,
               surfaceWidth,
               surfaceHeight,
@@ -428,8 +454,8 @@ export const effectChainMethods = {
               inputTexture: currentTexture,
               passBuffers,
               target,
-              viewportWidth: passDomain.w,
-              viewportHeight: passDomain.h,
+              viewportWidth: viewport.width,
+              viewportHeight: viewport.height,
               domainFrom: currentDomain,
               domainTo: passDomain,
             });

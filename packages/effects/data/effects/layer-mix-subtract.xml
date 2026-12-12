@@ -5,14 +5,13 @@
     <media key="compositionLayer" sourceKind="composition" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-        void main() {
-            vec4 removingPixel = sampleTexture(sourceLayer.image, screenUv);
-            vec4 keptPixel = sampleTexture(compositionLayer.image, screenUv);
-            vec3 remaining = keptPixel.rgb * removingPixel.a;
-            remaining.r += -removingPixel.r;
-            remaining.g += -removingPixel.g;
-            remaining.b += -removingPixel.b;
-            gl_FragColor = vec4(remaining, removingPixel.a);
-        }
-]]></program>
+    // Subtract: base minus the layer colour.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = base - upper.rgb;
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

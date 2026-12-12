@@ -5,21 +5,15 @@
     <media key="compositionLayer" sourceKind="composition" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float gentleChannel(float upperValue, float lowerValue) {
-            if (upperValue > 0.5) {
-                return lowerValue + (1.0 - lowerValue) * (upperValue - 0.5);
-            }
-            return lowerValue * (upperValue + 0.5);
-        }
-        void main() {
-            vec4 layerPixel = sampleTexture(sourceLayer.image, screenUv);
-            vec4 underPixel = sampleTexture(compositionLayer.image, screenUv);
-            vec3 underShade = underPixel.rgb * layerPixel.a;
-            vec3 softened;
-            softened.r = gentleChannel(layerPixel.r, underShade.r);
-            softened.g = gentleChannel(layerPixel.g, underShade.g);
-            softened.b = gentleChannel(layerPixel.b, underShade.b);
-            gl_FragColor = vec4(softened, layerPixel.a);
-        }
-]]></program>
+    // Soft light in the gentle linear form this effect uses.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = mix(base * (upper.rgb + 0.5),
+            base + (vec3(1.0) - base) * (upper.rgb - 0.5),
+            step(vec3(0.5), upper.rgb));
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

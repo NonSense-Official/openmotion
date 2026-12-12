@@ -5,15 +5,13 @@
         <media key="compositionLayer" sourceKind="composition" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec3 deepenBySum(vec3 upper, vec3 lower) {
-            vec3 missing = (vec3(1.0) - upper) + (vec3(1.0) - lower);
-            return vec3(1.0) - missing;
-        }
-        void main() {
-            vec4 foreground = sampleTexture(sourceLayer.image, screenUv);
-            vec4 backdrop = sampleTexture(compositionLayer.image, screenUv);
-            vec3 mixed = deepenBySum(foreground.rgb, backdrop.rgb * foreground.a);
-            gl_FragColor = vec4(mixed, foreground.a);
-        }
-]]></program>
+    // Linear burn: sum of both colours minus one.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = upper.rgb + base - vec3(1.0);
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

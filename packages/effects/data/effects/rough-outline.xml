@@ -17,26 +17,32 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        float distanceAlpha(vec2 direction) {
-            vec2 size = textureSizeOf(sourceLayer.dimensions);
-            int limit = max(1, int(radialReach));
-            float nearest = radialReach * 2.0;
-            for (int i = -limit; i < limit; i++) {
-                vec2 point = screenUv + direction * float(i) / size;
-                float a = passNumber == 0
-                    ? sampleTexture(sourceLayer.image, point).a
-                    : sampleTexture(horizontalDistanceBuffer.image, point).a;
-                nearest = min(nearest, a > 0.0 ? abs(float(i)) : radialReach * 2.0);
-            }
-            return nearest;
+
+    // Rough outline: each pass only asks whether any alpha lies within
+    // reach along its axis, so corners come out square.
+    bool alphaWithinReach(vec2 axis) {
+        vec2 size = textureSizeOf(sourceLayer.dimensions);
+        int reach = max(1, int(radialReach));
+        float nearest = radialReach * 2.0;
+        for (int offset = -100; offset < 100; offset++) {
+            if (offset < -reach || offset >= reach) continue;
+            vec2 point = screenUv + axis * float(offset) / size;
+            float alpha = passNumber == 0
+                ? sampleTexture(sourceLayer.image, point).a
+                : sampleTexture(horizontalDistanceBuffer.image, point).a;
+            nearest = min(nearest, alpha > 0.0 ? abs(float(offset))
+                                               : radialReach * 2.0);
         }
-        void main() {
-            if (passNumber == 0) {
-                gl_FragColor = vec4(distanceAlpha(vec2(1.0, 0.0)) <= radialReach ? 1.0 : 0.0);
-            } else {
-                gl_FragColor = distanceAlpha(vec2(0.0, 1.0)) <= radialReach
-                    ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0);
-            }
+        return nearest <= radialReach;
+    }
+
+    void main() {
+        if (passNumber == 0) {
+            gl_FragColor = vec4(alphaWithinReach(vec2(1.0, 0.0)) ? 1.0 : 0.0);
+        } else {
+            gl_FragColor = alphaWithinReach(vec2(0.0, 1.0))
+                ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0);
         }
+    }
     ]]></program>
 </effectDefinition>

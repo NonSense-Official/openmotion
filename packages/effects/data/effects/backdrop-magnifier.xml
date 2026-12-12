@@ -11,19 +11,24 @@
         </choice>
     </settings>
     <program programKind="fragment"><![CDATA[
-        vec2 toScreen(vec2 pointLayer) {
-            return (vec4(pointLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
+
+    // Sample the backdrop through a zoom about the layer centre.
+    vec2 layerToScreen(vec2 layerPoint) {
+        return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
+    }
+
+    void main() {
+        float aspect = layerSizePixels.x / layerSizePixels.y;
+        vec2 centred = (layerUv - 0.5) * vec2(aspect, 1.0);
+        vec2 samplePoint = layerToScreen(centred / sizeFactor / vec2(aspect, 1.0) + 0.5);
+        if (samplingMethod == 0) {
+            samplePoint = (floor(samplePoint * screenSizePixels) + 0.5)
+                        / screenSizePixels;
         }
-        void main() {
-            float ratio = layerSizePixels.x / layerSizePixels.y;
-            vec2 fromCenter = (layerUv - 0.5) * vec2(ratio, 1.0);
-            vec2 pointSample = toScreen(fromCenter / sizeFactor / vec2(ratio, 1.0) + 0.5);
-            if (samplingMethod == 0) {
-                pointSample = (floor(pointSample * screenSizePixels) + 0.5) / screenSizePixels;
-            }
-            vec4 background = sampleTexture(compositionLayer.image, pointSample);
-            vec4 cover = sampleTexture(sourceLayer.image, magnifyTheLayer ? pointSample : screenUv);
-            gl_FragColor = background * cover.a;
-        }
+        vec4 behind = sampleTexture(compositionLayer.image, samplePoint);
+        vec4 cover = sampleTexture(sourceLayer.image,
+                                   magnifyTheLayer ? samplePoint : screenUv);
+        gl_FragColor = behind * cover.a;
+    }
     ]]></program>
 </effectDefinition>

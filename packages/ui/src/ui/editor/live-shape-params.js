@@ -1,6 +1,9 @@
 import { mcInternal } from '../shared/ui-store.js';
 
 const playheadSeconds = () => (mcInternal.playheadTimeMs || 0) / 1000;
+// Keyframe time is seconds relative to the layer start.
+const layerLocalSeconds = (layer) => playheadSeconds()
+  - ((layer && layer.startTime) || 0) / 1000;
 
 export function refreshCanvas() {
   mcInternal.isDirty = true;
@@ -61,9 +64,9 @@ function existingChannel(layer, paramId) {
   return entryChannel(storedEntry(layer, paramId));
 }
 
-function recordKeyframe(channel, value) {
+function recordKeyframe(layer, channel, value) {
   if (!channel || !channel.kfs || !channel.kfs.length) return;
-  const time = playheadSeconds();
+  const time = layerLocalSeconds(layer);
   const found = channel.kfs.find((frame) => Math.abs(frame.t - time) < 0.001);
   if (found) {
     found.v = value.slice();
@@ -98,18 +101,18 @@ export function writeParam(layer, paramId, value) {
   if (isSizeAxis(paramId)) {
     const size = ensureSize(layer);
     size.value[sizeAxisIndex(paramId)] = value;
-    recordKeyframe(size, size.value);
+    recordKeyframe(layer, size, size.value);
   } else if (paramId === 'radialReach') {
     layer.cornerRadius = value;
     const corner = ensureCorner(layer);
     corner.value = [value];
-    recordKeyframe(corner, corner.value);
+    recordKeyframe(layer, corner, corner.value);
   } else {
     const existed = Boolean(storedEntry(layer, paramId));
     const channel = ensureStoredChannel(layer, paramId, value);
     if (existed) {
       channel.value = [value];
-      recordKeyframe(channel, channel.value);
+      recordKeyframe(layer, channel, channel.value);
     }
   }
 
@@ -128,7 +131,7 @@ export function hasKeyframeHere(layer, paramId) {
   if (!layer) return false;
   const channel = existingChannel(layer, paramId);
   if (!channel || !channel.kfs) return false;
-  const time = playheadSeconds();
+  const time = layerLocalSeconds(layer);
   return channel.kfs.some((frame) => Math.abs(frame.t - time) < 0.001);
 }
 
@@ -137,7 +140,7 @@ export function toggleKeyframe(layer, paramId) {
   const channel = channelFor(layer, paramId);
   if (!channel.kfs) channel.kfs = [];
 
-  const time = playheadSeconds();
+  const time = layerLocalSeconds(layer);
   const index = channel.kfs.findIndex((frame) => Math.abs(frame.t - time) < 0.001);
   if (index >= 0) {
     channel.kfs.splice(index, 1);

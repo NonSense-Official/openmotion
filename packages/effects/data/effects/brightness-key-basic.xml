@@ -11,14 +11,18 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            float halfSoft = edgeSoftness * 0.5;
-            float alpha = smoothstep(cutoffLevel - halfSoft,
-                                     cutoffLevel + halfSoft,
-                                     length(source.rgb));
-            alpha = reverseOutput ? 1.0 - alpha : alpha;
-            gl_FragColor = vec4(source.rgb, 1.0) * alpha;
-        }
-    ]]></program>
+float ramp(float edge0, float edge1, float x) {
+    float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+void main() {
+    vec4 source = sampleTexture(sourceLayer.image, screenUv);
+    float magnitude = sqrt(dot(source.rgb, source.rgb));
+    float halfSoft = edgeSoftness * 0.5;
+    float alpha = ramp(cutoffLevel - halfSoft, cutoffLevel + halfSoft, magnitude);
+    if (reverseOutput) alpha = 1.0 - alpha;
+    gl_FragColor = vec4(source.rgb * alpha, alpha);
+}
+]]></program>
 </effectDefinition>

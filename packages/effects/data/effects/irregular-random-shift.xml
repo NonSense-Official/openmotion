@@ -7,20 +7,21 @@
         <numeric key="scatterAmount" minimum="0" maximum="2" increment="0.01" value="0.5" label="Scatter Amount" valueKind="percentage" />
     </settings>
     <behavior language="javascript"><![CDATA[
-        function evaluateFrame(frame, layer, settings) {
-            const originX = layer.transform.location.x * settings.scatterAmount / 50.0;
-            const originY = layer.transform.location.y * settings.scatterAmount / 500.0;
-            const shiftX = motioncraftScript.simplexNoise(
-                originX + settings.randomSeed * 54623.245,
-                originY,
-                settings.patternEvolution + settings.randomSeed * 49235.319798) * settings.vectorMagnitude;
-            const shiftY = motioncraftScript.simplexNoise(
-                originX,
-                originY + settings.randomSeed * 8723.5647,
-                settings.patternEvolution + 7468.329 + settings.randomSeed * 19337.940385) * settings.vectorMagnitude;
-            layer.transform.location.x += shiftX;
-            layer.transform.location.y += shiftY;
-            return layer;
-        }
+function evaluateFrame(frame, layer, settings) {
+  const place = layer.transform.location;
+  const seed = settings.randomSeed;
+  const origin = {
+    x: place.x * settings.scatterAmount / 50,
+    y: place.y * settings.scatterAmount / 500,
+  };
+  const drift = settings.patternEvolution;
+  const probe = (x, y, z) =>
+    motioncraftScript.simplexNoise(x, y, z) * settings.vectorMagnitude;
+  place.x += probe(origin.x + seed * 54623.245, origin.y,
+    drift + seed * 49235.319798);
+  place.y += probe(origin.x, origin.y + seed * 8723.5647,
+    drift + 7468.329 + seed * 19337.940385);
+  return layer;
+}
 ]]></behavior>
 </effectDefinition>

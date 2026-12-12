@@ -5,22 +5,15 @@
         <media key="compositionLayer" sourceKind="composition" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float hardLightChannel(float baseValue, float layerValue) {
-            if (layerValue < 0.5) {
-                return baseValue * (layerValue + layerValue);
-            }
-            float doubledExcess = 2.0 * layerValue - 1.0;
-            return 1.0 - (1.0 - baseValue) * (1.0 - doubledExcess);
-        }
-        void main() {
-            vec4 incoming = sampleTexture(sourceLayer.image, screenUv);
-            vec4 backdrop = sampleTexture(compositionLayer.image, screenUv);
-            vec3 baseColour = backdrop.rgb * incoming.a;
-            vec3 lit = vec3(
-                hardLightChannel(baseColour.r, incoming.r),
-                hardLightChannel(baseColour.g, incoming.g),
-                hardLightChannel(baseColour.b, incoming.b));
-            gl_FragColor = vec4(lit, incoming.a);
-        }
-]]></program>
+    // Hard light: multiply or screen by the layer side of mid grey.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = mix(2.0 * base * upper.rgb,
+            vec3(1.0) - 2.0 * (vec3(1.0) - base) * (vec3(1.0) - upper.rgb),
+            step(vec3(0.5), upper.rgb));
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

@@ -52,9 +52,14 @@ export function initRuntimeKf(ctx) {
     if (curveButton) curveButton.disabled = !hasCurve;
   }
 
-  function upsertKeyframe(channel, value, toleranceSec) {
+  // Keyframe time is seconds relative to the layer start.
+  function layerLocalSeconds(layer) {
+    return state.playheadTimeMs / 1000 - ((layer && layer.startTime) || 0) / 1000;
+  }
+
+  function upsertKeyframe(layer, channel, value, toleranceSec) {
     if (!channel.kfs) channel.kfs = [];
-    const timeSec = state.playheadTimeMs / 1000;
+    const timeSec = layerLocalSeconds(layer);
     const existingIndex = channel.kfs.findIndex(
       (keyframe) => Math.abs(Number(keyframe.t) - timeSec) < toleranceSec,
     );
@@ -95,6 +100,16 @@ export function initRuntimeKf(ctx) {
         syncValue: () => { layer.strokeKeyable.value = [width]; },
       };
     }
+    if (propertyName === 'color') {
+      const color = Array.isArray(layer.fillColor) ? layer.fillColor.slice() : [1, 1, 1, 1];
+      if (!layer.fillColorKeyable) layer.fillColorKeyable = { value: color.slice(), kfs: [] };
+      return {
+        channel: layer.fillColorKeyable,
+        value: color,
+        label: 'color',
+        syncValue: () => { layer.fillColorKeyable.value = color.slice(); },
+      };
+    }
     if (propertyName === 'shadow' || propertyName === 'shadowRadius') {
       const radius = layer.shadowRadius !== undefined ? Number(layer.shadowRadius) : 25;
       if (!layer.shadowKeyable) layer.shadowKeyable = { value: [radius], kfs: [] };
@@ -116,17 +131,17 @@ export function initRuntimeKf(ctx) {
     if (special) {
       const snapshot = state.sceneSnapshot();
       if (special.syncValue) special.syncValue();
-      const timeSec = upsertKeyframe(special.channel, special.value, 0.002);
+      const timeSec = upsertKeyframe(layer, special.channel, special.value, 0.002);
       finishKeyframeEdit(snapshot, `[EDIT] Keyframe ${special.label} @ ${timeSec.toFixed(3)}s`);
       return;
     }
-    if (propertyName === 'gain'
+    if (propertyName === 'gain' || propertyName === 'color'
       || propertyName === 'stroke' || propertyName === 'strokeWidth'
       || propertyName === 'shadow' || propertyName === 'shadowRadius') {
       return;
     }
 
-    const transform = currentTransform();
+    const transform = (layer && layer.transform) || currentTransform();
     if (!transform) return;
     const channel = keyableChannel(transform, propertyName);
     if (!channel) return;
@@ -134,7 +149,7 @@ export function initRuntimeKf(ctx) {
     const value = Array.isArray(channel.value)
       ? channel.value.concat()
       : [Number(channel.value) || 0];
-    const timeSec = upsertKeyframe(channel, value, 0.001);
+    const timeSec = upsertKeyframe(layer || currentPropsLayer(), channel, value, 0.001);
     finishKeyframeEdit(snapshot, `[EDIT] Keyframe ${propertyName} @ ${timeSec.toFixed(3)}s`);
   }
 
@@ -147,22 +162,26 @@ export function initRuntimeKf(ctx) {
     if (propertyName === 'shadow' || propertyName === 'shadowRadius') {
       return { channel: layer.shadowKeyable, label: 'shadow' };
     }
+    if (propertyName === 'color') {
+      return { channel: layer.fillColorKeyable, label: 'color' };
+    }
     return null;
   }
 
   function removeKeyframeAtPlayhead(propertyName, explicitLayer) {
-    const specialNames = ['gain', 'stroke', 'strokeWidth', 'shadow', 'shadowRadius'];
+    const specialNames = ['gain', 'color', 'stroke', 'strokeWidth', 'shadow', 'shadowRadius'];
+    const layer = explicitLayer || currentPropsLayer();
     let channel;
     let label;
     let toleranceSec;
 
     if (specialNames.includes(propertyName)) {
-      const special = existingSpecialChannel(explicitLayer || currentPropsLayer(), propertyName);
+      const special = existingSpecialChannel(layer, propertyName);
       channel = special && special.channel;
       label = special && special.label;
       toleranceSec = 0.002;
     } else {
-      const transform = currentTransform();
+      const transform = (layer && layer.transform) || currentTransform();
       if (!transform) return;
       channel = keyableChannel(transform, propertyName);
       label = propertyName;
@@ -170,7 +189,7 @@ export function initRuntimeKf(ctx) {
     }
 
     if (!channel || !channel.kfs || !channel.kfs.length) return;
-    const timeSec = state.playheadTimeMs / 1000;
+    const timeSec = layerLocalSeconds(layer);
     const index = channel.kfs.findIndex(
       (keyframe) => Math.abs(Number(keyframe.t) - timeSec) < toleranceSec,
     );

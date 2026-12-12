@@ -7,20 +7,25 @@
         <numeric key="radialReach" value="0.3" minimum="0.0" maximum="2.5" label="Radial Reach" increment="0.005" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float factorRadial(float distanceValue) {
-            float p = distanceValue / radialReach;
-            return effectPower > 0.0
-                ? mix(1.0, smoothstep(0.0, radialReach / distanceValue, p), effectPower * 0.75)
-                : mix(1.0, pow(p, 1.0 + effectPower * 0.75) * radialReach / distanceValue, 1.0 - p);
+        float radialStretch(float radius) {
+            float share = radius / radialReach;
+            float target = effectPower > 0.0
+                ? smoothstep(0.0, radialReach / radius, share)
+                : pow(share, 1.0 + effectPower * 0.75)
+                    * radialReach / radius;
+            float weight = effectPower > 0.0
+                ? effectPower * 0.75 : 1.0 - share;
+            return 1.0 + (target - 1.0) * weight;
         }
         void main() {
-            vec2 center = layerCenterUv - middlePoint * vec2(-0.001, 0.001);
-            vec2 fromCenter = screenUv - center;
-            fromCenter.x *= screenSizePixels.x / screenSizePixels.y;
-            float distanceValue = length(fromCenter);
-            if (distanceValue < radialReach) fromCenter *= factorRadial(distanceValue);
-            fromCenter.x /= screenSizePixels.x / screenSizePixels.y;
-            gl_FragColor = sampleTexture(sourceLayer.image, center + fromCenter);
+            float aspect = screenSizePixels.x / screenSizePixels.y;
+            vec2 centre = layerCenterUv
+                + middlePoint * vec2(0.001, -0.001);
+            vec2 spoke = (screenUv - centre) * vec2(aspect, 1.0);
+            float radius = sqrt(dot(spoke, spoke));
+            if (radius < radialReach) spoke *= radialStretch(radius);
+            vec2 at = centre + spoke / vec2(aspect, 1.0);
+            gl_FragColor = sampleTexture(sourceLayer.image, at);
         }
-    ]]></program>
+]]></program>
 </effectDefinition>

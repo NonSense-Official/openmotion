@@ -6,21 +6,31 @@
         <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
     </settings>
     <program programKind="fragment"><![CDATA[
-        void main() {
-            vec2 pixelStep = 1.0 / textureSizeOf(sourceLayer.dimensions);
-            float heading = tiltAngle * 0.0174533;
-            vec2 smear = vec2(cos(heading), -sin(heading)) * effectPower;
-            smear.x *= screenSizePixels.y / screenSizePixels.x;
-            int taps = int(clamp(length(smear / pixelStep), 1.01, 100.01));
-            vec4 gathered = sampleTexture(sourceLayer.image, screenUv);
-            for (int tap = taps - 1; tap >= 1; tap--) {
-                float along = float(tap) / float(taps - 1) - 0.5;
-                vec2 uv = screenUv - smear * along;
-                float onCanvas = step(0.0, uv.x) * step(uv.x, 1.0)
-                               * step(0.0, uv.y) * step(uv.y, 1.0);
-                gathered += sampleTexture(sourceLayer.image, uv) * onCanvas;
-            }
-            gl_FragColor = gathered / float(taps);
-        }
-    ]]></program>
+vec4 integrateSegment(sampler2D tex, vec2 centreUv, vec2 halfSpan, int taps, bool clipToCanvas) {
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < taps; i++) {
+    float u = (float(i) + 0.5) / float(taps) * 2.0 - 1.0;
+    vec2 at = centreUv + halfSpan * u;
+    float inside = clipToCanvas
+      ? step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0) : 1.0;
+    acc += sampleTexture(tex, at) * inside;
+  }
+  return acc / float(taps);
+}
+int tapsForSpan(vec2 spanUv, vec2 texelUv) {
+  return int(clamp(length(spanUv / texelUv), 1.01, 100.01));
+}
+vec2 layerPointToScreen(vec2 layerPoint) {
+  return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
+}
+
+void main() {
+  vec2 texel = 1.0 / textureSizeOf(sourceLayer.dimensions);
+  float heading = tiltAngle * 0.0174533;
+  vec2 span = vec2(cos(heading), -sin(heading)) * effectPower;
+  span.x *= screenSizePixels.y / screenSizePixels.x;
+  int taps = tapsForSpan(span, texel);
+  gl_FragColor = integrateSegment(sourceLayer.image, screenUv, span * 0.5, taps, true);
+}
+]]></program>
 </effectDefinition>

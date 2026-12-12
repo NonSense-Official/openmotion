@@ -148,11 +148,10 @@ export function initRuntimeEffectsVideo(ctx) {
       }
       if (!soundOn || timeMs < start || timeMs >= end) continue;
 
-      const windowMs = end - start;
-      const progress = windowMs > 0
-        ? Math.max(0, Math.min(1, (timeMs - start) / windowMs))
-        : 0;
-      const gain = Math.max(0, Math.min(1, state.layerGainAt(entry.layer, progress)));
+      const gain = Math.max(0, Math.min(1, state.layerGainAt(
+        entry.layer,
+        Math.max(0, (timeMs - start) / 1000),
+      )));
       if (!playback.active || gain > playback.volume) playback.volume = gain;
       if (!playback.driver) playback.driver = { entry, start };
       playback.active = true;
@@ -202,7 +201,10 @@ export function initRuntimeEffectsVideo(ctx) {
     for (const entry of state.videoAudioEntries) {
       const video = entry.videoElement || findVideoElement(entry.key);
       const { start, end } = state.audioTrackWindow(entry);
-      const gainAtMiddle = state.layerGainAt(entry.layer, 0.5);
+      const gainAtMiddle = state.layerGainAt(
+        entry.layer,
+        Math.max(0, (entry.layer.endTime - entry.layer.startTime) / 2000),
+      );
       const layerName = entry.layer.label || entry.layer.id;
       if (!video) {
         log(`[AUDIO][${label}] "${layerName}": VIDEO ELEMENT NOT FOUND (key ${entry.key})`);

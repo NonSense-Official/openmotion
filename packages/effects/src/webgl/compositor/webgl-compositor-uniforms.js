@@ -113,7 +113,8 @@ export const compositorUniformMethods = {
     return binding;
   },
 
-  uploadEffectParams(entry, layer, timeSec, sources, compWidth, compHeight, inputWidth, inputHeight) {
+  // channelTimeSec is the layer-relative keyframe time in seconds.
+  uploadEffectParams(entry, layer, channelTimeSec, sources, compWidth, compHeight, inputWidth, inputHeight) {
     const gl = this.gl;
     const items = this.getParamBindings(layer, entry).items;
     let textureUnit = 0;
@@ -141,7 +142,7 @@ export const compositorUniformMethods = {
 
       if (!item.uniformLocation || !item.kind) continue;
       const value = item.channel
-        ? evaluateChannelInto(item.channel, timeSec, this.channelValueScratch)
+        ? evaluateChannelInto(item.channel, channelTimeSec, this.channelValueScratch)
         : item.fallback;
       const scalar = Array.isArray(value) ? value[0] : value;
       const finiteScalar = Number.isFinite(scalar) ? scalar : 0;
@@ -169,6 +170,43 @@ export const compositorUniformMethods = {
         case 'mat4':
           if (value.length === 16) {
             this.orientMatrixScratch.set(value);
+            gl.uniformMatrix4fv(item.uniformLocation, false, this.orientMatrixScratch);
+          } else if (value.length >= 3) {
+            // Rotation params carry euler degrees [x, y, z]; compose
+            // Rz * Rx * Ry in the same layout the panorama shaders use.
+            const axisMatrix = (axis, degrees) => {
+              const turn = degrees * Math.PI / 180;
+              const s = Math.sin(turn);
+              const c = Math.cos(turn);
+              const rest = 1 - c;
+              const [ax, ay, az] = axis;
+              return [
+                ax * ax * rest + c, ay * ax * rest - s * az,
+                az * ax * rest + s * ay, 0,
+                ax * ay * rest + s * az, ay * ay * rest + c,
+                az * ay * rest - s * ax, 0,
+                ax * az * rest - s * ay, ay * az * rest + s * ax,
+                az * az * rest + c, 0,
+                0, 0, 0, 1,
+              ];
+            };
+            const multiply = (left, right) => {
+              const out = new Array(16).fill(0);
+              for (let column = 0; column < 4; column += 1) {
+                for (let row = 0; row < 4; row += 1) {
+                  for (let step = 0; step < 4; step += 1) {
+                    out[column * 4 + row] += left[step * 4 + row]
+                      * right[column * 4 + step];
+                  }
+                }
+              }
+              return out;
+            };
+            const composed = multiply(
+              multiply(axisMatrix([0, 0, 1], value[2] || 0),
+                axisMatrix([1, 0, 0], value[0] || 0)),
+              axisMatrix([0, 1, 0], value[1] || 0));
+            this.orientMatrixScratch.set(composed);
             gl.uniformMatrix4fv(item.uniformLocation, false, this.orientMatrixScratch);
           } else {
             gl.uniformMatrix4fv(item.uniformLocation, false, IDENTITY_MAT4);

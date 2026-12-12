@@ -49,11 +49,11 @@ export const canvasMediaMethods = {
     const shapeType = layer.shapeType || 'motioncraft.shape.rectangle';
     const shapeDefinition = this.shapeDefs.get(shapeType);
     if (shapeDefinition) {
-      const durationMs = layer.durationMs || 0;
-      const progress = durationMs > 0 ? (layer.localTimeMs || 0) / durationMs : 0;
       let points = null;
       try {
-        points = shapeDefinition.buildOutline(evaluateShapeParams(shapeDefinition, layer, progress));
+        points = shapeDefinition.buildOutline(
+          evaluateShapeParams(shapeDefinition, layer, (layer.localTimeMs || 0) / 1000),
+        );
       } catch {
         points = null;
       }
@@ -70,9 +70,9 @@ export const canvasMediaMethods = {
       return;
     }
     if (shapeType === 'motioncraft.shape.pie-slice') {
-      const progress = layer.localTimeMs !== undefined ? layer.localTimeMs / Math.max(1, layer.durationMs || 1000) : 0;
-      const startDeg = layer.startAngle ? evaluateScalarChannel(layer.startAngle, progress) : 0;
-      const endDeg = layer.endAngle ? evaluateScalarChannel(layer.endAngle, progress) : 360;
+      const channelTimeSec = (layer.localTimeMs || 0) / 1000;
+      const startDeg = layer.startAngle ? evaluateScalarChannel(layer.startAngle, channelTimeSec) : 0;
+      const endDeg = layer.endAngle ? evaluateScalarChannel(layer.endAngle, channelTimeSec) : 360;
       ctx.moveTo(0, 0);
       ctx.ellipse(
         0, 0,

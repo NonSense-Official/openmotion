@@ -13,44 +13,54 @@
     <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
   </settings>
   <program programKind="fragment" precisionLevel="high"><![CDATA[
-    float randomCell(vec2 cell) {
-      float wave = mod(dot(cell, vec2(719.310, 178.233)), 3.14);
-      return fract(sin(wave) * 33758.5453);
+    float cellRandom(vec2 cell) {
+      float folded = mod(dot(cell, vec2(719.310, 178.233)), 3.14);
+      return fract(sin(folded) * 33758.5453);
     }
-    vec2 rotate(vec2 v, float a) {
-      float s = sin(a); float c = cos(a);
-      return vec2(v.x * c + v.y * s, -v.x * s + v.y * c);
+    vec2 spinClockwise(vec2 point, float turn) {
+      vec2 basis = vec2(cos(turn), sin(turn));
+      return vec2(dot(point, basis),
+        dot(point, vec2(-basis.y, basis.x)));
     }
-    vec2 reflectValue(vec2 p) { return abs(mod(p - 1.0, 2.0) - 1.0); }
+    vec2 mirrorWrap(vec2 point) {
+      return abs(mod(point - 1.0, 2.0) - 1.0);
+    }
+    vec2 gridAnchor() {
+      vec2 flipped = vec2(screenUv.x, 1.0 - screenUv.y);
+      if (screenCoordinates) {
+        vec2 point = flipped - vec2(0.5);
+        point.x *= screenSizePixels.x / screenSizePixels.y;
+        return point - shiftAmount / 1200.0;
+      }
+      vec2 pixel = flipped * screenSizePixels;
+      return (pixel - layerCenterPixels) / length(layerSizePixels)
+        - shiftAmount / 1200.0;
+    }
+
     void main() {
-      vec2 shift = shiftAmount / 1200.0;
-      vec2 p;
-      if (screenCoordinates) {
-        p = vec2(screenUv.x, 1.0 - screenUv.y) - 0.5;
-        p.x *= screenSizePixels.x / screenSizePixels.y;
-        p -= shift;
-      } else {
-        vec2 pixel = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
-        p = (pixel - layerCenterPixels) / length(layerSizePixels) - shift;
-      }
+      vec2 point = gridAnchor();
       float tilt = tiltAngle * 0.0174533;
-      vec2 tiltValue = rotate(p, tilt);
-      vec2 cell = floor(tiltValue * quantity / elongation);
-      float rotationValue = turnAngle * 0.0174533 +
-        (randomCell(vec2(cell.x, cell.y + 3937.7249 * randomSeed)) - 0.5) * 2.0 * 6.28318 * effectPower;
-      vec2 centerTile = (cell + 0.5) / (quantity / elongation);
-      centerTile = rotate(centerTile, -tilt) + shift;
-      vec2 centerScreen;
+      vec2 tilted = spinClockwise(point, tilt);
+      vec2 cell = floor(tilted * quantity / elongation);
+      float spin = turnAngle * 0.0174533
+        + (cellRandom(vec2(cell.x,
+            cell.y + 3937.7249 * randomSeed)) - 0.5)
+          * 12.56636 * effectPower;
+      vec2 centre = spinClockwise((cell + 0.5) / (quantity / elongation), -tilt)
+        + shiftAmount / 1200.0;
+      vec2 centreAt;
       if (screenCoordinates) {
-        centerScreen = centerTile * (screenSizePixels.y / screenSizePixels.x) + 0.5;
-        centerScreen.y = 1.0 - centerScreen.y;
+        centreAt = centre * (screenSizePixels.y / screenSizePixels.x)
+          + vec2(0.5);
       } else {
-        centerScreen = (centerTile * length(layerSizePixels) + layerCenterPixels) / screenSizePixels;
-        centerScreen.y = 1.0 - centerScreen.y;
+        centreAt = (centre * length(layerSizePixels)
+          + layerCenterPixels) / screenSizePixels;
       }
-      vec2 source = reflectValue(centerScreen + rotate(screenUv - centerScreen, rotationValue));
-      float originAlpha = sampleTexture(sourceLayer.image, screenUv).a;
-      gl_FragColor = sampleTexture(sourceLayer.image, source) * originAlpha;
+      centreAt.y = 1.0 - centreAt.y;
+      vec2 spoke = spinClockwise(screenUv - centreAt, spin);
+      vec2 at = mirrorWrap(centreAt + spoke);
+      float ownAlpha = sampleTexture(sourceLayer.image, screenUv).a;
+      gl_FragColor = sampleTexture(sourceLayer.image, at) * ownAlpha;
     }
-  ]]></program>
+]]></program>
 </effectDefinition>

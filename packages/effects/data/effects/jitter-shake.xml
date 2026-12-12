@@ -9,25 +9,29 @@
         <numeric key="depthJitter" minimum="0" maximum="2000" increment="1" value="0" label="Depth Jitter" />
     </settings>
     <behavior language="javascript"><![CDATA[
-        function evaluateFrame(frame, layer, settings) {
-            const step = 1.0 / settings.repetitionRate;
-            const time = frame.duration * frame.time;
-            const t = Math.floor(time / step) * step;
-            const direction = settings.tiltAngle * Math.PI / 180.0;
-            const shift = (angleValue, distanceValue) => {
-                layer.transform.location.x += Math.sin(angleValue) * distanceValue;
-                layer.transform.location.y += Math.cos(angleValue) * distanceValue;
-            };
-            shift(direction, settings.vectorMagnitude * motioncraftScript.simplexNoise(t * 637.729, 0, settings.randomSeed * 394.417));
-            if (settings.slackAmount > 0) {
-                const loose = motioncraftScript.simplexNoise(t * 951.217 + 149.231, 0, settings.randomSeed * 894.417 + 2773.908);
-                shift(direction + Math.PI / 2.0, settings.vectorMagnitude * loose * settings.slackAmount);
-            }
-            if (settings.depthJitter > 0) {
-                layer.transform.location.z += settings.depthJitter *
-                    motioncraftScript.simplexNoise(t * 637.729 + 241.386, 0, settings.randomSeed * 394.417 + 1729.361);
-            }
-            return layer;
-        }
-    ]]></behavior>
+function evaluateFrame(frame, layer, settings) {
+  const tick = Math.floor(frame.duration * frame.time
+    * settings.repetitionRate) / settings.repetitionRate;
+  const heading = settings.tiltAngle * Math.PI / 180;
+  const place = layer.transform.location;
+  const push = (turn, amount) => {
+    place.x += Math.sin(turn) * amount;
+    place.y += Math.cos(turn) * amount;
+  };
+  const probe = (timeScale, timeOffset, seedScale, seedOffset) =>
+    motioncraftScript.simplexNoise(tick * timeScale + timeOffset, 0,
+      settings.randomSeed * seedScale + seedOffset);
+  push(heading, settings.vectorMagnitude
+    * probe(637.729, 0, 394.417, 0));
+  if (settings.slackAmount > 0) {
+    push(heading + Math.PI / 2, settings.vectorMagnitude
+      * settings.slackAmount * probe(951.217, 149.231, 894.417, 2773.908));
+  }
+  if (settings.depthJitter > 0) {
+    place.z += settings.depthJitter
+      * probe(637.729, 241.386, 394.417, 1729.361);
+  }
+  return layer;
+}
+]]></behavior>
 </effectDefinition>

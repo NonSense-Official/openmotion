@@ -11,13 +11,16 @@
     </choice>
   </settings>
   <behavior language="javascript"><![CDATA[
-    function evaluateFrame(frame, layer, settings) {
-      const rotation = frame.time * frame.duration * settings.repetitionRate + settings.startingCycleOffset;
-      const swing = settings.waveAmount == 0
-        ? Math.sin(rotation * 3.14159)
-        : motioncraftScript.triangle(rotation / 2.0);
-      layer.transform.angle += settings.firstTiltAngle + (settings.secondTiltAngle - settings.firstTiltAngle) * ((swing + 1.0) / 2.0);
-      return layer;
-    }
-  ]]></behavior>
+function evaluateFrame(frame, layer, settings) {
+  const phase = frame.time * frame.duration * settings.repetitionRate + settings.startingCycleOffset;
+  const swing = settings.waveAmount === 0
+    ? Math.sin(phase * 3.14159)
+    : motioncraftScript.triangle(phase / 2);
+  const share = swing * 0.5 + 0.5;
+  const low = settings.firstTiltAngle;
+  layer.transform.angle += low
+    + (settings.secondTiltAngle - low) * share;
+  return layer;
+}
+]]></behavior>
 </effectDefinition>

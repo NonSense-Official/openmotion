@@ -280,239 +280,250 @@
 <renderPass />
 </renderPasses>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-vec4 blurLine(sampler2D tex, vec2 uv, vec2 dir, float strengthValue) {
-    float radius = strengthValue * 0.0475 * length(previewSizePixels);
-    if (radius < 0.5) return sampleTexture(tex, uv);
-    float sigma = max(radius / 2.146, 0.001);
-    vec2 stepUv = dir / screenSizePixels;
-    vec4 sum = sampleTexture(tex, uv);
-    float weightSum = 1.0;
-    for (int i = 1; i <= 24; i++) {
-        float offset = radius * float(i) / 24.0;
-        float w = exp(-offset * offset / (2.0 * sigma * sigma));
-        sum += (sampleTexture(tex, uv + stepUv * offset)
-              + sampleTexture(tex, uv - stepUv * offset)) * w;
-        weightSum += 2.0 * w;
-    }
-    return sum / weightSum;
-}
-bool blurPasses() {
-    if (passNumber == 0) {
-        gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
-        return true;
-    }
-    if (passNumber == 1) {
-        gl_FragColor = blurLine(blurBuffer.image, screenUv, vec2(1.0, 0.0), edgeDimensions);
-        return true;
-    }
-    if (passNumber == 2) {
-        gl_FragColor = blurLine(blurScratchBuffer.image, screenUv, vec2(0.0, 1.0), edgeDimensions);
-        return true;
-    }
-    return false;
-}
 
-        vec2 rotate(vec2 point, float rad) {
-            float c = cos(rad);
-            float s = sin(rad);
-            return vec2(point.x * c - point.y * s, point.x * s + point.y * c);
+    // Rough texture slots over a blurred copy of the layer. The blur
+    // gives an edge-distance field; each slot paints procedural grain
+    // into a region (edge, middle, fill or halo) with its own mixing.
+    // Grain is periodic value noise of our own, standing in for the
+    // texture files the engine cannot load yet.
+    vec4 blurLine(sampler2D tex, vec2 uv, vec2 axis) {
+        float radius = edgeDimensions * 0.0475 * length(previewSizePixels);
+        if (radius < 0.5) return sampleTexture(tex, uv);
+        vec2 stepUv = axis / screenSizePixels;
+        vec4 total = sampleTexture(tex, uv);
+        float weightTotal = 1.0;
+        for (int tap = 1; tap <= 16; tap++) {
+            float fraction = float(tap) / 16.0;
+            float offset = radius * fraction * fraction;
+            float weight = exp(-2.303 * fraction * fraction * fraction * fraction);
+            total += (sampleTexture(tex, uv + stepUv * offset)
+                    + sampleTexture(tex, uv - stepUv * offset)) * weight;
+            weightTotal += 2.0 * weight;
         }
-        vec4 stackOnTop(vec4 bottom, vec4 top) {
-            return bottom * (1.0 - top.a) + top;
-        }
-        float clamp01(float value) {
-            return clamp(value, 0.0, 1.0);
-        }
-        float weave(vec2 uv) {
-            vec2 measured = uv * 16.0;
-            vec2 cell = floor(measured);
-            vec2 remainder = fract(measured);
-            vec2 order = mod(cell.x + cell.y, 2.0) == 0.0 ? remainder.yx : remainder;
-            float primary = pow(sin(order.x * 3.14159), 6.0);
-            float cross = clamp(pow(sin(order.y * 3.14159), 6.0), 0.0, 1.0);
-            return primary + cross * pow(1.0 - primary, 10.0);
-        }
+        return total / weightTotal;
+    }
 
-        float latticeHash(vec2 cell, float period, float seed) {
-            cell = mod(cell + seed, period);
-            vec3 p = fract(vec3(cell.xyx) * 0.1031);
-            p += dot(p, p.yzx + 33.33);
-            return fract((p.x + p.y) * p.z);
+    bool blurPasses() {
+        if (passNumber == 0) {
+            gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
+            return true;
         }
-        float periodicNoise(vec2 point, float period, float seed) {
-            vec2 grid = point * period;
-            vec2 cell = floor(grid);
-            vec2 f = fract(grid);
-            vec2 w = f * f * (3.0 - 2.0 * f);
-            float a = latticeHash(cell, period, seed);
-            float b = latticeHash(cell + vec2(1.0, 0.0), period, seed);
-            float c = latticeHash(cell + vec2(0.0, 1.0), period, seed);
-            float d = latticeHash(cell + vec2(1.0, 1.0), period, seed);
-            return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+        if (passNumber == 1) {
+            gl_FragColor = blurLine(blurBuffer.image, screenUv, vec2(1.0, 0.0));
+            return true;
         }
-        float grainChannel(vec2 point, float seed) {
-            float v = periodicNoise(point, 12.0, seed) * 0.65
-                    + periodicNoise(point, 48.0, seed + 17.0) * 0.35;
-            return clamp(v, 0.0, 1.0);
+        if (passNumber == 2) {
+            gl_FragColor = blurLine(blurScratchBuffer.image, screenUv, vec2(0.0, 1.0));
+            return true;
         }
-        vec3 grainMapA(vec2 point) {
-            return vec3(grainChannel(point, 3.1), grainChannel(point, 27.7),
-                        grainChannel(point, 61.3));
+        return false;
+    }
+
+    vec2 rotatePoint(vec2 point, float angle) {
+        float cosine = cos(angle);
+        float sine = sin(angle);
+        return mat2(cosine, sine, -sine, cosine) * point;
+    }
+
+    vec4 compositeOver(vec4 under, vec4 top) {
+        return under * (1.0 - top.a) + top;
+    }
+
+    float saturateValue(float value) {
+        return clamp(value, 0.0, 1.0);
+    }
+
+    float wovenPattern(vec2 uv) {
+        vec2 measured = uv * 16.0;
+        vec2 cell = floor(measured);
+        vec2 local = fract(measured);
+        vec2 order = mod(cell.x + cell.y, 2.0) == 0.0 ? local.yx : local;
+        float primary = pow(sin(order.x * 3.14159), 6.0);
+        float cross = clamp(pow(sin(order.y * 3.14159), 6.0), 0.0, 1.0);
+        return primary + cross * pow(1.0 - primary, 10.0);
+    }
+
+    float latticeValue(vec2 cell, float period, float seed) {
+        vec2 wrapped = mod(cell + seed, period);
+        vec2 scrambled = fract(wrapped * vec2(0.1031, 0.1137));
+        scrambled += dot(scrambled, scrambled.yx + 31.71);
+        return fract((scrambled.x + scrambled.y) * scrambled.x);
+    }
+
+    float periodicField(vec2 point, float period, float seed) {
+        vec2 grid = point * period;
+        vec2 cell = floor(grid);
+        vec2 local = fract(grid);
+        vec2 curve = local * local * local * (local * (local * 6.0 - 15.0) + 10.0);
+        float lower = mix(latticeValue(cell, period, seed),
+                          latticeValue(cell + vec2(1.0, 0.0), period, seed), curve.x);
+        float upper = mix(latticeValue(cell + vec2(0.0, 1.0), period, seed),
+                          latticeValue(cell + vec2(1.0, 1.0), period, seed), curve.x);
+        return mix(lower, upper, curve.y);
+    }
+
+    float grainChannel(vec2 point, float seed) {
+        float coarse = periodicField(point, 9.0, seed);
+        float fine = periodicField(point, 36.0, seed + 17.0);
+        return clamp(coarse * 0.6 + fine * 0.4, 0.0, 1.0);
+    }
+
+    vec3 grainTripleA(vec2 point) {
+        return vec3(grainChannel(point, 3.1), grainChannel(point, 27.7),
+                    grainChannel(point, 61.3));
+    }
+
+    vec3 grainTripleB(vec2 point) {
+        return vec3(grainChannel(point, 91.9), grainChannel(point, 113.5),
+                    grainChannel(point, 149.2));
+    }
+
+    float grainValue(vec2 uv, int grainType, float gamma, float contrast,
+                     float scale, float angle, vec2 offset, bool inverse) {
+        vec2 point = rotatePoint(uv - 0.5, angle * 0.0174533) / scale + 0.5;
+        point -= offset * vec2(0.002, -0.002);
+        point = fract(point);
+        float value;
+        if (grainType == 1) value = grainChannel(point, 3.1);
+        else if (grainType == 2) value = grainChannel(point, 27.7);
+        else if (grainType == 3) value = grainChannel(point, 61.3);
+        else if (grainType == 4) value = grainChannel(point, 91.9);
+        else if (grainType == 5) value = grainChannel(point, 113.5);
+        else if (grainType == 6) value = grainChannel(point, 149.2);
+        else if (grainType == 7) {
+            vec3 triple = grainTripleA(point);
+            value = (triple.r + triple.g + triple.b) / 3.0;
+        } else if (grainType == 8) {
+            vec3 triple = grainTripleB(point);
+            value = (triple.r + triple.g + triple.b) / 3.0;
+        } else if (grainType == 9) {
+            vec2 pair = grainTripleB(point).rb;
+            value = (pair.x + pair.y) * 0.5;
+        } else if (grainType == 10) {
+            value = wovenPattern(point);
+        } else if (grainType == 11) {
+            float pattern = saturateValue(wovenPattern(point));
+            value = pattern * abs(pattern - grainTripleB(point).b);
+        } else if (grainType == 12) {
+            value = sin(point.y * 94.2477) * 0.5 + 0.5;
+        } else if (grainType == 13) {
+            value = min(sin(point.y * 94.2477), sin(point.x * 94.2477)) * 0.5 + 0.5;
+        } else if (grainType == 14) {
+            value = sin(point.y * 94.2477) * sin(point.x * 94.2477) * 0.5 + 0.5;
+        } else if (grainType == 15) {
+            value = point.y;
+        } else if (grainType == 16) {
+            value = 1.0;
+        } else {
+            value = 0.5;
         }
-        vec3 grainMapB(vec2 point) {
-            return vec3(grainChannel(point, 91.9), grainChannel(point, 113.5),
-                        grainChannel(point, 149.2));
+        value = saturateValue((value - 0.5) * (1.0 + contrast) + 0.5);
+        value = pow(value, 1.0 / gamma);
+        return inverse ? 1.0 - value : value;
+    }
+
+    float regionWeight(int region, float blurredAlpha) {
+        if (region == 1) return 1.0 - saturateValue((blurredAlpha - 0.5) * 2.0);
+        if (region == 2) return saturateValue((blurredAlpha - 0.5) * 2.0);
+        if (region == 3) return 1.0;
+        return 0.0;
+    }
+
+    vec2 displacementOffset(vec2 offset, vec4 blurred, vec2 direction,
+                            bool fromCentre, int region, vec2 uv, int grainType,
+                            float gamma, float contrast, float scale, float angle,
+                            vec2 textureOffset) {
+        float weight = regionWeight(region, blurred.a);
+        float grain = grainValue(uv, grainType, gamma, contrast, scale, angle,
+                                 textureOffset, false);
+        if (fromCentre) grain = (grain - 0.5) * 2.0;
+        return offset + direction * vec2(0.0005, -0.0005) * grain * weight;
+    }
+
+    vec4 applySlot(vec4 base, vec4 original, vec4 blurred, vec4 colour,
+                   float alpha, int mixing, int region, float spread,
+                   float chokeRaw, float burn, vec2 uv, int grainType,
+                   float gamma, float contrast, float scale, float angle,
+                   vec2 offset, bool inverse, bool directional, float lightAngle) {
+        if (region == 0) return base;
+        float choke = clamp(chokeRaw, 0.0, 0.999);
+        float mask;
+        float weight;
+        if (region == 4) {
+            mask = 1.0 - base.a;
+            weight = saturateValue(blurred.a * 2.0 - base.a);
+        } else {
+            mask = base.a;
+            weight = regionWeight(region, blurred.a);
         }
-        float valueGrain(vec2 uv, int typeValue, float gamma, float contrast,
-                         float scale, float angle, vec2 offset, bool inverse) {
-            vec2 point = rotate(uv - 0.5, angle * 0.0174533) / scale + 0.5;
-            point -= offset * vec2(0.002, -0.002);
-            point = fract(point);
-            float value;
-            if (typeValue == 1) value = grainChannel(point, 3.1);
-            else if (typeValue == 2) value = grainChannel(point, 27.7);
-            else if (typeValue == 3) value = grainChannel(point, 61.3);
-            else if (typeValue == 4) value = grainChannel(point, 91.9);
-            else if (typeValue == 5) value = grainChannel(point, 113.5);
-            else if (typeValue == 6) value = grainChannel(point, 149.2);
-            else if (typeValue == 7) {
-                vec3 color = grainMapA(point).rgb;
-                value = (color.r + color.g + color.b) / 3.0;
-            } else if (typeValue == 8) {
-                vec3 color = grainMapB(point).rgb;
-                value = (color.r + color.g + color.b) / 3.0;
-            } else if (typeValue == 9) {
-                vec2 color = grainMapB(point).rb;
-                value = (color.x + color.y) * 0.5;
-            } else if (typeValue == 10) {
-                value = weave(point);
-            } else if (typeValue == 11) {
-                float pattern = clamp01(weave(point));
-                value = pattern * abs(pattern - grainMapB(point).b);
-            } else if (typeValue == 12) {
-                value = sin(point.y * 94.2477) * 0.5 + 0.5;
-            } else if (typeValue == 13) {
-                value = min(sin(point.y * 94.2477), sin(point.x * 94.2477)) * 0.5 + 0.5;
-            } else if (typeValue == 14) {
-                value = sin(point.y * 94.2477) * sin(point.x * 94.2477) * 0.5 + 0.5;
-            } else if (typeValue == 15) {
-                value = point.y;
-            } else if (typeValue == 16) {
-                value = 1.0;
-            } else {
-                value = 0.5;
-            }
-            value = clamp01((value - 0.5) * (1.0 + contrast) + 0.5);
-            value = pow(value, 1.0 / gamma);
-            return inverse ? 1.0 - value : value;
+        weight = saturateValue((weight - choke)
+                / (max(1.0 - spread, choke + 0.0001) - choke));
+        float grain;
+        if (directional) {
+            vec2 lightStep = rotatePoint(vec2(0.002, 0.0), lightAngle * 0.0174533);
+            float front = grainValue(uv + lightStep, grainType, gamma, contrast,
+                                     scale, angle, offset, inverse);
+            float back = grainValue(uv - lightStep, grainType, gamma, contrast,
+                                    scale, angle, offset, inverse);
+            grain = saturateValue((front - back) * 5.0);
+        } else {
+            grain = grainValue(uv, grainType, gamma, contrast, scale, angle,
+                               offset, inverse);
         }
-        float weightRegionShift(int region, float alphaBlur) {
-            if (region == 1) return 1.0 - clamp01((alphaBlur - 0.5) * 2.0);
-            if (region == 2) return clamp01((alphaBlur - 0.5) * 2.0);
-            if (region == 3) return 1.0;
-            return 0.0;
+        vec4 layer = colour;
+        if (burn < 0.0) {
+            vec3 brightened = 1.0 - (1.0 - layer.rgb) * (0.5 - layer.rgb * 0.5);
+            layer.rgb = mix(layer.rgb, brightened, -burn * grain * grain);
+        } else {
+            layer.rgb = mix(layer.rgb, layer.rgb * layer.rgb * 0.25,
+                            burn * grain * grain);
         }
-        vec2 addOffset(vec2 offset, vec4 colorBlur, vec2 direction, bool fromCenter,
-                           int region, vec2 uv, int typeValue, float gamma,
-                           float contrast, float scale, float angle, vec2 offsetTexture) {
-            float weight = weightRegionShift(region, colorBlur.a);
-            float grain = valueGrain(uv, typeValue, gamma, contrast, scale, angle,
-                                     offsetTexture, false);
-            if (fromCenter) grain = (grain - 0.5) * 2.0;
-            return offset + direction * vec2(0.0005, -0.0005) * grain * weight;
+        layer *= alpha * weight * grain;
+        if (region == 4) return compositeOver(base, layer * mask);
+        if (mixing == 1 || mixing == 2) {
+            vec3 plainBase = base.rgb / max(base.a, 0.00001);
+            vec3 plainLayer = layer.rgb / max(layer.a, 0.00001);
+            vec3 blended = mixing == 1
+                ? plainBase * plainLayer
+                : 1.0 - (1.0 - plainBase) * (1.0 - plainLayer);
+            return compositeOver(base, vec4(blended, 1.0) * layer.a * base.a);
         }
-        vec4 layerGrain(vec4 base, vec4 original, vec4 colorBlur, vec4 color,
-                        float alpha, int modeMix, int region, float spread,
-                        float chokeRaw, float burn, vec2 uv, int typeValue,
-                        float gamma, float contrast, float scale, float angle,
-                        vec2 offset, bool inverse, bool light, float angleLight) {
-            if (region == 0) return base;
-            float choke = clamp(chokeRaw, 0.0, 0.999);
-            float weight;
-            float mask;
-            if (region == 1) {
-                mask = base.a;
-                weight = 1.0 - clamp01((colorBlur.a - 0.5) * 2.0);
-            } else if (region == 2) {
-                mask = base.a;
-                weight = clamp01((colorBlur.a - 0.5) * 2.0);
-            } else if (region == 3) {
-                mask = base.a;
-                weight = 1.0;
-            } else if (region == 4) {
-                mask = 1.0 - base.a;
-                weight = clamp01(colorBlur.a * 2.0 - base.a);
-            } else {
-                mask = 0.0;
-                weight = 0.0;
-            }
-            weight = clamp01((weight - choke)
-                    / (max(1.0 - spread, choke + 0.0001) - choke));
-            float grain;
-            if (light) {
-                vec2 directionLight = rotate(vec2(0.002, 0.0), angleLight * 0.0174533);
-                float front = valueGrain(uv + directionLight, typeValue, gamma, contrast,
-                                         scale, angle, offset, inverse);
-                float back = valueGrain(uv - directionLight, typeValue, gamma, contrast,
-                                            scale, angle, offset, inverse);
-                grain = clamp01((front - back) * 5.0);
-            } else {
-                grain = valueGrain(uv, typeValue, gamma, contrast, scale, angle,
-                                   offset, inverse);
-            }
-            vec4 layer = color;
-            if (burn < 0.0) {
-                vec3 bright = 1.0 - (1.0 - layer.rgb) * (0.5 - layer.rgb * 0.5);
-                layer.rgb = mix(layer.rgb, bright, -burn * grain * grain);
-            } else {
-                layer.rgb = mix(layer.rgb, layer.rgb * layer.rgb * 0.25,
-                                  burn * grain * grain);
-            }
-            layer *= alpha * weight * grain;
-            if (region == 4) return stackOnTop(base, layer * mask);
-            if (modeMix == 1 || modeMix == 2) {
-                vec3 colorBase = base.rgb / max(base.a, 0.00001);
-                vec3 colorLayer = layer.rgb / max(layer.a, 0.00001);
-                vec3 mixture = modeMix == 1
-                    ? colorBase * colorLayer
-                    : 1.0 - (1.0 - colorBase) * (1.0 - colorLayer);
-                return stackOnTop(base, vec4(mixture, 1.0) * layer.a * base.a);
-            }
-            if (modeMix == 3) return base * (1.0 - layer.a);
-            if (modeMix == 4) return stackOnTop(base, original * (layer.a * mask));
-            return stackOnTop(base, layer * mask);
+        if (mixing == 3) return base * (1.0 - layer.a);
+        if (mixing == 4) return compositeOver(base, original * (layer.a * mask));
+        return compositeOver(base, layer * mask);
+    }
+
+    void main() {
+        if (blurPasses()) return;
+        vec4 blurred = sampleTexture(blurFinalBuffer.image, screenUv);
+        vec2 uv = layerUv;
+        uv.x *= layerSizePixels.x / layerSizePixels.y;
+        vec2 offset = vec2(0.0);
+        if (firstDisplacement) {
+            offset = displacementOffset(offset, blurred, shiftAmount1, fromTheMiddle,
+                d1regionMethod, uv, int(noiseGrain1), gammaCorrection1,
+                tonalContrast1, sizeFactor1, tiltAngle1, textureShift);
+            uv += offset;
         }
-        void main() {
-            if (blurPasses()) return;
-            vec4 colorBlur = sampleTexture(blurFinalBuffer.image, screenUv);
-            vec2 uv = layerUv;
-            uv.x *= layerSizePixels.x / layerSizePixels.y;
-            vec2 offset = vec2(0.0);
-            if (firstDisplacement) {
-                offset = addOffset(offset, colorBlur, shiftAmount1, fromTheMiddle,
-                    d1regionMethod, uv, int(noiseGrain1), gammaCorrection1, tonalContrast1, sizeFactor1,
-                    tiltAngle1, textureShift);
-                uv += offset;
-            }
-            if (secondDisplacement) {
-                offset = addOffset(offset, colorBlur, shiftAmount9, fromTheMiddle2,
-                    d2regionMethod, uv, int(noiseGrain9), gammaCorrection9, tonalContrast9, sizeFactor9,
-                    tiltAngle9, textureShift2);
-                uv += offset;
-            }
-            offset.x *= screenSizePixels.x / screenSizePixels.y;
-            vec4 fill = sampleTexture(sourceLayer.image, screenUv + offset);
-            if (solidColourOverlay) fill = mix(fill, chosenColour9 * fill.a, level);
-            vec4 result = fill;
-            result = layerGrain(result, fill, colorBlur, chosenColour, opacity, mixingMethod, textureSlot1 ? t1regionMethod : 0, dispersion, edgeTightening, dodgeAndBurn, uv, int(noiseGrain), gammaCorrection, tonalContrast, sizeFactor, tiltAngle, shiftAmount, reverseGrain, directionalSurfaceShading, surfaceShadingTilt);
-            result = layerGrain(result, fill, colorBlur, chosenColour2, opacity2, mixingMethod2, textureSlot2 ? t2regionMethod : 0, dispersion2, edgeTightening2, dodgeAndBurn2, uv, int(noiseGrain2), gammaCorrection2, tonalContrast2, sizeFactor2, tiltAngle2, shiftAmount2, reverseGrain2, directionalSurfaceShading2, surfaceShadingTilt2);
-            result = layerGrain(result, fill, colorBlur, chosenColour3, opacity3, mixingMethod3, textureSlot3 ? t3regionMethod : 0, dispersion3, edgeTightening3, dodgeAndBurn3, uv, int(noiseGrain3), gammaCorrection3, tonalContrast3, sizeFactor3, tiltAngle3, shiftAmount3, reverseGrain3, directionalSurfaceShading3, surfaceShadingTilt3);
-            result = layerGrain(result, fill, colorBlur, chosenColour4, opacity4, mixingMethod4, textureSlot4 ? t4regionMethod : 0, dispersion4, edgeTightening4, dodgeAndBurn4, uv, int(noiseGrain4), gammaCorrection4, tonalContrast4, sizeFactor4, tiltAngle4, shiftAmount4, reverseGrain4, directionalSurfaceShading4, surfaceShadingTilt4);
-            result = layerGrain(result, fill, colorBlur, chosenColour5, opacity5, mixingMethod5, textureSlot5 ? t5regionMethod : 0, dispersion5, edgeTightening5, dodgeAndBurn5, uv, int(noiseGrain5), gammaCorrection5, tonalContrast5, sizeFactor5, tiltAngle5, shiftAmount5, reverseGrain5, directionalSurfaceShading5, surfaceShadingTilt5);
-            result = layerGrain(result, fill, colorBlur, chosenColour6, opacity6, mixingMethod6, textureSlot6 ? t6regionMethod : 0, dispersion6, edgeTightening6, dodgeAndBurn6, uv, int(noiseGrain6), gammaCorrection6, tonalContrast6, sizeFactor6, tiltAngle6, shiftAmount6, reverseGrain6, directionalSurfaceShading6, surfaceShadingTilt6);
-            result = layerGrain(result, fill, colorBlur, chosenColour7, opacity7, mixingMethod7, textureSlot7 ? t7regionMethod : 0, dispersion7, edgeTightening7, dodgeAndBurn7, uv, int(noiseGrain7), gammaCorrection7, tonalContrast7, sizeFactor7, tiltAngle7, shiftAmount7, reverseGrain7, directionalSurfaceShading7, surfaceShadingTilt7);
-            result = layerGrain(result, fill, colorBlur, chosenColour8, opacity8, mixingMethod8, textureSlot8 ? t8regionMethod : 0, dispersion8, edgeTightening8, dodgeAndBurn8, uv, int(noiseGrain8), gammaCorrection8, tonalContrast8, sizeFactor8, tiltAngle8, shiftAmount8, reverseGrain8, directionalSurfaceShading8, surfaceShadingTilt8);
-            gl_FragColor = result;
+        if (secondDisplacement) {
+            offset = displacementOffset(offset, blurred, shiftAmount9, fromTheMiddle2,
+                d2regionMethod, uv, int(noiseGrain9), gammaCorrection9,
+                tonalContrast9, sizeFactor9, tiltAngle9, textureShift2);
+            uv += offset;
         }
+        offset.x *= screenSizePixels.x / screenSizePixels.y;
+        vec4 fill = sampleTexture(sourceLayer.image, screenUv + offset);
+        if (solidColourOverlay) fill = mix(fill, chosenColour9 * fill.a, level);
+        vec4 result = fill;
+        result = applySlot(result, fill, blurred, chosenColour, opacity, mixingMethod, textureSlot1 ? t1regionMethod : 0, dispersion, edgeTightening, dodgeAndBurn, uv, int(noiseGrain), gammaCorrection, tonalContrast, sizeFactor, tiltAngle, shiftAmount, reverseGrain, directionalSurfaceShading, surfaceShadingTilt);
+        result = applySlot(result, fill, blurred, chosenColour2, opacity2, mixingMethod2, textureSlot2 ? t2regionMethod : 0, dispersion2, edgeTightening2, dodgeAndBurn2, uv, int(noiseGrain2), gammaCorrection2, tonalContrast2, sizeFactor2, tiltAngle2, shiftAmount2, reverseGrain2, directionalSurfaceShading2, surfaceShadingTilt2);
+        result = applySlot(result, fill, blurred, chosenColour3, opacity3, mixingMethod3, textureSlot3 ? t3regionMethod : 0, dispersion3, edgeTightening3, dodgeAndBurn3, uv, int(noiseGrain3), gammaCorrection3, tonalContrast3, sizeFactor3, tiltAngle3, shiftAmount3, reverseGrain3, directionalSurfaceShading3, surfaceShadingTilt3);
+        result = applySlot(result, fill, blurred, chosenColour4, opacity4, mixingMethod4, textureSlot4 ? t4regionMethod : 0, dispersion4, edgeTightening4, dodgeAndBurn4, uv, int(noiseGrain4), gammaCorrection4, tonalContrast4, sizeFactor4, tiltAngle4, shiftAmount4, reverseGrain4, directionalSurfaceShading4, surfaceShadingTilt4);
+        result = applySlot(result, fill, blurred, chosenColour5, opacity5, mixingMethod5, textureSlot5 ? t5regionMethod : 0, dispersion5, edgeTightening5, dodgeAndBurn5, uv, int(noiseGrain5), gammaCorrection5, tonalContrast5, sizeFactor5, tiltAngle5, shiftAmount5, reverseGrain5, directionalSurfaceShading5, surfaceShadingTilt5);
+        result = applySlot(result, fill, blurred, chosenColour6, opacity6, mixingMethod6, textureSlot6 ? t6regionMethod : 0, dispersion6, edgeTightening6, dodgeAndBurn6, uv, int(noiseGrain6), gammaCorrection6, tonalContrast6, sizeFactor6, tiltAngle6, shiftAmount6, reverseGrain6, directionalSurfaceShading6, surfaceShadingTilt6);
+        result = applySlot(result, fill, blurred, chosenColour7, opacity7, mixingMethod7, textureSlot7 ? t7regionMethod : 0, dispersion7, edgeTightening7, dodgeAndBurn7, uv, int(noiseGrain7), gammaCorrection7, tonalContrast7, sizeFactor7, tiltAngle7, shiftAmount7, reverseGrain7, directionalSurfaceShading7, surfaceShadingTilt7);
+        result = applySlot(result, fill, blurred, chosenColour8, opacity8, mixingMethod8, textureSlot8 ? t8regionMethod : 0, dispersion8, edgeTightening8, dodgeAndBurn8, uv, int(noiseGrain8), gammaCorrection8, tonalContrast8, sizeFactor8, tiltAngle8, shiftAmount8, reverseGrain8, directionalSurfaceShading8, surfaceShadingTilt8);
+        gl_FragColor = result;
+    }
     ]]></program>
 </effectDefinition>

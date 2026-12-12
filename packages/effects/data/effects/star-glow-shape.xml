@@ -14,24 +14,36 @@
 </choice>
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-float starGlow(vec2 st){
-  vec2 delta=st-placement/1000.0;
-  float inner=radialReach*glossLevel*0.995;
-  float radial=smoothstep(radialReach,inner,length(delta));
-  float spokes=smoothstep(radial,inner,abs(sin((atan(delta.x,delta.y)+3.14159)/2.*pointCount)));
-  return clamp((radial*1.264+spokes)*radial*radial,0.,1.);
-}
-void main(){
-  vec4 tex=sampleTexture(sourceLayer.image,screenUv);
-  vec2 st=layerUv; st.y=1.-st.y; st-=0.5;
-  st.x*=layerSizePixels.x/layerSizePixels.y;
-  float glow=starGlow(st);
-  vec4 starColor=clamp(vec4(mix(chosenColour.rgb+vec3(0.15),vec3(1.),0.05)*glow*lightness,1.),0.,1.)*glow;
-  vec4 result;
-  if(mixingMethod==1) result=vec4((tex.rgb/tex.a)*starColor.rgb,1.0)*tex.a;
-  else if(mixingMethod==2) result=vec4(1.-((1.-(tex.rgb/tex.a))*(1.-starColor.rgb)),1.0)*tex.a;
-  else{ vec4 over=starColor*tex.a; result=tex*(1.-over.a)+over; }
-  gl_FragColor=mix(tex,result,opacity);
-}
-]]></program>
+
+    // One glowing star: radial falloff shaped by angular spikes.
+    float starStrength(vec2 point) {
+        vec2 offset = point - placement / 1000.0;
+        float innerRadius = radialReach * glossLevel * 0.995;
+        float radial = smoothstep(radialReach, innerRadius, length(offset));
+        float halfTurns = (atan(offset.x, offset.y) + 3.14159) * 0.5;
+        float spikes = smoothstep(radial, innerRadius,
+                                  abs(sin(halfTurns * pointCount)));
+        return clamp((radial * 1.264 + spikes) * radial * radial, 0.0, 1.0);
+    }
+
+    void main() {
+        vec4 base = sampleTexture(sourceLayer.image, screenUv);
+        vec2 point = vec2(layerUv.x, 1.0 - layerUv.y) - 0.5;
+        point.x *= layerSizePixels.x / layerSizePixels.y;
+        float glow = starStrength(point);
+        vec3 starColour = mix(chosenColour.rgb + vec3(0.15), vec3(1.0), 0.05);
+        vec4 layer = clamp(vec4(starColour * glow * lightness, 1.0), 0.0, 1.0) * glow;
+        vec3 plainBase = base.rgb / max(base.a, 0.0001);
+        vec4 result;
+        if (mixingMethod == 1) {
+            result = vec4(plainBase * layer.rgb, 1.0) * base.a;
+        } else if (mixingMethod == 2) {
+            result = vec4(1.0 - (1.0 - plainBase) * (1.0 - layer.rgb), 1.0) * base.a;
+        } else {
+            vec4 front = layer * base.a;
+            result = base * (1.0 - front.a) + front;
+        }
+        gl_FragColor = mix(base, result, opacity);
+    }
+    ]]></program>
 </effectDefinition>

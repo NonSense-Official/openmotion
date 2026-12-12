@@ -13,14 +13,17 @@
     <range key="effectPower" value="1.0" minimum="0.0" maximum="100.0" label="@text/strength" />
   </settings>
   <program programKind="fragment"><![CDATA[
+
+    // Legacy horizontal box blur test.
     void main() {
-      int range = max(1, int(effectPower));
-      vec4 count = vec4(0.0);
-      for (int i = -range; i < range; i++) {
-        count += sampleTexture(sourceLayer.image,
-                              screenUv + vec2(float(i) / 1280.0, 0.0));
-      }
-      gl_FragColor = count / (float(range) * 2.0);
+        int reach = max(1, int(effectPower));
+        vec4 total = vec4(0.0);
+        for (int offset = -100; offset < 100; offset++) {
+            if (offset < -reach || offset >= reach) continue;
+            total += sampleTexture(sourceLayer.image,
+                                   screenUv + vec2(float(offset) / 1280.0, 0.0));
+        }
+        gl_FragColor = total / (float(reach) * 2.0);
     }
-  ]]></program>
+    ]]></program>
 </effectDefinition>

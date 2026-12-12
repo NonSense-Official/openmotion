@@ -11,98 +11,113 @@
     <numeric key="randomSeed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
   </settings>
   <behavior language="javascript"><![CDATA[
+
     function evaluateFrame(frame, layer, settings) {
-      layer.programVariants = [settings.strokeWidth > 0.001 ? 1 : 0];
+      var wantsStroke = settings.strokeWidth > 0.001;
+      layer.programVariants = [wantsStroke ? 1 : 0];
       return layer;
     }
+
   ]]></behavior>
   <program programKind="fragment" precisionLevel="high" approximateMath="false" variant="0"><![CDATA[
-    float random(vec2 cell) {
-      return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453123);
+
+    // Plain voronoi cells, no boundary stroke.
+    float cellValue(vec2 cell) {
+        vec2 scrambled = fract(cell * vec2(0.1713, 0.1319));
+        scrambled += dot(scrambled, scrambled.yx + 27.43);
+        return fract((scrambled.x + scrambled.y) * scrambled.y);
     }
-    vec2 pointCell(vec2 cell) {
-      vec2 seedValue = vec2(123.215, 272.055) * randomSeed;
-      vec2 base = vec2(random(cell + seedValue),
-                        random(cell + seedValue + vec2(361.312, 173.019)));
-      return 0.5 + 0.5 * sin(cycleOffset * 6.28318 + 6.2831 * base);
+
+    vec2 sitePoint(vec2 cell) {
+        vec2 seedOffset = vec2(123.215, 272.055) * randomSeed;
+        vec2 hashed = vec2(cellValue(cell + seedOffset),
+                           cellValue(cell + seedOffset + vec2(31.97, 53.13)));
+        return 0.5 + 0.5 * sin(cycleOffset * 6.28318 + 6.2831 * hashed);
     }
+
     void main() {
-      float alpha = sampleTexture(sourceLayer.image, screenUv).a;
-      vec2 p = layerUv.st;
-      p.x *= layerSizePixels.x / layerSizePixels.y;
-      p = (p - 0.5) / (sizeFactor * 0.07);
-      vec2 cell = floor(p);
-      vec2 innerCell = fract(p);
-      float nearest = 100.0;
-      vec2 cellNearest = vec2(0.0);
-      for (int i = -1; i <= 1; i++) {
-        for (int j = -1; j <= 1; j++) {
-          vec2 neighbor = vec2(float(i), float(j));
-          vec2 differenceValue = neighbor + pointCell(cell + neighbor) - innerCell;
-          float distanceSquared = dot(differenceValue, differenceValue);
-          if (distanceSquared < nearest) {
-            nearest = distanceSquared;
-            cellNearest = cell + neighbor;
-          }
+        float alpha = sampleTexture(sourceLayer.image, screenUv).a;
+        vec2 point = layerUv;
+        point.x *= layerSizePixels.x / layerSizePixels.y;
+        point = (point - 0.5) / (sizeFactor * 0.07);
+        vec2 homeCell = floor(point);
+        vec2 insideCell = fract(point);
+        float nearestSquared = 100.0;
+        vec2 ownerCell = vec2(0.0);
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                vec2 neighbour = vec2(float(dx), float(dy));
+                vec2 offset = neighbour + sitePoint(homeCell + neighbour) - insideCell;
+                float distanceSquared = dot(offset, offset);
+                if (distanceSquared < nearestSquared) {
+                    nearestSquared = distanceSquared;
+                    ownerCell = homeCell + neighbour;
+                }
+            }
         }
-      }
-      float mixture = random(cellNearest + vec2(721.117, 433.215) * randomSeed);
-      gl_FragColor = mix(colourSlot1, colourSlot2, mixture) * alpha;
+        float mixture = cellValue(ownerCell + vec2(721.117, 433.215) * randomSeed);
+        gl_FragColor = mix(colourSlot1, colourSlot2, mixture) * alpha;
     }
-  ]]></program>
+    ]]></program>
   <program programKind="fragment" precisionLevel="high" approximateMath="false" variant="1"><![CDATA[
-    float random(vec2 cell) {
-      return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453123);
+
+    // Voronoi cells with a boundary stroke measured in the second pass.
+    float cellValue(vec2 cell) {
+        vec2 scrambled = fract(cell * vec2(0.1713, 0.1319));
+        scrambled += dot(scrambled, scrambled.yx + 27.43);
+        return fract((scrambled.x + scrambled.y) * scrambled.y);
     }
-    vec2 pointCell(vec2 cell) {
-      vec2 seedValue = vec2(123.215, 272.055) * randomSeed;
-      vec2 base = vec2(random(cell + seedValue),
-                        random(cell + seedValue + vec2(361.312, 173.019)));
-      return 0.5 + 0.5 * sin(cycleOffset * 6.28318 + 6.2831 * base);
+
+    vec2 sitePoint(vec2 cell) {
+        vec2 seedOffset = vec2(123.215, 272.055) * randomSeed;
+        vec2 hashed = vec2(cellValue(cell + seedOffset),
+                           cellValue(cell + seedOffset + vec2(31.97, 53.13)));
+        return 0.5 + 0.5 * sin(cycleOffset * 6.28318 + 6.2831 * hashed);
     }
+
     void main() {
-      float alpha = sampleTexture(sourceLayer.image, screenUv).a;
-      vec2 p = layerUv.st;
-      p.x *= layerSizePixels.x / layerSizePixels.y;
-      p = (p - 0.5) / (sizeFactor * 0.07);
-      vec2 cell = floor(p);
-      vec2 innerCell = fract(p);
-      float nearest = 100.0;
-      vec2 cellNearest = vec2(0.0);
-      vec2 shiftNearest = vec2(0.0);
-      vec2 differenceNearest = vec2(0.0);
-      for (int i = -1; i <= 1; i++) {
-        for (int j = -1; j <= 1; j++) {
-          vec2 neighbor = vec2(float(i), float(j));
-          vec2 differenceValue = neighbor + pointCell(cell + neighbor) - innerCell;
-          float distanceSquared = dot(differenceValue, differenceValue);
-          if (distanceSquared < nearest) {
-            nearest = distanceSquared;
-            differenceNearest = differenceValue;
-            cellNearest = cell + neighbor;
-            shiftNearest = neighbor;
-          }
+        float alpha = sampleTexture(sourceLayer.image, screenUv).a;
+        vec2 point = layerUv;
+        point.x *= layerSizePixels.x / layerSizePixels.y;
+        point = (point - 0.5) / (sizeFactor * 0.07);
+        vec2 homeCell = floor(point);
+        vec2 insideCell = fract(point);
+        float nearestSquared = 100.0;
+        vec2 ownerCell = vec2(0.0);
+        vec2 ownerShift = vec2(0.0);
+        vec2 ownerOffset = vec2(0.0);
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                vec2 neighbour = vec2(float(dx), float(dy));
+                vec2 offset = neighbour + sitePoint(homeCell + neighbour) - insideCell;
+                float distanceSquared = dot(offset, offset);
+                if (distanceSquared < nearestSquared) {
+                    nearestSquared = distanceSquared;
+                    ownerOffset = offset;
+                    ownerCell = homeCell + neighbour;
+                    ownerShift = neighbour;
+                }
+            }
         }
-      }
-      float distanceLimit = 100.0;
-      for (int i = -2; i <= 2; i++) {
-        for (int j = -2; j <= 2; j++) {
-          vec2 neighbor = shiftNearest + vec2(float(i), float(j));
-          vec2 differenceValue = neighbor + pointCell(cell + neighbor) - innerCell;
-          vec2 difference = differenceNearest - differenceValue;
-          if (dot(difference, difference) > 0.00001) {
-            float distanceValue = dot(0.5 * (differenceNearest + differenceValue),
-                              normalize(differenceValue - differenceNearest));
-            distanceLimit = min(distanceValue, distanceLimit);
-          }
+        float borderDistance = 100.0;
+        for (int dy = -2; dy <= 2; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                vec2 neighbour = ownerShift + vec2(float(dx), float(dy));
+                vec2 offset = neighbour + sitePoint(homeCell + neighbour) - insideCell;
+                vec2 separation = ownerOffset - offset;
+                if (dot(separation, separation) > 0.00001) {
+                    float candidate = dot(0.5 * (ownerOffset + offset),
+                                          normalize(offset - ownerOffset));
+                    borderDistance = min(borderDistance, candidate);
+                }
+            }
         }
-      }
-      float mixture = random(cellNearest + vec2(721.117, 433.215) * randomSeed);
-      vec4 fill = mix(colourSlot1, colourSlot2, mixture);
-      vec4 line = strokeWidth < 0.00001 ? vec4(0.0)
-        : lineColour * (1.0 - smoothstep(strokeWidth - 0.02,
-                                        strokeWidth + 0.001, distanceLimit));
-      gl_FragColor = (line + (1.0 - line.a) * fill) * alpha;
+        float mixture = cellValue(ownerCell + vec2(721.117, 433.215) * randomSeed);
+        vec4 fill = mix(colourSlot1, colourSlot2, mixture);
+        vec4 line = strokeWidth < 0.00001 ? vec4(0.0)
+            : lineColour * (1.0 - smoothstep(strokeWidth - 0.02,
+                                             strokeWidth + 0.001, borderDistance));
+        gl_FragColor = (line + (1.0 - line.a) * fill) * alpha;
     }
-  ]]></program>
+    ]]></program>
 </effectDefinition>

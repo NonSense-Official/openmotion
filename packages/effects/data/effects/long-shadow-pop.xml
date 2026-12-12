@@ -17,37 +17,38 @@
         </choice>
     </settings>
     <program programKind="fragment"><![CDATA[
-        float distanceFading(vec2 offset, vec2 directionShadow, int nearest, int count) {
-            if (fadeMethod == 1) return clamp(dot(offset, directionShadow) / dot(directionShadow, directionShadow), 0.0, 1.0);
-            if (fadeMethod == 2) return abs(offset.x) / abs(directionShadow.x);
-            if (fadeMethod == 3) return abs(offset.y) / abs(directionShadow.y);
-            return float(nearest) / float(count);
-        }
-        void main() {
-            vec2 sizePixel = 1.0 / textureSizeOf(sourceLayer.dimensions);
-            float angleValue = tiltAngle * 0.0174533;
-            vec2 directionShadow = dimensions * vec2(cos(angleValue), -sin(angleValue));
-            if (screenSizePixels.y > screenSizePixels.x) directionShadow.y *= screenSizePixels.x / screenSizePixels.y;
-            else directionShadow.x *= screenSizePixels.y / screenSizePixels.x;
-            int count = int(clamp(length(directionShadow / sizePixel), 1.01, 500.01));
-            float alphaStrongest = 0.0;
-            float alphaAccumulated = 0.0;
-            int nearest = count;
-            for (int i = 1; i < count; i++) {
-                vec2 point = screenUv.st - directionShadow * (float(i) / float(count - 1));
-                float inside = step(0.0, point.x) * step(point.x, 1.0)
-                              * step(0.0, point.y) * step(point.y, 1.0);
-                float alphaSample = sampleTexture(sourceLayer.image, point).a * inside;
-                alphaStrongest = max(alphaStrongest, alphaSample);
-                if (alphaSample > 0.5) nearest = min(nearest, i);
-                float contribution = alphaSample * solidFillAmount * 0.25;
-                alphaAccumulated += contribution * (1.0 - alphaAccumulated);
-            }
-            float alphaShadow = mix(alphaAccumulated, alphaStrongest, solidFillAmount);
-            float distanceValue = distanceFading(screenUv - layerCenterUv, directionShadow, nearest, count);
-            vec4 fillValue = sampleTexture(sourceLayer.image, screenUv.st);
-            vec4 shadow = chosenColour * (opacity * (1.0 - distanceValue * fadeAmount) * alphaShadow);
-            gl_FragColor = mix(shadow, fillValue, fillValue.a * filledOutput);
-        }
-    ]]></program>
+float fadeDistance(vec2 offset, vec2 direction, int nearest, int count) {
+    if (fadeMethod == 1) return clamp(dot(offset, direction) / dot(direction, direction), 0.0, 1.0);
+    if (fadeMethod == 2) return abs(offset.x) / abs(direction.x);
+    if (fadeMethod == 3) return abs(offset.y) / abs(direction.y);
+    return float(nearest) / float(count);
+}
+
+void main() {
+    vec2 texel = 1.0 / textureSizeOf(sourceLayer.dimensions);
+    float angle = tiltAngle * 0.0174533;
+    vec2 direction = dimensions * vec2(cos(angle), -sin(angle));
+    if (screenSizePixels.y > screenSizePixels.x) direction.y *= screenSizePixels.x / screenSizePixels.y;
+    else direction.x *= screenSizePixels.y / screenSizePixels.x;
+    int count = int(clamp(length(direction / texel), 1.01, 500.01));
+    float strongest = 0.0;
+    float clearShare = 1.0;
+    int nearest = count;
+    int i = 1;
+    while (i < count) {
+        vec2 point = screenUv.st - direction * (float(i) / float(count - 1));
+        vec2 insidePair = step(vec2(0.0), point) * step(point, vec2(1.0));
+        float a = sampleTexture(sourceLayer.image, point).a * insidePair.x * insidePair.y;
+        strongest = max(strongest, a);
+        if (a > 0.5 && nearest == count) nearest = i;
+        clearShare *= 1.0 - a * solidFillAmount * 0.25;
+        i++;
+    }
+    float shadowAlpha = mix(1.0 - clearShare, strongest, solidFillAmount);
+    float dist = fadeDistance(screenUv - layerCenterUv, direction, nearest, count);
+    vec4 fill = sampleTexture(sourceLayer.image, screenUv.st);
+    vec4 shadow = chosenColour * (opacity * (1.0 - dist * fadeAmount) * shadowAlpha);
+    gl_FragColor = mix(shadow, fill, fill.a * filledOutput);
+}
+]]></program>
 </effectDefinition>

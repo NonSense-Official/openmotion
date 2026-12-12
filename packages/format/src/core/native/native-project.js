@@ -2,7 +2,7 @@
 //
 // A saved project is a JSON document:
 // {
-//   format: "motioncraft-project", version: 1, title,
+//   format: "motioncraft-project", version: 2, title,
 //   canvas: { width, height, exportWidth, exportHeight, background },
 //   timeline: { durationMs, framesPerSecond, bookmarks },
 //   media: [{ uri, mimeType, fileName, title, durationMs, width, height, orientation }],
@@ -16,7 +16,8 @@
 // composition, null, camera, audio, and drawing. A composition layer holds
 // a nested native document; a group layer holds child layers.
 // An animated channel is { value: [...], keyframes: [{ time, value,
-// easing }] } where time is normalized to the layer span and easing is a
+// easing }] } where time is in seconds relative to the layer start (so
+// extending the layer end never moves keyframes) and easing is a
 // MotionCraft easing name with numeric parameters, for example
 // "bezier 0.42 0 0.58 1". Media references use motioncraft-media:<name>.
 // Effect and shape references use semantic identifiers such as
@@ -32,7 +33,12 @@ import { readCurveExpression } from '../easing/easing-curves.js';
 import { pathBounds } from '../easing/svg-path.js';
 
 export const NATIVE_PROJECT_FORMAT = 'motioncraft-project';
-export const NATIVE_PROJECT_VERSION = 1;
+export const NATIVE_PROJECT_VERSION = 2;
+// Version 1 stored keyframe time normalized to the layer span (0..1).
+// Loading a version 1 document converts each keyframe time to seconds
+// with its layer duration; saving always writes version 2, so the
+// conversion never runs twice.
+const LEGACY_NORMALIZED_KEYFRAME_VERSION = 1;
 export const NATIVE_MEDIA_SCHEME = 'motioncraft-media:';
 
 const KIND_TO_TAG = {
@@ -163,7 +169,8 @@ export function isNativeProject(value) {
     value
     && typeof value === 'object'
     && value.format === NATIVE_PROJECT_FORMAT
-    && Number(value.version) === NATIVE_PROJECT_VERSION,
+    && (Number(value.version) === NATIVE_PROJECT_VERSION
+      || Number(value.version) === LEGACY_NORMALIZED_KEYFRAME_VERSION),
   );
 }
 
@@ -192,10 +199,10 @@ function channelToNative(channel) {
   return native;
 }
 
-function channelFromNative(native, fallback) {
+function channelFromNative(native, fallback, timeScale = 1) {
   if (!native) return fixedChannel(fallback);
   const keyframes = (native.keyframes || []).map((frame) => ({
-    t: Number(frame.time) || 0,
+    t: (Number(frame.time) || 0) * timeScale,
     v: Array.isArray(frame.value) ? frame.value.slice() : [0],
     e: frame.easing || null,
     easing: readCurveExpression(frame.easing || null),
@@ -316,6 +323,12 @@ function layerToNative(layer) {
     },
     transform: nativeTransform,
     gain: channelToNative(layer.gain),
+    keyable: {
+      stroke: channelToNative(layer.strokeKeyable),
+      shadow: channelToNative(layer.shadowKeyable),
+      cornerRadius: channelToNative(layer.cornerRadiusKeyable),
+      fillColor: channelToNative(layer.fillColorKeyable),
+    },
     camera: {
       type: layer.cameraType || 'perspective',
       fieldOfView: layer.fov || 0,
@@ -359,7 +372,7 @@ function layerToNative(layer) {
   return native;
 }
 
-function layerFromNative(native) {
+function layerFromNative(native, documentVersion = NATIVE_PROJECT_VERSION) {
   const tag = KIND_TO_TAG[native.kind] || native.kind || 'shape';
   const fill = native.fill || {};
   const shape = native.shape || {};
@@ -367,11 +380,22 @@ function layerFromNative(native) {
   const camera = native.camera || {};
   const transform = native.transform || {};
 
+  const startMs = Number(native.startMs) || 0;
+  const endMs = Number(native.endMs) || 0;
+  // Legacy documents stored keyframe time as a fraction of the layer
+  // span; convert to layer-relative seconds with this layer's duration.
+  const keyframeTimeScale = documentVersion === LEGACY_NORMALIZED_KEYFRAME_VERSION
+    ? Math.max(0, endMs - startMs) / 1000
+    : 1;
+  const readChannel = (channel, fallback) => (
+    channelFromNative(channel, fallback, keyframeTimeScale)
+  );
+
   const shapeProps = {};
   for (const [name, property] of Object.entries(shape.properties || {})) {
     shapeProps[name] = {
       dataType: property.type || 'float',
-      channel: channelFromNative(property.channel, [0]),
+      channel: readChannel(property.channel, [0]),
     };
   }
 
@@ -403,7 +427,7 @@ function layerFromNative(native) {
     parentId: native.parentId || '',
     blendMode: native.blendMode || 'normal',
     speed: native.speed == null ? 1 : Number(native.speed),
-    gain: channelFromNative(native.gain, [1]),
+    gain: readChannel(native.gain, [1]),
     fontSize: text.size == null ? 18 : Number(text.size),
     font: text.font || '',
     wrapWidth: Number(text.wrapWidth) || 0,
@@ -412,15 +436,15 @@ function layerFromNative(native) {
     lineSpacing: text.lineSpacing == null ? 1 : Number(text.lineSpacing),
     textContent: text.content || '',
     transform: {
-      location: channelFromNative(transform.position, [0, 0, 0]),
-      scale: channelFromNative(transform.scale, [1, 1]),
-      rotation: channelFromNative(transform.rotation, [0]),
-      opacity: channelFromNative(transform.opacity, [1]),
+      location: readChannel(transform.position, [0, 0, 0]),
+      scale: readChannel(transform.scale, [1, 1]),
+      rotation: readChannel(transform.rotation, [0]),
+      opacity: readChannel(transform.opacity, [1]),
       ...(transform.pivot
-        ? { pivot: channelFromNative(transform.pivot, [0, 0]) }
+        ? { pivot: readChannel(transform.pivot, [0, 0]) }
         : {}),
       ...(transform.skew
-        ? { skew: channelFromNative(transform.skew, [0, 0]) }
+        ? { skew: readChannel(transform.skew, [0, 0]) }
         : {}),
     },
     fillColor: colorToNative(fill.color),
@@ -444,7 +468,7 @@ function layerFromNative(native) {
     fog: camera.fog
       ? { ...camera.fog, color: colorToNative(camera.fog.color) }
       : null,
-    size: channelFromNative(shape.size, [100, 100]),
+    size: readChannel(shape.size, [100, 100]),
     effects: (native.effects || []).map((effect) => ({
       id: effect.id || '',
       shortId: String(effect.id || '').split('.').pop(),
@@ -453,12 +477,24 @@ function layerFromNative(native) {
       params: (effect.properties || []).map((parameter) => ({
         id: parameter.id,
         dataType: parameter.type || 'float',
-        channel: channelFromNative(parameter.channel, [0]),
+        channel: readChannel(parameter.channel, [0]),
       })),
     })),
-    children: (native.children || []).map(layerFromNative),
+    children: (native.children || []).map(
+      (child) => layerFromNative(child, documentVersion),
+    ),
     scene: native.composition ? sceneFromNativeProject(native.composition) : null,
   });
+
+  const keyable = native.keyable || {};
+  if (keyable.stroke) layer.strokeKeyable = readChannel(keyable.stroke, [0]);
+  if (keyable.shadow) layer.shadowKeyable = readChannel(keyable.shadow, [0]);
+  if (keyable.cornerRadius) {
+    layer.cornerRadiusKeyable = readChannel(keyable.cornerRadius, [layer.cornerRadius || 0]);
+  }
+  if (keyable.fillColor) {
+    layer.fillColorKeyable = readChannel(keyable.fillColor, layer.fillColor);
+  }
 
   if (shapeProps.startingPoint) layer.startAngle = shapeProps.startingPoint.channel;
   if (shapeProps.endingPoint) layer.endAngle = shapeProps.endingPoint.channel;
@@ -575,7 +611,9 @@ export function sceneFromNativeProject(document) {
       inTime: Number(entry.trimStartMs) || 0,
       outTime: Number(entry.trimEndMs) || 0,
     })),
-    layers: (document.layers || []).map(layerFromNative),
+    layers: (document.layers || []).map(
+      (layer) => layerFromNative(layer, Number(document.version)),
+    ),
   });
   attachMediaMetadataToLayers(scene);
   indexSceneHierarchy(scene);
@@ -700,6 +738,10 @@ export function normalizeNativeScene(scene) {
     for (const channel of Object.values(layer.transform || {})) visitChannel(channel);
     visitChannel(layer.gain);
     visitChannel(layer.size);
+    visitChannel(layer.strokeKeyable);
+    visitChannel(layer.shadowKeyable);
+    visitChannel(layer.cornerRadiusKeyable);
+    visitChannel(layer.fillColorKeyable);
     visitChannel(layer.startAngle);
     visitChannel(layer.endAngle);
     for (const property of Object.values(layer.shapeProps || {})) {

@@ -106,9 +106,9 @@ export async function openMobileEffectPicker(layer, onAdded) {
         .map(freshParameter),
       _meta: definition,
     };
+    snapshotForUndo(app);
     layer.effects.push(created);
     await ensureEffectLoaded(app, effectId);
-    snapshotForUndo(app);
     repaint(app);
     onAdded?.(created);
   }

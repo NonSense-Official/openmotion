@@ -5,36 +5,28 @@
         <numeric key="multiplyAmount" value="1" minimum="-2" maximum="2" increment=".01" label="Multiply Amount" marks="1" />
     </settings>
     <behavior language="javascript"><![CDATA[
-        function renderValue(raw, value) {
-            const dotAt = raw.indexOf(".");
-            const places = dotAt < 0 ? 0 : raw.slice(dotAt + 1).split(",").join("").length;
-            if (raw.indexOf(",") < 0) return value.toFixed(places);
-            return new Intl.NumberFormat("en-US", {
-                minimumFractionDigits: places,
-                maximumFractionDigits: places
-            }).format(value);
-        }
-        function evaluateFrame(frame, layer, settings) {
-            if (!layer.text) return layer;
-            let out = "";
-            let i = 0;
-            const src = layer.text;
-            while (i < src.length) {
-                const rest = src.slice(i);
-                const hit = rest.match(/^[-+]?(?:[0-9,]*\.[0-9,]*|[0-9,]+)/);
-                const looksNumeric = hit && /[0-9]/.test(hit[0]);
-                if (looksNumeric) {
-                    const token = hit[0];
-                    const base = parseFloat(token.split(",").join(""));
-                    out += renderValue(token, base * settings.multiplyAmount + settings.addAmount);
-                    i += token.length;
-                } else {
-                    out += src[i];
-                    i += 1;
-                }
-            }
-            layer.text = out;
-            return layer;
-        }
-    ]]></behavior>
+    function formatValue(token, value) {
+      const dotAt = token.indexOf(".");
+      const places = dotAt < 0
+        ? 0
+        : token.slice(dotAt + 1).replace(/,/g, "").length;
+      if (!token.includes(",")) return value.toFixed(places);
+      return new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: places,
+        maximumFractionDigits: places
+      }).format(value);
+    }
+    function evaluateFrame(frame, layer, settings) {
+      if (!layer.text) return layer;
+      layer.text = layer.text.replace(
+        /[-+]?(?:[0-9,]*\.[0-9,]*|[0-9,]+)/g,
+        (token) => {
+          if (!/[0-9]/.test(token)) return token;
+          const base = parseFloat(token.replace(/,/g, ""));
+          return formatValue(
+            token, base * settings.multiplyAmount + settings.addAmount);
+        });
+      return layer;
+    }
+  ]]></behavior>
 </effectDefinition>

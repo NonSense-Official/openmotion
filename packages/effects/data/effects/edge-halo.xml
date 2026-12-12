@@ -24,73 +24,85 @@
 <renderPass />
 </renderPasses>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-vec4 blurLine(sampler2D tex, vec2 uv, vec2 dir, float strengthValue) {
+vec4 gaussianLine(sampler2D tex, vec2 uv, vec2 axis, float strengthValue) {
     float radius = strengthValue * 0.0475 * length(previewSizePixels);
     if (radius < 0.5) return sampleTexture(tex, uv);
     float sigma = max(radius / 2.146, 0.001);
-    vec2 stepUv = dir / screenSizePixels;
-    vec4 sum = sampleTexture(tex, uv);
-    float weightSum = 1.0;
-    for (int i = 1; i <= 24; i++) {
-        float offset = radius * float(i) / 24.0;
-        float w = exp(-offset * offset / (2.0 * sigma * sigma));
-        sum += (sampleTexture(tex, uv + stepUv * offset)
-              + sampleTexture(tex, uv - stepUv * offset)) * w;
-        weightSum += 2.0 * w;
+    vec2 texelStep = axis / screenSizePixels;
+    vec4 weighted = vec4(0.0);
+    float weightTotal = 0.0;
+    for (int tap = -24; tap <= 24; tap++) {
+        float offset = radius * float(tap) / 24.0;
+        float weight = exp(-0.5 * (offset / sigma) * (offset / sigma));
+        weighted += sampleTexture(tex, uv + texelStep * offset) * weight;
+        weightTotal += weight;
     }
-    return sum / weightSum;
+    return weighted / weightTotal;
 }
-float edgeBrightness(vec2 uv) {
-    return dot(sampleTexture(sourceLayer.image, uv).rgb, vec3(0.2126, 0.7152, 0.0722));
+
+float lumaAt(vec2 uv) {
+    return dot(sampleTexture(sourceLayer.image, uv).rgb,
+               vec3(0.2126, 0.7152, 0.0722));
 }
-bool edgePasses() {
+float edgeStrength() {
+    vec2 stepUv = softening / textureSizeOf(sourceLayer.dimensions);
+    vec2 gradient = vec2(0.0);
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            if (dx == 0 && dy == 0) continue;
+            float axial = (dx == 0 || dy == 0) ? 3.333 : 1.0;
+            float sample = lumaAt(screenUv + vec2(float(dx), float(dy)) * stepUv);
+            gradient += sample * axial * vec2(float(dx), float(dy));
+        }
+    }
+    return clamp(length(gradient) * 3.0 - cutoffLevel, 0.0, 1.0);
+}
+vec4 edgePassOutput() {
+    float edge = edgeStrength();
+    vec4 base = sampleTexture(sourceLayer.image, screenUv);
+    return reverseOutput ? vec4(vec3(1.0 - edge), 1.0) * base.a
+                         : vec4(vec3(edge), 1.0) * base;
+}
+
+bool runEdgePasses() {
     if (passNumber == 0) {
-        vec2 stepUv = softening / textureSizeOf(sourceLayer.dimensions);
-        float nw = edgeBrightness(screenUv + vec2(-stepUv.x, stepUv.y));
-        float n = edgeBrightness(screenUv + vec2(0.0, stepUv.y));
-        float ne = edgeBrightness(screenUv + vec2(stepUv.x, stepUv.y));
-        float w = edgeBrightness(screenUv + vec2(-stepUv.x, 0.0));
-        float e = edgeBrightness(screenUv + vec2(stepUv.x, 0.0));
-        float sw = edgeBrightness(screenUv + vec2(-stepUv.x, -stepUv.y));
-        float s2 = edgeBrightness(screenUv + vec2(0.0, -stepUv.y));
-        float se = edgeBrightness(screenUv + vec2(stepUv.x, -stepUv.y));
-        float gx = (ne + 3.333 * e + se) - (nw + 3.333 * w + sw);
-        float gy = (nw + 3.333 * n + ne) - (sw + 3.333 * s2 + se);
-        float edge = clamp(length(vec2(gx, gy)) * 3.0 - cutoffLevel, 0.0, 1.0);
-        vec4 base = sampleTexture(sourceLayer.image, screenUv);
-        gl_FragColor = reverseOutput ? vec4(vec3(1.0 - edge), 1.0) * base.a
-                                     : vec4(vec3(edge), 1.0) * base;
+        gl_FragColor = edgePassOutput();
         return true;
     }
     if (passNumber == 1) {
-        gl_FragColor = blurLine(edgeBuffer.image, screenUv, vec2(1.0, 0.0), blurAmount);
+        gl_FragColor = gaussianLine(edgeBuffer.image, screenUv,
+                                    vec2(1.0, 0.0), blurAmount);
         return true;
     }
     if (passNumber == 2) {
-        gl_FragColor = blurLine(blurScratchBuffer.image, screenUv, vec2(0.0, 1.0), blurAmount);
+        gl_FragColor = gaussianLine(blurScratchBuffer.image, screenUv,
+                                    vec2(0.0, 1.0), blurAmount);
         return true;
     }
     return false;
 }
-
-vec3 liftBrightness(vec3 c,float amount){
- float grey=dot(c,vec3(0.299,0.587,0.114));
- return saturate(c+vec3(amount)*(0.35+0.65*grey));
+vec3 liftBrightness(vec3 colour, float amount) {
+    float grey = dot(colour, vec3(0.299, 0.587, 0.114));
+    return saturate(colour + vec3(amount) * (0.35 + 0.65 * grey));
 }
-void main(){
- if (edgePasses()) return;
- vec4 halo=sampleTexture(horizontalBlurBuffer.image,screenUv.st);
- vec4 base=sampleTexture(sourceLayer.image,screenUv.st);
- vec3 haloRgb=halo.rgb/max(halo.a,1e-5);
- vec3 baseRgb=base.rgb/max(base.a,1e-5);
- haloRgb=pow(max(haloRgb,vec3(0.0)),vec3(max(0.0001,3.0-dispersion)));
- baseRgb=pow(max(baseRgb,vec3(0.0)),vec3(1.0/gammaCorrection));
- baseRgb=liftBrightness(baseRgb,lightness);
- float lum=dot(haloRgb,vec3(0.2126,0.7152,0.0722));
- vec4 tintedBase=mix(vec4(baseRgb,1.0)*base.a,vec4(baseRgb,1.0)*base.a*colourWashColour,colourWash);
- vec4 haloPremul=vec4(haloRgb*halo.a,halo.a);
- float toFill=max(saturate(mixAmount)*(1.0-lum),mixAmount-1.0);
- gl_FragColor=tintedBase+mix(haloPremul,chosenColour*lum,toFill);
+void main() {
+    if (runEdgePasses()) return;
+    vec4 halo = sampleTexture(horizontalBlurBuffer.image, screenUv.st);
+    vec4 base = sampleTexture(sourceLayer.image, screenUv.st);
+    vec3 haloRgb = pow(max(halo.rgb / max(halo.a, 1e-5), vec3(0.0)),
+                       vec3(max(0.0001, 3.0 - dispersion)));
+    vec3 baseRgb = liftBrightness(
+        pow(max(base.rgb / max(base.a, 1e-5), vec3(0.0)),
+            vec3(1.0 / gammaCorrection)),
+        lightness);
+    float lum = dot(haloRgb, vec3(0.2126, 0.7152, 0.0722));
+    vec4 tintedBase = mix(vec4(baseRgb, 1.0) * base.a,
+                          vec4(baseRgb, 1.0) * base.a * colourWashColour,
+                          colourWash);
+    vec4 haloPremul = vec4(haloRgb * halo.a, halo.a);
+    float toFill = max(saturate(mixAmount) * (1.0 - lum), mixAmount - 1.0);
+    gl_FragColor = tintedBase
+        + mix(haloPremul, chosenColour * lum, toFill);
 }
 ]]></program>
 </effectDefinition>

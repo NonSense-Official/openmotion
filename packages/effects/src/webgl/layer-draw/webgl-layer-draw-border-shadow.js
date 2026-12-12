@@ -6,7 +6,10 @@ import {
   shadowSettings,
   strokeSettings,
 } from './webgl-layer-draw-shared.js';
-import { strokeColourOverride } from '../passes/webgl-passes-utility-effects.js';
+import {
+  layerLocalSeconds,
+  strokeColourOverride,
+} from '../passes/webgl-passes-utility-effects.js';
 
 export const borderShadowPassMethods = {
   getBorderShadowProgram() {
@@ -116,10 +119,15 @@ void main() {
     const playheadSec = this.playheadTimeMsOverride !== undefined
       ? this.playheadTimeMsOverride / 1000
       : sharedRuntimeState.playheadTimeMs / 1000;
+    // Keyframe time is layer-relative seconds; the renderer stamps the
+    // raw local time on the layer, which also covers embedded scenes.
+    const channelTimeSec = layer.localTimeMs !== undefined
+      ? layerLocalSeconds(layer)
+      : Math.max(0, playheadSec - (layer.startTime || 0) / 1000);
     const stroke = strokeSettings(layer);
     let strokeSize = stroke.width;
     if (layer.strokeKeyable && layer.strokeKeyable.kfs && layer.strokeKeyable.kfs.length) {
-      strokeSize = evaluateChannelInto(layer.strokeKeyable, playheadSec)[0] || 0;
+      strokeSize = evaluateChannelInto(layer.strokeKeyable, channelTimeSec)[0] || 0;
     }
     const colourOverride = strokeColourOverride(layer);
     const strokeColor = colourOverride || (layer.strokeColor
@@ -131,7 +139,7 @@ void main() {
     const shadow = shadowSettings(layer);
     let shadowSize = shadow.radius;
     if (layer.shadowKeyable && layer.shadowKeyable.kfs && layer.shadowKeyable.kfs.length) {
-      shadowSize = evaluateChannelInto(layer.shadowKeyable, playheadSec)[0] || 0;
+      shadowSize = evaluateChannelInto(layer.shadowKeyable, channelTimeSec)[0] || 0;
     }
     const shadowColor = layer.shadowColor
       ? (typeof layer.shadowColor === 'string'

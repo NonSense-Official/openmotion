@@ -12,19 +12,20 @@
     <toggle key="reflection" value="true" label="Reflection" />
   </settings>
   <program programKind="fragment" precisionLevel="high"><![CDATA[
-    void main() {
-      vec2 fromCenter = layerUv - 0.5;
-      float radius = length(fromCenter);
-      float angle = atan(fromCenter.x, fromCenter.y) +
-                    twirlAmount * 0.0174533 * radius;
-      vec2 curl = vec2(depthAmount / radius + cycleOffset,
-                         angle / (3.1415927 * 2.0 / edgeWrapping));
-      curl = reflection ? abs(mod(curl, 2.0) - 1.0) : mod(curl, 1.0);
-      vec2 source = (curl - 0.5) * trimAmount + 0.5;
-      vec2 position = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
-      vec4 wall = sampleTexture(sourceLayer.image, position);
-      float fogValue = clamp((1.0 - radius * 2.0) * fogAmount, 0.0, 1.0);
-      gl_FragColor = radius > 0.5 ? vec4(0.0) : mix(wall, fogColour, fogValue);
-    }
-  ]]></program>
+void main() {
+  vec2 fromCentre = layerUv - 0.5;
+  float radius = length(fromCentre);
+  if (radius > 0.5) { gl_FragColor = vec4(0.0); return; }
+  float angle = atan(fromCentre.x, fromCentre.y)
+              + twirlAmount * 0.0174533 * radius;
+  vec2 wallUv = vec2(depthAmount / max(radius, 0.0001) + cycleOffset,
+                     angle * edgeWrapping / 6.2831853);
+  wallUv = reflection ? abs(mod(wallUv, 2.0) - 1.0) : mod(wallUv, 1.0);
+  vec2 source = (wallUv - 0.5) * trimAmount + 0.5;
+  vec4 wall = sampleTexture(sourceLayer.image,
+    (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy);
+  float fog = clamp((1.0 - radius * 2.0) * fogAmount, 0.0, 1.0);
+  gl_FragColor = mix(wall, fogColour, fog);
+}
+]]></program>
 </effectDefinition>

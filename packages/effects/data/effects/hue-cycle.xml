@@ -5,20 +5,25 @@
         <numeric key="hueRotation" value="0.0" minimum="0.0" maximum="3600.0" label="Hue Rotation" marks="0,60,120,180,240,300,360" snapPoints="60,120,180,240,300" valueKind="degrees" increment="0.5" />
     </settings>
     <program programKind="fragment"><![CDATA[
-        vec3 rotateHue(vec3 color, float degree) {
-            float bright = dot(color, vec3(0.299, 0.587, 0.114));
-            vec2 difference = vec2(dot(color, vec3(-0.14713, -0.28886, 0.436)),
-                                dot(color, vec3(0.615, -0.51499, -0.10001)));
-            float angle = radians(degree);
-            mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
-            vec2 result = rotation * difference;
-            return bright + vec3(1.13983 * result.y,
-                                  -0.39465 * result.x - 0.58060 * result.y,
-                                  2.03211 * result.x);
-        }
-        void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            gl_FragColor = vec4(rotateHue(source.rgb, hueRotation), source.a);
-        }
-    ]]></program>
+vec3 splitColour(vec3 c) {
+    float y = dot(c, vec3(0.299, 0.587, 0.114));
+    return vec3(y, 0.492 * (c.b - y), 0.877 * (c.r - y));
+}
+vec3 joinColour(vec3 t) {
+    float r = t.x + t.z / 0.877;
+    float b = t.x + t.y / 0.492;
+    float g = (t.x - 0.299 * r - 0.114 * b) / 0.587;
+    return vec3(r, g, b);
+}
+
+void main() {
+    vec4 source = sampleTexture(sourceLayer.image, screenUv);
+    vec3 parts = splitColour(source.rgb);
+    float angle = hueRotation * 0.0174533;
+    float c = cos(angle);
+    float s = sin(angle);
+    parts.yz = vec2(parts.y * c - parts.z * s, parts.y * s + parts.z * c);
+    gl_FragColor = vec4(joinColour(parts), source.a);
+}
+]]></program>
 </effectDefinition>

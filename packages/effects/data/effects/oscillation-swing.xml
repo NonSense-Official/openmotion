@@ -10,14 +10,16 @@
         </choice>
     </settings>
     <behavior language="javascript"><![CDATA[
-        function evaluateFrame(frame, layer, settings) {
-            const cycle = frame.time * frame.duration * settings.repetitionRate;
-            const swing = (settings.waveAmount === 0 ? Math.sin(cycle * 3.14159)
-                                         : motioncraftScript.triangle(cycle / 2.0)) * settings.vectorMagnitude;
-            const direction = settings.tiltAngle * Math.PI / 180;
-            layer.transform.location.x += Math.sin(direction) * swing;
-            layer.transform.location.y += Math.cos(direction) * swing;
-            return layer;
-        }
-    ]]></behavior>
+function evaluateFrame(frame, layer, settings) {
+  const cycles = frame.time * frame.duration * settings.repetitionRate;
+  const swing = (settings.waveAmount === 0
+    ? Math.sin(cycles * 3.14159)
+    : motioncraftScript.triangle(cycles / 2))
+    * settings.vectorMagnitude;
+  const heading = settings.tiltAngle * Math.PI / 180;
+  layer.transform.location.x += Math.sin(heading) * swing;
+  layer.transform.location.y += Math.cos(heading) * swing;
+  return layer;
+}
+]]></behavior>
 </effectDefinition>

@@ -10,20 +10,27 @@
         </choice>
     </settings>
     <behavior language="javascript"><![CDATA[
-        function evaluateFrame(frame, layer, settings) {
-            let shift;
-            if (settings.basisPattern === 0) {
-                const t = frame.time * settings.repetitionRate * 4.0;
-                shift = [motioncraftScript.simplexNoise(t, 0, settings.randomSeed), motioncraftScript.simplexNoise(0, t, settings.randomSeed)];
-            } else {
-                const x = layer.transform.location.x * settings.repetitionRate / 500.0;
-                const y = layer.transform.location.y * settings.repetitionRate / 500.0;
-                shift = [motioncraftScript.simplexNoise(x, y, settings.randomSeed),
-                         motioncraftScript.simplexNoise(x, y, settings.randomSeed + 7468.329)];
-            }
-            layer.transform.location.x += shift[0] * settings.vectorMagnitude;
-            layer.transform.location.y += shift[1] * settings.vectorMagnitude;
-            return layer;
-        }
-    ]]></behavior>
+function evaluateFrame(frame, layer, settings) {
+  const place = layer.transform.location;
+  const seed = settings.randomSeed;
+  let shift;
+  if (settings.basisPattern === 0) {
+    const clock = frame.time * settings.repetitionRate * 4;
+    shift = [
+      motioncraftScript.simplexNoise(clock, 0, seed),
+      motioncraftScript.simplexNoise(0, clock, seed),
+    ];
+  } else {
+    const probeX = place.x * settings.repetitionRate / 500;
+    const probeY = place.y * settings.repetitionRate / 500;
+    shift = [
+      motioncraftScript.simplexNoise(probeX, probeY, seed),
+      motioncraftScript.simplexNoise(probeX, probeY, seed + 7468.329),
+    ];
+  }
+  place.x += shift[0] * settings.vectorMagnitude;
+  place.y += shift[1] * settings.vectorMagnitude;
+  return layer;
+}
+]]></behavior>
 </effectDefinition>

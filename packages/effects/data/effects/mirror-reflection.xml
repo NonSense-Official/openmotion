@@ -17,21 +17,30 @@
         <numeric key="shiftAmount" value="0.0" minimum="-2" maximum="2" increment="0.001" label="Shift Amount" valueKind="percentage" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec4 stack(vec4 bottom, vec4 top) { return top + bottom * (1.0 - top.a); }
-        void main() {
-            vec4 original = sampleTexture(sourceLayer.image, screenUv);
-            vec2 mirror = layerUv;
-            if (kind == 0) mirror.x = 1.0 - mirror.x + shiftAmount;
-            else mirror.y = 1.0 - mirror.y + shiftAmount;
-            vec4 reflection = sampleTexture(sourceLayer.image,
-                (vec4(mirror, 0.0, 1.0) * layerToScreenMatrix).xy);
-            vec4 combined = reflection;
-            vec3 plain = original.rgb / original.a;
-            if (mixingMethod == 1) combined = vec4(plain * reflection.rgb, 1.0) * original.a;
-            else if (mixingMethod == 2) combined = vec4(1.0 - (1.0 - plain) * (1.0 - reflection.rgb), 1.0) * original.a;
-            else if (mixingMethod == 3) combined = stack(original, reflection);
-            else if (mixingMethod == 4) combined = stack(reflection, original);
-            gl_FragColor = original + (combined - original) * opacity;
+        vec4 layerOver(vec4 below, vec4 above) {
+            return above + below * (1.0 - above.a);
         }
-    ]]></program>
+        void main() {
+            vec4 plain = sampleTexture(sourceLayer.image, screenUv);
+            vec2 folded = layerUv;
+            if (kind == 0) folded.x = 1.0 - folded.x + shiftAmount;
+            else folded.y = 1.0 - folded.y + shiftAmount;
+            vec2 at = (vec4(folded, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec4 mirrored = sampleTexture(sourceLayer.image, at);
+            vec3 straight = plain.rgb / plain.a;
+            vec4 combined = mirrored;
+            if (mixingMethod == 1) {
+                combined = vec4(straight * mirrored.rgb, 1.0) * plain.a;
+            } else if (mixingMethod == 2) {
+                vec3 screened = 1.0 - (1.0 - straight)
+                    * (1.0 - mirrored.rgb);
+                combined = vec4(screened, 1.0) * plain.a;
+            } else if (mixingMethod == 3) {
+                combined = layerOver(plain, mirrored);
+            } else if (mixingMethod == 4) {
+                combined = layerOver(mirrored, plain);
+            }
+            gl_FragColor = mix(plain, combined, opacity);
+        }
+]]></program>
 </effectDefinition>

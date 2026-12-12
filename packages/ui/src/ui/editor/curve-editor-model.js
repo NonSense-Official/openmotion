@@ -16,6 +16,15 @@ export const editor = {
 
 export const elementById = (id) => document.getElementById(id);
 export const playheadSeconds = () => (mcInternal.playheadTimeMs || 0) / 1000;
+// Keyframe time is seconds relative to the layer start.
+export const layerLocalSeconds = () => playheadSeconds()
+  - ((editor.layer && editor.layer.startTime) || 0) / 1000;
+export const layerDurationSeconds = () => {
+  const layer = editor.layer;
+  if (!layer || layer.endTime === undefined || layer.startTime === undefined) return 1;
+  const duration = (layer.endTime - layer.startTime) / 1000;
+  return duration > 0 ? duration : 1;
+};
 export const internalFunction = (name) => (window.__MC_INTERNAL && window.__MC_INTERNAL[name]) || mcInternal[name];
 
 export function redrawPreview() {
@@ -45,6 +54,10 @@ export function animatedProperty() {
     skew: transform.skew,
     pivot: transform.pivot,
     points: layer.pointsKeyable,
+    gain: layer.gain,
+    color: layer.fillColorKeyable,
+    stroke: layer.strokeKeyable,
+    shadow: layer.shadowKeyable,
   };
   if (Object.prototype.hasOwnProperty.call(named, editor.property) && named[editor.property]) {
     return named[editor.property];
@@ -57,7 +70,7 @@ export function animatedProperty() {
 export function segmentAtPlayhead(property) {
   if (!property || !property.kfs || property.kfs.length < 2) return null;
   const frames = [...property.kfs].sort((a, b) => a.t - b.t);
-  const now = playheadSeconds();
+  const now = layerLocalSeconds();
   let index = 0;
   frames.forEach((frame, i) => {
     if (i < frames.length - 1 && now >= frame.t - 0.001) index = i;

@@ -23,9 +23,12 @@ export function createLayerSubpanel(shared) {
       updateDockLayout();
     }
 
+    let openPanel = null;
+
     function open(title, render) {
       const layer = selected();
       if (!layer) return;
+      openPanel = { title, render, layer };
       if (elementPanel) elementPanel.style.display = 'none';
       if (elementNavigationBar) elementNavigationBar.style.display = 'none';
       if (defaultNavigationBar) defaultNavigationBar.style.display = 'none';
@@ -44,6 +47,7 @@ export function createLayerSubpanel(shared) {
     }
 
     function close() {
+      openPanel = null;
       container?.classList.remove('open');
       if (settingBar) settingBar.style.display = 'none';
       if (selected()) {
@@ -54,6 +58,30 @@ export function createLayerSubpanel(shared) {
       }
       syncDockBadge('');
     }
+
+    // Selecting another layer while a subpanel is open re-renders that
+    // panel against the newly selected layer, no Back needed.
+    window.addEventListener('mc-layer-selected', (event) => {
+      if (!openPanel || !container?.classList.contains('open')) return;
+      const layer = event.detail?.layer ?? selected();
+      if (!layer) {
+        close();
+        return;
+      }
+      if (layer === openPanel.layer) return;
+      open(openPanel.title, openPanel.render);
+    });
+
+    // Undo/redo swaps in cloned layer objects; re-render the open panel
+    // against the restored layer so it does not show pre-undo state.
+    window.addEventListener('mc-scene-restored', () => {
+      if (!openPanel || !container?.classList.contains('open')) return;
+      if (!selected()) {
+        close();
+        return;
+      }
+      open(openPanel.title, openPanel.render);
+    });
 
     on('mc-btn-setting-back', 'click', close);
     window.closeSubpanel = close;

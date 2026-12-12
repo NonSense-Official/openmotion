@@ -33,7 +33,7 @@ function renderMoveTransform(host, layer) {
   }
 
   function keyframeHere(data) {
-    const seconds = (app.playheadTimeMs || 0) / 1000;
+    const seconds = (app.playheadTimeMs || 0) / 1000 - (layer.startTime || 0) / 1000;
     return Boolean(activeTrack(data)?.kfs?.some((frame) => Math.abs(Number(frame.t) - seconds) < 0.002));
   }
 

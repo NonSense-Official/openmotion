@@ -1,4 +1,5 @@
 import { getActiveScene, groupStackRef } from '../../core/state/engine-runtime.js';
+import { uiState } from '../shared/ui-store.js';
 
 export function createUndoCore(live) {
   const undoStack = [];
@@ -41,12 +42,30 @@ export function createUndoCore(live) {
     if (!groupStackRef.value.length) live.rerenderTimeline();
   }
 
+  // Restoring a snapshot replaces every layer object with a clone, so any
+  // layer reference held by the UI would point at an orphaned object and
+  // later edits would mutate a layer that is no longer in the scene.
+  function remapSelectedLayer() {
+    const layersById = new Map();
+    live.walkSceneTree(getActiveScene(), scene => {
+      for (const layer of scene.layers || []) layersById.set(layer.id, layer);
+    });
+    const remap = layer => (layer ? layersById.get(layer.id) || null : null);
+    if (live.selectedLayerObject) {
+      live.selectedLayerObject = remap(live.selectedLayerObject);
+    }
+    if (uiState.currentSelectedLayer) {
+      uiState.currentSelectedLayer = remap(uiState.currentSelectedLayer);
+    }
+  }
+
   function applySceneSnapshot(snapshot) {
     const scene = getActiveScene();
     if (!scene || !snapshot) return false;
     for (const key of Object.keys(scene)) delete scene[key];
     Object.assign(scene, snapshot);
     remapGroupStack();
+    remapSelectedLayer();
     try { if (live.renderEngine) live.renderEngine.setScene(scene); } catch {}
     try { if (live.renderEngine) live.renderEngine.setImages(live.buildImageMediaMap()); } catch {}
     live.isDirty = true;
@@ -56,6 +75,13 @@ export function createUndoCore(live) {
       live.renderGallery();
     } catch {}
     try { if (live.renderEngine) live.renderEngine.renderAt(live.playheadTimeMs); } catch {}
+    // Open inspector panels render from layer objects; let them re-render
+    // against the restored scene instead of showing pre-undo state.
+    try {
+      window.dispatchEvent(new CustomEvent('mc-scene-restored', {
+        detail: { layer: uiState.currentSelectedLayer },
+      }));
+    } catch {}
     live.scheduleProjectSave();
     return true;
   }

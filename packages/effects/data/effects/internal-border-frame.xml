@@ -23,67 +23,76 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        const float DISTANCE_MAX = 16383.0;
-        vec2 packDistance(float distanceValue) {
-            vec2 packed = fract(vec2(1.0, 255.0) * (distanceValue / DISTANCE_MAX));
-            packed.x -= packed.y / 255.0;
-            return packed;
+
+    // Distances travel between passes packed into two 8-bit channels:
+    // coarse part in the first, fine remainder in the second.
+    const float DISTANCE_SCALE = 16383.0;
+
+    vec2 packDistance(float distanceValue) {
+        float scaled = clamp(distanceValue / DISTANCE_SCALE, 0.0, 1.0);
+        float coarse = floor(scaled * 255.0) / 255.0;
+        return vec2(coarse, fract(scaled * 255.0));
+    }
+
+    float unpackDistance(vec2 packed) {
+        return (packed.x + packed.y / 255.0) * DISTANCE_SCALE;
+    }
+
+    vec4 applyLine(vec4 result, int direction, float lineSize, vec4 colour,
+                   vec2 distances, float originalAlpha) {
+        if (lineSize <= 0.003) return result;
+        float distanceUsed;
+        float mask;
+        if (direction == -1) {
+            distanceUsed = distances.y;
+            mask = originalAlpha;
+        } else if (direction == 0) {
+            distanceUsed = max(distances.x, distances.y);
+            mask = 1.0;
+        } else if (direction == 1) {
+            distanceUsed = distances.x;
+            mask = 1.0 - originalAlpha;
+        } else {
+            return result;
         }
-        float openDistance(vec2 packed) {
-            return dot(packed, vec2(1.0, 1.0 / 255.0)) * DISTANCE_MAX;
-        }
-        vec4 layerLine(vec4 result, int direction, float sizeLine, vec4 color,
-                        vec2 distanceValue, float originalAlpha) {
-            if (sizeLine <= 0.003) return result;
-            float distanceUsed;
-            float multiplier;
-            if (direction == -1) {
-                distanceUsed = distanceValue.y;
-                multiplier = originalAlpha;
-            } else if (direction == 0) {
-                distanceUsed = max(distanceValue.x, distanceValue.y);
-                multiplier = 1.0;
-            } else if (direction == 1) {
-                distanceUsed = distanceValue.x;
-                multiplier = 1.0 - originalAlpha;
-            } else {
-                return result;
+        float fade = smoothstep(1.0 - 1.5 / lineSize, 1.0, distanceUsed / lineSize);
+        vec4 line = mix(colour, vec4(0.0), fade) * mask;
+        return direction == 1 ? result + line * (1.0 - result.a)
+                              : line + result * (1.0 - line.a);
+    }
+
+    void main() {
+        int reach = max(1, int(innerDimensions));
+        vec2 size = textureSizeOf(sourceLayer.dimensions);
+        if (passNumber == 0) {
+            vec2 nearest = vec2(DISTANCE_SCALE);
+            for (int offset = -200; offset < 200; offset++) {
+                if (offset < -reach || offset >= reach) continue;
+                float alpha = sampleTexture(sourceLayer.image,
+                    vec2(screenUv.x + float(offset) * (1.0 / 2048.0), screenUv.y)).a;
+                float far = abs(float(offset));
+                float cap = innerDimensions * 2.0;
+                nearest = min(nearest, vec2(alpha > 0.0 ? far : cap,
+                                            alpha < 0.003 ? far : cap));
             }
-            float fade = smoothstep(1.0 - 1.5 / sizeLine, 1.0,
-                                     distanceUsed / sizeLine);
-            vec4 line = mix(color, vec4(0.0), fade) * multiplier;
-            if (direction == 1) return result + line * (1.0 - result.a);
-            return line + result * (1.0 - line.a);
-        }
-        void main() {
-            int range = max(1, int(innerDimensions));
-            vec2 size = textureSizeOf(sourceLayer.dimensions);
-            if (passNumber == 0) {
-                vec2 nearest = vec2(DISTANCE_MAX);
-                for (int i = -range; i < range; i++) {
-                    float alpha = sampleTexture(sourceLayer.image,
-                        vec2(screenUv.s + float(i) / 2048.0, screenUv.t)).a;
-                    float far = abs(float(i));
-                    nearest.x = min(nearest.x, alpha > 0.0 ? far : innerDimensions * 2.0);
-                    nearest.y = min(nearest.y, alpha < 0.003 ? far : innerDimensions * 2.0);
-                }
-                gl_FragColor = vec4(packDistance(nearest.x), packDistance(nearest.y));
-            } else {
-                float stepY = (size.x / size.y) / 2048.0;
-                vec2 nearest = vec2(DISTANCE_MAX);
-                for (int i = -range; i < range; i++) {
-                    vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
-                        vec2(screenUv.s, screenUv.t + float(i) * stepY));
-                    vec2 distanceX = vec2(openDistance(stored.rg), openDistance(stored.ba));
-                    nearest = min(nearest, sqrt(distanceX * distanceX + float(i * i)));
-                }
-                vec4 original = sampleTexture(sourceLayer.image, screenUv.st);
-                vec4 result = layerLine(original, heading, innerDimensions0, innerColour,
-                                        nearest, original.a);
-                result = layerLine(result, heading1, innerDimensions1, innerColour1,
-                                   nearest, original.a);
-                gl_FragColor = result;
+            gl_FragColor = vec4(packDistance(nearest.x), packDistance(nearest.y));
+        } else {
+            vec2 nearest = vec2(DISTANCE_SCALE);
+            for (int offset = -200; offset < 200; offset++) {
+                if (offset < -reach || offset >= reach) continue;
+                vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+                    vec2(screenUv.x, screenUv.y + float(offset) * ((size.x / size.y) / 2048.0)));
+                vec2 horizontal = vec2(unpackDistance(stored.rg),
+                                       unpackDistance(stored.ba));
+                nearest = min(nearest,
+                    sqrt(horizontal * horizontal + float(offset * offset)));
             }
+            vec4 original = sampleTexture(sourceLayer.image, screenUv);
+            vec4 result = original;
+            result = applyLine(result, heading, innerDimensions0, innerColour, nearest, original.a);
+            result = applyLine(result, heading1, innerDimensions1, innerColour1, nearest, original.a);
+            gl_FragColor = result;
         }
+    }
     ]]></program>
 </effectDefinition>

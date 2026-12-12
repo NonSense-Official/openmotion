@@ -12,29 +12,32 @@
     <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
   </settings>
   <program programKind="fragment" precisionLevel="high"><![CDATA[
-    vec2 coordinatePattern() {
-      if (screenCoordinates) {
-        vec2 p = vec2(screenUv.x, 1.0 - screenUv.y) - 0.5;
-        p.x *= screenSizePixels.x / screenSizePixels.y;
-        return p;
-      }
-      vec2 pixel = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
-      return (pixel - layerCenterPixels) / length(layerSizePixels);
+
+    // Repeating stripes along a tilted axis, softened at both edges.
+    vec2 patternPoint() {
+        if (screenCoordinates) {
+            vec2 point = vec2(screenUv.x, 1.0 - screenUv.y) - 0.5;
+            point.x *= screenSizePixels.x / screenSizePixels.y;
+            return point;
+        }
+        vec2 pixelPoint = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
+        return (pixelPoint - layerCenterPixels) / length(layerSizePixels);
     }
+
     void main() {
-      vec4 origin = sampleTexture(sourceLayer.image, screenUv);
-      vec2 p = coordinatePattern();
-      float radian = tiltAngle * 0.0174533;
-      float along = p.x * sin(radian) + p.y * cos(radian);
-      float cycle = mod(along * quantity + cycleOffset, 1.0);
-      float line = smoothstep(horizontalSize, horizontalSize - softening, cycle) *
-                    smoothstep(0.0, softening, cycle);
-      if (cutOut) {
-        gl_FragColor = origin * (1.0 - line);
-      } else {
-        vec4 layer = chosenColour * line * origin.a;
-        gl_FragColor = layer + origin * (1.0 - layer.a);
-      }
+        vec4 origin = sampleTexture(sourceLayer.image, screenUv);
+        vec2 point = patternPoint();
+        float angle = tiltAngle * 0.0174533;
+        float alongAxis = dot(point, vec2(sin(angle), cos(angle)));
+        float cycle = fract(alongAxis * quantity + cycleOffset);
+        float stripe = smoothstep(horizontalSize, horizontalSize - softening, cycle)
+                     * smoothstep(0.0, softening, cycle);
+        if (cutOut) {
+            gl_FragColor = origin * (1.0 - stripe);
+        } else {
+            vec4 layer = chosenColour * stripe * origin.a;
+            gl_FragColor = layer + origin * (1.0 - layer.a);
+        }
     }
-  ]]></program>
+    ]]></program>
 </effectDefinition>

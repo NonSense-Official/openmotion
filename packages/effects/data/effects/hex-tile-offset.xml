@@ -12,51 +12,60 @@
         <toggle key="limitToLayer" label="Limit to Layer" value="false" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        const vec2 RATIO_HEX = vec2(1.0, 1.73);
-        vec2 rotateRight(vec2 point, float rad) {
-            float c = cos(rad);
-            float s = sin(rad);
-            return vec2(dot(point, vec2(c, s)), dot(point, vec2(-s, c)));
+        const vec2 CELL = vec2(1.0, 1.73);
+        vec2 spinClockwise(vec2 point, float turn) {
+            vec2 basis = vec2(cos(turn), sin(turn));
+            return vec2(dot(point, basis),
+                dot(point, vec2(-basis.y, basis.x)));
         }
-        vec2 markerTile(vec2 point) {
-            vec2 candidateA = fract(point / RATIO_HEX) * RATIO_HEX - RATIO_HEX * 0.5;
-            vec2 candidateB = fract((point - RATIO_HEX * 0.5) / RATIO_HEX) * RATIO_HEX
-                        - RATIO_HEX * 0.5;
-            vec2 fromCenter = length(candidateA) < length(candidateB) ? candidateA : candidateB;
-            return point - fromCenter;
+        vec2 nearestCellOffset(vec2 point) {
+            vec2 first = fract(point / CELL) * CELL - CELL * 0.5;
+            vec2 second = fract((point - CELL * 0.5) / CELL) * CELL
+                - CELL * 0.5;
+            return dot(first, first) < dot(second, second) ? first : second;
         }
-        float randomTile(vec2 marker) {
-            return fract(sin(mod(dot(marker, vec2(719.310, 178.233)), 3.14))
-                         * 33758.5453);
+        float cellRandom(vec2 marker) {
+            float folded = mod(dot(marker, vec2(719.310, 178.233)), 3.14);
+            return fract(sin(folded) * 33758.5453);
         }
+        vec2 gridPoint(vec2 scale, float turn, out vec2 shiftTurned) {
+            vec2 anchor = screenCoordinates ? screenUv : layerUv;
+            float aspect = screenCoordinates
+                ? screenSizePixels.x / screenSizePixels.y
+                : layerSizePixels.x / layerSizePixels.y;
+            vec2 point = anchor - vec2(0.5);
+            point.x *= aspect;
+            shiftTurned = spinClockwise(
+                shiftAmount * vec2(0.002, -0.002), -turn);
+            return spinClockwise(point / scale, turn);
+        }
+
         void main() {
-            vec4 fill = sampleTexture(sourceLayer.image, screenUv);
-            vec2 point = screenCoordinates ? screenUv - 0.5 : layerUv - 0.5;
-            point.x *= screenCoordinates ? screenSizePixels.x / screenSizePixels.y
-                                   : layerSizePixels.x / layerSizePixels.y;
-            vec2 scale = elongation * (dimensions * 0.01);
-            float angleGrid = tiltAngle * 0.0174533;
-            vec2 positionValue = rotateRight(shiftAmount * vec2(0.002, -0.002), -angleGrid);
-            point = rotateRight(point / scale, angleGrid);
-            vec2 remainderPosition = mod(positionValue, RATIO_HEX * 2.0);
-            point -= remainderPosition;
-            vec2 marker = markerTile(point) - (positionValue - remainderPosition) + 1000.0;
-            float randomX = randomTile(vec2(marker.x,
-                marker.y + 3937.7249 * (randomSeed + 0.01)));
-            float randomY = randomTile(vec2(
-                marker.x + 328.7319 + 432.7249 * (randomSeed + 0.01),
-                marker.y - 971.382));
-            vec2 offset = (vec2(randomX, randomY) - 0.5) * 2.0;
+            vec4 plain = sampleTexture(sourceLayer.image, screenUv);
+            float turn = radians(tiltAngle);
+            vec2 shiftTurned;
+            vec2 point = gridPoint(elongation * dimensions * 0.01, turn,
+                shiftTurned);
+            vec2 remainder = mod(shiftTurned, CELL * 2.0);
+            point -= remainder;
+            vec2 marker = point - nearestCellOffset(point)
+                - (shiftTurned - remainder) + 1000.0;
+            float seedStep = randomSeed + 0.01;
+            vec2 dice = vec2(
+                cellRandom(vec2(marker.x, marker.y + 3937.7249 * seedStep)),
+                cellRandom(vec2(marker.x + 328.7319 + 432.7249 * seedStep,
+                    marker.y - 971.382)));
+            vec2 offset = (dice - vec2(0.5)) * 2.0;
             offset.x *= screenSizePixels.x / screenSizePixels.y;
-            vec2 sampleUv = screenUv + offset * effectPower;
-            sampleUv = abs(fract((sampleUv - 1.0) * 0.5) * 2.0 - 1.0);
-            vec4 sampleValue = sampleTexture(sourceLayer.image, sampleUv);
+            vec2 at = screenUv + offset * effectPower;
+            at = abs(fract((at - 1.0) * 0.5) * 2.0 - 1.0);
+            vec4 shifted = sampleTexture(sourceLayer.image, at);
             if (limitToLayer) {
-                sampleValue *= fill.a;
-                gl_FragColor = fill * (1.0 - sampleValue.a) + sampleValue;
+                shifted *= plain.a;
+                gl_FragColor = plain * (1.0 - shifted.a) + shifted;
             } else {
-                gl_FragColor = sampleValue;
+                gl_FragColor = shifted;
             }
         }
-    ]]></program>
+]]></program>
 </effectDefinition>

@@ -9,26 +9,44 @@
     <numeric key="opacity" value="1" minimum="0" maximum="1" increment="0.01" label="Opacity" valueKind="percentage" />
   </settings>
   <program programKind="fragment"><![CDATA[
-    vec2 toScreen(vec2 p) { return (vec4(p, 0.0, 1.0) * layerToScreenMatrix).xy; }
-    vec2 rotateAtCenter(vec2 p, float a) {
-      float s = sin(a); float c = cos(a);
-      vec2 q = p - 0.5;
-      return vec2(q.x * c + q.y * s, -q.x * s + q.y * c) + 0.5;
-    }
-    void main() {
-      float radian = tiltAngle * 0.0174533;
-      vec2 band = rotateAtCenter(layerUv, radian);
-      float shiftPhase = cycleOffset / 10.0;
-      band.y = floor((band.y + shiftPhase) * quantity) / quantity - shiftPhase;
-      vec2 source = rotateAtCenter(band, -radian);
-      vec4 base = sampleTexture(sourceLayer.image, screenUv);
-      vec4 color = mix(base, sampleTexture(sourceLayer.image, toScreen(source)), opacity);
-      if (limitToLayer) {
-        color *= base.a;
-        gl_FragColor = base * (1.0 - color.a) + color;
-      } else {
-        gl_FragColor = color;
-      }
-    }
-  ]]></program>
+vec4 integrateSegment(sampler2D tex, vec2 centreUv, vec2 halfSpan, int taps, bool clipToCanvas) {
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < taps; i++) {
+    float u = (float(i) + 0.5) / float(taps) * 2.0 - 1.0;
+    vec2 at = centreUv + halfSpan * u;
+    float inside = clipToCanvas
+      ? step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0) : 1.0;
+    acc += sampleTexture(tex, at) * inside;
+  }
+  return acc / float(taps);
+}
+int tapsForSpan(vec2 spanUv, vec2 texelUv) {
+  return int(clamp(length(spanUv / texelUv), 1.01, 100.01));
+}
+vec2 layerPointToScreen(vec2 layerPoint) {
+  return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
+}
+
+vec2 spinAroundCentre(vec2 p, float angle) {
+  float c = cos(angle); float s = sin(angle);
+  vec2 q = p - 0.5;
+  return vec2(q.x * c + q.y * s, q.y * c - q.x * s) + 0.5;
+}
+void main() {
+  float heading = tiltAngle * 0.0174533;
+  vec2 bandSpace = spinAroundCentre(layerUv, heading);
+  float phase = cycleOffset / 10.0;
+  bandSpace.y = floor((bandSpace.y + phase) * quantity) / quantity - phase;
+  vec2 sourceLayerPoint = spinAroundCentre(bandSpace, -heading);
+  vec4 base = sampleTexture(sourceLayer.image, screenUv);
+  vec4 banded = sampleTexture(sourceLayer.image, layerPointToScreen(sourceLayerPoint));
+  vec4 colour = mix(base, banded, opacity);
+  if (limitToLayer) {
+    colour *= base.a;
+    gl_FragColor = base * (1.0 - colour.a) + colour;
+  } else {
+    gl_FragColor = colour;
+  }
+}
+]]></program>
 </effectDefinition>

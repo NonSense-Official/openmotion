@@ -16,10 +16,13 @@
   </settings>
   <program programKind="fragment" precisionLevel="high"><![CDATA[
     void main() {
-      vec2 pixel = screenUv.xy * screenSizePixels;
-      vec2 shift = vec2(sin((pixel.y + cycleOffset) / verticalGap) * verticalAmplitude,
-                        sin((pixel.x + cycleOffset) / horizontalGap) * horizontalAmplitude);
-      gl_FragColor = sampleTexture(sourceLayer.image, (pixel + shift) / screenSizePixels);
+      vec2 pixel = screenUv * screenSizePixels;
+      vec2 phase = pixel.yx + vec2(cycleOffset);
+      vec2 gaps = vec2(verticalGap, horizontalGap);
+      vec2 heights = vec2(verticalAmplitude, horizontalAmplitude);
+      vec2 shift = sin(phase / gaps) * heights;
+      vec2 at = (pixel + shift) / screenSizePixels;
+      gl_FragColor = sampleTexture(sourceLayer.image, at);
     }
-  ]]></program>
+]]></program>
 </effectDefinition>

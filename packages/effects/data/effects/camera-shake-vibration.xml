@@ -10,16 +10,21 @@
 <numeric key="depthShake" minimum="0" maximum="2000" increment="1" value="0" label="Depth Shake" />
 </settings>
 <behavior language="javascript"><![CDATA[
-function evaluateFrame(frame, layer, settings){
-  const phase=settings.patternEvolution+settings.repetitionRate;
-  const radians=settings.tiltAngle*Math.PI/180;
-  const along=motioncraftScript.simplexNoise(phase,settings.randomSeed*49235.319798)*settings.vectorMagnitude;
-  const across=motioncraftScript.simplexNoise(phase+7468.329,settings.randomSeed*19337.940385)*settings.vectorMagnitude*settings.slackAmount;
-  const depth=motioncraftScript.simplexNoise(phase+14192.277,settings.randomSeed*71401.168533)*settings.depthShake;
-  const cosA=Math.cos(radians), sinA=Math.sin(radians);
-  layer.transform.location.x+=along*cosA-across*sinA;
-  layer.transform.location.y+=along*sinA+across*cosA;
-  layer.transform.location.z+=depth;
+function evaluateFrame(frame, layer, settings) {
+  const phase = settings.patternEvolution + settings.repetitionRate;
+  const seed = settings.randomSeed;
+  const probe = (offset, salt) =>
+    motioncraftScript.simplexNoise(phase + offset, seed * salt);
+  const mainPush = probe(0, 49235.319798) * settings.vectorMagnitude;
+  const sidePush = probe(7468.329, 19337.940385)
+    * settings.vectorMagnitude * settings.slackAmount;
+  const depthPush = probe(14192.277, 71401.168533) * settings.depthShake;
+  const heading = settings.tiltAngle * Math.PI / 180;
+  const along = { x: Math.cos(heading), y: Math.sin(heading) };
+  const place = layer.transform.location;
+  place.x += mainPush * along.x - sidePush * along.y;
+  place.y += mainPush * along.y + sidePush * along.x;
+  place.z += depthPush;
   return layer;
 }
 ]]></behavior>

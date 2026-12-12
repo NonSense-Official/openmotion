@@ -45,137 +45,101 @@
         <numeric key="softening" value="1." minimum="1." maximum="10." increment="0.01" label="Softening" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec2 tilePattern(vec2 p) {
-            if (reflection) {
-                return abs(mod(p, 2.0) - 1.0);
-            }
-            return mod(p, 1.0);
-        }
+vec2 wrapSheet(vec2 p) {
+    return reflection ? abs(mod(p, 2.0) - 1.0) : mod(p, 1.0);
+}
+float sheetChannel(vec2 p) {
+    if (bumpImage == 2) return texture2D(heightMapB.image, p).g;
+    if (bumpImage == 3) return texture2D(heightMapB.image, p).r;
+    if (bumpImage == 4) return texture2D(heightMapA.image, p).b;
+    if (bumpImage == 5) return texture2D(heightMapA.image, p).g;
+    if (bumpImage == 6) return texture2D(heightMapA.image, p).r;
+    return texture2D(heightMapB.image, p).b;
+}
+float heightAt(vec2 p) {
+    if (bumpImage == 0 || bumpImage == 1) {
+        vec3 weighted = (bumpImage == 0
+            ? sampleTexture(sourceLayer.image, p)
+            : sampleTexture(compositionLayer.image, p)).rgb
+            * vec3(0.2126, 0.7152, 0.0722);
+        return sqrt(dot(weighted, weighted));
+    }
+    return sheetChannel(p);
+}
+vec3 surfaceNormal(vec2 p, vec2 stepUv, float relief) {
+    float west = heightAt(p - vec2(stepUv.x, 0.0));
+    float east = heightAt(p + vec2(stepUv.x, 0.0));
+    float south = heightAt(p - vec2(0.0, stepUv.y));
+    float north = heightAt(p + vec2(0.0, stepUv.y));
+    vec3 tangentX = normalize(vec3(stepUv.x * 2.0, 0.0, (east - west) * relief));
+    vec3 tangentY = normalize(vec3(0.0, stepUv.y * 2.0, (north - south) * relief));
+    return normalize(cross(tangentX, tangentY));
+}
+vec4 shadeSurface(vec4 fill, vec3 surfacePoint, vec3 normal, vec4 lightColour, vec4 glossColourValue) {
+    float steepFade = 1.0 - clamp((normal.z - 0.2) / 0.1, 0.0, 1.0);
+    steepFade = steepFade * steepFade * (3.0 - 2.0 * steepFade);
+    if (surfaceShading == 0) return fill * steepFade;
+    if (surfaceShading >= 3 && surfaceShading <= 5) {
+        return vec4(normal * 0.5 + 0.5, 1.0) * steepFade;
+    }
+    if (surfaceShading != 1 && surfaceShading != 2) return vec4(0.0);
+    vec3 lamp = vec3(heading.x * 0.5, -heading.y * 0.5, heightAngle * 2.0) / 1000.0;
+    vec3 towardLamp = surfaceShading == 1 ? normalize(lamp - surfacePoint) : normalize(lamp);
+    float facing = dot(normal, towardLamp);
+    vec3 diffuse = fill.rgb * (ambientLight + lightColour.rgb * facing * (1.0 - ambientLight));
+    vec3 lit = diffuse * forceLevel;
+    float glint = abs(pow(facing, highlightStrength));
+    vec3 finished = mix(lit * (1.0 - glossLevel * 0.1), glossColourValue.rgb, glossLevel * glint);
+    return vec4(finished, fill.a);
+}
+vec4 lampMarker(vec4 result, float aspect) {
+    vec2 offset = screenUv - (layerCenterUv + vec2(heading.x, -heading.y) / 2000.0);
+    offset.x *= aspect;
+    float dist = length(offset);
+    float haloT = clamp(max(0.0, 0.02 - dist) / 0.001, 0.0, 1.0);
+    float coreT = clamp(max(0.0, 0.01 - dist) / 0.0005, 0.0, 1.0);
+    float halo = 0.5 * haloT * haloT * (3.0 - 2.0 * haloT);
+    float core = coreT * coreT * (3.0 - 2.0 * coreT);
+    return mix(mix(result, vec4(0.0, 0.0, 0.0, 1.0), halo), vec4(1.0), core);
+}
 
-        vec2 transformPattern(vec2 coord, float aspect) {
-            float radians = tiltAngle * 0.0174533;
-            vec2 axisScale = vec2(sizeFactor) * elongation;
-
-            vec2 local = coord - shiftAmount * vec2(1.0, -1.0) / 1000.0 - 0.5;
-            float stretchedX = local.x * aspect;
-            vec2 rotated = vec2(
-                stretchedX * cos(radians) + local.y * sin(radians),
-                local.y * cos(radians) - stretchedX * sin(radians)
-            );
-            vec2 scaled = vec2(rotated.x / aspect, rotated.y) / axisScale;
-            return scaled * (1.0 - 5.0 / screenSizePixels) + 0.5;
-        }
-
-        float sheetHeight(vec2 p) {
-            if (bumpImage == 2) return texture2D(heightMapB.image, p).g;
-            if (bumpImage == 3) return texture2D(heightMapB.image, p).r;
-            if (bumpImage == 4) return texture2D(heightMapA.image, p).b;
-            if (bumpImage == 5) return texture2D(heightMapA.image, p).g;
-            if (bumpImage == 6) return texture2D(heightMapA.image, p).r;
-            return texture2D(heightMapB.image, p).b;
-        }
-
-        float readHeight(vec2 p) {
-            vec3 luminanceWeights = vec3(0.2126, 0.7152, 0.0722);
-            if (bumpImage == 0) {
-                return length(sampleTexture(sourceLayer.image, p).xyz * luminanceWeights);
-            }
-            if (bumpImage == 1) {
-                return length(sampleTexture(compositionLayer.image, p).xyz * luminanceWeights);
-            }
-            return sheetHeight(p);
-        }
-
-        vec4 lightSurface(vec4 fill, vec3 pointOnSurface, vec3 normal) {
-            float fade = smoothstep(30.0, 9.0, 1.0) * smoothstep(0.3, 0.2, normal.z);
-
-            if (surfaceShading == 0) {
-                return fill * fade;
-            }
-            if (surfaceShading >= 3 && surfaceShading <= 5) {
-                return vec4(normal * 0.5 + 0.5, 1.0) * fade;
-            }
-            if (surfaceShading != 1 && surfaceShading != 2) {
-                return vec4(0.0);
-            }
-
-            vec3 lamp = vec3(heading.x / 2.0, -heading.y / 2.0,
-                             heightAngle * 2.0) / 1000.0;
-            vec3 lampDirection = surfaceShading == 1
-                ? normalize(lamp - pointOnSurface)
-                : normalize(lamp);
-            float facing = dot(normal, lampDirection);
-
-            vec3 diffusePart = fill.rgb * (ambientLight
-                               + chosenColour.rgb * facing * (1.0 - ambientLight));
-            vec3 lit = diffusePart * forceLevel;
-            float highlight = abs(pow(facing, highlightStrength));
-            vec3 resultRgb = mix(lit * (1.0 - glossLevel * 0.1),
-                                 glossColour.rgb, glossLevel * highlight);
-            return vec4(resultRgb, fill.a);
-        }
-
-        void main() {
-            float aspect = screenSizePixels.x / screenSizePixels.y;
-            vec2 patternUv;
-            vec2 neighbourStep;
-
-            if (bumpImage == 0 || bumpImage == 1) {
-                patternUv = (vec4(screenUv, 0.0, 1.0) * screenToLayerMatrix).xy;
-                patternUv = transformPattern(patternUv, aspect);
-                patternUv = mod(tilePattern(patternUv), 1.0);
-                patternUv = (vec4(patternUv, 0.0, 1.0) * layerToScreenMatrix).xy;
-                patternUv = layerCenterUv
-                            + (patternUv - layerCenterUv) * trimAmount;
-                neighbourStep = bumpImage == 0
-                    ? vec2(softening) / textureSizeOf(sourceLayer.dimensions)
-                    : vec2(softening) / compositionLayer.dimensions;
-            } else {
-                bool sheetA = bumpImage == 4 || bumpImage == 5 || bumpImage == 6;
-                vec2 sheetSize = sheetA ? heightMapA.dimensions : heightMapB.dimensions;
-                patternUv = (vec4(screenUv, 0.0, 1.0) * screenToLayerMatrix).xy;
-                patternUv *= layerSizePixels / sheetSize;
-                patternUv = tilePattern(transformPattern(patternUv, 1.0));
-                neighbourStep = vec2(softening) / sheetSize;
-            }
-
-            float hCentre = readHeight(patternUv);
-            float hLeft = readHeight(patternUv - vec2(neighbourStep.x, 0.0));
-            float hRight = readHeight(patternUv + vec2(neighbourStep.x, 0.0));
-            float hUp = readHeight(patternUv + vec2(0.0, neighbourStep.y));
-            float hDown = readHeight(patternUv - vec2(0.0, neighbourStep.y));
-
-            float relief = verticalSize / 10.0;
-            vec3 across = normalize(vec3(neighbourStep.x * 2.0, 0.0,
-                                         (hRight - hLeft) * relief));
-            vec3 upward = normalize(vec3(0.0, neighbourStep.y * 2.0,
-                                         (hUp - hDown) * relief));
-            vec3 normal = normalize(cross(across, upward));
-
-            vec4 fill = filledOutput == 0
-                ? sampleTexture(compositionLayer.image, screenUv)
-                : filledOutput == 1
-                    ? sampleTexture(sourceLayer.image, screenUv)
-                    : fillColour;
-
-            vec3 pointOnSurface = vec3(screenUv - 0.5, hCentre * relief);
-            vec4 shaded = lightSurface(fill, pointOnSurface, normal);
-            vec4 result = shaded * sampleTexture(sourceLayer.image, screenUv).a;
-
-            if (guidesVisible) {
-                vec2 fromLamp = screenUv
-                    - (layerCenterUv + vec2(heading.x / 2.0, -heading.y / 2.0) / 1000.0);
-                fromLamp.x *= aspect;
-                float lampDist = length(fromLamp);
-                float halo = 0.5 * smoothstep(0.0, 0.05,
-                                              max(0.0, 0.02 - lampDist) / 0.02);
-                float core = smoothstep(0.0, 0.05,
-                                        max(0.0, 0.01 - lampDist) / 0.01);
-                result = mix(mix(result, vec4(0.0, 0.0, 0.0, 1.0), halo),
-                             vec4(1.0), core);
-            }
-
-            gl_FragColor = result;
-        }
-    ]]></program>
+vec2 placePattern(vec2 coord, float aspect) {
+    float angle = tiltAngle * 0.0174533;
+    mat2 turn = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+    vec2 centred = coord - shiftAmount * vec2(1.0, -1.0) / 1000.0 - 0.5;
+    centred.x *= aspect;
+    vec2 turned = turn * centred;
+    vec2 scaled = vec2(turned.x / aspect, turned.y) / (vec2(sizeFactor) * elongation);
+    return scaled * (1.0 - 5.0 / screenSizePixels) + 0.5;
+}
+void main() {
+    float aspect = screenSizePixels.x / screenSizePixels.y;
+    vec2 patternUv;
+    vec2 stepUv;
+    if (bumpImage == 0 || bumpImage == 1) {
+        vec2 layerPoint = (vec4(screenUv, 0.0, 1.0) * screenToLayerMatrix).xy;
+        patternUv = mod(wrapSheet(placePattern(layerPoint, aspect)), 1.0);
+        patternUv = (vec4(patternUv, 0.0, 1.0) * layerToScreenMatrix).xy;
+        patternUv = layerCenterUv + (patternUv - layerCenterUv) * trimAmount;
+        stepUv = vec2(softening) / (bumpImage == 0
+            ? textureSizeOf(sourceLayer.dimensions) : compositionLayer.dimensions);
+    } else {
+        bool sheetA = bumpImage == 4 || bumpImage == 5 || bumpImage == 6;
+        vec2 sheetSize = sheetA ? heightMapA.dimensions : heightMapB.dimensions;
+        vec2 layerPoint = (vec4(screenUv, 0.0, 1.0) * screenToLayerMatrix).xy;
+        patternUv = wrapSheet(placePattern(layerPoint * layerSizePixels / sheetSize, 1.0));
+        stepUv = vec2(softening) / sheetSize;
+    }
+    float relief = verticalSize / 10.0;
+    vec3 normal = surfaceNormal(patternUv, stepUv, relief);
+    vec4 fill = filledOutput == 0 ? sampleTexture(compositionLayer.image, screenUv)
+              : filledOutput == 1 ? sampleTexture(sourceLayer.image, screenUv)
+              : fillColour;
+    vec3 surfacePoint = vec3(screenUv - 0.5, heightAt(patternUv) * relief);
+    vec4 result = shadeSurface(fill, surfacePoint, normal, chosenColour, glossColour)
+                * sampleTexture(sourceLayer.image, screenUv).a;
+    if (guidesVisible) result = lampMarker(result, aspect);
+    gl_FragColor = result;
+}
+]]></program>
 </effectDefinition>

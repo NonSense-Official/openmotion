@@ -5,26 +5,38 @@
         <vector3 key="turnAngle" label="Turn Angle" valueKind="rotationAngles" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec3 turnAround(vec3 direction, vec3 axis, float angle) {
-            vec4 quat = vec4(axis * sin(angle * 0.5), cos(angle * 0.5));
-            return direction + 2.0 * cross(quat.xyz, cross(quat.xyz, direction) + quat.w * direction);
-        }
-        void main() {
-            vec2 uv = layerUv;
-            float longitude = uv.x * 6.283185307179586;
-            float height = uv.y * 2.0 - 1.0;
-            float ring = sqrt(max(0.0, 1.0 - height * height));
-            vec3 direction = vec3(cos(longitude) * ring, sin(longitude) * ring, height);
-            direction = (vec4(direction, 0.0) * facing).xyz;
-            vec3 angles = turnAngle * 0.0174533;
-            direction = turnAround(direction, vec3(0.0, 0.0, 1.0), -angles.z);
-            direction = turnAround(direction, vec3(1.0, 0.0, 0.0), -angles.x);
-            direction = turnAround(direction, vec3(0.0, 1.0, 0.0), -angles.y);
-            vec2 sourceUv = vec2(fract(atan(direction.y, direction.x) / 6.283185307179586),
-                                 0.5 + direction.z * 0.5);
-            vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
-            vec2 screenPoint = (vec4(sourceUv, 0.0, 1.0) * layerToScreenMatrix).xy;
-            gl_FragColor = sampleTexture(sourceLayer.image, screenPoint) * inside.x * inside.y;
-        }
-    ]]></program>
+    vec3 swingAround(vec3 direction, vec3 axis, float turn) {
+      float halfTurn = turn * 0.5;
+      vec3 swing = axis * sin(halfTurn);
+      vec3 crossed = cross(swing, direction)
+        + cos(halfTurn) * direction;
+      return direction + 2.0 * cross(swing, crossed);
+    }
+    vec3 orientDirection(vec3 direction) {
+      vec3 turned = (vec4(direction, 0.0) * facing).xyz;
+      vec3 angles = turnAngle * 0.0174533;
+      turned = swingAround(turned, vec3(0.0, 0.0, 1.0), -angles.z);
+      turned = swingAround(turned, vec3(1.0, 0.0, 0.0), -angles.x);
+      turned = swingAround(turned, vec3(0.0, 1.0, 0.0), -angles.y);
+      return turned;
+    }
+    vec4 sampleLayerPoint(vec2 point) {
+      vec2 at = (vec4(point, 0.0, 1.0) * layerToScreenMatrix).xy;
+      return sampleTexture(sourceLayer.image, at);
+    }
+
+    void main() {
+      float longitude = layerUv.x * 6.283185307179586;
+      float height = layerUv.y * 2.0 - 1.0;
+      float ring = sqrt(max(0.0, 1.0 - height * height));
+      vec3 direction = vec3(cos(longitude) * ring,
+        sin(longitude) * ring, height);
+      vec3 turned = orientDirection(direction);
+      vec2 source = vec2(
+        fract(atan(turned.y, turned.x) / 6.283185307179586),
+        0.5 + turned.z * 0.5);
+      vec2 inside = step(vec2(0.0), layerUv) * step(layerUv, vec2(1.0));
+      gl_FragColor = sampleLayerPoint(source) * inside.x * inside.y;
+    }
+]]></program>
 </effectDefinition>

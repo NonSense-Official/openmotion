@@ -1,4 +1,5 @@
 import { sharedRuntimeState as runtime } from '../state/runtime-shared.js';
+import { shiftLayerKeyframes } from '../geometry/geometry.js';
 
 export function initRuntimeLayersEditOps() {
   function copyLayer(layer) {
@@ -165,6 +166,10 @@ export function initRuntimeLayersEditOps() {
       target.endTime = playhead;
 
       const elapsedInside = playhead - startsAt;
+      // Keyframe time is relative to the layer start, so the later
+      // half shifts its keyframes back by the split offset to keep
+      // them at the same timeline position.
+      shiftLayerKeyframes(laterHalf, -elapsedInside / 1000);
       if (target.inTime != null || target.outTime != null || target.src || target.fillVideo) {
         laterHalf.inTime = (target.inTime || 0) + elapsedInside;
         target.outTime = (target.inTime || 0) + elapsedInside;

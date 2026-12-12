@@ -4,9 +4,8 @@
 <numeric key="revolutionsPerMinute" value="60.0" minimum="-3600.0" maximum="3600.0" increment="1" label="Revolutions per Minute" marks="-1800,-900,-480,-240,-120,-60,-30,0,30,60,120,240,480,900,1800" valueKind="revolutionsPerMinute" />
 </settings>
 <behavior language="javascript"><![CDATA[
-function evaluateFrame(frame, layer, settings){
-  const turned=layer.transform.angle+settings.revolutionsPerMinute;
-  layer.transform.angle=turned;
+function evaluateFrame(frame, layer, settings) {
+  layer.transform.angle += settings.revolutionsPerMinute;
   return layer;
 }
 ]]></behavior>

@@ -68,7 +68,7 @@ export function initMoveTransform() {
   const {
     log,
     snapshot,
-    playheadSeconds,
+    layerLocalSeconds,
     activeSpec,
     currentLayer,
     ensureTransform,
@@ -115,7 +115,7 @@ export function initMoveTransform() {
     const button = document.getElementById('mcMtKfBtn');
     if (!button) return;
     const property = activeProperty();
-    const time = playheadSeconds();
+    const time = layerLocalSeconds(currentLayer());
     const present = Boolean(property && property.kfs
       && property.kfs.some((entry) => Math.abs(Number(entry.t) - time) < 0.002));
     button.classList.toggle('active', present);
@@ -177,7 +177,8 @@ export function initMoveTransform() {
       log('[KEYFRAME] No keyframe on the active property');
       return;
     }
-    const now = playheadSeconds();
+    const layer = currentLayer();
+    const now = layerLocalSeconds(layer);
     const candidates = property.kfs.filter((entry) => (
       direction < 0 ? Number(entry.t) < now - 0.005 : Number(entry.t) > now + 0.005
     ));
@@ -188,7 +189,9 @@ export function initMoveTransform() {
         : (Number(entry.t) < Number(best.t) ? entry : best)
     ));
 
-    const targetMs = Math.round(Number(target.t) * 1000);
+    const targetMs = Math.round(
+      ((layer && layer.startTime) || 0) + Number(target.t) * 1000,
+    );
     if (internal.seek) internal.seek(targetMs);
     else {
       internal.playheadTimeMs = targetMs;
@@ -222,13 +225,13 @@ export function initMoveTransform() {
     const layer = currentLayer();
     if (!layer || !layer.transform) return;
     const property = activeProperty();
-    const time = playheadSeconds();
+    const time = layerLocalSeconds(layer);
     const present = property && property.kfs
       && property.kfs.some((entry) => Math.abs(Number(entry.t) - time) < 0.002);
     if (present) {
-      if (internal.removeKeyframeAtPlayhead) internal.removeKeyframeAtPlayhead(activePropertyKey());
+      if (internal.removeKeyframeAtPlayhead) internal.removeKeyframeAtPlayhead(activePropertyKey(), layer);
     } else if (internal.insertKeyframe) {
-      internal.insertKeyframe(activePropertyKey());
+      internal.insertKeyframe(activePropertyKey(), layer);
     }
     refreshKeyframeButton();
     drawGizmo();
@@ -274,20 +277,45 @@ export function initMoveTransform() {
     drawGizmo();
   };
 
-  window.mcOnRender = function () {
+  const previousRenderHandler = window.mcOnRender;
+  window.mcOnRender = function (timeMs) {
+    if (typeof previousRenderHandler === 'function') previousRenderHandler(timeMs);
     drawGizmo();
     if (panel.classList.contains('on')) refreshKeyframeButton();
   };
 
-  setInterval(() => {
-    const previewStage = document.getElementById('mc-preview-stage');
-    if (previewStage && lockButton && lockButton.parentElement !== previewStage) {
-      previewStage.appendChild(lockButton);
-      refreshLockButton();
+  // The gizmo must follow the playhead while playing, evaluated at the
+  // current playhead time every frame, not only on the 300 ms interval or
+  // when a render hook happens to fire. The same loop catches selection
+  // changes (Select All, Cancel, Deselect All) within one frame so stale
+  // outlines never linger after the selection changes.
+  let lastSelectionSignature = '';
+  let lastPlayheadMs = -1;
+  function gizmoFrameLoop() {
+    const selectedIds = internal.selectedLayerIds;
+    const signature = selectedIds ? [...selectedIds].join(',') : '';
+    const playheadMs = internal.playheadTimeMs || 0;
+    if (internal.isPlaying || signature !== lastSelectionSignature || playheadMs !== lastPlayheadMs) {
+      lastSelectionSignature = signature;
+      lastPlayheadMs = playheadMs;
       drawGizmo();
     }
-    if (internal.selectedLayerIds) refreshMultiBar();
-    drawGizmo();
+    requestAnimationFrame(gizmoFrameLoop);
+  }
+  requestAnimationFrame(gizmoFrameLoop);
+
+  setInterval(() => {
+    try {
+      const previewStage = document.getElementById('mc-preview-stage');
+      if (previewStage && lockButton && lockButton.parentElement !== previewStage) {
+        previewStage.appendChild(lockButton);
+        refreshLockButton();
+      }
+      if (internal.selectedLayerIds) refreshMultiBar();
+    } finally {
+      // A bar refresh failure must never skip the gizmo redraw.
+      drawGizmo();
+    }
   }, 300);
   window.addEventListener('resize', drawGizmo);
 }

@@ -12,9 +12,12 @@
     <media key="sourceLayer" sourceKind="layerContent" />
   </settings>
   <program programKind="fragment"><![CDATA[
+
+    // Retired test pattern: brightness breathes on a one-radian-per-second cycle.
     void main() {
-      float pulse = 0.5 + 0.5 * sin(timeSeconds);
-      gl_FragColor = sampleTexture(sourceLayer.image, screenUv) * pulse;
+        vec4 layerPixel = sampleTexture(sourceLayer.image, screenUv);
+        float brightness = 0.5 - 0.5 * cos(timeSeconds + 1.5707963);
+        gl_FragColor = vec4(layerPixel.rgb * brightness, layerPixel.a * brightness);
     }
-  ]]></program>
+    ]]></program>
 </effectDefinition>

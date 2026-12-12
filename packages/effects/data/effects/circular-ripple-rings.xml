@@ -10,21 +10,26 @@
         <numeric key="edgeSoftness" value="0.1" minimum="0.001" maximum="1.0" increment="0.001" label="Edge Softness" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        void main() {
-            vec2 origin = layerCenterUv + vec2(middlePoint.x, -middlePoint.y) / 1000.0;
+        vec2 ripplePoint() {
+            vec2 hub = layerCenterUv
+                + vec2(middlePoint.x, -middlePoint.y) * 0.001;
             float squash = screenSizePixels.y / screenSizePixels.x;
-            vec2 radial = screenUv - origin;
-            radial.y *= squash;
-            float distance = length(radial);
-
-            float band = radialReach * edgeSoftness * 0.5;
-            float innerEdge = max(0.0, radialReach - band);
-            float outerEdge = max(innerEdge + 0.00001, radialReach + band);
-            float envelope = smoothstep(outerEdge, innerEdge, distance);
-            float wave = sin((distance * repetitionRate + cycleOffset) * 6.28318);
-            radial += normalize(radial) * wave * effectPower * 0.5 * envelope;
-            radial.y /= squash;
-            gl_FragColor = sampleTexture(sourceLayer.image, radial + origin);
+            vec2 spoke = screenUv - hub;
+            spoke.y *= squash;
+            float radius = sqrt(dot(spoke, spoke));
+            float halfBand = radialReach * edgeSoftness * 0.5;
+            float inner = max(radialReach - halfBand, 0.0);
+            float outer = max(radialReach + halfBand, inner + 0.00001);
+            float gate = 1.0 - smoothstep(inner, outer, radius);
+            float crest = sin((radius * repetitionRate + cycleOffset)
+                * 6.28318);
+            vec2 direction = radius > 0.0 ? spoke / radius : vec2(0.0);
+            spoke += direction * crest * gate * effectPower * 0.5;
+            spoke.y /= squash;
+            return hub + spoke;
+        }
+        void main() {
+            gl_FragColor = sampleTexture(sourceLayer.image, ripplePoint());
         }
 ]]></program>
 </effectDefinition>

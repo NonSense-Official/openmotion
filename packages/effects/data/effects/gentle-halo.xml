@@ -18,28 +18,30 @@
 <renderPass />
 </renderPasses>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-float luminanceOf(vec3 rgb){return dot(rgb,vec3(0.2126,0.7152,0.0722));}
-vec3 screenBlend(vec3 base,vec3 top){return 1.-((1.-base)*(1.-top));}
-void main(){
-  vec4 tex=sampleTexture(sourceLayer.image,screenUv);
-  vec4 blurred=sampleTexture(blurBuffer.image,screenUv);
-  vec4 adjusted=blurred;
-  adjusted.rgb=min(adjusted.rgb*lightness,vec3(1.0));
-  float luminance=min(1.0,luminanceOf(adjusted.rgb)*lightness);
-  vec4 glow=mix(adjusted,luminance*chosenColour,mixAmount);
-  glow.rgb=mix(glow.rgb,vec3(luminance),luminance*brightAreas);
-  glow.rgb*=mix(vec3(1.0),glow.rgb,tonalContrast);
-  vec4 inside=glow*opacity;
-  vec4 result=saturate(vec4(screenBlend(tex.rgb/tex.a,inside.rgb),1.0)*tex.a);
-  if(outerHaloGlow>0.){
-    vec4 compColor=sampleTexture(compositionLayer.image,screenUv);
-    vec4 outsideGlow=mix(blurred,chosenColour*luminanceOf(blurred.rgb),mixAmount);
-    vec4 outside=vec4(screenBlend(compColor.rgb/max(0.000001,compColor.a),
-                                   outsideGlow.rgb/max(0.000001,outsideGlow.a)),1.0)*compColor.a;
-    vec4 mixed=mix(result,outside,outerHaloGlow*(blurred.a*2.));
-    result=mixed*(1.-result.a)+result;
-  }
-  gl_FragColor=result;
+float levelOf(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 screenOver(vec3 base, vec3 top) { return base + top - base * top; }
+void main() {
+    vec4 base = sampleTexture(sourceLayer.image, screenUv);
+    vec4 blurred = sampleTexture(blurBuffer.image, screenUv);
+    vec4 adjusted = blurred;
+    adjusted.rgb = min(adjusted.rgb * lightness, vec3(1.0));
+    float level = min(1.0, levelOf(adjusted.rgb) * lightness);
+    vec4 glow = mix(adjusted, vec4(level * chosenColour.rgb, level), mixAmount);
+    glow.rgb = mix(glow.rgb, vec3(level), level * brightAreas);
+    glow.rgb *= mix(vec3(1.0), glow.rgb, tonalContrast);
+    vec4 inside = glow * opacity;
+    vec3 baseStraight = base.rgb / max(base.a, 0.000001);
+    vec4 result = clamp(vec4(screenOver(baseStraight, inside.rgb), 1.0) * base.a, 0.0, 1.0);
+    if (outerHaloGlow > 0.0) {
+        vec4 comp = sampleTexture(compositionLayer.image, screenUv);
+        vec4 outsideGlow = mix(blurred, vec4(chosenColour.rgb * levelOf(blurred.rgb), levelOf(blurred.rgb)), mixAmount);
+        vec3 compStraight = comp.rgb / max(comp.a, 0.000001);
+        vec3 glowStraight = outsideGlow.rgb / max(outsideGlow.a, 0.000001);
+        vec4 outside = vec4(screenOver(compStraight, glowStraight), 1.0) * comp.a;
+        vec4 mixed = mix(result, outside, outerHaloGlow * blurred.a * 2.0);
+        result = mixed * (1.0 - result.a) + result;
+    }
+    gl_FragColor = result;
 }
 ]]></program>
 </effectDefinition>

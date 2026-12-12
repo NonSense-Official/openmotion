@@ -23,111 +23,126 @@
     <numeric key="shiftAmount2" value="0.0" minimum="-1" maximum="1" label="Shift Amount" increment="0.001" snapPoints="1" marks="1" />
   </settings>
   <program programKind="fragment" precisionLevel="high"><![CDATA[
-    vec3 wrap289(vec3 x) { return x - floor(x / 289.0) * 289.0; }
-    vec4 wrap289(vec4 x) { return x - floor(x / 289.0) * 289.0; }
-    vec4 random289(vec4 x) { return wrap289((x * 34.0 + 1.0) * x); }
-    float noise(vec3 point) {
-      vec2 constant = vec2(1.0 / 6.0, 1.0 / 3.0);
-      vec3 cell = floor(point + dot(point, vec3(constant.y)));
-      vec3 start = point - cell + dot(cell, vec3(constant.x));
-      vec3 order = step(start.yzx, start.xyz);
-      vec3 opposite = 1.0 - order;
-      vec3 step1 = min(order.xyz, opposite.zxy);
-      vec3 step2 = max(order.xyz, opposite.zxy);
-      vec3 angle1 = start - step1 + constant.x;
-      vec3 angle2 = start - step2 + constant.y;
-      vec3 angle3 = start - 0.5;
-      cell = wrap289(cell);
-      vec4 hash = random289(random289(random289(
-        cell.z + vec4(0.0, step1.z, step2.z, 1.0)) +
-        cell.y + vec4(0.0, step1.y, step2.y, 1.0)) +
-        cell.x + vec4(0.0, step1.x, step2.x, 1.0));
-      vec3 scaleHash = vec3(0.285714285714, -0.928571428571, 0.142857142857);
-      vec4 remainder = hash - 49.0 * floor(hash * scaleHash.z * scaleHash.z);
-      vec4 column = floor(remainder * scaleHash.z);
-      vec4 row = floor(remainder - 7.0 * column);
-      vec4 hx = column * scaleHash.x + scaleHash.y;
-      vec4 hy = row * scaleHash.x + scaleHash.y;
-      vec4 height = 1.0 - abs(hx) - abs(hy);
-      vec4 b0 = vec4(hx.xy, hy.xy);
-      vec4 b1 = vec4(hx.zw, hy.zw);
-      vec4 sign0 = floor(b0) * 2.0 + 1.0;
-      vec4 sign1 = floor(b1) * 2.0 + 1.0;
-      vec4 shiftHeight = -step(height, vec4(0.0));
-      vec4 a0 = b0.xzyw + sign0.xzyw * shiftHeight.xxyy;
-      vec4 a1 = b1.xzyw + sign1.xzyw * shiftHeight.zzww;
-      vec3 direction0 = vec3(a0.xy, height.x);
-      vec3 direction1 = vec3(a0.zw, height.y);
-      vec3 direction2 = vec3(a1.xy, height.z);
-      vec3 direction3 = vec3(a1.zw, height.w);
-      vec4 normalizer = 1.79284291400159 - 0.85373472095314 *
-        vec4(dot(direction0, direction0), dot(direction1, direction1), dot(direction2, direction2), dot(direction3, direction3));
-      direction0 *= normalizer.x; direction1 *= normalizer.y;
-      direction2 *= normalizer.z; direction3 *= normalizer.w;
-      vec4 weight = max(0.6 - vec4(dot(start, start), dot(angle1, angle1),
-                                  dot(angle2, angle2), dot(angle3, angle3)), 0.0);
+    float fold289(float value) {
+      return value - floor(value / 289.0) * 289.0;
+    }
+    float permuteValue(float value) {
+      return fold289((value * 34.0 + 1.0) * value);
+    }
+    float cornerHash(vec3 cell, vec3 step) {
+      float hashed = permuteValue(cell.z + step.z);
+      hashed = permuteValue(hashed + cell.y + step.y);
+      return permuteValue(hashed + cell.x + step.x);
+    }
+    float cornerContribution(float hash, vec3 offset) {
+      float remainder = hash - 49.0 * floor(hash / 49.0);
+      float column = floor(remainder / 7.0);
+      float row = floor(remainder - 7.0 * column);
+      vec2 gradient = vec2(column, row) * (2.0 / 7.0) - 13.0 / 14.0;
+      float height = 1.0 - abs(gradient.x) - abs(gradient.y);
+      float fold = height <= 0.0 ? -1.0 : 0.0;
+      vec2 signs = floor(gradient) * 2.0 + 1.0;
+      vec3 direction = vec3(gradient + signs * fold, height);
+      float normalizer = 1.79284291400159
+        - 0.85373472095314 * dot(direction, direction);
+      direction *= normalizer;
+      float weight = max(0.6 - dot(offset, offset), 0.0);
       weight *= weight;
-      return 42.0 * dot(weight * weight,
-        vec4(dot(direction0, start), dot(direction1, angle1),
-             dot(direction2, angle2), dot(direction3, angle3)));
+      return weight * weight * dot(direction, offset);
     }
-    float surge(vec2 p, vec2 parallax, float time) {
-      float value = 0.0;
-      float amplitude = 0.5;
-      for (int i = 0; i < int(detailLayers); i++) {
-        value += amplitude * abs(noise(vec3(p, time)));
-        p = p * 2.0 + parallax;
-        amplitude *= 0.5;
+    float simplexField(vec3 point) {
+      float skew = dot(point, vec3(1.0 / 3.0));
+      vec3 cell = floor(point + skew);
+      vec3 start = point - cell + dot(cell, vec3(1.0 / 6.0));
+      vec3 order = step(start.yzx, start.xyz);
+      vec3 opposite = vec3(1.0) - order;
+      vec3 step1 = min(order, opposite.zxy);
+      vec3 step2 = max(order, opposite.zxy);
+      vec3 wrappedCell = vec3(fold289(cell.x), fold289(cell.y),
+        fold289(cell.z));
+      float total = cornerContribution(
+        cornerHash(wrappedCell, vec3(0.0)), start);
+      total += cornerContribution(cornerHash(wrappedCell, step1),
+        start - step1 + 1.0 / 6.0);
+      total += cornerContribution(cornerHash(wrappedCell, step2),
+        start - step2 + 1.0 / 3.0);
+      total += cornerContribution(cornerHash(wrappedCell, vec3(1.0)),
+        start - 0.5);
+      return 42.0 * total;
+    }
+    float layeredSurge(vec2 point, vec2 parallax, float moment) {
+      float total = 0.0;
+      float weight = 0.5;
+      vec2 walk = point;
+      for (int step = 0; step < 9; step++) {
+        if (step >= int(detailLayers)) break;
+        total += weight * abs(simplexField(vec3(walk, moment)));
+        walk = walk * 2.0 + parallax;
+        weight *= 0.5;
       }
-      return value;
+      return total;
     }
-    float offset(vec2 p, vec2 parallax, float time) {
-      return (surge(p, parallax, time) + shiftAmount2 - 0.25) * effectPower * 2.0;
+
+    float displacementAt(vec2 point, vec2 parallax, float moment) {
+      return (layeredSurge(point, parallax, moment) + shiftAmount2 - 0.25)
+        * effectPower * 2.0;
     }
-    vec2 rotateOrigin(vec2 p, float a) {
-      float s = sin(a); float c = cos(a);
-      return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+    vec2 spinAroundOrigin(vec2 point, float turn) {
+      vec2 basis = vec2(cos(turn), sin(turn));
+      return vec2(dot(point, vec2(basis.x, -basis.y)),
+        dot(point, vec2(basis.y, basis.x)));
     }
     void main() {
-      vec2 p = screenCoordinates ? screenUv : layerUv;
-      p.x *= screenCoordinates ? screenSizePixels.x / screenSizePixels.y
-                         : layerSizePixels.x / layerSizePixels.y;
-      p += shiftAmount * vec2(-1.0, 1.0) / 500.0;
-      vec2 parallax = depthShift * vec2(-1.0, 1.0) / 100.0;
-      vec2 scaleValue = elongation < 0.0 ? vec2(sizeFactor - elongation, sizeFactor)
-                                 : vec2(sizeFactor, sizeFactor + elongation);
-      vec2 sampleValue = p - 0.5;
+      vec2 anchor = screenCoordinates ? screenUv : layerUv;
+      float aspect = screenCoordinates
+        ? screenSizePixels.x / screenSizePixels.y
+        : layerSizePixels.x / layerSizePixels.y;
+      vec2 field = vec2(anchor.x * aspect, anchor.y)
+        + shiftAmount * vec2(-0.002, 0.002);
+      vec2 parallax = depthShift * vec2(-0.01, 0.01);
+      vec2 scaleValue = elongation < 0.0
+        ? vec2(sizeFactor - elongation, sizeFactor)
+        : vec2(sizeFactor, sizeFactor + elongation);
+      vec2 samplePoint = field - vec2(0.5);
       if (limitSamplingAxis) {
-        if (heading == 0) sampleValue = vec2(0.0, p.y - 0.5);
-        else if (heading == 1) sampleValue = vec2(p.x - 0.5, 0.0);
-        else if (heading == 5) sampleValue = vec2(0.0, length(p - 0.5));
-        else if (heading != 2 && heading != 4)
-          sampleValue = vec2(abs(atan(p.x - 0.5, p.y - 0.5) / 6.28318) * 2.0, 0.0);
+        if (heading == 0) samplePoint = vec2(0.0, field.y - 0.5);
+        else if (heading == 1) samplePoint = vec2(field.x - 0.5, 0.0);
+        else if (heading == 5) {
+          samplePoint = vec2(0.0, length(field - vec2(0.5)));
+        } else if (heading != 2 && heading != 4) {
+          samplePoint = vec2(
+            abs(atan(field.x - 0.5, field.y - 0.5) / 6.28318) * 2.0,
+            0.0);
+        }
       }
-      float primary = offset((sampleValue - 0.5) * scaleValue + 0.5, parallax,
-                            patternEvolution + 7391.935 * randomSeed);
-      vec2 source = screenCoordinates ? screenUv : layerUv;
+
+      float primary = displacementAt((samplePoint - vec2(0.5)) * scaleValue + vec2(0.5), parallax,
+        patternEvolution + 7391.935 * randomSeed);
+      vec2 source = anchor;
       if (heading == 0) {
         source.x += primary;
       } else if (heading == 1) {
         source.y += primary;
       } else if (heading == 2 || heading == 4) {
-        float second = offset(sampleValue * scaleValue + 0.5, parallax,
-                              patternEvolution + 3937.7249 * (randomSeed + 6.3379));
+        float second = displacementAt(samplePoint * scaleValue + vec2(0.5), parallax,
+          patternEvolution + 3937.7249 * (randomSeed + 6.3379));
         if (heading == 2) {
           source += vec2(primary, second);
         } else {
           source += normalize(source - 0.5) * primary;
-          source = rotateOrigin(source, second);
+          source = spinAroundOrigin(source, second);
         }
-      } else if (heading == 5) {
-        source = rotateOrigin(source, primary);
       } else {
-        source += normalize(source - 0.5) * primary;
+        if (heading == 5) {
+          source = spinAroundOrigin(source, primary);
+        } else {
+          source += normalize(source - 0.5) * primary;
+        }
       }
-      if (!screenCoordinates)
+      if (!screenCoordinates) {
         source = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
+      }
       gl_FragColor = sampleTexture(sourceLayer.image, source);
     }
-  ]]></program>
+]]></program>
 </effectDefinition>

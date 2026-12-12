@@ -7,21 +7,30 @@
 <toggle key="reverseOutput" value="false" label="Reverse Output" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-float lumaSample(vec2 uv){ return dot(sampleTexture(sourceLayer.image,uv).rgb,vec3(0.2126,0.7152,0.0722)); }
-void main(){
- vec2 d=softening/textureSizeOf(sourceLayer.dimensions);
- float a=lumaSample(screenUv+vec2(-d.x,d.y));
- float b=lumaSample(screenUv+vec2(0.0,d.y));
- float c=lumaSample(screenUv+vec2(d.x,d.y));
- float e=lumaSample(screenUv+vec2(-d.x,0.0));
- float f=lumaSample(screenUv+vec2(d.x,0.0));
- float g=lumaSample(screenUv+vec2(-d.x,-d.y));
- float h=lumaSample(screenUv+vec2(0.0,-d.y));
- float i=lumaSample(screenUv+vec2(d.x,-d.y));
- vec2 grad=vec2((c+3.333*f+i)-(a+3.333*e+g),(a+3.333*b+c)-(g+3.333*h+i));
- float strength=clamp(length(grad)*3.0-cutoffLevel,0.0,1.0);
- vec4 base=sampleTexture(sourceLayer.image,screenUv);
- gl_FragColor=reverseOutput?vec4(vec3(1.0-strength),1.0)*base.a:vec4(vec3(strength),1.0)*base;
+float lumaAt(vec2 uv) {
+    return dot(sampleTexture(sourceLayer.image, uv).rgb,
+               vec3(0.2126, 0.7152, 0.0722));
 }
+float edgeStrength() {
+    vec2 stepUv = softening / textureSizeOf(sourceLayer.dimensions);
+    vec2 gradient = vec2(0.0);
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            if (dx == 0 && dy == 0) continue;
+            float axial = (dx == 0 || dy == 0) ? 3.333 : 1.0;
+            float sample = lumaAt(screenUv + vec2(float(dx), float(dy)) * stepUv);
+            gradient += sample * axial * vec2(float(dx), float(dy));
+        }
+    }
+    return clamp(length(gradient) * 3.0 - cutoffLevel, 0.0, 1.0);
+}
+vec4 edgeOutput() {
+    float edge = edgeStrength();
+    vec4 base = sampleTexture(sourceLayer.image, screenUv);
+    return reverseOutput ? vec4(vec3(1.0 - edge), 1.0) * base.a
+                         : vec4(vec3(edge), 1.0) * base;
+}
+
+void main() { gl_FragColor = edgeOutput(); }
 ]]></program>
 </effectDefinition>

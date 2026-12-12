@@ -12,23 +12,31 @@
 <repeat setting="passCount" />
 <renderPasses><renderPass writesTo="downsampleBuffer1" /><renderPass writesTo="downsampleBuffer2" /><renderPass writesTo="horizontalBlurBuffer" /><renderPass /></renderPasses>
 <program programKind="fragment"><![CDATA[
-vec4 lineAverage(sampler2D tex,vec2 uv,vec2 dir,float reach,vec2 texSize){
- float steps=clamp(length(dir/max(1.0/ texSize,vec2(1e-6))),2.01,100.01);
- int n=int(steps);
- vec4 sum=sampleTexture(tex,uv);
- for(int i=1;i<n;i++){
-  vec2 off=dir*(float(i)/float(n-1));
-  sum+=sampleTexture(tex,uv+off)+sampleTexture(tex,uv-off);
- }
- return sum/float(n*2-1);
+vec4 evenLine(sampler2D tex, vec2 uv, vec2 halfSpan, vec2 texSize) {
+  float spanPixels = clamp(length(halfSpan * texSize), 2.01, 100.01);
+  int halfTaps = int(spanPixels);
+  vec4 acc = sampleTexture(tex, uv);
+  for (int i = 1; i < halfTaps; i++) {
+    vec2 off = halfSpan * (float(i) / float(halfTaps - 1));
+    acc += sampleTexture(tex, uv + off) + sampleTexture(tex, uv - off);
+  }
+  return acc / float(halfTaps * 2 - 1);
 }
-void main(){
- if(effectPower<=0.005){ gl_FragColor=sampleTexture(sourceLayer.image,screenUv); return; }
- float reach=effectPower*0.25/passCount;
- if(passNumber==0) gl_FragColor=sampleTexture(sourceLayer.image,screenUv);
- else if(passNumber==1) gl_FragColor=sampleTexture(downsampleBuffer1.image,screenUv);
- else if(passNumber==2) gl_FragColor=lineAverage(downsampleBuffer2.image,screenUv.st,vec2(reach,0.0),reach,vec2(downsampleBuffer2.dimensions));
- else gl_FragColor=lineAverage(horizontalBlurBuffer.image,screenUv.st,vec2(0.0,-reach),reach,vec2(horizontalBlurBuffer.dimensions));
+void main() {
+  if (effectPower <= 0.005 || passNumber == 0) {
+    gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
+    return;
+  }
+  float reach = effectPower * 0.25 / passCount;
+  if (passNumber == 1) {
+    gl_FragColor = sampleTexture(downsampleBuffer1.image, screenUv);
+  } else if (passNumber == 2) {
+    gl_FragColor = evenLine(downsampleBuffer2.image, screenUv.st,
+                            vec2(reach, 0.0), vec2(downsampleBuffer2.dimensions));
+  } else {
+    gl_FragColor = evenLine(horizontalBlurBuffer.image, screenUv.st,
+                            vec2(0.0, -reach), vec2(horizontalBlurBuffer.dimensions));
+  }
 }
 ]]></program>
 </effectDefinition>

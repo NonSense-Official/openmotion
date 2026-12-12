@@ -2,7 +2,7 @@ import {
   EASING_GROUPS, readEasingValue, groupForValue, easingLabel
 } from './curve-editor-easing.js';
 import {
-  editor, elementById, playheadSeconds, internalFunction,
+  editor, elementById, layerLocalSeconds, internalFunction,
   animatedProperty, segmentAtPlayhead, writeEasing
 } from './curve-editor-model.js';
 
@@ -147,7 +147,7 @@ export function syncPanel() {
     return;
   }
   if (warning) warning.style.display = 'none';
-  const now = playheadSeconds();
+  const now = layerLocalSeconds();
   const onKeyframe = property.kfs.some((frame) => Math.abs(Number(frame.t) - now) < 0.002);
   if (keyframeIcon) {
     keyframeIcon.src = onKeyframe ? './icons/icon-050.svg' : './icons/icon-007.svg';

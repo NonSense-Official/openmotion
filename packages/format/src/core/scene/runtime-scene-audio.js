@@ -9,11 +9,11 @@ export function initRuntimeSceneAudio() {
     return Boolean(media && runtime.isVideoMedia(media.name || resolved, media));
   }
 
-  function layerGainAt(layer, progress) {
+  function layerGainAt(layer, channelTimeSec) {
     if (!layer || layer.gain == null) return 1;
     let value;
     try {
-      value = evaluateChannel(layer.gain, progress);
+      value = evaluateChannel(layer.gain, channelTimeSec);
     } catch {
       return 1;
     }
@@ -23,9 +23,10 @@ export function initRuntimeSceneAudio() {
 
   function buildAudioTrack(layer, offsetMs, url) {
     const gainPoints = [];
+    const durationSec = Math.max(0, (layer.endTime - layer.startTime) / 1000);
     for (let step = 0; step <= 16; step += 1) {
       const progress = step / 16;
-      gainPoints.push([progress, layerGainAt(layer, progress)]);
+      gainPoints.push([progress, layerGainAt(layer, progress * durationSec)]);
     }
     return {
       url,

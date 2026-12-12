@@ -12,43 +12,38 @@
         <range key="overshootAmount" value="2.0" minimum="0.5" maximum="2.0" label="Overshoot Amount" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float cellHash(vec2 cell) {
-            return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
-        }
 
-        float channelGain(vec2 cell, float clock, float period, float phase) {
-            float value = cellHash(cell * (mod(clock, period) + phase));
-            if (extremeValues) {
-                value = step(0.5, value);
-            }
-            return mix(1.0 - effectPower, 1.0 - effectPower + effectPower * overshootAmount, value);
-        }
+    // Same block-gain idea as the field variant, with a scalar elongation
+    // that stretches one axis depending on its sign.
+    float tileValue(vec2 cell) {
+        vec2 scrambled = fract(cell * vec2(0.1713, 0.1319));
+        scrambled += dot(scrambled, scrambled.yx + 27.43);
+        return fract((scrambled.x + scrambled.y) * scrambled.y);
+    }
 
-        void main() {
-            vec4 base = sampleTexture(sourceLayer.image, screenUv);
+    float tileGain(vec2 cell, float clock, float period, float phase) {
+        float rolled = tileValue(cell * (mod(clock, period) + phase));
+        float shaped = extremeValues ? step(0.5, rolled) : rolled;
+        float low = 1.0 - effectPower;
+        return mix(low, low + effectPower * overshootAmount, shaped);
+    }
 
-            vec2 pixelPos = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
-            vec2 layerPos = (floor(pixelPos) - layerCenterPixels - shiftAmount
-                             + vec2(1234.23, 5678.56)) / layerSizePixels;
-
-            vec2 blockSpan = elongation < 0.0
-                ? vec2(dimensions - elongation, dimensions)
-                : vec2(dimensions, dimensions + elongation);
-            vec2 cellsPerUnit = vec2(150.0) / blockSpan;
-            vec2 cell = floor(layerPos * cellsPerUnit) / cellsPerUnit;
-
-            float clock = freezeMotion ? 1.0 : timeSeconds;
-            vec3 gain;
-            if (singleColour) {
-                gain = vec3(channelGain(cell, clock, 2.8, 2.7));
-            } else {
-                gain = vec3(
-                    channelGain(cell, clock, 4.7, 2.87),
-                    channelGain(cell, clock, 2.8, 1.55),
-                    channelGain(cell, clock, 3.25, 6.271)
-                );
-            }
-            gl_FragColor = vec4(gain, 1.0) * base;
-        }
+    void main() {
+        vec4 base = sampleTexture(sourceLayer.image, screenUv);
+        vec2 pixelPoint = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
+        vec2 relative = (floor(pixelPoint) - layerCenterPixels - shiftAmount
+                         + vec2(1234.23, 5678.56)) / layerSizePixels;
+        vec2 span = elongation < 0.0 ? vec2(dimensions - elongation, dimensions)
+                                     : vec2(dimensions, dimensions + elongation);
+        vec2 density = 150.0 / span;
+        vec2 cell = floor(relative * density) / density;
+        float clock = freezeMotion ? 1.0 : timeSeconds;
+        vec3 gain = singleColour
+            ? vec3(tileGain(cell, clock, 2.8, 2.7))
+            : vec3(tileGain(cell, clock, 4.7, 2.87),
+                   tileGain(cell, clock, 2.8, 1.55),
+                   tileGain(cell, clock, 3.25, 6.271));
+        gl_FragColor = base * vec4(gain, 1.0);
+    }
     ]]></program>
 </effectDefinition>

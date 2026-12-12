@@ -16,42 +16,43 @@
         <range key="renderQuality" value="150.0" minimum="10.0" maximum="800.0" increment="1" label="Render Quality" marks="150" />
     </settings>
     <program programKind="fragment"><![CDATA[
-        vec4 markLight(vec4 result, vec2 direction, vec4 colorValue, float radius, float strong) {
-            vec2 v = vec2(direction.x * screenSizePixels.x / screenSizePixels.y, direction.y);
-            float remainder = max(0.0, radius - length(v)) / radius;
-            return mix(result, colorValue, strong * smoothstep(0.0, 0.05, remainder - result.a));
-        }
-        void main() {
-            vec2 centerLight = layerCenterUv + vec2(lightAmount.x, -lightAmount.y) / 1000.0;
-            vec2 direction = screenUv - centerLight;
-            vec2 stepValue = normalize(direction) * min(dimensions, length(direction));
-            int count = int(renderQuality);
-            float highest = 0.0;
-            float stack = 0.0;
-            int nearest = count;
-            vec4 base = sampleTexture(sourceLayer.image, screenUv.st);
-            int i = 1;
-            while (i < count) {
-                vec2 coordinate = screenUv.st - stepValue * (float(i) / float(count - 1));
-                vec2 inside = step(vec2(0.0), coordinate) * step(coordinate, vec2(1.0));
-                float a = sampleTexture(sourceLayer.image, coordinate).a * inside.x * inside.y;
-                highest = max(highest, a);
-                if (a > 0.5) nearest = min(nearest, i);
-                float contribution = a * solidFillAmount * 0.25;
-                stack = 1.0 - (1.0 - stack) * (1.0 - contribution);
-                i++;
-            }
-            float saturation = mix(stack, highest, solidFillAmount);
-            float distanceValue = fadeMethod == 0
-                ? float(nearest) / float(count)
-                : clamp(dot(screenUv - layerCenterUv, stepValue) / dot(stepValue, stepValue), 0.0, 1.0);
-            vec4 shadow = chosenColour * opacity * (1.0 - distanceValue * fadeAmount) * saturation;
-            vec4 result = mix(shadow, base, base.a * filledOutput);
-            if (guidesVisible) {
-                result = markLight(result, direction, vec4(0.0, 0.0, 0.0, 1.0), 0.0197, 0.5);
-                result = markLight(result, direction, vec4(1.0), 0.0195, 1.0);
-            }
-            gl_FragColor = result;
-        }
+float ramp(float edge0, float edge1, float x) {
+    float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+vec4 lightMarker(vec4 result, vec2 direction, vec4 colour, float radius, float strength) {
+    vec2 scaled = vec2(direction.x * screenSizePixels.x / screenSizePixels.y, direction.y);
+    float remainder = max(0.0, radius - length(scaled)) / radius;
+    return mix(result, colour, strength * ramp(0.0, 0.05, remainder - result.a));
+}
+void main() {
+    vec2 lightCentre = layerCenterUv + vec2(lightAmount.x, -lightAmount.y) / 1000.0;
+    vec2 direction = screenUv - lightCentre;
+    vec2 reach = normalize(direction + vec2(0.000001)) * min(dimensions, length(direction));
+    int count = int(renderQuality);
+    float strongest = 0.0;
+    float clearShare = 1.0;
+    int nearest = count;
+    vec4 base = sampleTexture(sourceLayer.image, screenUv.st);
+    for (int i = 1; i < count; i++) {
+        vec2 point = screenUv.st - reach * (float(i) / float(count - 1));
+        vec2 insidePair = step(vec2(0.0), point) * step(point, vec2(1.0));
+        float a = sampleTexture(sourceLayer.image, point).a * insidePair.x * insidePair.y;
+        strongest = max(strongest, a);
+        if (a > 0.5 && nearest == count) nearest = i;
+        clearShare *= 1.0 - a * solidFillAmount * 0.25;
+    }
+    float saturation = mix(1.0 - clearShare, strongest, solidFillAmount);
+    float dist = fadeMethod == 0 ? float(nearest) / float(count)
+        : clamp(dot(screenUv - layerCenterUv, reach) / dot(reach, reach), 0.0, 1.0);
+    vec4 shadow = chosenColour * (opacity * (1.0 - dist * fadeAmount) * saturation);
+    vec4 result = mix(shadow, base, base.a * filledOutput);
+    if (guidesVisible) {
+        result = lightMarker(result, direction, vec4(0.0, 0.0, 0.0, 1.0), 0.0197, 0.5);
+        result = lightMarker(result, direction, vec4(1.0), 0.0195, 1.0);
+    }
+    gl_FragColor = result;
+}
 ]]></program>
 </effectDefinition>

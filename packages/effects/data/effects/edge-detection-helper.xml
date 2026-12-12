@@ -7,22 +7,30 @@
 <toggle key="reverseOutput" value="false" label="Reverse Output" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-float brightAt(vec2 uv){ return dot(sampleTexture(sourceLayer.image,uv).rgb,vec3(0.2126,0.7152,0.0722)); }
-void main(){
- vec2 stepUv=softening/textureSizeOf(sourceLayer.dimensions);
- float nw=brightAt(screenUv+vec2(-stepUv.x,stepUv.y));
- float n=brightAt(screenUv+vec2(0.0,stepUv.y));
- float ne=brightAt(screenUv+vec2(stepUv.x,stepUv.y));
- float w=brightAt(screenUv+vec2(-stepUv.x,0.0));
- float e=brightAt(screenUv+vec2(stepUv.x,0.0));
- float sw=brightAt(screenUv+vec2(-stepUv.x,-stepUv.y));
- float s=brightAt(screenUv+vec2(0.0,-stepUv.y));
- float se=brightAt(screenUv+vec2(stepUv.x,-stepUv.y));
- float gx=(ne+3.333*e+se)-(nw+3.333*w+sw);
- float gy=(nw+3.333*n+ne)-(sw+3.333*s+se);
- float edge=clamp(length(vec2(gx,gy))*3.0-cutoffLevel,0.0,1.0);
- vec4 base=sampleTexture(sourceLayer.image,screenUv);
- gl_FragColor=reverseOutput?vec4(vec3(1.0-edge),1.0)*base.a:vec4(vec3(edge),1.0)*base;
+float lumaAt(vec2 uv) {
+    return dot(sampleTexture(sourceLayer.image, uv).rgb,
+               vec3(0.2126, 0.7152, 0.0722));
 }
+float edgeStrength() {
+    vec2 stepUv = softening / textureSizeOf(sourceLayer.dimensions);
+    vec2 gradient = vec2(0.0);
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            if (dx == 0 && dy == 0) continue;
+            float axial = (dx == 0 || dy == 0) ? 3.333 : 1.0;
+            float sample = lumaAt(screenUv + vec2(float(dx), float(dy)) * stepUv);
+            gradient += sample * axial * vec2(float(dx), float(dy));
+        }
+    }
+    return clamp(length(gradient) * 3.0 - cutoffLevel, 0.0, 1.0);
+}
+vec4 edgeOutput() {
+    float edge = edgeStrength();
+    vec4 base = sampleTexture(sourceLayer.image, screenUv);
+    return reverseOutput ? vec4(vec3(1.0 - edge), 1.0) * base.a
+                         : vec4(vec3(edge), 1.0) * base;
+}
+
+void main() { gl_FragColor = edgeOutput(); }
 ]]></program>
 </effectDefinition>

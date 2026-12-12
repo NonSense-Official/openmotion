@@ -65,7 +65,7 @@ export function renderColorFill(host, layer) {
 
   function keyframeHere() {
     const track = layer.fillColorKeyable || layer.transform?.fillColor;
-    const seconds = (app.playheadTimeMs || 0) / 1000;
+    const seconds = (app.playheadTimeMs || 0) / 1000 - (layer.startTime || 0) / 1000;
     return Boolean(track?.kfs?.some((frame) => Math.abs(Number(frame.t) - seconds) < 0.002));
   }
 

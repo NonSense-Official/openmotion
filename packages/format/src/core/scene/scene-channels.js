@@ -1,9 +1,11 @@
 import { resolveEasingFunction } from '../easing/easing.js';
 
 // Runtime animated channels: { value: [...], kfs: [{ t, v, e, easing }] }
-// where t is normalized to the layer span. The native project document
-// stores the same data as { value, keyframes: [{ time, value, easing }] };
-// conversion lives in ../native/native-project.js.
+// where t is in seconds relative to the layer start, so extending the
+// layer end never moves existing keyframes. The native project document
+// stores the same data as { value, keyframes: [{ time, value, easing }] }
+// with time in the same layer-relative seconds; conversion and the
+// legacy normalized-time migration live in ../native/native-project.js.
 
 function fixedChannel(value) {
   return { value, kfs: [] };
@@ -16,7 +18,7 @@ function copyFrameValues(values, destination) {
   return destination;
 }
 
-function evaluateChannelInto(channel, timeNorm, outBuffer = [0, 0, 0, 0]) {
+function evaluateChannelInto(channel, timeSeconds, outBuffer = [0, 0, 0, 0]) {
   if (!channel) {
     outBuffer[0] = 0;
     return outBuffer;
@@ -27,23 +29,23 @@ function evaluateChannelInto(channel, timeNorm, outBuffer = [0, 0, 0, 0]) {
     return copyFrameValues(channel.value, outBuffer);
   }
 
-  if (timeNorm <= frames[0].t) {
+  if (timeSeconds <= frames[0].t) {
     return copyFrameValues(frames[0].v, outBuffer);
   }
-  if (timeNorm >= frames[frames.length - 1].t) {
+  if (timeSeconds >= frames[frames.length - 1].t) {
     return copyFrameValues(frames[frames.length - 1].v, outBuffer);
   }
 
   const segmentIndex = frames
     .slice(0, -1)
-    .findIndex((frame, index) => timeNorm >= frame.t && timeNorm <= frames[index + 1].t);
+    .findIndex((frame, index) => timeSeconds >= frame.t && timeSeconds <= frames[index + 1].t);
   if (segmentIndex < 0) {
     return copyFrameValues(frames[0].v, outBuffer);
   }
   const startFrame = frames[segmentIndex];
   const endFrame = frames[segmentIndex + 1];
   const span = endFrame.t - startFrame.t;
-  let blend = span > 1e-9 ? (timeNorm - startFrame.t) / span : 1;
+  let blend = span > 1e-9 ? (timeSeconds - startFrame.t) / span : 1;
   const easing = resolveEasingFunction(endFrame.e);
   if (easing) blend = easing(blend);
 
@@ -54,17 +56,83 @@ function evaluateChannelInto(channel, timeNorm, outBuffer = [0, 0, 0, 0]) {
   return outBuffer;
 }
 
-function evaluateChannel(channel, timeNorm) {
-  return evaluateChannelInto(channel, timeNorm, []);
+function evaluateChannel(channel, timeSeconds) {
+  return evaluateChannelInto(channel, timeSeconds, []);
 }
 
-function evaluateScalarChannel(channel, timeNorm) {
-  return evaluateChannel(channel, timeNorm)[0];
+function evaluateScalarChannel(channel, timeSeconds) {
+  return evaluateChannel(channel, timeSeconds)[0];
+}
+
+function layerDurationSeconds(layer) {
+  if (!layer) return 0;
+  const durationMs = layer.durationMs
+    || (layer.endTime !== undefined && layer.startTime !== undefined
+      ? layer.endTime - layer.startTime
+      : 0);
+  return durationMs > 0 ? durationMs / 1000 : 0;
+}
+
+// Channel evaluation time for a shaped layer progress (0..1 after the
+// speed curve, reverse, freeze, and frame-step shaping). Multiplying by
+// the layer duration keeps the shaped mapping while keyframe times stay
+// in absolute layer-relative seconds.
+function channelTimeSeconds(layer, progress) {
+  return (Number(progress) || 0) * layerDurationSeconds(layer);
+}
+
+// Every animated channel owned by a layer, including effect parameters,
+// shape properties, and the keyable border/shadow/corner/fill channels.
+// Gradient stop positions are not channels and are never included.
+function collectLayerChannels(layer) {
+  const channels = [];
+  if (!layer) return channels;
+  const add = (channel) => {
+    if (channel && Array.isArray(channel.kfs)) channels.push(channel);
+  };
+  for (const channel of Object.values(layer.transform || {})) add(channel);
+  add(layer.gain);
+  add(layer.size);
+  add(layer.startAngle);
+  add(layer.endAngle);
+  add(layer.strokeKeyable);
+  add(layer.shadowKeyable);
+  add(layer.cornerRadiusKeyable);
+  add(layer.fillColorKeyable);
+  add(layer.pointsKeyable);
+  for (const property of Object.values(layer.shapeProps || {})) {
+    add(property?.channel || property);
+  }
+  for (const effect of layer.effects || []) {
+    for (const parameter of effect.params || []) add(parameter.channel);
+  }
+  return channels;
+}
+
+function shiftLayerKeyframes(layer, deltaSeconds) {
+  if (!deltaSeconds) return;
+  for (const channel of collectLayerChannels(layer)) {
+    for (const frame of channel.kfs) frame.t += deltaSeconds;
+  }
+  for (const child of layer.children || []) shiftLayerKeyframes(child, deltaSeconds);
+}
+
+function scaleLayerKeyframes(layer, ratio) {
+  if (!(ratio > 0) || ratio === 1) return;
+  for (const channel of collectLayerChannels(layer)) {
+    for (const frame of channel.kfs) frame.t *= ratio;
+  }
+  for (const child of layer.children || []) scaleLayerKeyframes(child, ratio);
 }
 
 export {
   fixedChannel,
   evaluateChannel,
   evaluateChannelInto,
-  evaluateScalarChannel
+  evaluateScalarChannel,
+  layerDurationSeconds,
+  channelTimeSeconds,
+  collectLayerChannels,
+  shiftLayerKeyframes,
+  scaleLayerKeyframes
 };

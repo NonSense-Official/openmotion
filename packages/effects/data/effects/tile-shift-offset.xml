@@ -11,32 +11,45 @@
     <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
   </settings>
   <program programKind="fragment" precisionLevel="high"><![CDATA[
-    float randomCell(vec2 cell) {
-      float wave = mod(dot(cell, vec2(719.310, 178.233)), 3.14);
-      return fract(sin(wave) * 33758.5453);
+    float cellRandom(vec2 cell) {
+      float folded = mod(dot(cell, vec2(719.310, 178.233)), 3.14);
+      return fract(sin(folded) * 33758.5453);
     }
-    void main() {
-      vec2 p;
+    vec2 spinClockwise(vec2 point, float turn) {
+      vec2 basis = vec2(cos(turn), sin(turn));
+      return vec2(dot(point, basis),
+        dot(point, vec2(-basis.y, basis.x)));
+    }
+    vec2 mirrorWrap(vec2 point) {
+      return abs(mod(point - 1.0, 2.0) - 1.0);
+    }
+    vec2 gridAnchor() {
+      vec2 flipped = vec2(screenUv.x, 1.0 - screenUv.y);
       if (screenCoordinates) {
-        p = vec2(screenUv.x, 1.0 - screenUv.y) - 0.5;
-        p.x *= screenSizePixels.x / screenSizePixels.y;
-        p -= shiftAmount / 1200.0;
-      } else {
-        vec2 pixel = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
-        p = (pixel - layerCenterPixels) / length(layerSizePixels) - shiftAmount / 1200.0;
+        vec2 point = flipped - vec2(0.5);
+        point.x *= screenSizePixels.x / screenSizePixels.y;
+        return point - shiftAmount / 1200.0;
       }
-      float radian = tiltAngle * 0.0174533;
-      vec2 tilt = vec2(p.x * sin(radian) + p.y * cos(radian),
-                         -p.x * cos(radian) + p.y * sin(radian));
-      vec2 cell = vec2(floor(tilt.x * quantity / elongation.y),
-                      floor(tilt.y * quantity / elongation.x));
-      vec2 directionRandom = vec2(
-        randomCell(vec2(cell.x, cell.y + 3937.7249 * randomSeed)),
-        randomCell(vec2(cell.x + 328.7319 + 432.7249 * randomSeed, cell.y - 971.382)));
-      vec2 source = screenUv + (directionRandom - 0.5) * 2.0 * effectPower;
-      source = abs(mod(source - 1.0, 2.0) - 1.0);
-      float originAlpha = sampleTexture(sourceLayer.image, screenUv).a;
-      gl_FragColor = sampleTexture(sourceLayer.image, source) * originAlpha;
+      vec2 pixel = flipped * screenSizePixels;
+      return (pixel - layerCenterPixels) / length(layerSizePixels)
+        - shiftAmount / 1200.0;
     }
-  ]]></program>
+
+    void main() {
+      vec2 point = gridAnchor();
+      float turn = tiltAngle * 0.0174533;
+      vec2 tilted = vec2(
+        point.x * sin(turn) + point.y * cos(turn),
+        -point.x * cos(turn) + point.y * sin(turn));
+      vec2 cell = vec2(floor(tilted.x * quantity / elongation.y), floor(tilted.y * quantity / elongation.x));
+      vec2 dice = vec2(
+        cellRandom(vec2(cell.x, cell.y + 3937.7249 * randomSeed)),
+        cellRandom(vec2(cell.x + 328.7319 + 432.7249 * randomSeed,
+          cell.y - 971.382)));
+      vec2 at = mirrorWrap(screenUv
+        + (dice - vec2(0.5)) * 2.0 * effectPower);
+      float ownAlpha = sampleTexture(sourceLayer.image, screenUv).a;
+      gl_FragColor = sampleTexture(sourceLayer.image, at) * ownAlpha;
+    }
+]]></program>
 </effectDefinition>

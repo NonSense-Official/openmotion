@@ -19,50 +19,96 @@
 <renderPass />
 </renderPasses>
 <program programKind="fragment"><![CDATA[
-vec2 packDistance(float v){
-  highp vec2 enc=fract(vec2(1.0,255.0)*v);
-  enc.x-=enc.y/255.0;
-  return enc;
+const float DIST_FAR = 16383.0;
+vec2 storeDistance(float dist) {
+    float scaled = clamp(dist / DIST_FAR, 0.0, 1.0) * 255.0;
+    float coarse = floor(scaled);
+    return vec2(coarse / 255.0, scaled - coarse);
 }
-float unpackDistance(vec2 v){return dot(v,vec2(1.0,1.0/255.0))*16383.0;}
-void main(){
-  vec2 imgSize=textureSizeOf(sourceLayer.dimensions);
-  float scaledRadius=radialReach*length(imgSize)/length(vec2(1024,1024));
-  int reach=max(1,int(scaledRadius));
-  vec2 texel=1.0/imgSize;
-  if(passNumber==0){
-    vec2 nearest=vec2(16383.0);
-    for(int i=-reach;i<0;i++){
-      float a=sampleTexture(sourceLayer.image,vec2(screenUv.s+float(i)*texel.x,screenUv.t)).a;
-      nearest.x=min(nearest.x,a<0.003?abs(float(i)):scaledRadius*2.0);
+float loadDistance(vec2 stored) {
+    return (stored.x + stored.y / 255.0) * DIST_FAR;
+}
+vec2 horizontalDistances(float reach, int span, vec2 texel) {
+    vec2 nearest = vec2(DIST_FAR);
+    for (int step = -span; step < span; step++) {
+        float dx = float(step);
+        float alpha = sampleTexture(sourceLayer.image,
+            vec2(screenUv.s + dx * texel.x, screenUv.t)).a;
+        nearest.x = min(nearest.x, alpha > 0.0 ? abs(dx) : reach * 2.0);
+        nearest.y = min(nearest.y, alpha < 0.003 ? abs(dx) : reach * 2.0);
     }
-    for(int i=0;i<reach;i++){
-      float a=sampleTexture(sourceLayer.image,vec2(screenUv.s+float(i)*texel.x,screenUv.t)).a;
-      nearest.y=min(nearest.y,a<0.003?abs(float(i)):scaledRadius*2.0);
+    return nearest;
+}
+vec2 verticalDistances(int span, vec2 texel) {
+    vec2 nearest = vec2(DIST_FAR);
+    for (int step = -span; step < span; step++) {
+        float dy = float(step);
+        vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+            vec2(screenUv.s, screenUv.t + dy * texel.y));
+        nearest.x = min(nearest.x,
+            length(vec2(loadDistance(stored.rg), abs(dy))));
+        nearest.y = min(nearest.y,
+            length(vec2(loadDistance(stored.ba), abs(dy))));
     }
-    gl_FragColor=vec4(packDistance(nearest.x/16383.0),packDistance(nearest.y/16383.0));
-    return;
-  }
-  vec4 quadrant=vec4(16383.0);
-  for(int i=-reach;i<reach;i++){
-    vec4 packed=sampleTexture(horizontalDistanceBuffer.image,vec2(screenUv.s,screenUv.t+float(i)*texel.y));
-    vec2 horizontal=vec2(unpackDistance(packed.rg),unpackDistance(packed.ba));
-    vec2 diagonal=vec2(length(vec2(horizontal.x,abs(float(i)))),length(vec2(horizontal.y,abs(float(i)))));
-    if(i<0) quadrant.zw=min(quadrant.zw,diagonal);
-    else quadrant.xy=min(quadrant.xy,diagonal);
-  }
-  vec4 shaped=smoothstep(0.0,1.0,quadrant/scaledRadius);
-  vec3 slope=(vec3(-1.,1.,-1.)*shaped.x+vec3(1.,1.,-1.)*shaped.y
-             +vec3(-1.,-1.,-1.)*shaped.z+vec3(1.,-1.,-1.)*shaped.w)/4.0;
-  vec3 normal=normalize(slope);
-  float diffuseAngle=diffuseLightTilt*0.0174533, specularAngle=specularHighlightTilt*0.0174533;
-  vec3 diffuseLight=vec3(cos(diffuseAngle),-sin(diffuseAngle),-diffuseLightHeightAngle);
-  vec3 specularLight=vec3(cos(specularAngle),-sin(specularAngle),-specularHighlightHeightAngle);
-  vec4 original=sampleTexture(sourceLayer.image,screenUv.st);
-  vec4 diffuse=diffuseLightColour*dot(normal,normalize(diffuseLight))*diffuseLightForce*original.a;
-  vec4 specular=specularHighlightColour*pow(dot(normal,normalize(specularLight)),specularCoefficientValue)*specularHighlightForce*original.a;
-  vec4 result=diffuse+original*(1.0-diffuse.a);
-  gl_FragColor=specular+result*(1.0-specular.a);
+    return nearest;
+}
+
+void main() {
+    vec2 dims = textureSizeOf(sourceLayer.dimensions);
+    float scaledRadius = radialReach * length(dims)
+        / length(vec2(1024.0, 1024.0));
+    int span = max(1, int(scaledRadius));
+    vec2 texel = 1.0 / dims;
+    if (passNumber == 0) {
+        // Nearest empty texel to the left (rg) and to the right (ba).
+        vec2 nearest = vec2(DIST_FAR);
+        for (int step = -span; step < span; step++) {
+            float alpha = sampleTexture(sourceLayer.image,
+                vec2(screenUv.s + float(step) * texel.x, screenUv.t)).a;
+            if (alpha >= 0.003) continue;
+            if (step < 0) nearest.x = min(nearest.x, abs(float(step)));
+            else nearest.y = min(nearest.y, abs(float(step)));
+        }
+        nearest = min(nearest, vec2(scaledRadius * 2.0));
+        gl_FragColor = vec4(storeDistance(nearest.x),
+                            storeDistance(nearest.y));
+        return;
+    }
+    // Quadrant distances to empty space: xy from rows below, zw from above.
+    vec4 quadrant = vec4(DIST_FAR);
+    for (int step = -span; step < span; step++) {
+        vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+            vec2(screenUv.s, screenUv.t + float(step) * texel.y));
+        vec2 horizontal = vec2(loadDistance(stored.rg),
+                               loadDistance(stored.ba));
+        vec2 diagonal = vec2(
+            length(vec2(horizontal.x, abs(float(step)))),
+            length(vec2(horizontal.y, abs(float(step)))));
+        if (step < 0) quadrant.zw = min(quadrant.zw, diagonal);
+        else quadrant.xy = min(quadrant.xy, diagonal);
+    }
+    vec4 shaped = smoothstep(0.0, 1.0, quadrant / scaledRadius);
+    vec3 slope = vec3(
+        (-shaped.x + shaped.y - shaped.z + shaped.w) * 0.25,
+        (shaped.x + shaped.y - shaped.z - shaped.w) * 0.25,
+        -(shaped.x + shaped.y + shaped.z + shaped.w) * 0.25);
+    vec3 normal = normalize(slope);
+    float diffuseAngle = diffuseLightTilt * 0.0174533;
+    float specularAngle = specularHighlightTilt * 0.0174533;
+    vec3 diffuseLight = vec3(cos(diffuseAngle), -sin(diffuseAngle),
+                             -diffuseLightHeightAngle);
+    vec3 specularLight = vec3(cos(specularAngle), -sin(specularAngle),
+                              -specularHighlightHeightAngle);
+    vec4 original = sampleTexture(sourceLayer.image, screenUv.st);
+    vec4 diffuse = diffuseLightColour
+        * dot(normal, normalize(diffuseLight))
+        * diffuseLightForce * original.a;
+    vec4 specular = specularHighlightColour
+        * pow(dot(normal, normalize(specularLight)),
+              specularCoefficientValue)
+        * specularHighlightForce * original.a;
+    vec4 lit = diffuse + original * (1.0 - diffuse.a);
+    gl_FragColor = specular + lit * (1.0 - specular.a);
 }
 ]]></program>
 </effectDefinition>

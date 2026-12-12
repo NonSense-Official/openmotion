@@ -13,42 +13,49 @@
         <range key="detailLayers" value="6" minimum="1" maximum="9" label="Detail Layers" increment="1" valueKind="wholeNumber" marks="1,2,3,4,5,6,7,8,9" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float cornerHash(vec2 corner) {
-            return fract(sin(dot(corner, vec2(12.9898, 78.233))) * 43758.5453123);
-        }
 
-        float valueField(vec2 point) {
-            vec2 base = floor(point);
-            vec2 fraction = fract(point);
-            vec2 blend = fraction * fraction * (3.0 - 2.0 * fraction);
-            float bottom = mix(cornerHash(base), cornerHash(base + vec2(1.0, 0.0)), blend.x);
-            float top = mix(cornerHash(base + vec2(0.0, 1.0)),
-                            cornerHash(base + vec2(1.0, 1.0)), blend.x);
-            return mix(bottom, top, blend.y);
-        }
+    // Fractal value noise: hashed lattice corners, quintic interpolation,
+    // octaves stacked with the force level as the amplitude falloff.
+    float latticeValue(vec2 corner) {
+        vec2 scrambled = fract(corner * vec2(0.1031, 0.1030));
+        scrambled += dot(scrambled, scrambled.yx + 33.33);
+        return fract((scrambled.x + scrambled.y) * scrambled.x);
+    }
 
-        float cloudDensity(vec2 point, vec2 drift) {
-            float sum = 0.0;
-            float weight = 0.5;
-            for (int octave = 0; octave < int(detailLayers); octave++) {
-                sum += weight * valueField(point);
-                point = point * 2.0 + drift;
-                weight *= forceLevel;
-            }
-            return sum;
-        }
+    float smoothField(vec2 point) {
+        vec2 cell = floor(point);
+        vec2 local = fract(point);
+        vec2 curve = local * local * local * (local * (local * 6.0 - 15.0) + 10.0);
+        float lower = mix(latticeValue(cell), latticeValue(cell + vec2(1.0, 0.0)), curve.x);
+        float upper = mix(latticeValue(cell + vec2(0.0, 1.0)),
+                          latticeValue(cell + vec2(1.0, 1.0)), curve.x);
+        return mix(lower, upper, curve.y);
+    }
 
-        void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            vec2 plane = vec2(layerUv.x * layerSizePixels.x / layerSizePixels.y, layerUv.y);
-            plane += vec2(-shiftAmount.x, shiftAmount.y) / 500.0;
-            plane += mod(vec2(821.921 * randomSeed, 437.317 * randomSeed), vec2(4.365, 7.701));
-            vec2 axisScale = elongation < 0.0 ? vec2(sizeFactor - elongation, sizeFactor)
-                                           : vec2(sizeFactor, sizeFactor + elongation);
-            vec2 sampled = (plane - 0.5) * 3.0 * axisScale + 0.5;
-            float density = cloudDensity(sampled, vec2(-depthShift.x, depthShift.y) / 100.0);
-            vec4 cloud = mix(colourSlot1, colourSlot2, density) * source.a;
-            gl_FragColor = cloud + source * (1.0 - cloud.a);
+    float cloudDensity(vec2 point, vec2 drift) {
+        float total = 0.0;
+        float amplitude = 0.5;
+        mat2 octaveTurn = mat2(0.8, -0.6, 0.6, 0.8);
+        for (int octave = 0; octave < 9; octave++) {
+            if (octave >= int(detailLayers)) break;
+            total += amplitude * smoothField(point);
+            point = (point * octaveTurn) * 2.0 + drift;
+            amplitude *= forceLevel;
         }
-]]></program>
+        return total;
+    }
+
+    void main() {
+        vec4 source = sampleTexture(sourceLayer.image, screenUv);
+        vec2 plane = vec2(layerUv.x * layerSizePixels.x / layerSizePixels.y, layerUv.y);
+        plane += vec2(-shiftAmount.x, shiftAmount.y) / 500.0;
+        plane += mod(vec2(821.921 * randomSeed, 437.317 * randomSeed), vec2(4.365, 7.701));
+        vec2 axisScale = elongation < 0.0 ? vec2(sizeFactor - elongation, sizeFactor)
+                                          : vec2(sizeFactor, sizeFactor + elongation);
+        vec2 sampled = (plane - 0.5) * 3.0 * axisScale + 0.5;
+        float density = cloudDensity(sampled, vec2(-depthShift.x, depthShift.y) / 100.0);
+        vec4 cloud = mix(colourSlot1, colourSlot2, density) * source.a;
+        gl_FragColor = cloud + source * (1.0 - cloud.a);
+    }
+    ]]></program>
 </effectDefinition>

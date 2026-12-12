@@ -16,46 +16,86 @@
 </settings>
 <renderPasses><renderPass writesTo="horizontalDistanceBuffer" /><renderPass /></renderPasses>
 <program programKind="fragment"><![CDATA[
-vec2 encodeDist(float v){
- vec2 p=fract(vec2(v,v*255.0));
- p.x-=p.y/255.0;
- return p;
+const float DIST_FAR = 16383.0;
+vec2 storeDistance(float dist) {
+    float scaled = clamp(dist / DIST_FAR, 0.0, 1.0) * 255.0;
+    float coarse = floor(scaled);
+    return vec2(coarse / 255.0, scaled - coarse);
 }
-float decodeDist(vec2 p){ return p.x+p.y/255.0; }
-void main(){
- float scaled=radialReach*length(textureSizeOf(sourceLayer.dimensions))/1448.1547;
- if(scaled<0.5){ gl_FragColor=sampleTexture(sourceLayer.image,screenUv.st); return; }
- float stride=max(pow(scaled,1.24)/scaled,scaled/40.0);
- int reach=max(1,int(scaled/stride));
- vec2 texel=1.0/textureSizeOf(sourceLayer.dimensions);
- if(passNumber==0){
-  vec2 nearest=vec2(16383.0);
-  for(int i=-reach;i<reach;i++){
-   float x=float(i)*stride;
-   float a=sampleTexture(sourceLayer.image,vec2(screenUv.s+x*texel.x,screenUv.t)).a;
-   nearest.x=min(nearest.x,a>0.0?abs(x):scaled*2.0);
-   nearest.y=min(nearest.y,a<0.003?abs(x):scaled*2.0);
-  }
-  gl_FragColor=vec4(encodeDist(nearest.x/16383.0),encodeDist(nearest.y/16383.0));
-  return;
- }
- vec2 nearest=vec2(16383.0);
- for(int i=-reach;i<reach;i++){
-  float y=float(i)*stride;
-  vec4 stored=sampleTexture(horizontalDistanceBuffer.image,vec2(screenUv.s,screenUv.t+y*texel.y));
-  nearest.x=min(nearest.x,length(vec2(decodeDist(stored.rg)*16383.0,abs(y))));
-  nearest.y=min(nearest.y,length(vec2(decodeDist(stored.ba)*16383.0,abs(y))));
- }
- float profile=0.5+nearest.y/scaled-nearest.x/scaled;
- if(profile<=0.0001) discard;
- vec4 original=sampleTexture(sourceLayer.image,screenUv.st);
- vec4 behind=sampleTexture(compositionLayer.image,screenUv.st);
- vec3 haloRgb=chosenColour.rgb;
- if(mixingMethod==1) haloRgb=behind.rgb*chosenColour.rgb;
- else if(mixingMethod==2) haloRgb=1.0-(1.0-behind.rgb)*(1.0-chosenColour.rgb);
- vec4 halo=mix(vec4(haloRgb,1.0)*opacity,vec4(0.0),smoothstep((1.0-1.5/scaled)*edgeFirmness,1.0,1.0-profile));
- if(mixingMethod==0) halo.a*=chosenColour.a;
- gl_FragColor=original+halo*(1.0-original.a);
+float loadDistance(vec2 stored) {
+    return (stored.x + stored.y / 255.0) * DIST_FAR;
+}
+vec2 horizontalDistances(float reach, int span, vec2 texel) {
+    vec2 nearest = vec2(DIST_FAR);
+    for (int step = -span; step < span; step++) {
+        float dx = float(step);
+        float alpha = sampleTexture(sourceLayer.image,
+            vec2(screenUv.s + dx * texel.x, screenUv.t)).a;
+        nearest.x = min(nearest.x, alpha > 0.0 ? abs(dx) : reach * 2.0);
+        nearest.y = min(nearest.y, alpha < 0.003 ? abs(dx) : reach * 2.0);
+    }
+    return nearest;
+}
+vec2 verticalDistances(int span, vec2 texel) {
+    vec2 nearest = vec2(DIST_FAR);
+    for (int step = -span; step < span; step++) {
+        float dy = float(step);
+        vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+            vec2(screenUv.s, screenUv.t + dy * texel.y));
+        nearest.x = min(nearest.x,
+            length(vec2(loadDistance(stored.rg), abs(dy))));
+        nearest.y = min(nearest.y,
+            length(vec2(loadDistance(stored.ba), abs(dy))));
+    }
+    return nearest;
+}
+
+void main() {
+    vec2 dims = textureSizeOf(sourceLayer.dimensions);
+    float scaled = radialReach * length(dims) / 1448.1547;
+    if (scaled < 0.5) {
+        gl_FragColor = sampleTexture(sourceLayer.image, screenUv.st);
+        return;
+    }
+    float stride = max(pow(scaled, 1.24) / scaled, scaled / 40.0);
+    int span = max(1, int(scaled / stride));
+    vec2 texel = 1.0 / dims;
+    if (passNumber == 0) {
+        vec2 nearest = vec2(DIST_FAR);
+        for (int step = -span; step < span; step++) {
+            float dx = float(step) * stride;
+            float alpha = sampleTexture(sourceLayer.image,
+                vec2(screenUv.s + dx * texel.x, screenUv.t)).a;
+            nearest.x = min(nearest.x, alpha > 0.0 ? abs(dx) : scaled * 2.0);
+            nearest.y = min(nearest.y, alpha < 0.003 ? abs(dx) : scaled * 2.0);
+        }
+        gl_FragColor = vec4(storeDistance(nearest.x),
+                            storeDistance(nearest.y));
+        return;
+    }
+    vec2 nearest = vec2(DIST_FAR);
+    for (int step = -span; step < span; step++) {
+        float dy = float(step) * stride;
+        vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+            vec2(screenUv.s, screenUv.t + dy * texel.y));
+        nearest.x = min(nearest.x,
+            length(vec2(loadDistance(stored.rg), abs(dy))));
+        nearest.y = min(nearest.y,
+            length(vec2(loadDistance(stored.ba), abs(dy))));
+    }
+    float profile = 0.5 + (nearest.y - nearest.x) / scaled;
+    if (profile <= 0.0001) discard;
+    vec4 original = sampleTexture(sourceLayer.image, screenUv.st);
+    vec4 behind = sampleTexture(compositionLayer.image, screenUv.st);
+    vec3 haloRgb = chosenColour.rgb;
+    if (mixingMethod == 1) haloRgb = behind.rgb * chosenColour.rgb;
+    else if (mixingMethod == 2)
+        haloRgb = 1.0 - (1.0 - behind.rgb) * (1.0 - chosenColour.rgb);
+    float falloff = smoothstep((1.0 - 1.5 / scaled) * edgeFirmness, 1.0,
+                               1.0 - profile);
+    vec4 halo = mix(vec4(haloRgb, 1.0) * opacity, vec4(0.0), falloff);
+    if (mixingMethod == 0) halo.a *= chosenColour.a;
+    gl_FragColor = original + halo * (1.0 - original.a);
 }
 ]]></program>
 </effectDefinition>

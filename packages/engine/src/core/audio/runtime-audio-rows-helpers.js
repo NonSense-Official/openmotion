@@ -52,13 +52,17 @@ export function initRuntimeAudioRowsHelpers(ctx) {
     return KIND_COLORS.default;
   }
 
+  // Keyframe t is seconds relative to the layer start, so a diamond
+  // sits at startMs + t * 1000 and extending the layer end leaves it
+  // exactly where it was.
   function collectKeyframeTimes(layer, startMs, endMs) {
-    const spanMs = Math.max(1, endMs - startMs);
     const times = new Set();
     const addChannel = (channel) => {
       if (!channel || !Array.isArray(channel.kfs)) return;
       for (const keyframe of channel.kfs) {
-        if (Number.isFinite(keyframe.t)) times.add(Math.round(startMs + keyframe.t * spanMs));
+        if (Number.isFinite(keyframe.t)) {
+          times.add(Math.round(startMs + keyframe.t * 1000));
+        }
       }
     };
     const transform = layer.transform || {};
@@ -66,9 +70,19 @@ export function initRuntimeAudioRowsHelpers(ctx) {
     addChannel(transform.scale);
     addChannel(transform.rotation);
     addChannel(transform.opacity);
+    addChannel(transform.pivot);
+    addChannel(transform.skew);
+    addChannel(layer.gain);
     addChannel(layer.size);
     addChannel(layer.startAngle);
     addChannel(layer.endAngle);
+    addChannel(layer.strokeKeyable);
+    addChannel(layer.shadowKeyable);
+    addChannel(layer.cornerRadiusKeyable);
+    addChannel(layer.fillColorKeyable);
+    for (const property of Object.values(layer.shapeProps || {})) {
+      addChannel(property?.channel || property);
+    }
     for (const effect of layer.effects || []) {
       for (const param of effect.params || []) addChannel(param.channel);
     }

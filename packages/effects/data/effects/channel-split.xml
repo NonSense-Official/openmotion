@@ -17,33 +17,32 @@
         </choice>
     </settings>
     <program programKind="fragment"><![CDATA[
-        vec2 toScreen(vec2 uvLayer) {
-            return (vec4(uvLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
-        }
-        void main() {
-            float radian = tiltAngle * 0.0174533;
-            vec2 shift = vec2(cos(radian), -sin(radian)) * effectPower / 8.0;
-            vec4 bottom = sampleTexture(sourceLayer.image, toScreen(layerUv - shift));
-            vec4 top = sampleTexture(sourceLayer.image, toScreen(layerUv + shift));
-            vec4 center = sampleTexture(sourceLayer.image, screenUv);
-            vec3 channel;
-            if (middlePoint == 0) channel = vec3(center.r, bottom.g, top.b);
-            else if (middlePoint == 1) channel = vec3(bottom.r, center.g, top.b);
-            else channel = vec3(bottom.r, top.g, center.b);
-            vec4 separated = vec4(channel, 1.0);
-            if (operatingMethod == 0) {
-                gl_FragColor = separated * center.a;
-            } else if (operatingMethod == 1) {
-                vec4 averageChannel = vec4(channel, channel.r + channel.g + channel.b) / 3.0;
-                float light = dot(center.rgb, vec3(0.2126, 0.7152, 0.0722));
-                vec4 layerLight = vec4(vec3(light), light);
-                gl_FragColor = layerLight + averageChannel * (1.0 - layerLight.a);
-            } else if (operatingMethod == 2) {
-                gl_FragColor = vec4(channel, center.a);
-            } else {
-                float averageAlpha = (bottom.a + center.a + top.a) / 3.0;
-                gl_FragColor = separated * averageAlpha;
-            }
-        }
+vec2 layerPointToScreen(vec2 point) {
+    return (vec4(point, 0.0, 1.0) * layerToScreenMatrix).xy;
+}
+void main() {
+    float angle = tiltAngle * 0.0174533;
+    vec2 offset = vec2(cos(angle), -sin(angle)) * (effectPower / 8.0);
+    vec4 lower = sampleTexture(sourceLayer.image, layerPointToScreen(layerUv - offset));
+    vec4 upper = sampleTexture(sourceLayer.image, layerPointToScreen(layerUv + offset));
+    vec4 centre = sampleTexture(sourceLayer.image, screenUv);
+    vec3 picked;
+    picked.r = middlePoint == 0 ? centre.r : lower.r;
+    picked.g = middlePoint == 1 ? centre.g : (middlePoint == 0 ? lower.g : upper.g);
+    picked.b = middlePoint == 2 ? centre.b : upper.b;
+    if (operatingMethod == 0) {
+        gl_FragColor = vec4(picked, 1.0) * centre.a;
+    } else if (operatingMethod == 1) {
+        float level = dot(centre.rgb, vec3(0.2126, 0.7152, 0.0722));
+        vec4 grey = vec4(vec3(level), level);
+        vec4 mean = vec4(picked, picked.r + picked.g + picked.b) / 3.0;
+        gl_FragColor = grey + mean * (1.0 - grey.a);
+    } else if (operatingMethod == 2) {
+        gl_FragColor = vec4(picked, centre.a);
+    } else {
+        float meanAlpha = (lower.a + centre.a + upper.a) / 3.0;
+        gl_FragColor = vec4(picked, 1.0) * meanAlpha;
+    }
+}
 ]]></program>
 </effectDefinition>

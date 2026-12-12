@@ -5,13 +5,15 @@
 <numeric key="effectPower" value="0.0" minimum="-2" maximum="2" label="Effect Power" increment="0.01" marks="-1.0,-0.5,0,0.5,1.0" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-void main(){
-  vec2 centred=(layerUv-0.5)*2.0;
-  float amount=effectPower/2.0;
-  vec2 divisors=clamp(vec2(1.+(1.-centred.y*centred.y)*-amount,
-                           1.+(1.-centred.x*centred.x)*amount),0.,2.);
-  vec2 warped=centred/divisors/2.0+0.5;
-  gl_FragColor=sampleTexture(sourceLayer.image,(vec4(warped,0.,1.)*layerToScreenMatrix).xy);
+void main() {
+  vec2 centred = layerUv * 2.0 - vec2(1.0);
+  float amount = effectPower * 0.5;
+  vec2 falloff = vec2(1.0) - centred.yx * centred.yx;
+  vec2 divisors = clamp(
+    vec2(1.0) + falloff * vec2(-amount, amount), vec2(0.0), vec2(2.0));
+  vec2 warped = centred / divisors * 0.5 + vec2(0.5);
+  vec2 at = (vec4(warped, 0.0, 1.0) * layerToScreenMatrix).xy;
+  gl_FragColor = sampleTexture(sourceLayer.image, at);
 }
 ]]></program>
 </effectDefinition>

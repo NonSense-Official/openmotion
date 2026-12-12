@@ -5,21 +5,15 @@
     <media key="compositionLayer" sourceKind="composition" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float overlayChannel(float upperValue, float lowerValue) {
-            float brightSide = lowerValue + (1.0 - lowerValue) * (upperValue - 0.5);
-            float darkSide = lowerValue * (upperValue + 0.5);
-            return lowerValue > 0.5 ? brightSide : darkSide;
-        }
-        void main() {
-            vec4 topSample = sampleTexture(sourceLayer.image, screenUv);
-            vec4 bottomSample = sampleTexture(compositionLayer.image, screenUv);
-            vec3 bottomShade = bottomSample.rgb * topSample.a;
-            vec3 blended = vec3(
-                overlayChannel(topSample.r, bottomShade.r),
-                overlayChannel(topSample.g, bottomShade.g),
-                overlayChannel(topSample.b, bottomShade.b)
-            );
-            gl_FragColor = vec4(blended, topSample.a);
-        }
-]]></program>
+    // Soft overlay: the soft-light curve keyed on the base side.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = mix(base * (upper.rgb + 0.5),
+            base + (vec3(1.0) - base) * (upper.rgb - 0.5),
+            step(vec3(0.5), base));
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

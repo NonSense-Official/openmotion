@@ -15,38 +15,43 @@
         <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float edgeBand(float x, float shiftPhase) {
-            float base = x * repetitionRate;
-            float t = -cycleOffset * 1.3 + shiftPhase;
-            float wave = sin(base)
-                + 4.5 * sin(base * 2.1 + t)
-                + 4.0 * sin(base * 1.72 + t * 1.121)
-                + 5.0 * sin(base * 2.221 + t * 0.437)
-                + 2.5 * sin(base * 3.1122 + t * 4.269);
-            return wave * vectorMagnitude * 0.03 + 0.5 + shiftAmount;
+
+    // A ribbon between two wavy edges; the second edge is the same wave
+    // shifted in phase by the horizontal size.
+    float edgeHeight(float x, float phaseShift) {
+        float base = x * repetitionRate;
+        float clock = -cycleOffset * 1.3 + phaseShift;
+        float wave = sin(base * 1.13 + clock * 0.37)
+                   + 2.6 * sin(base * 2.03 + clock)
+                   + 2.2 * sin(base * 1.61 + clock * 1.31)
+                   + 2.9 * sin(base * 2.47 + clock * 0.53)
+                   + 1.4 * sin(base * 3.29 + clock * 3.71);
+        return wave * vectorMagnitude * 0.055 + 0.5 + shiftAmount;
+    }
+
+    void main() {
+        vec4 origin = sampleTexture(sourceLayer.image, screenUv);
+        float angle = tiltAngle * 0.0174533;
+        vec2 point = layerUv - 0.5;
+        float cosine = cos(angle);
+        float sine = sin(angle);
+        point = mat2(cosine, -sine, sine, cosine) * point + 0.5;
+        float startHeight = edgeHeight(point.x, 0.0);
+        float endHeight = edgeHeight(point.x, horizontalSize);
+        float lower = min(startHeight, endHeight);
+        float upper = max(startHeight, endHeight);
+        float blur = softening / 40.0;
+        float inside = smoothstep(lower - blur, lower + blur, point.y)
+                     * (1.0 - smoothstep(upper - blur, upper + blur, point.y));
+        if (cutOut) {
+            gl_FragColor = origin * (1.0 - inside);
+        } else {
+            vec4 bandColour = mix(chosenColour, colourWash,
+                                  smoothstep(startHeight, endHeight, point.y)
+                                  * colourWashColour);
+            vec4 layer = bandColour * inside * origin.a;
+            gl_FragColor = layer + origin * (1.0 - layer.a);
         }
-        void main() {
-            vec4 origin = sampleTexture(sourceLayer.image, screenUv);
-            float radian = tiltAngle * 0.0174533;
-            vec2 point = layerUv.st - 0.5;
-            float c = cos(radian);
-            float s = sin(radian);
-            point = vec2(point.x * c + point.y * s,
-                         -point.x * s + point.y * c) + 0.5;
-            float yStart = edgeBand(point.x, 0.0);
-            float yEnd = edgeBand(point.x, horizontalSize);
-            vec2 limit = vec2(min(yStart, yEnd), max(yStart, yEnd));
-            float blur = softening / 40.0;
-            float inside = min(smoothstep(limit.x - blur, limit.x + blur, point.y),
-                                1.0 - smoothstep(limit.y - blur, limit.y + blur, point.y));
-            if (cutOut) {
-                gl_FragColor = origin * (1.0 - inside);
-            } else {
-                vec4 colorBand = mix(chosenColour, colourWash,
-                                     smoothstep(yStart, yEnd, point.y) * colourWashColour);
-                vec4 layer = colorBand * inside * origin.a;
-                gl_FragColor = layer + origin * (1.0 - layer.a);
-            }
-        }
-]]></program>
+    }
+    ]]></program>
 </effectDefinition>

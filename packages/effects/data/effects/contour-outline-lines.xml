@@ -17,55 +17,77 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        const float FAR = 16383.0;
-        vec2 packDist(float d) {
-            vec2 packed = fract(vec2(1.0, 255.0) * (d / FAR));
-            packed.x -= packed.y / 255.0;
-            return packed;
-        }
-        float unpackDist(vec2 packed) {
-            return dot(packed, vec2(1.0, 1.0 / 255.0)) * FAR;
-        }
-        void main() {
-            vec2 dims = textureSizeOf(sourceLayer.dimensions);
-            float unit = length(dims) / length(vec2(1024.0, 1024.0));
-            float outsetPx = outsetAmount * unit;
-            float bandPx = horizontalSize * unit;
-            float reach = outsetPx + bandPx;
-            int span = max(1, int(reach));
-            if (passNumber == 0) {
-                float toFilled = FAR;
-                float toEmpty = FAR;
-                for (int step = -span; step < span; step++) {
-                    float dx = float(step);
-                    vec4 probe = sampleTexture(sourceLayer.image,
-                        vec2(screenUv.s + dx / dims.x, screenUv.t));
-                    toFilled = min(toFilled, probe.a > 0.0 ? abs(dx) : reach * 2.0);
-                    toEmpty = min(toEmpty, probe.a < 0.003 ? abs(dx) : reach * 2.0);
-                }
-                gl_FragColor = vec4(packDist(toFilled), packDist(toEmpty));
-            } else {
-                float distFilled = FAR;
-                float distEmpty = FAR;
-                for (int step = -span; step < span; step++) {
-                    float dy = float(step);
-                    vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
-                        vec2(screenUv.s, screenUv.t + dy / dims.y));
-                    distFilled = min(distFilled, length(vec2(unpackDist(stored.rg), abs(dy))));
-                    distEmpty = min(distEmpty, length(vec2(unpackDist(stored.ba), abs(dy))));
-                }
-                vec4 base = sampleTexture(sourceLayer.image, screenUv.st);
-                float soft = 1.0 / bandPx / 2.0;
-                float t = clamp((distFilled - outsetPx) / bandPx, 0.0, 1.0);
-                float envelope = fadeAmount ? smoothstep(1.0, 0.0, t) * smoothstep(0.0, soft, t)
-                                      : smoothstep(0.0, soft, t) * smoothstep(1.0, 1.0 - soft, t);
-                float bandCount = quantity * 2.0 - 1.0;
-                float cycle = mod(mod(t + cycleOffset, 1.0 + 1.0 / (quantity * 2.0)) * bandCount, 2.0);
-                float ink = smoothstep(1.0 + soft, 1.0 - soft, cycle) * envelope;
-                vec4 ring = chosenColour * opacity * ink * (1.0 - base.a);
-                vec4 kept = base * filledOutput;
-                gl_FragColor = kept * (1.0 - ring.a) + ring;
-            }
-        }
-    ]]></program>
+const float DIST_FAR = 16383.0;
+vec2 storeDistance(float dist) {
+    float scaled = clamp(dist / DIST_FAR, 0.0, 1.0) * 255.0;
+    float coarse = floor(scaled);
+    return vec2(coarse / 255.0, scaled - coarse);
+}
+float loadDistance(vec2 stored) {
+    return (stored.x + stored.y / 255.0) * DIST_FAR;
+}
+vec2 horizontalDistances(float reach, int span, vec2 texel) {
+    vec2 nearest = vec2(DIST_FAR);
+    for (int step = -span; step < span; step++) {
+        float dx = float(step);
+        float alpha = sampleTexture(sourceLayer.image,
+            vec2(screenUv.s + dx * texel.x, screenUv.t)).a;
+        nearest.x = min(nearest.x, alpha > 0.0 ? abs(dx) : reach * 2.0);
+        nearest.y = min(nearest.y, alpha < 0.003 ? abs(dx) : reach * 2.0);
+    }
+    return nearest;
+}
+vec2 verticalDistances(int span, vec2 texel) {
+    vec2 nearest = vec2(DIST_FAR);
+    for (int step = -span; step < span; step++) {
+        float dy = float(step);
+        vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+            vec2(screenUv.s, screenUv.t + dy * texel.y));
+        nearest.x = min(nearest.x,
+            length(vec2(loadDistance(stored.rg), abs(dy))));
+        nearest.y = min(nearest.y,
+            length(vec2(loadDistance(stored.ba), abs(dy))));
+    }
+    return nearest;
+}
+
+float bandUnit() {
+    vec2 dims = textureSizeOf(sourceLayer.dimensions);
+    return length(dims) / length(vec2(1024.0, 1024.0));
+}
+bool bandHorizontalPass(float reach, int span) {
+    if (passNumber != 0) return false;
+    vec2 dims = textureSizeOf(sourceLayer.dimensions);
+    vec2 nearest = horizontalDistances(reach, span, 1.0 / dims);
+    gl_FragColor = vec4(storeDistance(nearest.x), storeDistance(nearest.y));
+    return true;
+}
+float bandEnvelope(float t, float soft) {
+    float head = smoothstep(0.0, soft, t);
+    return fadeAmount ? smoothstep(1.0, 0.0, t) * head
+                      : head * smoothstep(1.0, 1.0 - soft, t);
+}
+
+void main() {
+    float unit = bandUnit();
+    float outsetPx = outsetAmount * unit;
+    float bandPx = horizontalSize * unit;
+    float reach = outsetPx + bandPx;
+    int span = max(1, int(reach));
+    if (bandHorizontalPass(reach, span)) return;
+    vec2 dims = textureSizeOf(sourceLayer.dimensions);
+    float distFilled = verticalDistances(span, 1.0 / dims).x;
+    vec4 base = sampleTexture(sourceLayer.image, screenUv.st);
+    float soft = 0.5 / bandPx;
+    float t = clamp((distFilled - outsetPx) / bandPx, 0.0, 1.0);
+    float bandCount = quantity * 2.0 - 1.0;
+    float cycle = mod(mod(t + cycleOffset,
+                          1.0 + 1.0 / (quantity * 2.0)) * bandCount, 2.0);
+    float ink = smoothstep(1.0 + soft, 1.0 - soft, cycle)
+        * bandEnvelope(t, soft);
+    vec4 ring = chosenColour * opacity * ink * (1.0 - base.a);
+    vec4 kept = base * filledOutput;
+    gl_FragColor = kept * (1.0 - ring.a) + ring;
+}
+]]></program>
 </effectDefinition>

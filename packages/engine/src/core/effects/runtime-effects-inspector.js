@@ -1,5 +1,4 @@
 import { sharedRuntimeState as state } from '../state/runtime-shared.js';
-import { computeNormalizedLayerProgress } from '../geometry/geometry.js';
 
 export function initRuntimeEffectsInspector(ctx) {
   const escapeHtml = (value) => state.escapeHtml(value);
@@ -288,7 +287,7 @@ export function initRuntimeEffectsInspector(ctx) {
           text: () => state.describeEffectParam(
             param,
             summary.definition,
-            computeNormalizedLayerProgress(layer, state.playheadTimeMs - timeOffsetMs),
+            Math.max(0, (state.playheadTimeMs - timeOffsetMs - (layer.startTime || 0)) / 1000),
           ),
         });
       });

@@ -141,7 +141,7 @@ function compileShapeScript(shapeDefinition) {
   };
 }
 
-function evaluateShapeParams(compiledShape, layer, normTime) {
+function evaluateShapeParams(compiledShape, layer, channelTimeSec) {
   const cache = layer.shapeParamCache || (layer.shapeParamCache = {});
   const valuesById = cache.valuesById || (cache.valuesById = {});
   const scratch = cache.scratchValues || (cache.scratchValues = [0, 0, 0, 0]);
@@ -156,7 +156,7 @@ function evaluateShapeParams(compiledShape, layer, normTime) {
       continue;
     }
     const evaluated = property.channel
-      ? evaluateChannelInto(property.channel, normTime, scratch)
+      ? evaluateChannelInto(property.channel, channelTimeSec, scratch)
       : scratch;
     valuesById[key] = assignShapeParamValue(
       paramDefinition,

@@ -7,20 +7,25 @@
         <numeric key="radialReach" value="0.3" minimum="0.0" maximum="2.5" label="Radial Reach" increment="0.005" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        void main() {
-            float ratio = screenSizePixels.x / screenSizePixels.y;
-            vec2 center = layerCenterUv + middlePoint * vec2(0.001, -0.001);
-            vec2 vector = (screenUv - center) * vec2(ratio, 1.0);
-            float distanceValue = length(vector);
-            if (distanceValue < radialReach) {
-                float p = distanceValue / radialReach;
-                float scale = effectPower > 0.0
-                    ? 1.0 + (smoothstep(0.0, radialReach / distanceValue, p) - 1.0) * effectPower * 0.75
-                    : 1.0 + (pow(p, 1.0 + effectPower * 0.75) * radialReach / distanceValue - 1.0) * (1.0 - p);
-                vector *= scale;
-            }
-            gl_FragColor = sampleTexture(sourceLayer.image,
-                center + vector / vec2(ratio, 1.0));
+        float radialStretch(float radius) {
+            float share = radius / radialReach;
+            float target = effectPower > 0.0
+                ? smoothstep(0.0, radialReach / radius, share)
+                : pow(share, 1.0 + effectPower * 0.75)
+                    * radialReach / radius;
+            float weight = effectPower > 0.0
+                ? effectPower * 0.75 : 1.0 - share;
+            return 1.0 + (target - 1.0) * weight;
         }
-    ]]></program>
+        void main() {
+            float aspect = screenSizePixels.x / screenSizePixels.y;
+            vec2 centre = layerCenterUv
+                + middlePoint * vec2(0.001, -0.001);
+            vec2 spoke = (screenUv - centre) * vec2(aspect, 1.0);
+            float radius = sqrt(dot(spoke, spoke));
+            if (radius < radialReach) spoke *= radialStretch(radius);
+            vec2 at = centre + spoke / vec2(aspect, 1.0);
+            gl_FragColor = sampleTexture(sourceLayer.image, at);
+        }
+]]></program>
 </effectDefinition>

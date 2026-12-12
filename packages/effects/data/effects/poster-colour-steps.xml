@@ -6,13 +6,12 @@
         <numeric key="shiftAmount" value="0" minimum="-1" maximum="1" increment="0.001" label="Shift Amount" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec3 toLevel(vec3 color) {
-            float shift = shiftAmount + 0.05;
-            return (floor(color * stepCount + shift) - shift) / stepCount;
-        }
-        void main() {
-            vec4 origin = sampleTexture(sourceLayer.image, screenUv);
-            gl_FragColor = vec4(toLevel(origin.rgb), origin.a);
-        }
-    ]]></program>
+void main() {
+    vec4 origin = sampleTexture(sourceLayer.image, screenUv);
+    float shift = shiftAmount + 0.05;
+    vec3 scaled = origin.rgb * stepCount + shift;
+    vec3 stepped = (scaled - fract(scaled) - shift) / stepCount;
+    gl_FragColor = vec4(stepped, origin.a);
+}
+]]></program>
 </effectDefinition>

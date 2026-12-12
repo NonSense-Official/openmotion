@@ -102,21 +102,36 @@ export function initRuntimeFxDialog(ctx) {
       const wrapper = event.target.closest('[data-pi]');
       if (!wrapper) return;
       const [effectIndex, paramIndex] = String(wrapper.dataset.pi).split(':').map(Number);
-      const { param } = effectParamAt(effectIndex, paramIndex);
+      const { layer: paramLayer, param } = effectParamAt(effectIndex, paramIndex);
       if (!param) return;
       if (!wrapper.pendingSnapshot) {
         wrapper.pendingSnapshot = state.sceneSnapshot();
       }
 
       let value;
-      if (param.dataType === 'bool') value = event.target.checked ? 1 : 0;
+      if (param.dataType === 'rotation') {
+        value = [0, 1, 2].map((axis) =>
+          Number(param.channel.value?.[axis]) || 0);
+        value[Number(event.target.dataset.axis) || 0] =
+          Number(event.target.value) || 0;
+      } else if (param.dataType === 'bool') value = event.target.checked ? 1 : 0;
       else if (param.dataType === 'color') value = parseHexColor(String(event.target.value));
       else if (param.dataType === 'int') value = parseInt(event.target.value) || 0;
       else value = Number(event.target.value) || 0;
 
-      writeChannelValue(param.channel, value, Boolean(param.channel.kfs.length));
+      writeChannelValue(param.channel, value, Boolean(param.channel.kfs.length), paramLayer);
       markDirty();
       renderPreview();
+      if (param.dataType === 'bool' || param.dataType === 'int') {
+        const { effect } = effectParamAt(effectIndex, paramIndex);
+        const entry = effect && ctx.effectCatalogCache
+          && ctx.effectCatalogCache.byId.get(effect.id);
+        const definition = entry && readParamDefinition(entry, param.id);
+        if (definition && (definition.activates.length
+          || definition.choiceActivates.some((keys) => keys.length))) {
+          renderActiveEffects();
+        }
+      }
     });
 
     activeList.addEventListener('change', (event) => {
@@ -148,10 +163,10 @@ export function initRuntimeFxDialog(ctx) {
       const keyframeButton = event.target.closest('button[data-fxkf]');
       if (!keyframeButton) return;
       const [effectIndex, paramIndex] = String(keyframeButton.dataset.fxkf).split(':').map(Number);
-      const { param } = effectParamAt(effectIndex, paramIndex);
+      const { layer: paramLayer, param } = effectParamAt(effectIndex, paramIndex);
       if (!param) return;
       const snapshot = state.sceneSnapshot();
-      writeChannelValue(param.channel, param.channel.value || [0], true);
+      writeChannelValue(param.channel, param.channel.value || [0], true, paramLayer);
       state.pushUndo(snapshot);
       markDirty();
       renderPreview();
@@ -233,6 +248,10 @@ export function initRuntimeFxDialog(ctx) {
       const hex = state.colorChannelToHex(channel.value);
       return `<div class="mc-props-row"><input type="color" data-pi="${fieldKey}" value="${hex}" title="Color"></div>`;
     }
+    if (param.dataType === 'rotation') {
+      return ['X', 'Y', 'Z'].map((axisLabel, axis) =>
+        `<label>${axisLabel} <input type="number" data-pi="${fieldKey}" data-axis="${axis}" step="1" min="-360" max="360" value="${Number(channel.value[axis]) || 0}" style="width:64px"></label>`).join('');
+    }
     if (param.dataType === 'int') {
       const definition = readParamDefinition(entry, param.id);
       if (definition && definition.choices && definition.choices.length) {
@@ -265,11 +284,30 @@ export function initRuntimeFxDialog(ctx) {
       const checked = effect.hidden === true || effect.hidden === 'true' ? '' : ' checked';
       row.innerHTML = `<div class="mc-props-row" style="justify-content:space-between"><span style="font-weight:600;font-size:.82rem">${title}</span><span class="mc-props-row"><label class="check"><input type="checkbox" data-fxtg="${effectIndex}"${checked}><span>on</span></label><button type="button" class="btn sm" data-fxrm="${effectIndex}">✕ Delete</button></span></div>`;
 
+      const activated = new Set();
+      for (const param of effect.params || []) {
+        const definition = entry && readParamDefinition(entry, param.id);
+        if (!definition) continue;
+        const value = param.channel?.value?.[0];
+        if (param.dataType === 'bool' && value) {
+          for (const key of definition.activates) activated.add(key);
+        }
+        const choiceKeys = definition.choiceActivates[Math.round(Number(value)) || 0] || [];
+        for (const key of choiceKeys) activated.add(key);
+      }
+
       (effect.params || []).forEach((param, paramIndex) => {
         if (param.dataType === 'texture') return;
         const paramRow = document.createElement('div');
         paramRow.className = 'mc-props-row';
         paramRow.style.cssText = 'margin-top:6px;gap:6px';
+        const definition = entry && readParamDefinition(entry, param.id);
+        if (definition && definition.initiallyEnabled === false
+          && !activated.has(param.id)) {
+          paramRow.style.opacity = '0.45';
+          paramRow.style.pointerEvents = 'none';
+          paramRow.setAttribute('aria-disabled', 'true');
+        }
         const hasCurve = param.channel && param.channel.kfs && param.channel.kfs.length >= 2;
         const keyframeStyle = param.channel.kfs && param.channel.kfs.length
           ? 'style="height:26px;border-color:var(--accent)"'

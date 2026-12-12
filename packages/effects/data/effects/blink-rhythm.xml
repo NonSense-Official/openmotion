@@ -3,10 +3,11 @@
         <numeric key="repetitionRate" value="2.0" minimum="0.1" maximum="16.0" label="Repetition Rate" />
     </settings>
     <behavior language="javascript"><![CDATA[
-        function evaluateFrame(frame, layer, settings) {
-            var cyclePosition = (frame.time * frame.duration * settings.repetitionRate) % 1.0;
-            layer.alpha = cyclePosition > 0.5 ? 0.0 : layer.alpha;
-            return layer;
-        }
-    ]]></behavior>
+function evaluateFrame(frame, layer, settings) {
+    var cycles = frame.time * frame.duration * settings.repetitionRate;
+    var phase = cycles - Math.floor(cycles);
+    layer.alpha = phase > 0.5 ? 0.0 : layer.alpha;
+    return layer;
+}
+]]></behavior>
 </effectDefinition>

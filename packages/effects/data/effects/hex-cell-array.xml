@@ -34,103 +34,119 @@
         <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        const vec2 RATIO_HEX = vec2(1.0, 1.73);
-        const float PI = 3.14159;
-        vec2 rotateRight(vec2 point, float rad) {
-            float c = cos(rad);
-            float s = sin(rad);
-            return vec2(point.x * c + point.y * s, -point.x * s + point.y * c);
+
+    // Hexagonal tiling from two offset rectangular lattices: whichever
+    // lattice centre is nearer owns the pixel, and the hex distance to
+    // that centre drives the stroke.
+    const vec2 HEX_STEP = vec2(1.0, 1.73);
+    const float PI_VALUE = 3.14159;
+
+    vec2 rotateClockwise(vec2 point, float angle) {
+        float cosine = cos(angle);
+        float sine = sin(angle);
+        return mat2(cosine, -sine, sine, cosine) * point;
+    }
+
+    vec2 nearestCentreOffset(vec2 point) {
+        vec2 first = fract(point / HEX_STEP) * HEX_STEP - HEX_STEP * 0.5;
+        vec2 second = fract((point - HEX_STEP * 0.5) / HEX_STEP) * HEX_STEP
+                    - HEX_STEP * 0.5;
+        return dot(first, first) < dot(second, second) ? first : second;
+    }
+
+    vec4 tileColour(vec2 marker, float innerAngle, vec4 centreColour) {
+        if (colouringMethod == 0) return centreColour;
+        vec4 colour = colourSlot1;
+        float rowBand = step(0.865, mod(marker.y, 1.73));
+        if (colouringMethod == 2) {
+            colour = mix(colourSlot1, colourSlot2, rowBand);
+        } else if (colouringMethod == 3) {
+            float columnPhase = marker.x + rowBand * 1.66;
+            colour = mix(colourSlot1, colourSlot2,
+                         step(0.33, mod(columnPhase, 3.0)));
+            colour = mix(colourSlot3, colour,
+                         step(0.33, mod(columnPhase + 1.16, 3.0)));
+        } else if (colouringMethod == 4) {
+            float feather = PI_VALUE / 240.0;
+            colour = mix(colourSlot1, colourSlot3,
+                         smoothstep(-PI_VALUE / 3.0 - feather,
+                                    -PI_VALUE / 3.0 + feather, innerAngle));
+            colour = mix(colour, colourSlot2,
+                         smoothstep(PI_VALUE / 3.0 - feather,
+                                    PI_VALUE / 3.0 + feather, innerAngle));
+        } else if (colouringMethod == 5) {
+            float sector = floor((innerAngle + PI_VALUE) * 3.0 / PI_VALUE);
+            if (sector == 1.0 || sector >= 5.0) colour = colourSlot2;
+            else if (sector == 3.0) colour = colourSlot3;
+        } else if (colouringMethod == 6) {
+            float sector = floor((innerAngle + PI_VALUE) * 6.0 / PI_VALUE);
+            if (sector >= 1.0 && sector < 5.0) colour = colourSlot2;
+            else if (sector >= 5.0 && sector < 9.0) colour = colourSlot3;
         }
-        vec2 fromCenterTile(vec2 point) {
-            vec2 candidateA = fract(point / RATIO_HEX) * RATIO_HEX - RATIO_HEX * 0.5;
-            vec2 candidateB = fract((point - RATIO_HEX * 0.5) / RATIO_HEX) * RATIO_HEX
-                        - RATIO_HEX * 0.5;
-            return length(candidateA) < length(candidateB) ? candidateA : candidateB;
+        return vec4(colour.rgb * colour.a, colour.a);
+    }
+
+    void main() {
+        vec4 fill = sampleTexture(sourceLayer.image, screenUv);
+        vec2 point = screenCoordinates ? screenUv - 0.5 : layerUv - 0.5;
+        point.x *= screenCoordinates ? screenSizePixels.x / screenSizePixels.y
+                                     : layerSizePixels.x / layerSizePixels.y;
+        vec2 scale = vec2(dimensions * 0.01, dimensions * 0.01 * elongation);
+        float gridAngle = tiltAngle * 0.0174533;
+        vec2 shiftRotated = rotateClockwise(shiftAmount * vec2(0.002, -0.002), -gridAngle);
+        point = rotateClockwise(point / scale, gridAngle);
+        vec2 shiftRemainder = mod(shiftRotated, HEX_STEP * 2.0);
+        point -= shiftRemainder;
+        vec2 centreOffset = nearestCentreOffset(point);
+        vec2 marker = point - centreOffset - (shiftRotated - shiftRemainder) + 1000.0;
+        vec2 centreTile = rotateClockwise(point - centreOffset + shiftRemainder,
+                                          -gridAngle) * scale;
+        centreTile.x /= layerSizePixels.x / layerSizePixels.y;
+        centreTile += 0.5;
+        vec2 centreScreen = (vec4(centreTile, 0.0, 1.0) * layerToScreenMatrix).xy;
+        vec4 centreColour = sampleTexture(sourceLayer.image, centreScreen);
+
+        float width = strokeWidth;
+        if (scaleByLayerOpacity) width = max(1.0 - centreColour.a, strokeWidth);
+        else if (mixingMethod == 3) {
+            width = max(1.0 - step(0.001, centreColour.a), strokeWidth);
         }
-        vec4 colorTile(vec2 marker, float angleInner, vec4 colorCenter) {
-            if (colouringMethod == 0) return colorCenter;
-            vec4 color = colourSlot1;
-            if (colouringMethod == 2) {
-                float row = step(0.865, mod(marker.y, 1.73));
-                color = mix(colourSlot1, colourSlot2, row);
-            } else if (colouringMethod == 3) {
-                float row = step(0.865, mod(marker.y, 1.73));
-                color = mix(colourSlot1, colourSlot2,
-                            step(0.33, mod(marker.x + row * 1.66, 3.0)));
-                color = mix(colourSlot3, color,
-                            step(0.33, mod(marker.x + 1.16 + row * 1.66, 3.0)));
-            } else if (colouringMethod == 4) {
-                float edge = PI / 240.0;
-                color = mix(colourSlot1, colourSlot3,
-                            smoothstep(PI * 2.0 / 3.0 - edge, PI * 2.0 / 3.0 + edge,
-                                       angleInner + PI));
-                color = mix(color, colourSlot2,
-                            smoothstep(PI / 3.0 - edge, PI / 3.0 + edge, angleInner));
-            } else if (colouringMethod == 5) {
-                float part = floor((angleInner + PI) * 3.0 / PI);
-                if (part == 1.0 || part >= 5.0) color = colourSlot2;
-                else if (part == 3.0) color = colourSlot3;
-            } else if (colouringMethod == 6) {
-                float part = floor((angleInner + PI) * 6.0 / PI);
-                if (part >= 1.0 && part < 5.0) color = colourSlot2;
-                else if (part >= 5.0 && part < 9.0) color = colourSlot3;
-            }
-            color.rgb *= color.a;
-            return color;
+        float threshold = (width - 0.5) * (1.0 + edgeSoftness) + 0.5;
+        float hexDistance = max(dot(abs(centreOffset), normalize(HEX_STEP)),
+                                abs(centreOffset.x));
+        float edgeDistance = 1.0 - 2.0 * hexDistance;
+        float display = smoothstep(threshold - edgeSoftness * 0.5,
+                                   threshold + edgeSoftness * 0.5, edgeDistance);
+
+        vec4 colour = tileColour(marker, atan(centreOffset.x, centreOffset.y),
+                                 centreColour) * display;
+        if (copyLayerOpacity) colour *= centreColour.a;
+        colour *= opacity;
+
+        vec3 plainFill = fill.rgb / max(fill.a, 0.0001);
+        vec4 result = vec4(0.0);
+        if (mixingMethod == 0) {
+            vec4 front = colour * fill.a;
+            result = front + fill * (1.0 - front.a);
+        } else if (mixingMethod == 1) {
+            vec3 multiplier = colour.rgb + (1.0 - colour.a);
+            result = vec4(plainFill * multiplier, 1.0) * fill.a;
+        } else if (mixingMethod == 2) {
+            result = vec4(1.0 - (1.0 - plainFill) * (1.0 - colour.rgb), 1.0) * fill.a;
+        } else if (mixingMethod == 3) {
+            result = colour;
+        } else if (mixingMethod == 4) {
+            result = fill * (1.0 - display);
+        } else if (mixingMethod == 5) {
+            vec3 top = colour.rgb / max(colour.a, 0.0001);
+            vec3 brightSide = step(vec3(0.5), plainFill);
+            vec3 blended = mix(2.0 * plainFill * top,
+                               1.0 - 2.0 * (1.0 - plainFill) * (1.0 - top),
+                               brightSide);
+            vec4 layer = vec4(blended, 1.0) * colour.a * fill.a;
+            result = fill * (1.0 - layer.a) + layer;
         }
-        void main() {
-            vec4 fill = sampleTexture(sourceLayer.image, screenUv);
-            vec2 point = screenCoordinates ? screenUv - 0.5 : layerUv - 0.5;
-            point.x *= screenCoordinates ? screenSizePixels.x / screenSizePixels.y
-                                   : layerSizePixels.x / layerSizePixels.y;
-            vec2 scale = vec2(dimensions * 0.01, dimensions * 0.01 * elongation);
-            float angleGrid = tiltAngle * 0.0174533;
-            vec2 positionValue = rotateRight(shiftAmount * vec2(0.002, -0.002), -angleGrid);
-            point = rotateRight(point / scale, angleGrid);
-            vec2 remainderPosition = mod(positionValue, RATIO_HEX * 2.0);
-            point -= remainderPosition;
-            vec2 fromCenter = fromCenterTile(point);
-            vec2 marker = point - fromCenter - (positionValue - remainderPosition) + 1000.0;
-            vec2 centerTile = rotateRight(point - fromCenter + remainderPosition, -angleGrid) * scale;
-            centerTile.x /= layerSizePixels.x / layerSizePixels.y;
-            centerTile += 0.5;
-            vec2 centerScreen = (vec4(centerTile, 0.0, 1.0) * layerToScreenMatrix).xy;
-            vec4 colorCenter = sampleTexture(sourceLayer.image, centerScreen);
-            float width = strokeWidth;
-            if (scaleByLayerOpacity) width = max(1.0 - colorCenter.a, strokeWidth);
-            else if (mixingMethod == 3) width = max(1.0 - step(0.001, colorCenter.a), strokeWidth);
-            float threshold = (width - 0.5) * (1.0 + edgeSoftness) + 0.5;
-            float distanceEdge = 1.0 - 2.0 * max(
-                dot(abs(fromCenter), normalize(RATIO_HEX)), abs(fromCenter.x));
-            float display = smoothstep(threshold - edgeSoftness * 0.5,
-                                      threshold + edgeSoftness * 0.5, distanceEdge);
-            vec4 color = colorTile(marker, atan(fromCenter.x, fromCenter.y), colorCenter);
-            color *= display;
-            if (copyLayerOpacity) color *= colorCenter.a;
-            color *= opacity;
-            vec3 colorFill = fill.rgb / fill.a;
-            vec4 result = vec4(0.0);
-            if (mixingMethod == 0) {
-                vec4 front = color * fill.a;
-                result = front + fill * (1.0 - front.a);
-            } else if (mixingMethod == 1) {
-                vec4 multiplier = color + vec4(1.0) * (1.0 - color.a);
-                result = vec4(colorFill * multiplier.rgb, 1.0) * fill.a;
-            } else if (mixingMethod == 2) {
-                result = vec4(1.0 - (1.0 - colorFill) * (1.0 - color.rgb), 1.0) * fill.a;
-            } else if (mixingMethod == 3) {
-                result = color;
-            } else if (mixingMethod == 4) {
-                result = fill * (1.0 - display);
-            } else if (mixingMethod == 5) {
-                vec3 top = color.rgb / color.a;
-                vec3 t = smoothstep(0.5, 0.5, colorFill);
-                vec3 mixture = t * (1.0 - (1.0 - 2.0 * (colorFill - 0.5)) * (1.0 - top))
-                              + (1.0 - t) * (2.0 * colorFill * top);
-                vec4 layer = vec4(mixture, 1.0) * color.a * fill.a;
-                result = fill * (1.0 - layer.a) + layer;
-            }
-            gl_FragColor = result;
-        }
+        gl_FragColor = result;
+    }
     ]]></program>
 </effectDefinition>

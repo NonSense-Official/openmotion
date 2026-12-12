@@ -16,49 +16,64 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        bool inside(vec2 uv) {
-            return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
+
+    // Soft shadow: separable gaussian blur of the offset layer alpha.
+    bool insideFrame(vec2 uv) {
+        return all(greaterThanEqual(uv, vec2(0.0)))
+            && all(lessThanEqual(uv, vec2(1.0)));
+    }
+
+    float gaussianWeight(float distanceValue, float sigma) {
+        float exponent = distanceValue * distanceValue / (2.0 * sigma * sigma);
+        return exp(-exponent) / (sqrt(6.2831853) * sigma);
+    }
+
+    vec4 blurAlongAxis(sampler2D tex, vec2 step, vec2 uv, float scale) {
+        if (sigmaValue <= 0.0) {
+            return insideFrame(uv) ? sampleTexture(tex, uv) : vec4(0.0);
         }
-        float weightGauss(float distanceValue, float distribution) {
-            float power = distanceValue * distanceValue / (2.0 * distribution * distribution);
-            return exp(-power) / (sqrt(6.2831853) * distribution);
-        }
-        vec4 blurAligned(sampler2D textureValue, vec2 step, vec2 uv, float scale) {
-            if (sigmaValue <= 0.0) {
-                return inside(uv) ? sampleTexture(textureValue, uv) : vec4(0.0);
+        float sigma = sigmaValue * scale;
+        float limit = 2.14596602 * sigma;
+        float centreWeight = gaussianWeight(0.0, sigma);
+        vec4 accumulated = insideFrame(uv)
+            ? sampleTexture(tex, uv) * centreWeight : vec4(0.0);
+        float weightTotal = centreWeight;
+        for (int tap = 1; tap <= 64; tap += 2) {
+            float distanceA = float(tap);
+            if (distanceA > limit) break;
+            float weightA = gaussianWeight(distanceA, sigma);
+            float weightB = gaussianWeight(distanceA + 1.0, sigma);
+            float pairWeight = weightA + weightB;
+            float mergedDistance = (distanceA * weightA
+                                  + (distanceA + 1.0) * weightB) / pairWeight;
+            weightTotal += 2.0 * pairWeight;
+            vec2 leftPoint = uv - step * mergedDistance;
+            vec2 rightPoint = uv + step * mergedDistance;
+            if (insideFrame(leftPoint)) {
+                accumulated += sampleTexture(tex, leftPoint) * pairWeight;
             }
-            float distribution = sigmaValue * scale;
-            float limit = 2.14596602 * distribution;
-            float weightCenter = weightGauss(0.0, distribution);
-            vec4 accumulated = inside(uv) ? sampleTexture(textureValue, uv) * weightCenter : vec4(0.0);
-            float totalWeight = weightCenter;
-            for (float i = 1.0; i <= limit; i += 2.0) {
-                float weightA = weightGauss(i, distribution);
-                float weightB = weightGauss(i + 1.0, distribution);
-                float weightPair = weightA + weightB;
-                float distanceMerge = (i * weightA + (i + 1.0) * weightB) / weightPair;
-                totalWeight += 2.0 * weightPair;
-                vec2 left = uv - step * distanceMerge;
-                vec2 right = uv + step * distanceMerge;
-                if (inside(left)) accumulated += sampleTexture(textureValue, left) * weightPair;
-                if (inside(right)) accumulated += sampleTexture(textureValue, right) * weightPair;
-            }
-            return accumulated / totalWeight;
-        }
-        void main() {
-            if (passNumber == 0) {
-                gl_FragColor = sampleTexture(sourceLayer.image, screenUv.st);
-            } else if (passNumber == 1) {
-                vec2 step = vec2(1.0 / projectSizePixels.x, 0.0);
-                vec2 uv = vec2(screenUv.s - sdx * step.x, screenUv.t);
-                gl_FragColor = blurAligned(downsampledLayer.image, step, uv, 0.5);
-            } else {
-                vec2 step = vec2(0.0, 1.0 / projectSizePixels.y);
-                vec2 uv = vec2(screenUv.s, screenUv.t + sdy * step.y);
-                vec4 shadow = blurAligned(horizontalBlurBuffer.image, step, uv, 0.5);
-                vec4 original = sampleTexture(sourceLayer.image, screenUv.st);
-                gl_FragColor = original + chosenColour * shadow.a * opacity * (1.0 - original.a);
+            if (insideFrame(rightPoint)) {
+                accumulated += sampleTexture(tex, rightPoint) * pairWeight;
             }
         }
+        return accumulated / weightTotal;
+    }
+
+    void main() {
+        if (passNumber == 0) {
+            gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
+        } else if (passNumber == 1) {
+            vec2 step = vec2(1.0 / projectSizePixels.x, 0.0);
+            vec2 uv = vec2(screenUv.x - sdx * step.x, screenUv.y);
+            gl_FragColor = blurAlongAxis(downsampledLayer.image, step, uv, 0.5);
+        } else {
+            vec2 step = vec2(0.0, 1.0 / projectSizePixels.y);
+            vec2 uv = vec2(screenUv.x, screenUv.y + sdy * step.y);
+            vec4 shadow = blurAlongAxis(horizontalBlurBuffer.image, step, uv, 0.5);
+            vec4 original = sampleTexture(sourceLayer.image, screenUv);
+            gl_FragColor = original
+                         + chosenColour * shadow.a * opacity * (1.0 - original.a);
+        }
+    }
     ]]></program>
 </effectDefinition>

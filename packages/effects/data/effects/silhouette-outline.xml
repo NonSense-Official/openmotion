@@ -17,28 +17,35 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        void main() {
-            vec2 size = textureSizeOf(sourceLayer.dimensions);
-            int limit = max(1, int(radialReach));
-            if (passNumber == 0) {
-                float nearest = radialReach * 2.0;
-                for (int i = limit - 1; i >= -limit; i--) {
-                    float a = sampleTexture(sourceLayer.image,
-                        screenUv + vec2(float(i) / size.x, 0.0)).a;
-                    nearest = min(nearest, a > 0.0 ? abs(float(i)) : radialReach * 2.0);
-                }
-                gl_FragColor = vec4(nearest / radialReach);
-                return;
+
+    // Red line where the two-pass alpha distance is within reach.
+    void main() {
+        vec2 size = textureSizeOf(sourceLayer.dimensions);
+        int reach = max(1, int(radialReach));
+        if (passNumber == 0) {
+            float nearestSquared = radialReach * radialReach * 4.0;
+            for (int offset = -100; offset < 100; offset++) {
+                if (offset < -reach || offset >= reach) continue;
+                float alpha = sampleTexture(sourceLayer.image,
+                    screenUv + vec2(float(offset) / size.x, 0.0)).a;
+                float candidate = alpha > 0.0 ? float(offset * offset)
+                                              : radialReach * radialReach * 4.0;
+                nearestSquared = min(nearestSquared, candidate);
             }
-            float distanceValue = 2.0;
-            for (int i = limit - 1; i >= -limit; i--) {
-                float horizontal = sampleTexture(horizontalDistanceBuffer.image,
-                    screenUv + vec2(0.0, float(i) / size.y)).r;
-                distanceValue = min(distanceValue, length(vec2(horizontal, abs(float(i)) / radialReach)));
-            }
-            vec4 original = sampleTexture(sourceLayer.image, screenUv);
-            vec4 line = distanceValue <= 0.95 ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0);
-            gl_FragColor = original + line * (1.0 - original.a);
+            gl_FragColor = vec4(sqrt(nearestSquared) / radialReach);
+            return;
         }
+        float nearest = 2.0;
+        for (int offset = -100; offset < 100; offset++) {
+            if (offset < -reach || offset >= reach) continue;
+            float horizontal = sampleTexture(horizontalDistanceBuffer.image,
+                screenUv + vec2(0.0, float(offset) / size.y)).r;
+            float vertical = abs(float(offset)) / radialReach;
+            nearest = min(nearest, length(vec2(horizontal, vertical)));
+        }
+        vec4 original = sampleTexture(sourceLayer.image, screenUv);
+        vec4 line = nearest <= 0.95 ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0);
+        gl_FragColor = original + line * (1.0 - original.a);
+    }
     ]]></program>
 </effectDefinition>

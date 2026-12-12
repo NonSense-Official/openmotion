@@ -1,9 +1,50 @@
 import { makeTextState } from '../../script/script-runner.js';
 import {
+  channelTimeSeconds,
   evaluateChannelInto,
   evaluateScalarChannel,
   shouldRunEffectCategory,
 } from '../../../core/geometry/geometry.js';
+
+
+// Path geometry handed to behavior scripts (path travel, part effects):
+// outline points relative to the path bounds centre, plus the parent
+// outline and parent location for linked travel.
+function flattenOutline(path) {
+  if (!path || !path.commands || !path.bounds) return null;
+  const points = [];
+  let cursor = null;
+  let start = null;
+  for (const command of path.commands) {
+    const kind = command[0];
+    if (kind === 'M' || kind === 'L') {
+      cursor = [command[1] - path.bounds.cx, command[2] - path.bounds.cy];
+      if (kind === 'M') start = cursor;
+      points.push(cursor);
+    } else if (kind === 'C' && cursor) {
+      const from = cursor;
+      for (let step = 1; step <= 24; step += 1) {
+        const share = step / 24;
+        const rest = 1 - share;
+        cursor = [
+          rest * rest * rest * from[0]
+            + 3 * rest * rest * share * (command[1] - path.bounds.cx)
+            + 3 * rest * share * share * (command[3] - path.bounds.cx)
+            + share * share * share * (command[5] - path.bounds.cx),
+          rest * rest * rest * from[1]
+            + 3 * rest * rest * share * (command[2] - path.bounds.cy)
+            + 3 * rest * share * share * (command[4] - path.bounds.cy)
+            + share * share * share * (command[6] - path.bounds.cy),
+        ];
+        points.push(cursor);
+      }
+    } else if (kind === 'Z' && start) {
+      points.push(start.slice());
+      cursor = start;
+    }
+  }
+  return points.length > 1 ? points : null;
+}
 
 export const scriptStateMethods = {
   evaluateLayerTransform(layer, progress, layerTimeSec) {
@@ -47,15 +88,16 @@ export const scriptStateMethods = {
       element.transform.skew = state.skew;
     }
 
-    evaluateChannelInto(layer.transform.location, progress, scratch);
+    const channelTimeSec = channelTimeSeconds(layer, progress);
+    evaluateChannelInto(layer.transform.location, channelTimeSec, scratch);
     state.location.x = scratch[0];
     state.location.y = scratch[1];
     state.location.z = scratch[2];
-    evaluateChannelInto(layer.transform.scale, progress, scratch);
+    evaluateChannelInto(layer.transform.scale, channelTimeSec, scratch);
     state.scale.x = scratch[0];
     state.scale.y = scratch[1];
     if (layer.transform.pivot) {
-      evaluateChannelInto(layer.transform.pivot, progress, scratch);
+      evaluateChannelInto(layer.transform.pivot, channelTimeSec, scratch);
       state.pivot.x = scratch[0];
       state.pivot.y = scratch[1];
     } else {
@@ -63,31 +105,60 @@ export const scriptStateMethods = {
       state.pivot.y = 0;
     }
     if (layer.transform.skew) {
-      evaluateChannelInto(layer.transform.skew, progress, scratch);
+      evaluateChannelInto(layer.transform.skew, channelTimeSec, scratch);
       state.skew.x = scratch[0];
       state.skew.y = scratch[1];
     } else {
       state.skew.x = 0;
       state.skew.y = 0;
     }
-    element.alpha = evaluateScalarChannel(layer.transform.opacity, progress);
-    element.transform.angle = evaluateScalarChannel(layer.transform.rotation, progress);
+    element.alpha = evaluateScalarChannel(layer.transform.opacity, channelTimeSec);
+    element.transform.angle = evaluateScalarChannel(layer.transform.rotation, channelTimeSec);
     element.text = layer.textContent || '';
     if (layer.size) {
-      evaluateChannelInto(layer.size, progress, state.size);
+      evaluateChannelInto(layer.size, channelTimeSec, state.size);
       layer.evaluatedSize = state.size;
     } else {
       layer.evaluatedSize = null;
     }
+    if (layer.fillColorKeyable?.kfs?.length) {
+      layer.evaluatedFillColor = evaluateChannelInto(
+        layer.fillColorKeyable, channelTimeSec, [0, 0, 0, 1],
+      );
+    } else {
+      layer.evaluatedFillColor = null;
+    }
+    if (layer.cornerRadiusKeyable?.kfs?.length) {
+      layer.evaluatedCornerRadius = evaluateScalarChannel(
+        layer.cornerRadiusKeyable, channelTimeSec,
+      );
+    } else {
+      layer.evaluatedCornerRadius = undefined;
+    }
     layer.sizeEvaluatedFrame = this.frameCounter;
     if (element.programVariants) element.programVariants = null;
+    const parentLayer = layer.parentLayer
+      || (layer.parentId && this.scene && this.scene.layerById
+        ? this.scene.layerById.get(layer.parentId) : null);
+    let parentLocation = null;
+    if (parentLayer && parentLayer.transform
+        && parentLayer.transform.location) {
+      evaluateChannelInto(parentLayer.transform.location,
+        channelTimeSec, scratch);
+      parentLocation = { x: scratch[0], y: scratch[1] };
+    }
+    element.geometry = {
+      outline: flattenOutline(layer.path),
+      parentOutline: parentLayer ? flattenOutline(parentLayer.path) : null,
+      parentLocation,
+    };
 
     for (const effect of layer.effects) {
       const programEntry = this.programs.get(effect.id);
       if (!programEntry || !programEntry.animator) continue;
       if (this.experimentalProfile && !shouldRunEffectCategory(programEntry.definition, this.experimentalProfile)) continue;
       try {
-        const params = this.buildScriptParamValues(programEntry, effect, progress, layerTimeSec);
+        const params = this.buildScriptParamValues(programEntry, effect, channelTimeSec, layerTimeSec);
         const env = state.env;
         const fps = (this.scene && this.scene.fps) || 30;
         env.time = progress;
@@ -109,7 +180,7 @@ export const scriptStateMethods = {
           effect.hasRpmParam = effect.params.some((param) => param.id === 'rpm');
         }
         if (effect.hasRpmParam && element.transform.angle !== angleBeforeScript) {
-          const rpm = this.readEffectParamValue(programEntry, effect, 'rpm', progress);
+          const rpm = this.readEffectParamValue(programEntry, effect, 'rpm', channelTimeSec);
           element.transform.angle = angleBeforeScript + rpm * layerTimeSec;
         }
         effect.programVariantNames = Array.isArray(element.programVariants)
@@ -164,18 +235,18 @@ export const scriptStateMethods = {
     previous.angle = angle;
   },
 
-  readEffectParamValue(programEntry, effect, paramId, progress) {
+  readEffectParamValue(programEntry, effect, paramId, channelTimeSec) {
     for (const item of this.getParamBindings(effect, programEntry).items) {
       if (item.id !== paramId || item.type === 'media') continue;
       if (item.channel) {
-        return evaluateChannelInto(item.channel, progress, this.channelValueScratch)[0] || 0;
+        return evaluateChannelInto(item.channel, channelTimeSec, this.channelValueScratch)[0] || 0;
       }
       return item.fallback;
     }
     return 0;
   },
 
-  buildScriptParamValues(programEntry, effect, progress, layerTimeSec) {
+  buildScriptParamValues(programEntry, effect, channelTimeSec, layerTimeSec) {
     const items = this.getParamBindings(effect, programEntry).items;
     const values = effect.scriptParamValues || (effect.scriptParamValues = {});
     const scratch = this.channelValueScratch;
@@ -192,7 +263,7 @@ export const scriptStateMethods = {
     for (const item of items) {
       if (item.type === 'media' || item.type === 'note') continue;
       const evaluated = item.channel
-        ? evaluateChannelInto(item.channel, progress, scratch)
+        ? evaluateChannelInto(item.channel, channelTimeSec, scratch)
         : item.fallback;
       const existing = values[item.id];
       if (item.type === 'vector2') {

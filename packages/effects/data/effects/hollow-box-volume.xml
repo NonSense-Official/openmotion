@@ -13,27 +13,27 @@
 <vector3 key="placement" value="0.,100.,600." label="Placement" increment="0.01" marks="1.0" />
 <numeric key="sizeFactor" value="1.0" minimum="0" maximum="10.0" label="Size Factor" increment="0.01" marks="1.0" />
 <group heading="Front Face" />
-<choice key="renderingStyle" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="frontOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="frontAmount,frontOutset" /><option label="Circular Trim" value="5" activates="frontAmount,frontOutset" /><option label="Square Cut-Out" value="2" activates="frontAmount,frontOutset" /><option label="Square Trim" value="4" activates="frontAmount,frontOutset" /></choice>
+<choice key="renderingStyle" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="outsetAmount2" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="completion,outsetAmount2" /><option label="Circular Trim" value="5" activates="completion,outsetAmount2" /><option label="Square Cut-Out" value="2" activates="completion,outsetAmount2" /><option label="Square Trim" value="4" activates="completion,outsetAmount2" /></choice>
 <range key="completion" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <range key="outsetAmount2" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <group heading="Top Face" />
-<choice key="renderingStyle2" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="topOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="topAmount,topOutset" /><option label="Circular Trim" value="5" activates="topAmount,topOutset" /><option label="Square Cut-Out" value="2" activates="topAmount,topOutset" /><option label="Square Trim" value="4" activates="topAmount,topOutset" /></choice>
+<choice key="renderingStyle2" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="outsetAmount3" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="completion2,outsetAmount3" /><option label="Circular Trim" value="5" activates="completion2,outsetAmount3" /><option label="Square Cut-Out" value="2" activates="completion2,outsetAmount3" /><option label="Square Trim" value="4" activates="completion2,outsetAmount3" /></choice>
 <range key="completion2" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <range key="outsetAmount3" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <group heading="Left Face" />
-<choice key="renderingStyle3" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="leftOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="leftAmount,leftOutset" /><option label="Circular Trim" value="5" activates="leftAmount,leftOutset" /><option label="Square Cut-Out" value="2" activates="leftAmount,leftOutset" /><option label="Square Trim" value="4" activates="leftAmount,leftOutset" /></choice>
+<choice key="renderingStyle3" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="outsetAmount4" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="completion3,outsetAmount4" /><option label="Circular Trim" value="5" activates="completion3,outsetAmount4" /><option label="Square Cut-Out" value="2" activates="completion3,outsetAmount4" /><option label="Square Trim" value="4" activates="completion3,outsetAmount4" /></choice>
 <range key="completion3" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <range key="outsetAmount4" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <group heading="Right Face" />
-<choice key="renderingStyle4" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="rightOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="rightAmount,rightOutset" /><option label="Circular Trim" value="5" activates="rightAmount,rightOutset" /><option label="Square Cut-Out" value="2" activates="rightAmount,rightOutset" /><option label="Square Trim" value="4" activates="rightAmount,rightOutset" /></choice>
+<choice key="renderingStyle4" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="outsetAmount5" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="completion4,outsetAmount5" /><option label="Circular Trim" value="5" activates="completion4,outsetAmount5" /><option label="Square Cut-Out" value="2" activates="completion4,outsetAmount5" /><option label="Square Trim" value="4" activates="completion4,outsetAmount5" /></choice>
 <range key="completion4" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <range key="outsetAmount5" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <group heading="Rear Side" />
-<choice key="renderingStyle5" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="backOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="backAmount,backOutset" /><option label="Circular Trim" value="5" activates="backAmount,backOutset" /><option label="Square Cut-Out" value="2" activates="backAmount,backOutset" /><option label="Square Trim" value="4" activates="backAmount,backOutset" /></choice>
+<choice key="renderingStyle5" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="outsetAmount6" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="completion5,outsetAmount6" /><option label="Circular Trim" value="5" activates="completion5,outsetAmount6" /><option label="Square Cut-Out" value="2" activates="completion5,outsetAmount6" /><option label="Square Trim" value="4" activates="completion5,outsetAmount6" /></choice>
 <range key="completion5" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <range key="outsetAmount6" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <group heading="Bottom Face" />
-<choice key="renderingStyle6" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="bottomOutset" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="bottomAmount,bottomOutset" /><option label="Circular Trim" value="5" activates="bottomAmount,bottomOutset" /><option label="Square Cut-Out" value="2" activates="bottomAmount,bottomOutset" /><option label="Square Trim" value="4" activates="bottomAmount,bottomOutset" /></choice>
+<choice key="renderingStyle6" value="0" presentation="dropDownList" label="Rendering Style"><option label="Standard" value="0" activates="outsetAmount7" /><option label="Hidden Output" value="1" /><option label="Circular Cut-Out" value="3" activates="completion6,outsetAmount7" /><option label="Circular Trim" value="5" activates="completion6,outsetAmount7" /><option label="Square Cut-Out" value="2" activates="completion6,outsetAmount7" /><option label="Square Trim" value="4" activates="completion6,outsetAmount7" /></choice>
 <range key="completion6" value="0.5" minimum="0" maximum="1." label="Completion" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <range key="outsetAmount7" value="0.5" minimum="0" maximum="1." label="Outset Amount" valueKind="percentage" increment="0.01" marks="0.5" snapPoints="0.5" initiallyEnabled="false" />
 <group heading="Lighting Source" />
@@ -59,329 +59,545 @@
 <range key="calculationPrecision" value="30" minimum="10" maximum="200" label="Calculation Precision" valueKind="wholeNumber" increment="1" marks="30,60,100" snapPoints="30,60,100" />
 </settings>
 <behavior language="javascript"><![CDATA[
-function evaluateFrame(frame, layer, settings){
-  const modes=[settings.renderingStyle3,settings.renderingStyle6,settings.renderingStyle,settings.renderingStyle4,settings.renderingStyle2,settings.renderingStyle5];
-  const plain=modes.every(m=>m===0||m===1);
-  layer.programVariants=[settings.strokeThickness<0.0001?3:plain?(settings.surfaceShading===1?2:1):0];
+function evaluateFrame(frame, layer, settings) {
+  const styles = [settings.renderingStyle3, settings.renderingStyle6,
+                  settings.renderingStyle, settings.renderingStyle4,
+                  settings.renderingStyle2, settings.renderingStyle5];
+  const plain = styles.every((style) => style === 0 || style === 1);
+  let variant = 0;
+  if (settings.strokeThickness < 0.0001) variant = 3;
+  else if (plain) variant = settings.surfaceShading === 1 ? 2 : 1;
+  layer.programVariants = [variant];
   return layer;
 }
 ]]></behavior>
 <program programKind="vertex" precisionLevel="high" variant="0"><![CDATA[
-varying mat4 orientAndRotate;
-mat4 axisTurn(int axis,float a){
-  float c=cos(a),s=sin(a);
-  if(axis==0) return mat4(1.,0.,0.,0., 0.,c,s,0., 0.,-s,c,0., 0.,0.,0.,1.);
-  if(axis==1) return mat4(c,0.,-s,0., 0.,1.,0.,0., s,0.,c,0., 0.,0.,0.,1.);
-  return mat4(c,s,0.,0., -s,c,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.);
+varying mat4 worldToLocal;
+vec4 quatAxis(vec3 axis, float angle) {
+  return vec4(axis * sin(angle * 0.5), cos(angle * 0.5));
 }
-void main(){
+vec4 quatCompose(vec4 a, vec4 b) {
+  return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz),
+              a.w * b.w - dot(a.xyz, b.xyz));
+}
+mat4 quatMatrix(vec4 q) {
+  float xx = q.x * q.x; float yy = q.y * q.y; float zz = q.z * q.z;
+  float xy = q.x * q.y; float xz = q.x * q.z; float yz = q.y * q.z;
+  float wx = q.w * q.x; float wy = q.w * q.y; float wz = q.w * q.z;
+  return mat4(1.0 - 2.0 * (yy + zz), 2.0 * (xy + wz), 2.0 * (xz - wy), 0.0,
+              2.0 * (xy - wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz + wx), 0.0,
+              2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy), 0.0,
+              0.0, 0.0, 0.0, 1.0);
+}
+void main() {
   initializeVertexOutput();
-  vec3 r=turnAngle*0.0174533;
-  orientAndRotate=facing*axisTurn(2,r.z)*axisTurn(0,r.x)*axisTurn(1,r.y);
+  vec3 turns = turnAngle * 0.0174533 * vec3(1.0, 1.0, 1.0);
+  vec4 q = quatCompose(quatAxis(vec3(0.0, 0.0, 1.0), turns.z),
+           quatCompose(quatAxis(vec3(1.0, 0.0, 0.0), turns.x),
+                       quatAxis(vec3(0.0, 1.0, 0.0), turns.y)));
+  worldToLocal = facing * quatMatrix(q);
 }
 ]]></program>
 <program programKind="vertex" precisionLevel="high" variant="1"><![CDATA[
-varying mat4 orientAndRotate;
-mat4 axisTurn(int axis,float a){
-  float c=cos(a),s=sin(a);
-  if(axis==0) return mat4(1.,0.,0.,0., 0.,c,s,0., 0.,-s,c,0., 0.,0.,0.,1.);
-  if(axis==1) return mat4(c,0.,-s,0., 0.,1.,0.,0., s,0.,c,0., 0.,0.,0.,1.);
-  return mat4(c,s,0.,0., -s,c,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.);
+varying mat4 worldToLocal;
+vec4 quatAxis(vec3 axis, float angle) {
+  return vec4(axis * sin(angle * 0.5), cos(angle * 0.5));
 }
-void main(){
+vec4 quatCompose(vec4 a, vec4 b) {
+  return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz),
+              a.w * b.w - dot(a.xyz, b.xyz));
+}
+mat4 quatMatrix(vec4 q) {
+  float xx = q.x * q.x; float yy = q.y * q.y; float zz = q.z * q.z;
+  float xy = q.x * q.y; float xz = q.x * q.z; float yz = q.y * q.z;
+  float wx = q.w * q.x; float wy = q.w * q.y; float wz = q.w * q.z;
+  return mat4(1.0 - 2.0 * (yy + zz), 2.0 * (xy + wz), 2.0 * (xz - wy), 0.0,
+              2.0 * (xy - wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz + wx), 0.0,
+              2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy), 0.0,
+              0.0, 0.0, 0.0, 1.0);
+}
+void main() {
   initializeVertexOutput();
-  vec3 r=turnAngle*0.0174533;
-  orientAndRotate=facing*axisTurn(2,r.z)*axisTurn(0,r.x)*axisTurn(1,r.y);
+  vec3 turns = turnAngle * 0.0174533 * vec3(1.0, 1.0, 1.0);
+  vec4 q = quatCompose(quatAxis(vec3(0.0, 0.0, 1.0), turns.z),
+           quatCompose(quatAxis(vec3(1.0, 0.0, 0.0), turns.x),
+                       quatAxis(vec3(0.0, 1.0, 0.0), turns.y)));
+  worldToLocal = facing * quatMatrix(q);
 }
 ]]></program>
 <program programKind="vertex" precisionLevel="high" variant="2"><![CDATA[
-varying mat4 orientAndRotate;
-mat4 axisTurn(int axis,float a){
-  float c=cos(a),s=sin(a);
-  if(axis==0) return mat4(1.,0.,0.,0., 0.,c,s,0., 0.,-s,c,0., 0.,0.,0.,1.);
-  if(axis==1) return mat4(c,0.,-s,0., 0.,1.,0.,0., s,0.,c,0., 0.,0.,0.,1.);
-  return mat4(c,s,0.,0., -s,c,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.);
+varying mat4 worldToLocal;
+vec4 quatAxis(vec3 axis, float angle) {
+  return vec4(axis * sin(angle * 0.5), cos(angle * 0.5));
 }
-void main(){
+vec4 quatCompose(vec4 a, vec4 b) {
+  return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz),
+              a.w * b.w - dot(a.xyz, b.xyz));
+}
+mat4 quatMatrix(vec4 q) {
+  float xx = q.x * q.x; float yy = q.y * q.y; float zz = q.z * q.z;
+  float xy = q.x * q.y; float xz = q.x * q.z; float yz = q.y * q.z;
+  float wx = q.w * q.x; float wy = q.w * q.y; float wz = q.w * q.z;
+  return mat4(1.0 - 2.0 * (yy + zz), 2.0 * (xy + wz), 2.0 * (xz - wy), 0.0,
+              2.0 * (xy - wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz + wx), 0.0,
+              2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy), 0.0,
+              0.0, 0.0, 0.0, 1.0);
+}
+void main() {
   initializeVertexOutput();
-  vec3 r=turnAngle*0.0174533;
-  orientAndRotate=facing*axisTurn(2,r.z)*axisTurn(0,r.x)*axisTurn(1,r.y);
+  vec3 turns = turnAngle * 0.0174533 * vec3(1.0, 1.0, 1.0);
+  vec4 q = quatCompose(quatAxis(vec3(0.0, 0.0, 1.0), turns.z),
+           quatCompose(quatAxis(vec3(1.0, 0.0, 0.0), turns.x),
+                       quatAxis(vec3(0.0, 1.0, 0.0), turns.y)));
+  worldToLocal = facing * quatMatrix(q);
 }
 ]]></program>
 <program programKind="fragment" precisionLevel="high" variant="0"><![CDATA[
-varying mat4 orientAndRotate;
-float boxDist(vec3 p,vec3 b){
-  vec3 d=abs(p)-b;
-  return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.);
+varying mat4 worldToLocal;
+vec3 shapeCentre() { return placement / 100.0; }
+vec3 toLocal(vec3 worldPoint) {
+  return (vec4(worldPoint - shapeCentre(), 1.0) * worldToLocal).xyz;
 }
-float smoothCut(float d1,float d2,float k){
-  float h=clamp(0.5-0.5*(d2+d1)/k,0.,1.);
-  return mix(d2,-d1,h)+k*h*(1.-h);
+vec3 normalToLocal(vec3 worldNormal) {
+  return (vec4(worldNormal, 0.0) * worldToLocal).xyz;
 }
-float smoothKeep(float d1,float d2,float k){
-  float h=clamp(0.5-0.5*(d2-d1)/k,0.,1.);
-  return mix(d2,d1,h)+k*h*(1.-h);
+
+float roundedBox(vec3 p, vec3 halfSize) {
+  vec3 outside = abs(p) - halfSize;
+  return length(max(outside, 0.0))
+       + min(max(outside.x, max(outside.y, outside.z)), 0.0);
 }
-float sideDist(vec3 p,vec3 b,vec3 s,float t,float o,float sm,int mode,float progress,float sideOutset){
-  if(mode==1) return 1000000.0;
-  p+=s*(b+o-t*0.5);
-  vec3 flat=1.-abs(s);
-  b=b*flat+t*abs(s)*0.5;
-  sm=min(sm,t/2.);
-  p+=s*(sideOutset-0.5)*5.;
-  float wall=boxDist(p,b-sm)-sm;
-  if(mode==2){
-    vec3 hole=b*flat*progress+t*abs(s);
-    return smoothCut(boxDist(p,hole),wall,sm);
+
+float smoothCut(float hole, float body, float k) {
+  float h = clamp(0.5 - 0.5 * (body + hole) / k, 0.0, 1.0);
+  return mix(body, -hole, h) + k * h * (1.0 - h);
+}
+float smoothKeep(float keep, float body, float k) {
+  float h = clamp(0.5 - 0.5 * (body - keep) / k, 0.0, 1.0);
+  return mix(body, keep, h) + k * h * (1.0 - h);
+}
+
+float wallDistance(vec3 p, vec3 halfBox, vec3 side, float thickness,
+                   float outset, float rounding, int style,
+                   float progress, float sideOutset) {
+  if (style == 1) return 1000000.0;
+  vec3 flat = 1.0 - abs(side);
+  vec3 centre = -side * (halfBox + outset - thickness * 0.5)
+              - side * (sideOutset - 0.5) * 5.0;
+  vec3 q = p - centre;
+  vec3 wallHalf = halfBox * flat + thickness * abs(side) * 0.5;
+  float r = min(rounding, thickness * 0.5);
+  float wall = roundedBox(q, wallHalf - r) - r;
+  
+  if (style == 2) {
+    vec3 holeHalf = halfBox * flat * progress + thickness * abs(side);
+    return smoothCut(roundedBox(q, holeHalf), wall, r);
   }
-  if(mode==3||mode==5){
-    float circle=length(p*flat)/length(b*flat)-(progress-0.01);
-    return mode==3?smoothCut(circle,wall,sm):smoothKeep(circle,wall,sm);
+  if (style == 3 || style == 5) {
+    float circle = length(q * flat) / length(halfBox * flat) - (progress - 0.01);
+    return style == 3 ? smoothCut(circle, wall, r)
+                      : smoothKeep(circle, wall, r);
   }
-  if(mode==4) return boxDist(p,b*flat*progress+b*abs(s)-sm)-sm;
+  if (style == 4) {
+    return roundedBox(q, halfBox * flat * progress + halfBox * abs(side) - r) - r;
+  }
   return wall;
+
 }
-float sceneDist(vec3 p){
-  p=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
-  vec3 b=vec3(horizontalSize,verticalSize,depthAmount);
-  float t=strokeThickness+0.02;
-  float d=sideDist(p,b,vec3(1.,0.,0.),t,outsetAmount,softening,renderingStyle3,completion3,outsetAmount4);
-  d=min(d,sideDist(p,b,vec3(0.,1.,0.),t,outsetAmount,softening,renderingStyle6,completion6,outsetAmount7));
-  d=min(d,sideDist(p,b,vec3(0.,0.,1.),t,outsetAmount,softening,renderingStyle,completion,outsetAmount2));
-  d=min(d,sideDist(p,b,vec3(-1.,0.,0.),t,outsetAmount,softening,renderingStyle4,completion4,outsetAmount5));
-  d=min(d,sideDist(p,b,vec3(0.,-1.,0.),t,outsetAmount,softening,renderingStyle2,completion2,outsetAmount3));
-  return min(d,sideDist(p,b,vec3(0.,0.,-1.),t,outsetAmount,softening,renderingStyle5,completion5,outsetAmount6));
-}
-float trace(vec3 ro,vec3 rd){
-  float d=0.;
-  for(int i=0;i<int(calculationPrecision);i++){
-    float step=sceneDist(ro+rd*d);
-    d+=step;
-    if(step<0.00001||d>1000.0) break;
-  }
+
+float sceneDistance(vec3 point) {
+  vec3 p = toLocal(point);
+  vec3 halfBox = vec3(horizontalSize, verticalSize, depthAmount);
+  float thickness = strokeThickness + 0.02;
+  float d = 1000000.0;
+  d = min(d, wallDistance(p, halfBox, vec3(1.0, 0.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle3, completion3, outsetAmount4));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, 1.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle6, completion6, outsetAmount7));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, 0.0, 1.0), thickness,
+        outsetAmount, softening, renderingStyle, completion, outsetAmount2));
+  d = min(d, wallDistance(p, halfBox, vec3(-1.0, 0.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle4, completion4, outsetAmount5));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, -1.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle2, completion2, outsetAmount3));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, 0.0, -1.0), thickness,
+        outsetAmount, softening, renderingStyle5, completion5, outsetAmount6));
   return d;
 }
-vec3 normalAt(vec3 p){
-  float d=sceneDist(p);
-  return normalize(d-vec3(sceneDist(p-vec3(.01,0.,0.)),sceneDist(p-vec3(0.,.01,0.)),sceneDist(p-vec3(0.,0.,.01))));
-}
-vec4 shade(vec4 tex,vec3 p,vec3 n,float d){
-  float fade=smoothstep(30.0,9.,d)*smoothstep(0.3,0.2,n.z);
-  if(surfaceShading==0) return tex*fade;
-  if(surfaceShading==1||surfaceShading==2){
-    vec3 lightPos=vec3(heading.x/2.0,-heading.y/2.0,-heightAngle*2.0);
-    float l=dot(n,surfaceShading==1?normalize(lightPos-p):normalize(lightPos));
-    vec3 surface=(tex.rgb*ambientLight+tex.rgb*chosenColour.rgb*l*(1.-ambientLight))*forceLevel;
-    surface=mix(surface*(1.-glossLevel*0.1),vec3(1.),glossLevel*pow(l,highlightStrength));
-    return vec4(surface,tex.a)*fade;
+
+float marchRay(vec3 origin, vec3 direction) {
+  float travelled = 0.0;
+  for (int step = 0; step < int(calculationPrecision); step++) {
+    float gap = sceneDistance(origin + direction * travelled);
+    travelled += gap;
+    if (gap < 0.00001 || travelled > 1000.0) break;
   }
-  float span=max(max(horizontalSize,verticalSize),depthAmount)*2.5;
-  float depthShade=1.-((d-placement.z/100.+span/2.)/span);
-  if(surfaceShading==3) return vec4(vec3(depthShade),1.)*fade;
-  if(surfaceShading==4) return vec4(n/2.+0.5,1.)*fade;
-  if(surfaceShading==5) return vec4((n/2.+0.5)*depthShade,1.)*fade;
-  return vec4(0.);
+  return travelled;
 }
-vec2 adjustUv(vec2 uv){
-  float a=tiltAngle*0.0174533;
-  uv*=mat2(cos(a),-sin(a),sin(a),cos(a));
-  uv=(uv+shiftAmount/1000.0)*vec2(horizontalRepeats,verticalRepeats);
-  uv=reflection?abs(mod(uv,2.0)-1.0):mod(uv,1.);
-  float tw=twirlAmount*0.0174533;
-  return (uv-0.5)*(1.-5./screenSizePixels)*trimAmount*mat2(cos(tw),-sin(tw),sin(tw),cos(tw))+0.5;
+vec3 surfaceNormal(vec3 point) {
+  float e = 0.01;
+  vec3 gradient =
+      vec3(1.0, -1.0, -1.0) * sceneDistance(point + vec3(e, -e, -e))
+    + vec3(-1.0, -1.0, 1.0) * sceneDistance(point + vec3(-e, -e, e))
+    + vec3(-1.0, 1.0, -1.0) * sceneDistance(point + vec3(-e, e, -e))
+    + vec3(1.0, 1.0, 1.0) * sceneDistance(point + vec3(e, e, e));
+  return normalize(gradient);
 }
-void main(){
-  vec2 st=layerUv-0.5;
-  st.x*=layerSizePixels.x/layerSizePixels.y;
-  st/=sizeFactor;
-  vec3 ro=vec3(0.,1.,-1.);
-  vec3 rd=normalize(vec3(st,1.));
-  float d=trace(ro,rd);
-  vec3 p=ro+rd*d;
-  vec3 worldNormal=normalAt(p);
-  vec3 n=(vec4(worldNormal,0.)*orientAndRotate).xyz;
-  vec3 pp=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
-  if(elongation) pp/=vec3(horizontalSize,verticalSize,depthAmount);
-  vec2 uv=vec2(0.);
-  float visible=1.0;
-  if(n.x>0.5){ uv=(pp.zy+1.)/2.; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.x<-0.5){ uv=(pp.zy+1.)/2.; uv.x=1.-uv.x; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.y>0.5){ uv=(pp.xz+1.)/2.; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.y<-0.5){ uv=1.-((pp.xz+1.)/2.); uv.x=1.-uv.x; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.z>0.5){ uv=(pp.xy+1.)/2.; uv.x=1.-uv.x; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
-  else if(n.z<-0.5){ uv=(pp.xy+1.)/2.; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
-  vec4 tex=sampleTexture(sourceLayer.image,(vec4(adjustUv(uv),0.0,1.0)*layerToScreenMatrix).xy);
-  gl_FragColor=shade(tex,p,worldNormal,d)*visible;
+vec4 shadeSurface(vec4 texel, vec3 point, vec3 normal, float travelled) {
+  float fade = smoothstep(30.0, 9.0, travelled) * smoothstep(0.3, 0.2, normal.z);
+  if (surfaceShading == 0) return texel * fade;
+  if (surfaceShading >= 3) {
+    float span = max(max(horizontalSize, verticalSize), depthAmount) * 2.5;
+    float depth01 = 1.0 - ((travelled - shapeCentre().z + span * 0.5) / span);
+    vec3 rgb = surfaceShading == 3 ? vec3(depth01)
+             : surfaceShading == 4 ? normal * 0.5 + 0.5
+                                   : (normal * 0.5 + 0.5) * depth01;
+    return vec4(rgb, 1.0) * fade;
+  }
+  vec3 lamp = vec3(heading.x * 0.5, -heading.y * 0.5, -heightAngle * 2.0);
+  float lit = dot(normal, normalize(surfaceShading == 2 ? lamp : lamp - point));
+  vec3 rgb = texel.rgb * (ambientLight
+             + chosenColour.rgb * lit * (1.0 - ambientLight)) * forceLevel;
+  rgb = mix(rgb * (1.0 - glossLevel * 0.1), vec3(1.0),
+            glossLevel * pow(lit, highlightStrength));
+  return vec4(rgb, texel.a) * fade;
+}
+vec2 spinUv(vec2 v, float degrees) {
+  float a = degrees * 0.0174533;
+  float c = cos(a); float s = sin(a);
+  return vec2(v.x * c + v.y * s, v.y * c - v.x * s);
+}
+
+vec2 adjustUv(vec2 uv) {
+  uv = spinUv(uv, tiltAngle) + shiftAmount / 1000.0;
+  uv *= vec2(horizontalRepeats, verticalRepeats);
+  uv = reflection ? abs(mod(uv, 2.0) - 1.0) : mod(uv, 1.0);
+  uv = (uv - 0.5) * (1.0 - 5.0 / screenSizePixels) * trimAmount;
+  return spinUv(uv, twirlAmount) + 0.5;
+}
+
+void main() {
+  vec2 plane = layerUv - 0.5;
+  plane.x *= layerSizePixels.x / layerSizePixels.y;
+  plane /= sizeFactor;
+  vec3 origin = vec3(0.0, 1.0, -1.0);
+  vec3 direction = normalize(vec3(plane, 1.0));
+  float travelled = marchRay(origin, direction);
+  vec3 hit = origin + direction * travelled;
+  vec3 worldNormal = surfaceNormal(hit);
+  vec3 localNormal = normalToLocal(worldNormal);
+  vec3 local = toLocal(hit);
+  
+  vec3 unit = local;
+  if (elongation) unit /= vec3(horizontalSize, verticalSize, depthAmount);
+  vec2 texUv = vec2(0.0);
+  float faceVisible = 1.0;
+  vec3 axisWeight = abs(localNormal);
+  if (axisWeight.x > 0.5) {
+    texUv = (unit.zy + 1.0) * 0.5;
+    if (localNormal.x < 0.0) texUv.x = 1.0 - texUv.x;
+    faceVisible = (verticalSize < 0.0105 || depthAmount < 0.0105) ? 0.0 : 1.0;
+  } else if (axisWeight.y > 0.5) {
+    texUv = (unit.xz + 1.0) * 0.5;
+    if (localNormal.y < 0.0) { texUv = 1.0 - texUv; texUv.x = 1.0 - texUv.x; }
+    faceVisible = (horizontalSize < 0.0105 || depthAmount < 0.0105) ? 0.0 : 1.0;
+  } else if (axisWeight.z > 0.5) {
+    texUv = (unit.xy + 1.0) * 0.5;
+    if (localNormal.z > 0.0) texUv.x = 1.0 - texUv.x;
+    faceVisible = (horizontalSize < 0.0105 || verticalSize < 0.0105) ? 0.0 : 1.0;
+  }
+
+  vec4 texel = sampleTexture(sourceLayer.image,
+    (vec4(adjustUv(texUv), 0.0, 1.0) * layerToScreenMatrix).xy);
+  gl_FragColor = shadeSurface(texel, hit, worldNormal, travelled) * faceVisible;
 }
 ]]></program>
 <program programKind="fragment" precisionLevel="high" variant="1"><![CDATA[
-varying mat4 orientAndRotate;
-float boxDist(vec3 p,vec3 b){
-  vec3 d=abs(p)-b;
-  return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.);
+varying mat4 worldToLocal;
+vec3 shapeCentre() { return placement / 100.0; }
+vec3 toLocal(vec3 worldPoint) {
+  return (vec4(worldPoint - shapeCentre(), 1.0) * worldToLocal).xyz;
 }
-float sideDist(vec3 p,vec3 b,vec3 s,float t,float o,float sm,float sideOutset){
-  p+=s*(b+o-t*0.5);
-  b=b*(1.-abs(s))+t*abs(s)*0.5;
-  sm=min(sm,t/2.);
-  p+=s*(sideOutset-0.5)*5.;
-  return boxDist(p,b-sm)-sm;
+vec3 normalToLocal(vec3 worldNormal) {
+  return (vec4(worldNormal, 0.0) * worldToLocal).xyz;
 }
-float sceneDist(vec3 p){
-  p=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
-  vec3 b=vec3(horizontalSize,verticalSize,depthAmount);
-  float t=strokeThickness+0.02;
-  float d=10000.0;
-  if(renderingStyle3!=1) d=min(d,sideDist(p,b,vec3(1.,0.,0.),t,outsetAmount,softening,outsetAmount4));
-  if(renderingStyle6!=1) d=min(d,sideDist(p,b,vec3(0.,1.,0.),t,outsetAmount,softening,outsetAmount7));
-  if(renderingStyle!=1) d=min(d,sideDist(p,b,vec3(0.,0.,1.),t,outsetAmount,softening,outsetAmount2));
-  if(renderingStyle4!=1) d=min(d,sideDist(p,b,vec3(-1.,0.,0.),t,outsetAmount,softening,outsetAmount5));
-  if(renderingStyle2!=1) d=min(d,sideDist(p,b,vec3(0.,-1.,0.),t,outsetAmount,softening,outsetAmount3));
-  if(renderingStyle5!=1) d=min(d,sideDist(p,b,vec3(0.,0.,-1.),t,outsetAmount,softening,outsetAmount6));
+
+float roundedBox(vec3 p, vec3 halfSize) {
+  vec3 outside = abs(p) - halfSize;
+  return length(max(outside, 0.0))
+       + min(max(outside.x, max(outside.y, outside.z)), 0.0);
+}
+
+float smoothCut(float hole, float body, float k) {
+  float h = clamp(0.5 - 0.5 * (body + hole) / k, 0.0, 1.0);
+  return mix(body, -hole, h) + k * h * (1.0 - h);
+}
+float smoothKeep(float keep, float body, float k) {
+  float h = clamp(0.5 - 0.5 * (body - keep) / k, 0.0, 1.0);
+  return mix(body, keep, h) + k * h * (1.0 - h);
+}
+
+float wallDistance(vec3 p, vec3 halfBox, vec3 side, float thickness,
+                   float outset, float rounding, int style,
+                   float progress, float sideOutset) {
+  if (style == 1) return 1000000.0;
+  vec3 flat = 1.0 - abs(side);
+  vec3 centre = -side * (halfBox + outset - thickness * 0.5)
+              - side * (sideOutset - 0.5) * 5.0;
+  vec3 q = p - centre;
+  vec3 wallHalf = halfBox * flat + thickness * abs(side) * 0.5;
+  float r = min(rounding, thickness * 0.5);
+  float wall = roundedBox(q, wallHalf - r) - r;
+    return wall;
+}
+
+float sceneDistance(vec3 point) {
+  vec3 p = toLocal(point);
+  vec3 halfBox = vec3(horizontalSize, verticalSize, depthAmount);
+  float thickness = strokeThickness + 0.02;
+  float d = 1000000.0;
+  d = min(d, wallDistance(p, halfBox, vec3(1.0, 0.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle3, completion3, outsetAmount4));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, 1.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle6, completion6, outsetAmount7));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, 0.0, 1.0), thickness,
+        outsetAmount, softening, renderingStyle, completion, outsetAmount2));
+  d = min(d, wallDistance(p, halfBox, vec3(-1.0, 0.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle4, completion4, outsetAmount5));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, -1.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle2, completion2, outsetAmount3));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, 0.0, -1.0), thickness,
+        outsetAmount, softening, renderingStyle5, completion5, outsetAmount6));
   return d;
 }
-float trace(vec3 ro,vec3 rd){
-  float d=0.;
-  for(int i=0;i<int(calculationPrecision);i++){
-    float step=sceneDist(ro+rd*d);
-    d+=step;
-    if(step<0.00001||d>1000.0) break;
+
+float marchRay(vec3 origin, vec3 direction) {
+  float travelled = 0.0;
+  for (int step = 0; step < int(calculationPrecision); step++) {
+    float gap = sceneDistance(origin + direction * travelled);
+    travelled += gap;
+    if (gap < 0.00001 || travelled > 1000.0) break;
   }
-  return d;
+  return travelled;
 }
-vec3 normalAt(vec3 p){
-  float d=sceneDist(p);
-  return normalize(d-vec3(sceneDist(p-vec3(.01,0.,0.)),sceneDist(p-vec3(0.,.01,0.)),sceneDist(p-vec3(0.,0.,.01))));
+vec3 surfaceNormal(vec3 point) {
+  float e = 0.01;
+  vec3 gradient =
+      vec3(1.0, -1.0, -1.0) * sceneDistance(point + vec3(e, -e, -e))
+    + vec3(-1.0, -1.0, 1.0) * sceneDistance(point + vec3(-e, -e, e))
+    + vec3(-1.0, 1.0, -1.0) * sceneDistance(point + vec3(-e, e, -e))
+    + vec3(1.0, 1.0, 1.0) * sceneDistance(point + vec3(e, e, e));
+  return normalize(gradient);
 }
-vec4 shade(vec4 tex,vec3 p,vec3 n,float d){
-  float fade=smoothstep(30.0,9.,d)*smoothstep(0.3,0.2,n.z);
-  if(surfaceShading==0) return tex*fade;
-  if(surfaceShading==1||surfaceShading==2){
-    vec3 lightPos=vec3(heading.x/2.0,-heading.y/2.0,-heightAngle*2.0);
-    float l=dot(n,surfaceShading==1?normalize(lightPos-p):normalize(lightPos));
-    vec3 surface=(tex.rgb*ambientLight+tex.rgb*chosenColour.rgb*l*(1.-ambientLight))*forceLevel;
-    surface=mix(surface*(1.-glossLevel*0.1),vec3(1.),glossLevel*pow(l,highlightStrength));
-    return vec4(surface,tex.a)*fade;
+vec4 shadeSurface(vec4 texel, vec3 point, vec3 normal, float travelled) {
+  float fade = smoothstep(30.0, 9.0, travelled) * smoothstep(0.3, 0.2, normal.z);
+  if (surfaceShading == 0) return texel * fade;
+  if (surfaceShading >= 3) {
+    float span = max(max(horizontalSize, verticalSize), depthAmount) * 2.5;
+    float depth01 = 1.0 - ((travelled - shapeCentre().z + span * 0.5) / span);
+    vec3 rgb = surfaceShading == 3 ? vec3(depth01)
+             : surfaceShading == 4 ? normal * 0.5 + 0.5
+                                   : (normal * 0.5 + 0.5) * depth01;
+    return vec4(rgb, 1.0) * fade;
   }
-  float span=max(max(horizontalSize,verticalSize),depthAmount)*2.5;
-  float depthShade=1.-((d-placement.z/100.+span/2.)/span);
-  if(surfaceShading==3) return vec4(vec3(depthShade),1.)*fade;
-  if(surfaceShading==4) return vec4(n/2.+0.5,1.)*fade;
-  if(surfaceShading==5) return vec4((n/2.+0.5)*depthShade,1.)*fade;
-  return vec4(0.);
+  vec3 lamp = vec3(heading.x * 0.5, -heading.y * 0.5, -heightAngle * 2.0);
+  float lit = dot(normal, normalize(surfaceShading == 2 ? lamp : lamp - point));
+  vec3 rgb = texel.rgb * (ambientLight
+             + chosenColour.rgb * lit * (1.0 - ambientLight)) * forceLevel;
+  rgb = mix(rgb * (1.0 - glossLevel * 0.1), vec3(1.0),
+            glossLevel * pow(lit, highlightStrength));
+  return vec4(rgb, texel.a) * fade;
 }
-vec2 adjustUv(vec2 uv){
-  float a=tiltAngle*0.0174533;
-  uv*=mat2(cos(a),-sin(a),sin(a),cos(a));
-  uv=(uv+shiftAmount/1000.0)*vec2(horizontalRepeats,verticalRepeats);
-  uv=reflection?abs(mod(uv,2.0)-1.0):mod(uv,1.);
-  float tw=twirlAmount*0.0174533;
-  return (uv-0.5)*(1.-5./screenSizePixels)*trimAmount*mat2(cos(tw),-sin(tw),sin(tw),cos(tw))+0.5;
+vec2 spinUv(vec2 v, float degrees) {
+  float a = degrees * 0.0174533;
+  float c = cos(a); float s = sin(a);
+  return vec2(v.x * c + v.y * s, v.y * c - v.x * s);
 }
-void main(){
-  vec2 st=layerUv-0.5;
-  st.x*=layerSizePixels.x/layerSizePixels.y;
-  st/=sizeFactor;
-  vec3 ro=vec3(0.,1.,-1.);
-  vec3 rd=normalize(vec3(st,1.));
-  float d=trace(ro,rd);
-  vec3 p=ro+rd*d;
-  vec3 worldNormal=normalAt(p);
-  vec3 n=(vec4(worldNormal,0.)*orientAndRotate).xyz;
-  vec3 pp=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
-  if(elongation) pp/=vec3(horizontalSize,verticalSize,depthAmount);
-  vec2 uv=vec2(0.);
-  float visible=1.0;
-  if(n.x>0.5){ uv=(pp.zy+1.)/2.; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.x<-0.5){ uv=(pp.zy+1.)/2.; uv.x=1.-uv.x; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.y>0.5){ uv=(pp.xz+1.)/2.; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.y<-0.5){ uv=1.-((pp.xz+1.)/2.); uv.x=1.-uv.x; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.z>0.5){ uv=(pp.xy+1.)/2.; uv.x=1.-uv.x; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
-  else if(n.z<-0.5){ uv=(pp.xy+1.)/2.; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
-  vec4 tex=sampleTexture(sourceLayer.image,(vec4(adjustUv(uv),0.0,1.0)*layerToScreenMatrix).xy);
-  gl_FragColor=shade(tex,p,worldNormal,d)*visible;
+
+vec2 adjustUv(vec2 uv) {
+  uv = spinUv(uv, tiltAngle) + shiftAmount / 1000.0;
+  uv *= vec2(horizontalRepeats, verticalRepeats);
+  uv = reflection ? abs(mod(uv, 2.0) - 1.0) : mod(uv, 1.0);
+  uv = (uv - 0.5) * (1.0 - 5.0 / screenSizePixels) * trimAmount;
+  return spinUv(uv, twirlAmount) + 0.5;
+}
+
+void main() {
+  vec2 plane = layerUv - 0.5;
+  plane.x *= layerSizePixels.x / layerSizePixels.y;
+  plane /= sizeFactor;
+  vec3 origin = vec3(0.0, 1.0, -1.0);
+  vec3 direction = normalize(vec3(plane, 1.0));
+  float travelled = marchRay(origin, direction);
+  vec3 hit = origin + direction * travelled;
+  vec3 worldNormal = surfaceNormal(hit);
+  vec3 localNormal = normalToLocal(worldNormal);
+  vec3 local = toLocal(hit);
+  
+  vec3 unit = local;
+  if (elongation) unit /= vec3(horizontalSize, verticalSize, depthAmount);
+  vec2 texUv = vec2(0.0);
+  float faceVisible = 1.0;
+  vec3 axisWeight = abs(localNormal);
+  if (axisWeight.x > 0.5) {
+    texUv = (unit.zy + 1.0) * 0.5;
+    if (localNormal.x < 0.0) texUv.x = 1.0 - texUv.x;
+    faceVisible = (verticalSize < 0.0105 || depthAmount < 0.0105) ? 0.0 : 1.0;
+  } else if (axisWeight.y > 0.5) {
+    texUv = (unit.xz + 1.0) * 0.5;
+    if (localNormal.y < 0.0) { texUv = 1.0 - texUv; texUv.x = 1.0 - texUv.x; }
+    faceVisible = (horizontalSize < 0.0105 || depthAmount < 0.0105) ? 0.0 : 1.0;
+  } else if (axisWeight.z > 0.5) {
+    texUv = (unit.xy + 1.0) * 0.5;
+    if (localNormal.z > 0.0) texUv.x = 1.0 - texUv.x;
+    faceVisible = (horizontalSize < 0.0105 || verticalSize < 0.0105) ? 0.0 : 1.0;
+  }
+
+  vec4 texel = sampleTexture(sourceLayer.image,
+    (vec4(adjustUv(texUv), 0.0, 1.0) * layerToScreenMatrix).xy);
+  gl_FragColor = shadeSurface(texel, hit, worldNormal, travelled) * faceVisible;
 }
 ]]></program>
 <program programKind="fragment" precisionLevel="high" variant="2"><![CDATA[
-varying mat4 orientAndRotate;
-float boxDist(vec3 p,vec3 b){
-  vec3 d=abs(p)-b;
-  return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.);
+varying mat4 worldToLocal;
+vec3 shapeCentre() { return placement / 100.0; }
+vec3 toLocal(vec3 worldPoint) {
+  return (vec4(worldPoint - shapeCentre(), 1.0) * worldToLocal).xyz;
 }
-float sideDist(vec3 p,vec3 b,vec3 s,float t,float o,float sm,float sideOutset){
-  p+=s*(b+o-t*0.5);
-  b=b*(1.-abs(s))+t*abs(s)*0.5;
-  sm=min(sm,t/2.);
-  p+=s*(sideOutset-0.5)*5.;
-  return boxDist(p,b-sm)-sm;
+vec3 normalToLocal(vec3 worldNormal) {
+  return (vec4(worldNormal, 0.0) * worldToLocal).xyz;
 }
-float sceneDist(vec3 p){
-  p=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
-  vec3 b=vec3(horizontalSize,verticalSize,depthAmount);
-  float t=strokeThickness+0.02;
-  float d=10000.0;
-  if(renderingStyle3!=1) d=min(d,sideDist(p,b,vec3(1.,0.,0.),t,outsetAmount,softening,outsetAmount4));
-  if(renderingStyle6!=1) d=min(d,sideDist(p,b,vec3(0.,1.,0.),t,outsetAmount,softening,outsetAmount7));
-  if(renderingStyle!=1) d=min(d,sideDist(p,b,vec3(0.,0.,1.),t,outsetAmount,softening,outsetAmount2));
-  if(renderingStyle4!=1) d=min(d,sideDist(p,b,vec3(-1.,0.,0.),t,outsetAmount,softening,outsetAmount5));
-  if(renderingStyle2!=1) d=min(d,sideDist(p,b,vec3(0.,-1.,0.),t,outsetAmount,softening,outsetAmount3));
-  if(renderingStyle5!=1) d=min(d,sideDist(p,b,vec3(0.,0.,-1.),t,outsetAmount,softening,outsetAmount6));
+
+float roundedBox(vec3 p, vec3 halfSize) {
+  vec3 outside = abs(p) - halfSize;
+  return length(max(outside, 0.0))
+       + min(max(outside.x, max(outside.y, outside.z)), 0.0);
+}
+
+float smoothCut(float hole, float body, float k) {
+  float h = clamp(0.5 - 0.5 * (body + hole) / k, 0.0, 1.0);
+  return mix(body, -hole, h) + k * h * (1.0 - h);
+}
+float smoothKeep(float keep, float body, float k) {
+  float h = clamp(0.5 - 0.5 * (body - keep) / k, 0.0, 1.0);
+  return mix(body, keep, h) + k * h * (1.0 - h);
+}
+
+float wallDistance(vec3 p, vec3 halfBox, vec3 side, float thickness,
+                   float outset, float rounding, int style,
+                   float progress, float sideOutset) {
+  if (style == 1) return 1000000.0;
+  vec3 flat = 1.0 - abs(side);
+  vec3 centre = -side * (halfBox + outset - thickness * 0.5)
+              - side * (sideOutset - 0.5) * 5.0;
+  vec3 q = p - centre;
+  vec3 wallHalf = halfBox * flat + thickness * abs(side) * 0.5;
+  float r = min(rounding, thickness * 0.5);
+  float wall = roundedBox(q, wallHalf - r) - r;
+    return wall;
+}
+
+float sceneDistance(vec3 point) {
+  vec3 p = toLocal(point);
+  vec3 halfBox = vec3(horizontalSize, verticalSize, depthAmount);
+  float thickness = strokeThickness + 0.02;
+  float d = 1000000.0;
+  d = min(d, wallDistance(p, halfBox, vec3(1.0, 0.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle3, completion3, outsetAmount4));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, 1.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle6, completion6, outsetAmount7));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, 0.0, 1.0), thickness,
+        outsetAmount, softening, renderingStyle, completion, outsetAmount2));
+  d = min(d, wallDistance(p, halfBox, vec3(-1.0, 0.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle4, completion4, outsetAmount5));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, -1.0, 0.0), thickness,
+        outsetAmount, softening, renderingStyle2, completion2, outsetAmount3));
+  d = min(d, wallDistance(p, halfBox, vec3(0.0, 0.0, -1.0), thickness,
+        outsetAmount, softening, renderingStyle5, completion5, outsetAmount6));
   return d;
 }
-float trace(vec3 ro,vec3 rd){
-  float d=0.;
-  for(int i=0;i<int(calculationPrecision);i++){
-    float step=sceneDist(ro+rd*d);
-    d+=step;
-    if(step<0.00001||d>1000.0) break;
+
+float marchRay(vec3 origin, vec3 direction) {
+  float travelled = 0.0;
+  for (int step = 0; step < int(calculationPrecision); step++) {
+    float gap = sceneDistance(origin + direction * travelled);
+    travelled += gap;
+    if (gap < 0.00001 || travelled > 1000.0) break;
   }
-  return d;
+  return travelled;
 }
-vec3 normalAt(vec3 p){
-  float d=sceneDist(p);
-  return normalize(d-vec3(sceneDist(p-vec3(.01,0.,0.)),sceneDist(p-vec3(0.,.01,0.)),sceneDist(p-vec3(0.,0.,.01))));
+vec3 surfaceNormal(vec3 point) {
+  float e = 0.01;
+  vec3 gradient =
+      vec3(1.0, -1.0, -1.0) * sceneDistance(point + vec3(e, -e, -e))
+    + vec3(-1.0, -1.0, 1.0) * sceneDistance(point + vec3(-e, -e, e))
+    + vec3(-1.0, 1.0, -1.0) * sceneDistance(point + vec3(-e, e, -e))
+    + vec3(1.0, 1.0, 1.0) * sceneDistance(point + vec3(e, e, e));
+  return normalize(gradient);
 }
-vec4 shade(vec4 tex,vec3 p,vec3 n,float d){
-  float fade=smoothstep(30.0,9.,d)*smoothstep(0.3,0.2,n.z);
-  vec3 lightPos=vec3(heading.x/2.0,-heading.y/2.0,-heightAngle*2.0);
-  float l=dot(n,normalize(lightPos-p));
-  vec3 surface=(tex.rgb*ambientLight+tex.rgb*chosenColour.rgb*l*(1.-ambientLight))*forceLevel;
-  surface=mix(surface*(1.-glossLevel*0.1),vec3(1.),glossLevel*pow(l,highlightStrength));
-  return vec4(surface,tex.a)*fade;
+
+vec4 shadeSurface(vec4 texel, vec3 point, vec3 normal, float travelled) {
+  float fade = smoothstep(30.0, 9.0, travelled)
+             * smoothstep(0.3, 0.2, normal.z);
+  vec3 lamp = vec3(heading.x * 0.5, -heading.y * 0.5, -heightAngle * 2.0);
+  float lit = dot(normal, normalize(lamp - point));
+  vec3 rgb = texel.rgb * (ambientLight
+             + chosenColour.rgb * lit * (1.0 - ambientLight)) * forceLevel;
+  rgb = mix(rgb * (1.0 - glossLevel * 0.1), vec3(1.0),
+            glossLevel * pow(lit, highlightStrength));
+  return vec4(rgb, texel.a) * fade;
 }
-vec2 adjustUv(vec2 uv){
-  float a=tiltAngle*0.0174533;
-  uv*=mat2(cos(a),-sin(a),sin(a),cos(a));
-  uv=(uv+shiftAmount/1000.0)*vec2(horizontalRepeats,verticalRepeats);
-  uv=reflection?abs(mod(uv,2.0)-1.0):mod(uv,1.);
-  float tw=twirlAmount*0.0174533;
-  return (uv-0.5)*(1.-5./screenSizePixels)*trimAmount*mat2(cos(tw),-sin(tw),sin(tw),cos(tw))+0.5;
+vec2 spinUv(vec2 v, float degrees) {
+  float a = degrees * 0.0174533;
+  float c = cos(a); float s = sin(a);
+  return vec2(v.x * c + v.y * s, v.y * c - v.x * s);
 }
-void main(){
-  vec2 st=layerUv-0.5;
-  st.x*=layerSizePixels.x/layerSizePixels.y;
-  st/=sizeFactor;
-  vec3 ro=vec3(0.,1.,-1.);
-  vec3 rd=normalize(vec3(st,1.));
-  float d=trace(ro,rd);
-  vec3 p=ro+rd*d;
-  vec3 worldNormal=normalAt(p);
-  vec3 n=(vec4(worldNormal,0.)*orientAndRotate).xyz;
-  vec3 pp=(vec4(p-placement/100.,1.)*orientAndRotate).xyz;
-  if(elongation) pp/=vec3(horizontalSize,verticalSize,depthAmount);
-  vec2 uv=vec2(0.);
-  float visible=1.0;
-  if(n.x>0.5){ uv=(pp.zy+1.)/2.; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.x<-0.5){ uv=(pp.zy+1.)/2.; uv.x=1.-uv.x; visible=verticalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.y>0.5){ uv=(pp.xz+1.)/2.; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.y<-0.5){ uv=1.-((pp.xz+1.)/2.); uv.x=1.-uv.x; visible=horizontalSize<0.0105||depthAmount<0.0105?0.0:1.0; }
-  else if(n.z>0.5){ uv=(pp.xy+1.)/2.; uv.x=1.-uv.x; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
-  else if(n.z<-0.5){ uv=(pp.xy+1.)/2.; visible=horizontalSize<0.0105||verticalSize<0.0105?0.0:1.0; }
-  vec4 tex=sampleTexture(sourceLayer.image,(vec4(adjustUv(uv),0.0,1.0)*layerToScreenMatrix).xy);
-  gl_FragColor=shade(tex,p,worldNormal,d)*visible;
+
+vec2 adjustUv(vec2 uv) {
+  uv = spinUv(uv, tiltAngle) + shiftAmount / 1000.0;
+  uv *= vec2(horizontalRepeats, verticalRepeats);
+  uv = reflection ? abs(mod(uv, 2.0) - 1.0) : mod(uv, 1.0);
+  uv = (uv - 0.5) * (1.0 - 5.0 / screenSizePixels) * trimAmount;
+  return spinUv(uv, twirlAmount) + 0.5;
+}
+
+void main() {
+  vec2 plane = layerUv - 0.5;
+  plane.x *= layerSizePixels.x / layerSizePixels.y;
+  plane /= sizeFactor;
+  vec3 origin = vec3(0.0, 1.0, -1.0);
+  vec3 direction = normalize(vec3(plane, 1.0));
+  float travelled = marchRay(origin, direction);
+  vec3 hit = origin + direction * travelled;
+  vec3 worldNormal = surfaceNormal(hit);
+  vec3 localNormal = normalToLocal(worldNormal);
+  vec3 local = toLocal(hit);
+  
+  vec3 unit = local;
+  if (elongation) unit /= vec3(horizontalSize, verticalSize, depthAmount);
+  vec2 texUv = vec2(0.0);
+  float faceVisible = 1.0;
+  vec3 axisWeight = abs(localNormal);
+  if (axisWeight.x > 0.5) {
+    texUv = (unit.zy + 1.0) * 0.5;
+    if (localNormal.x < 0.0) texUv.x = 1.0 - texUv.x;
+    faceVisible = (verticalSize < 0.0105 || depthAmount < 0.0105) ? 0.0 : 1.0;
+  } else if (axisWeight.y > 0.5) {
+    texUv = (unit.xz + 1.0) * 0.5;
+    if (localNormal.y < 0.0) { texUv = 1.0 - texUv; texUv.x = 1.0 - texUv.x; }
+    faceVisible = (horizontalSize < 0.0105 || depthAmount < 0.0105) ? 0.0 : 1.0;
+  } else if (axisWeight.z > 0.5) {
+    texUv = (unit.xy + 1.0) * 0.5;
+    if (localNormal.z > 0.0) texUv.x = 1.0 - texUv.x;
+    faceVisible = (horizontalSize < 0.0105 || verticalSize < 0.0105) ? 0.0 : 1.0;
+  }
+
+  vec4 texel = sampleTexture(sourceLayer.image,
+    (vec4(adjustUv(texUv), 0.0, 1.0) * layerToScreenMatrix).xy);
+  gl_FragColor = shadeSurface(texel, hit, worldNormal, travelled) * faceVisible;
 }
 ]]></program>
 <program programKind="fragment" precisionLevel="high" variant="3"><![CDATA[
-void main(){ gl_FragColor=vec4(0.); }
+void main() { gl_FragColor = vec4(0.0); }
 ]]></program>
 </effectDefinition>

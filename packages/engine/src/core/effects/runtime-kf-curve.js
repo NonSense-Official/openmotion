@@ -94,7 +94,9 @@ export function initRuntimeKfCurve(ctx) {
       });
       context.stroke();
 
-      const playheadX = (state.playheadTimeMs / 1000 - firstTime) / timeSpan * canvas.width;
+      const playheadLocalSec = state.playheadTimeMs / 1000
+        - ((layer && layer.startTime) || 0) / 1000;
+      const playheadX = (playheadLocalSec - firstTime) / timeSpan * canvas.width;
       context.strokeStyle = 'rgba(255,150,80,.9)';
       context.beginPath();
       context.moveTo(playheadX, 0);

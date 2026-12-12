@@ -11,29 +11,46 @@
 <range key="detailLayers" value="6" minimum="1" maximum="9" label="Detail Layers" increment="1" valueKind="wholeNumber" marks="1,2,3,4,5,6,7,8,9" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-float rippleHash(vec2 p){ return fract(sin(dot(p,vec2(149.3,71.7)))*29741.13); }
-float rippleNoise(vec2 p){
- vec2 cell=floor(p); vec2 f=fract(p); vec2 ease=f*f*(3.0-2.0*f);
- return mix(mix(rippleHash(cell),rippleHash(cell+vec2(1.,0.)),ease.x),
-            mix(rippleHash(cell+vec2(0.,1.)),rippleHash(cell+vec2(1.,1.)),ease.x),ease.y);
+float latticeValue(vec2 cell) {
+  return fract(sin(dot(cell, vec2(149.3, 71.7))) * 29741.13);
 }
-vec2 fractalShift(vec2 p,vec2 drift){
- vec2 total=vec2(0.0); float amp=0.5; vec2 q=p; vec2 r=p+vec2(25.3,12.9)*3.0*fineDetail;
- for(int i=0;i<int(detailLayers);i++){
-  total+=amp*vec2(rippleNoise(q),rippleNoise(r));
-  q=q*2.0+drift; r=r*2.0+drift; amp*=layerSpacing;
- }
- return total-vec2(0.5);
+float smoothLattice(vec2 point) {
+  vec2 cell = floor(point);
+  vec2 local = point - cell;
+  vec2 blend = local * local * (3.0 - 2.0 * local);
+  vec4 corners = vec4(
+    latticeValue(cell), latticeValue(cell + vec2(1.0, 0.0)),
+    latticeValue(cell + vec2(0.0, 1.0)),
+    latticeValue(cell + vec2(1.0, 1.0)));
+  vec2 rows = mix(corners.xz, corners.yw, blend.x);
+  return mix(rows.x, rows.y, blend.y);
 }
-void main(){
- vec2 field=screenCoordinates?screenUv:layerUv;
- field.x*=screenCoordinates?screenSizePixels.x/screenSizePixels.y:layerSizePixels.x/layerSizePixels.y;
- field+=placement/1000.0*vec2(-1.0,1.0);
- vec2 drift=depthShift/200.0*vec2(-1.0,1.0);
- vec2 base=(field-vec2(0.5))*3.0*fineDetail+vec2(0.5);
- vec2 sampleUv=(screenCoordinates?screenUv:layerUv)+fractalShift(base,drift)*vectorMagnitude;
- if(!screenCoordinates) sampleUv=(vec4(sampleUv,0.0,1.0)*layerToScreenMatrix).xy;
- gl_FragColor=sampleTexture(sourceLayer.image,sampleUv);
+vec2 layeredOffset(vec2 origin, vec2 drift) {
+  vec2 walkA = origin;
+  vec2 walkB = origin + vec2(25.3, 12.9) * 3.0 * fineDetail;
+  vec2 total = vec2(0.0);
+  float weight = 0.5;
+  for (int step = 0; step < 9; step++) {
+    if (step >= int(detailLayers)) break;
+    total += weight * vec2(smoothLattice(walkA), smoothLattice(walkB));
+    walkA = walkA * 2.0 + drift;
+    walkB = walkB * 2.0 + drift;
+    weight *= layerSpacing;
+  }
+  return total - vec2(0.5);
+}
+void main() {
+  vec2 anchor = screenCoordinates ? screenUv : layerUv;
+  float aspect = screenCoordinates
+    ? screenSizePixels.x / screenSizePixels.y
+    : layerSizePixels.x / layerSizePixels.y;
+  vec2 field = vec2(anchor.x * aspect, anchor.y) + placement * vec2(-0.001, 0.001);
+  vec2 drift = depthShift * vec2(-0.005, 0.005);
+  vec2 origin = (field - vec2(0.5)) * 3.0 * fineDetail + vec2(0.5);
+  vec2 shifted = anchor + layeredOffset(origin, drift) * vectorMagnitude;
+  vec2 at = screenCoordinates ? shifted
+    : (vec4(shifted, 0.0, 1.0) * layerToScreenMatrix).xy;
+  gl_FragColor = sampleTexture(sourceLayer.image, at);
 }
 ]]></program>
 </effectDefinition>

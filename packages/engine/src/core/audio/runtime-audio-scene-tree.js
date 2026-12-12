@@ -201,10 +201,10 @@ export function initRuntimeAudioSceneTree(ctx) {
     });
   }
 
-  function describeEffectParam(param, definition, timeMs) {
+  function describeEffectParam(param, definition, channelTimeSec) {
     if (!param || !param.channel) return "";
     const paramDefinition = definition && definition.params.find((entry) => entry.id === param.id);
-    const values = evaluateChannel(param.channel, timeMs);
+    const values = evaluateChannel(param.channel, channelTimeSec);
     const dataType = param.dataType || (paramDefinition && paramDefinition.type) || "";
     let valueText;
     if (dataType === "color") {

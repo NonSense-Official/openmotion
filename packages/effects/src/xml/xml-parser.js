@@ -56,7 +56,9 @@ function numericAttribute(element, name, fallback) {
 function readParamChoices(paramElement) {
   return Array.from(paramElement.querySelectorAll('option'), (choiceElement) => ({
     label: choiceElement.getAttribute('label') || choiceElement.getAttribute('value'),
-    value: choiceElement.getAttribute('value')
+    value: choiceElement.getAttribute('value'),
+    activates: (choiceElement.getAttribute('activates') || '')
+      .split(',').map((key) => key.trim()).filter(Boolean)
   }));
 }
 
@@ -97,6 +99,10 @@ function readParams(documentNode) {
       id: paramId,
       label: resolveLabel(paramElement.getAttribute('label'), entries) || paramId,
       sourceKind: paramElement.getAttribute('sourceKind') || null,
+      downscaleFactor: numericAttribute(paramElement, 'downscaleFactor', 1),
+      activates: (paramElement.getAttribute('activates') || '')
+        .split(',').map((key) => key.trim()).filter(Boolean),
+      initiallyEnabled: paramElement.getAttribute('initiallyEnabled') !== 'false',
       defaultValue: coerceParamValue(rawDefault, paramType),
       min: numericAttribute(paramElement, 'minimum', null),
       max: numericAttribute(paramElement, 'maximum', null),

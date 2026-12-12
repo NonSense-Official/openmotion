@@ -8,21 +8,19 @@
         <toggle key="reflection" label="Reflection" value="true" />
     </settings>
     <program programKind="fragment"><![CDATA[
-        const float DEGREE_TO_RAD = 0.0174533;
         void main() {
-            float widthSector = 360.0 / reflectionCount * DEGREE_TO_RAD;
-            vec2 center = vec2(0.5) + middlePoint * vec2(0.001, -0.001);
-            float ratio = layerSizePixels.x / layerSizePixels.y;
-            vec2 fromCenter = (layerUv - center) * vec2(ratio, 1.0);
-            float distanceValue = length(fromCenter);
-            float angle = mod(atan(fromCenter.y, fromCenter.x), widthSector);
-            if (reflection) angle = abs(angle - widthSector * 0.5);
-            angle += tiltAngle * DEGREE_TO_RAD;
-            vec2 point = vec2(distanceValue * cos(angle), -distanceValue * sin(angle));
-            point.x /= ratio;
-            vec2 uvLayer = center + point;
-            vec2 samplePoint = (vec4(uvLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
-            gl_FragColor = sampleTexture(sourceLayer.image, samplePoint);
+            float sector = 6.2831853072 / reflectionCount;
+            vec2 centre = vec2(0.5) + middlePoint * vec2(0.001, -0.001);
+            float aspect = layerSizePixels.x / layerSizePixels.y;
+            vec2 spoke = (layerUv - centre) * vec2(aspect, 1.0);
+            float radius = sqrt(dot(spoke, spoke));
+            float heading = mod(atan(spoke.y, spoke.x), sector);
+            if (reflection) heading = abs(heading - sector * 0.5);
+            heading += radians(tiltAngle);
+            vec2 folded = centre + vec2(cos(heading) / aspect,
+                -sin(heading)) * radius;
+            vec2 at = (vec4(folded, 0.0, 1.0) * layerToScreenMatrix).xy;
+            gl_FragColor = sampleTexture(sourceLayer.image, at);
         }
-    ]]></program>
+]]></program>
 </effectDefinition>

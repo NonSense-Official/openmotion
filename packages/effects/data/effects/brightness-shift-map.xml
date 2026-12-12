@@ -20,33 +20,39 @@
         <toggle key="reverseOutput" value="false" label="Reverse Output" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float pickedChannel(vec4 pixel) {
-            if (colourChannel == 1) return pixel.r;
-            if (colourChannel == 2) return pixel.g;
-            if (colourChannel == 3) return pixel.b;
-            if (colourChannel == 0) return dot(pixel.rgb, vec3(0.2126, 0.7152, 0.0722));
-            return 0.0;
+        float channelValue(vec4 pixel) {
+            vec3 weights = vec3(0.2126, 0.7152, 0.0722);
+            float picked = dot(pixel.rgb, weights);
+            if (colourChannel == 1) picked = pixel.r;
+            else if (colourChannel == 2) picked = pixel.g;
+            else if (colourChannel == 3) picked = pixel.b;
+            return picked;
+        }
+        vec2 wrapPoint(vec2 point) {
+            if (edgeHandling == 1) {
+                return vec2(1.0) - abs(mod(point, vec2(2.0)) - vec2(1.0));
+            }
+            if (edgeHandling == 3) return fract(point);
+            return point;
         }
         void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            vec2 shift = shiftAmount / 1000.0;
-            shift.x *= -layerSizePixels.x / layerSizePixels.y;
-            float amount = pickedChannel(source);
-            if (colourChannel < 0 || colourChannel > 3) shift = vec2(0.0);
-            if (fromTheMiddle) amount = amount * 2.0 - 1.0;
-            shift *= (reverseOutput ? 1.0 - amount : amount) * source.a;
-            vec2 uv = screenUv + shift;
-            if (edgeHandling == 0) {
-                gl_FragColor = sampleTexture(compositionLayer.image, uv);
-                return;
-            }
-            if (edgeHandling == 2 && (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)) {
+            vec4 own = sampleTexture(sourceLayer.image, screenUv);
+            float level = channelValue(own);
+            if (fromTheMiddle) level = level + level - 1.0;
+            float drive = reverseOutput ? 1.0 - level : level;
+            bool channelKnown = colourChannel >= 0 && colourChannel <= 3;
+            vec2 step = shiftAmount * vec2(-layerSizePixels.x
+                / layerSizePixels.y, 1.0) / 1000.0;
+            vec2 at = screenUv + step * drive * own.a
+                * (channelKnown ? 1.0 : 0.0);
+            bool outside = at.x < 0.0 || at.x > 1.0
+                || at.y < 0.0 || at.y > 1.0;
+            if (edgeHandling == 2 && outside) {
                 gl_FragColor = vec4(0.0);
                 return;
             }
-            if (edgeHandling == 1) uv = 1.0 - abs(mod(uv, 2.0) - 1.0);
-            else if (edgeHandling == 3) uv = mod(uv, 1.0);
-            gl_FragColor = sampleTexture(compositionLayer.image, uv) * source.a;
+            vec4 shifted = sampleTexture(compositionLayer.image, wrapPoint(at));
+            gl_FragColor = edgeHandling == 0 ? shifted : shifted * own.a;
         }
-    ]]></program>
+]]></program>
 </effectDefinition>

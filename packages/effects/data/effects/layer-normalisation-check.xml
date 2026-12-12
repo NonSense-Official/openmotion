@@ -12,14 +12,14 @@
         <range key="frequencyTwo" value="0.0" minimum="-1.0" maximum="1.0" label="Frequency Two" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        void main() {
-            vec2 repeated = fract(layerUv);
-            vec2 repeatedScreen = (vec4(repeated, 0.0, 1.0) * layerToScreenMatrix).xy;
-            vec4 fill = sampleTexture(sourceLayer.image, repeatedScreen);
-            float inside = step(0.0, layerUv.x) * step(0.0, layerUv.y)
-                          * step(layerUv.x, 1.0) * step(layerUv.y, 1.0);
-            vec4 layerTest = vec4(layerUv * 0.5, inside * 0.5, 0.5);
-            gl_FragColor = layerTest + fill * (1.0 - layerTest.a);
-        }
-    ]]></program>
+void main() {
+    vec2 repeated = fract(layerUv);
+    vec2 repeatedScreen = (vec4(repeated, 0.0, 1.0) * layerToScreenMatrix).xy;
+    vec4 fill = sampleTexture(sourceLayer.image, repeatedScreen);
+    vec2 insidePair = step(vec2(0.0), layerUv) * step(layerUv, vec2(1.0));
+    float inside = insidePair.x * insidePair.y;
+    vec4 test = vec4(layerUv * 0.5, inside * 0.5, 0.5);
+    gl_FragColor = test + fill * 0.5;
+}
+]]></program>
 </effectDefinition>

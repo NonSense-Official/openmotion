@@ -5,18 +5,13 @@
         <media key="compositionLayer" sourceKind="composition" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float ratioChannel(float numerator, float denominator) {
-            return numerator * (1.0 / denominator);
-        }
-        void main() {
-            vec4 divisorLayer = sampleTexture(sourceLayer.image, screenUv);
-            vec4 dividendScene = sampleTexture(compositionLayer.image, screenUv);
-            vec3 scaledScene = dividendScene.rgb * divisorLayer.a;
-            vec3 quotient;
-            quotient.r = ratioChannel(scaledScene.r, divisorLayer.r);
-            quotient.g = ratioChannel(scaledScene.g, divisorLayer.g);
-            quotient.b = ratioChannel(scaledScene.b, divisorLayer.b);
-            gl_FragColor = vec4(quotient, divisorLayer.a);
-        }
-]]></program>
+    // Divide: base divided by the layer colour.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = base / upper.rgb;
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

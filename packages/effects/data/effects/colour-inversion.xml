@@ -7,16 +7,13 @@
         <toggle key="reverseBlue" value="true" label="Reverse Blue" />
     </settings>
     <program programKind="fragment"><![CDATA[
-        float choose(bool activeValue, float original, float opposite) {
-            return activeValue ? opposite : original;
-        }
-        void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            vec3 inverse = vec3(source.a) - source.rgb;
-            vec3 result = vec3(choose(reverseRed, source.r, inverse.r),
-                              choose(reverseGreen, source.g, inverse.g),
-                              choose(reverseBlue, source.b, inverse.b));
-            gl_FragColor = vec4(result, source.a);
-        }
-    ]]></program>
+void main() {
+    vec4 source = sampleTexture(sourceLayer.image, screenUv);
+    vec3 flipped = vec3(source.a) - source.rgb;
+    vec3 result = vec3(reverseRed ? flipped.r : source.r,
+                       reverseGreen ? flipped.g : source.g,
+                       reverseBlue ? flipped.b : source.b);
+    gl_FragColor = vec4(result, source.a);
+}
+]]></program>
 </effectDefinition>

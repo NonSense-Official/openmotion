@@ -1,4 +1,5 @@
 import {
+  channelTimeSeconds,
   evaluateMediaTimeSec,
   evaluateScalarChannel,
   isTimeSeekable,
@@ -68,7 +69,9 @@ export const mediaControlMethods = {
         if (layer.fillType !== 'media') continue;
         const media = this.resolveLayerMedia(layer);
         if (!media || media.tagName !== 'VIDEO') continue;
-        if (evaluateScalarChannel(layer.transform.opacity, progress) <= 0.002) continue;
+        if (evaluateScalarChannel(
+          layer.transform.opacity, channelTimeSeconds(layer, progress),
+        ) <= 0.002) continue;
         const targetSec = evaluateMediaTimeSec(layer, layerTimeMs, media.duration);
         if (targetSec !== null) targets.push({ layer, video: media, targetSec });
       }

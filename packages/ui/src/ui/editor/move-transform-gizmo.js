@@ -74,6 +74,7 @@ export function createGizmoController(dependencies) {
   let currentDrag = null;
 
   function findCompositionParent(scene, layer) {
+    if (scene?.layers?.includes(layer)) return null;
     for (const candidate of scene?.layers || []) {
       if (candidate.tag === 'embedScene' && candidate.scene?.layers?.includes(layer)) return candidate;
       if (candidate.scene) {
@@ -84,7 +85,18 @@ export function createGizmoController(dependencies) {
     return null;
   }
 
-  function measureLayerGeometry(layer) {
+  // Progress is null outside a layer time range, exactly like the renderer:
+  // such a layer is not on screen at the playhead, so it gets no outline.
+  // Evaluating it at progress 0 instead froze every inactive selected layer
+  // at its start pose while the timeline played. Only the active layer may
+  // be measured outside its range (clamped to the nearest edge) so its
+  // handles stay grabbable while scrubbing past it.
+  function clampedProgress(layer, scenePlayheadMs) {
+    if (scenePlayheadMs < (layer.startTime || 0)) return 0;
+    return 1;
+  }
+
+  function measureLayerGeometry(layer, options = {}) {
     const engine = mcInternal.renderEngine;
     if (!engine?.scene || !engine.canvas) return null;
 
@@ -95,23 +107,37 @@ export function createGizmoController(dependencies) {
     const playheadMs = mcInternal.playheadTimeMs || 0;
     const composition = findCompositionParent(engine.scene, layer);
     const scenePlayheadMs = composition ? playheadMs - (composition.startTime || 0) : playheadMs;
-    const layerElapsedMs = scenePlayheadMs - (layer.startTime || 0);
-    const localTimeSeconds = Math.max(0, layerElapsedMs) / 1000;
     const sampledValue = engine.layerProgressAtTime ? engine.layerProgressAtTime(layer, scenePlayheadMs) : 0;
+    if (sampledValue === null && !options.allowOutsideRange) return null;
+    const layerDurationMs = Math.max(0, (layer.endTime || 0) - (layer.startTime || 0));
+    const layerElapsedMs = Math.min(
+      layerDurationMs,
+      Math.max(0, scenePlayheadMs - (layer.startTime || 0)),
+    );
+    const localTimeSeconds = layerElapsedMs / 1000;
+    const progress = sampledValue !== null ? sampledValue : clampedProgress(layer, scenePlayheadMs);
     const evaluatedTransform = engine.evaluateLayerTransform
-      ? engine.evaluateLayerTransform(layer, sampledValue !== null ? sampledValue : 0, localTimeSeconds)
+      ? engine.evaluateLayerTransform(layer, progress, localTimeSeconds)
       : null;
     if (!evaluatedTransform) return null;
 
     const recorder = createMatrixRecorder();
     if (composition) {
-      const compositionElapsed = Math.max(0, playheadMs - (composition.startTime || 0)) / 1000;
       const compositionProgress = engine.layerProgressAtTime
         ? engine.layerProgressAtTime(composition, playheadMs)
         : 0;
+      if (compositionProgress === null && !options.allowOutsideRange) return null;
+      const compositionDurationMs = Math.max(
+        0,
+        (composition.endTime || 0) - (composition.startTime || 0),
+      );
+      const compositionElapsed = Math.min(
+        compositionDurationMs,
+        Math.max(0, playheadMs - (composition.startTime || 0)),
+      ) / 1000;
       const compositionTransform = engine.evaluateLayerTransform(
         composition,
-        compositionProgress !== null ? compositionProgress : 0,
+        compositionProgress !== null ? compositionProgress : clampedProgress(composition, playheadMs),
         compositionElapsed,
       );
       engine.applyLayerChainTransform(recorder, composition, compositionTransform, displayScale, compositionElapsed);
@@ -133,6 +159,7 @@ export function createGizmoController(dependencies) {
       displayHeight: naturalSize[1] * (composition ? 1 : displayScale),
       viewRect: canvasBounds,
       scaleFactor: displayScale,
+      alpha: evaluatedTransform.alpha,
     };
   }
 
@@ -177,12 +204,24 @@ export function createGizmoController(dependencies) {
     return stage;
   }
 
+  function cornersAreFinite(corners) {
+    return corners.every((corner) => Number.isFinite(corner.x) && Number.isFinite(corner.y));
+  }
+
   function drawGizmo() {
     if (!gizmoCanvas) return;
     const context = gizmoCanvas.getContext('2d');
     if (!context) return;
 
-    const stageBounds = liveStageElement().getBoundingClientRect();
+    const stage = liveStageElement();
+    if (!stage) {
+      // No stage to draw on: clear instead of leaving the last outlines
+      // frozen on a detached canvas.
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.clearRect(0, 0, gizmoCanvas.width, gizmoCanvas.height);
+      return;
+    }
+    const stageBounds = stage.getBoundingClientRect();
     const ratio = window.devicePixelRatio || 1;
     const pixelWidth = Math.round(stageBounds.width * ratio);
     const pixelHeight = Math.round(stageBounds.height * ratio);
@@ -195,17 +234,57 @@ export function createGizmoController(dependencies) {
     context.clearRect(0, 0, pixelWidth, pixelHeight);
 
     const layer = getCurrentLayer();
-    if (!layer || layer.hidden || layer.tag === 'audio') return;
-    const geometry = measureLayerGeometry(layer);
+    if (!layer || layer.hidden || layer.tag === 'audio') {
+      // Multi-select can exist without an active layer (Select All does not
+      // pick one); its outlines still have to track the playhead.
+      const selectedIds = mcInternal.selectedLayerIds;
+      if (!selectedIds || selectedIds.size < 2) return;
+      context.save();
+      try {
+        context.scale(ratio, ratio);
+        context.strokeStyle = HANDLE_COLOR;
+        context.lineWidth = 1.8;
+        context.setLineDash([]);
+        for (const id of selectedIds) {
+          try {
+            const other = mcInternal.resolveLayer ? mcInternal.resolveLayer(id) : null;
+            if (!other || other.hidden || other.tag === 'audio') continue;
+            const otherGeometry = measureLayerGeometry(other);
+            if (!otherGeometry) continue;
+            if (otherGeometry.alpha !== undefined && Math.abs(otherGeometry.alpha) <= 0.002) continue;
+            const otherHandles = buildHandlePositions(otherGeometry);
+            const otherCorners = [otherHandles.nw, otherHandles.ne, otherHandles.se, otherHandles.sw];
+            if (!cornersAreFinite(otherCorners)) continue;
+            const shiftX = otherGeometry.viewRect.left - stageBounds.left;
+            const shiftY = otherGeometry.viewRect.top - stageBounds.top;
+            context.beginPath();
+            otherCorners.forEach((corner, index) => {
+              if (index === 0) context.moveTo(corner.x + shiftX, corner.y + shiftY);
+              else context.lineTo(corner.x + shiftX, corner.y + shiftY);
+            });
+            context.closePath();
+            context.stroke();
+          } catch {
+            continue;
+          }
+        }
+      } finally {
+        context.restore();
+      }
+      return;
+    }
+    const geometry = measureLayerGeometry(layer, { allowOutsideRange: true });
     if (!geometry) return;
 
     const offsetX = geometry.viewRect.left - stageBounds.left;
     const offsetY = geometry.viewRect.top - stageBounds.top;
     const handles = buildHandlePositions(geometry);
+    if (!cornersAreFinite([handles.nw, handles.ne, handles.se, handles.sw, handles.pivot])) return;
     layer.gizmoBounds = { ...handles, offsetX, offsetY, geometry };
     delete layer.gizmoBounds.topMiddle;
 
     context.save();
+    try {
     context.scale(ratio, ratio);
     context.translate(offsetX, offsetY);
 
@@ -216,19 +295,31 @@ export function createGizmoController(dependencies) {
       context.setLineDash([]);
       for (const id of selectedIds) {
         if (id === layer.id) continue;
-        const other = mcInternal.resolveLayer ? mcInternal.resolveLayer(id) : null;
-        if (!other || other.hidden || other.tag === 'audio') continue;
-        const otherGeometry = measureLayerGeometry(other);
-        if (!otherGeometry) continue;
-        const otherHandles = buildHandlePositions(otherGeometry);
-        const otherCorners = [otherHandles.nw, otherHandles.ne, otherHandles.se, otherHandles.sw];
-        context.beginPath();
-        otherCorners.forEach((corner, index) => {
-          if (index === 0) context.moveTo(corner.x, corner.y);
-          else context.lineTo(corner.x, corner.y);
-        });
-        context.closePath();
-        context.stroke();
+        try {
+          const other = mcInternal.resolveLayer ? mcInternal.resolveLayer(id) : null;
+          if (!other || other.hidden || other.tag === 'audio') continue;
+          // No allowOutsideRange here: a selected layer outside its time
+          // range is not rendered at this playhead, so it gets no outline.
+          // This is what keeps the outlines moving with the playhead
+          // instead of freezing at each layer start pose.
+          const otherGeometry = measureLayerGeometry(other);
+          if (!otherGeometry) continue;
+          if (otherGeometry.alpha !== undefined && Math.abs(otherGeometry.alpha) <= 0.002) continue;
+          const otherHandles = buildHandlePositions(otherGeometry);
+          const otherCorners = [otherHandles.nw, otherHandles.ne, otherHandles.se, otherHandles.sw];
+          if (!cornersAreFinite(otherCorners)) continue;
+          context.beginPath();
+          otherCorners.forEach((corner, index) => {
+            if (index === 0) context.moveTo(corner.x, corner.y);
+            else context.lineTo(corner.x, corner.y);
+          });
+          context.closePath();
+          context.stroke();
+        } catch {
+          // One broken layer must not abort the whole redraw and leave
+          // partial outlines stuck on screen.
+          continue;
+        }
       }
     }
 
@@ -263,8 +354,9 @@ export function createGizmoController(dependencies) {
     context.moveTo(handles.pivot.x, handles.pivot.y - 6);
     context.lineTo(handles.pivot.x, handles.pivot.y + 6);
     context.stroke();
-
-    context.restore();
+    } finally {
+      context.restore();
+    }
   }
 
   function pointInQuad(pointX, pointY, first, second, third, fourth) {

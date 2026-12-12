@@ -21,49 +21,76 @@
 <numeric key="slackAmount" value="1.0" minimum="0.0" maximum="1.0" increment="0.01" label="Slack Amount" valueKind="percentage" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-float hashCell(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*24634.6345); }
-float softNoise(vec2 p){
- vec2 cell=floor(p); vec2 f=fract(p); vec2 w=f*f*(3.0-2.0*f);
- float tl=hashCell(cell); float tr=hashCell(cell+vec2(1.,0.));
- float bl=hashCell(cell+vec2(0.,1.)); float br=hashCell(cell+vec2(1.,1.));
- return mix(mix(tl,tr,w.x),mix(bl,br,w.x),w.y);
-}
-vec2 jitterPoint(vec2 p){ return vec2(softNoise(p),softNoise(p+vec2(317.7,911.3))); }
-void main(){
- vec4 base=sampleTexture(sourceLayer.image,screenUv);
- vec2 plane=layerUv.st; plane.x*=layerSizePixels.x/layerSizePixels.y;
- plane=(plane-vec2(0.5)-shiftAmount*vec2(1.0,-1.0)/1000.0)/(sizeFactor*0.07);
- vec2 home=floor(plane); vec2 inside=fract(plane);
- float best=1e3; vec2 owner=vec2(0.); float slot=0.;
- int layers=int(max(1.0,thickness-10.0)); float keep=min(1.0,thickness/11.0);
- float turn=cycleOffset*6.2831853;
- for(int dy=-1;dy<=1;dy++) for(int dx=-1;dx<=1;dx++){
-  vec2 around=vec2(float(dx),float(dy));
-  for(int k=0;k<layers;k++){
-   float fk=float(k);
-   vec2 seedPt=jitterPoint(home+around+vec2(197.31,451.77)*fk+vec2(89.4,173.9)*randomSeed);
-   vec2 dotAt=vec2(0.5)+0.5*sin(turn+6.2831853*seedPt)*max(0.00001,slackAmount);
-   float d=length(around+dotAt-inside);
-   vec2 tileId=home+around;
-   float gate=hashCell(tileId+vec2(fk,-fk)+vec2(271.9,83.7)*(randomSeed+0.1));
-   if(d<best && gate<=keep){ best=d; owner=tileId; slot=fk; }
-  }
- }
- float pick=hashCell(owner+vec2(slot,-slot)+vec2(359.2,641.8)*randomSeed);
- float cover=smoothstep(1.0-radialReach,1.0-radialReach*(1.0-edgeSoftness),1.0-best);
- vec4 under=base*filledOutput;
- vec4 dotCol=mix(colourSlot1,colourSlot2,pick)*cover*base.a;
- vec4 mixed;
- if(mixingMethod==1){
-  vec3 m=(base.rgb/max(base.a,1e-5))*(dotCol.rgb/max(dotCol.a,1e-5));
-  mixed=clamp(vec4(m,1.0)*dotCol.a*base.a,0.0,1.0);
-  mixed=clamp(mixed+under*(1.0-mixed.a),0.0,1.0);
- }else if(mixingMethod==2){
-  vec3 s=1.0-(1.0-base.rgb/max(base.a,1e-5))*(1.0-dotCol.rgb/max(dotCol.a,1e-5));
-  mixed=clamp(vec4(s,1.0)*dotCol.a*base.a,0.0,1.0);
-  mixed=clamp(mixed+under*(1.0-mixed.a),0.0,1.0);
- }else mixed=dotCol+under*(1.0-dotCol.a);
- gl_FragColor=mix(under,mixed,opacity);
-}
-]]></program>
+
+    // Denser nearest-dot scatter with a keep-gate per dot, slack on the
+    // dot travel, and standard / multiply / screen mixing.
+    float cellValue(vec2 cell) {
+        vec2 scrambled = fract(cell * vec2(0.1713, 0.1319));
+        scrambled += dot(scrambled, scrambled.yx + 27.43);
+        return fract((scrambled.x + scrambled.y) * scrambled.y);
+    }
+
+    vec2 dotPlacement(vec2 cell) {
+        return vec2(cellValue(cell), cellValue(cell + vec2(23.17, 41.39)));
+    }
+
+    void main() {
+        vec4 base = sampleTexture(sourceLayer.image, screenUv);
+        vec2 plane = layerUv;
+        plane.x *= layerSizePixels.x / layerSizePixels.y;
+        plane = (plane - 0.5 - shiftAmount * vec2(1.0, -1.0) / 1000.0)
+              / (sizeFactor * 0.07);
+        vec2 homeCell = floor(plane);
+        vec2 insideCell = fract(plane);
+        float nearestDistance = 1000.0;
+        vec2 ownerCell = vec2(0.0);
+        float ownerSlot = 0.0;
+        int layers = int(max(1.0, thickness - 10.0));
+        float keepFraction = min(1.0, thickness / 11.0);
+        float turn = cycleOffset * 6.2831853;
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                vec2 neighbour = vec2(float(dx), float(dy));
+                for (int slot = 0; slot < 3; slot++) {
+                    if (slot >= layers) break;
+                    float slotValue = float(slot);
+                    vec2 seedPoint = dotPlacement(homeCell + neighbour
+                        + vec2(197.31, 451.77) * slotValue
+                        + vec2(89.4, 173.9) * randomSeed);
+                    vec2 dotAt = 0.5 + 0.5 * sin(turn + 6.2831853 * seedPoint)
+                               * max(0.00001, slackAmount);
+                    float distanceToDot = length(neighbour + dotAt - insideCell);
+                    vec2 tileId = homeCell + neighbour;
+                    float gate = cellValue(tileId + vec2(slotValue, -slotValue)
+                        + vec2(271.9, 83.7) * (randomSeed + 0.1));
+                    if (distanceToDot < nearestDistance && gate <= keepFraction) {
+                        nearestDistance = distanceToDot;
+                        ownerCell = tileId;
+                        ownerSlot = slotValue;
+                    }
+                }
+            }
+        }
+        float pick = cellValue(ownerCell + vec2(ownerSlot, -ownerSlot)
+                               + vec2(359.2, 641.8) * randomSeed);
+        float cover = smoothstep(1.0 - radialReach,
+                                 1.0 - radialReach * (1.0 - edgeSoftness),
+                                 1.0 - nearestDistance);
+        vec4 under = base * filledOutput;
+        vec4 dotColour = mix(colourSlot1, colourSlot2, pick) * cover * base.a;
+        vec4 mixed;
+        if (mixingMethod == 1 || mixingMethod == 2) {
+            vec3 underPlain = base.rgb / max(base.a, 0.00001);
+            vec3 dotPlain = dotColour.rgb / max(dotColour.a, 0.00001);
+            vec3 blended = mixingMethod == 1
+                ? underPlain * dotPlain
+                : 1.0 - (1.0 - underPlain) * (1.0 - dotPlain);
+            mixed = clamp(vec4(blended, 1.0) * dotColour.a * base.a, 0.0, 1.0);
+            mixed = clamp(mixed + under * (1.0 - mixed.a), 0.0, 1.0);
+        } else {
+            mixed = dotColour + under * (1.0 - dotColour.a);
+        }
+        gl_FragColor = mix(under, mixed, opacity);
+    }
+    ]]></program>
 </effectDefinition>

@@ -6,13 +6,14 @@
 <numeric key="radialReach" value="1." minimum="1." maximum="10." increment="0.1" label="Radial Reach" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-vec4 sampleAt(vec2 offset){return sampleTexture(sourceLayer.image,screenUv+offset);}
-void main(){
-  vec2 stepUv=radialReach/textureSizeOf(sourceLayer.dimensions);
-  vec4 neighbours=sampleAt(vec2(-stepUv.x,0.))+sampleAt(vec2(stepUv.x,0.))
-                 +sampleAt(vec2(0.,stepUv.y))+sampleAt(vec2(0.,-stepUv.y));
-  vec4 centre=sampleAt(vec2(0.));
-  gl_FragColor=centre*(1.+effectPower*4.)-neighbours*effectPower;
+void main() {
+  vec2 stepUv = radialReach / textureSizeOf(sourceLayer.dimensions);
+  vec4 centre = sampleTexture(sourceLayer.image, screenUv);
+  vec4 cross = sampleTexture(sourceLayer.image, screenUv + vec2(stepUv.x, 0.0))
+             + sampleTexture(sourceLayer.image, screenUv - vec2(stepUv.x, 0.0))
+             + sampleTexture(sourceLayer.image, screenUv + vec2(0.0, stepUv.y))
+             + sampleTexture(sourceLayer.image, screenUv - vec2(0.0, stepUv.y));
+  gl_FragColor = centre + (centre * 4.0 - cross) * effectPower;
 }
 ]]></program>
 </effectDefinition>

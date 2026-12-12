@@ -1,7 +1,8 @@
 import { mcInternal } from '../shared/ui-store.js';
 import { EASING_GROUPS, readEasingValue } from './curve-editor-easing.js';
 import {
-  editor, elementById, playheadSeconds, internalFunction, redrawPreview, logEdit,
+  editor, elementById, layerLocalSeconds, layerDurationSeconds,
+  internalFunction, redrawPreview, logEdit,
   animatedProperty, segmentAtPlayhead, writeEasing
 } from './curve-editor-model.js';
 import { paintCurve, syncGroupControls, syncPanel, adoptPreset } from './curve-editor-canvas.js';
@@ -191,15 +192,15 @@ export function createCurveEditorControls(context) {
     bindClick('mc-curve-btn-kf', () => {
       const property = animatedProperty();
       if (!property) return;
-      const now = playheadSeconds();
+      const now = layerLocalSeconds();
       const existingIndex = property.kfs
         ? property.kfs.findIndex((frame) => Math.abs(Number(frame.t) - now) < 0.002)
         : -1;
       if (existingIndex >= 0) {
-        if (mcInternal.removeKeyframeAtPlayhead && typeof editor.property === 'string') mcInternal.removeKeyframeAtPlayhead(editor.property);
+        if (mcInternal.removeKeyframeAtPlayhead && typeof editor.property === 'string') mcInternal.removeKeyframeAtPlayhead(editor.property, editor.layer);
         else property.kfs.splice(existingIndex, 1);
       } else if (mcInternal.insertKeyframe && typeof editor.property === 'string') {
-        mcInternal.insertKeyframe(editor.property);
+        mcInternal.insertKeyframe(editor.property, editor.layer);
       } else if (property.kfs) {
         const value = Array.isArray(property.value) ? property.value.slice() : [Number(property.value) || 0];
         property.kfs.push({ t: now, v: value, e: editor.easingValue, easing: null });
@@ -217,11 +218,13 @@ export function createCurveEditorControls(context) {
       const value = Array.isArray(property.value) ? property.value.slice() : [Number(property.value) || 0];
       if (property.kfs.length === 0) {
         property.kfs.push({ t: 0, v: value.slice(), e: null, easing: null });
-        property.kfs.push({ t: 1, v: value.slice(), e: editor.easingValue, easing: null });
+        property.kfs.push({
+          t: layerDurationSeconds(), v: value.slice(), e: editor.easingValue, easing: null,
+        });
       } else if (property.kfs.length === 1) {
         const firstTime = property.kfs[0].t;
-        const sceneSeconds = mcInternal.activeScene ? mcInternal.activeScene.totalTime / 1000 : 2;
-        const secondTime = firstTime >= 1 ? 0 : Math.min(firstTime + 1, sceneSeconds);
+        const duration = layerDurationSeconds();
+        const secondTime = firstTime >= duration ? 0 : duration;
         property.kfs.push({ t: secondTime, v: value.slice(), e: editor.easingValue, easing: null });
         property.kfs.sort((a, b) => a.t - b.t);
       }
@@ -233,15 +236,18 @@ export function createCurveEditorControls(context) {
     bindClick('mc-curve-btn-prev', () => {
       const segment = segmentAtPlayhead(animatedProperty());
       if (!segment) return;
-      const earlier = [...segment.frames].reverse().find((frame) => frame.t < playheadSeconds() - 0.01);
-      movePlayheadTo(earlier ? earlier.t : segment.frames[0].t);
+      const earlier = [...segment.frames].reverse()
+        .find((frame) => frame.t < layerLocalSeconds() - 0.01);
+      const target = earlier ? earlier.t : segment.frames[0].t;
+      movePlayheadTo(target + ((editor.layer && editor.layer.startTime) || 0) / 1000);
     });
 
     bindClick('mc-curve-btn-next', () => {
       const segment = segmentAtPlayhead(animatedProperty());
       if (!segment) return;
-      const later = segment.frames.find((frame) => frame.t > playheadSeconds() + 0.01);
-      movePlayheadTo(later ? later.t : segment.frames[segment.frames.length - 1].t);
+      const later = segment.frames.find((frame) => frame.t > layerLocalSeconds() + 0.01);
+      const target = later ? later.t : segment.frames[segment.frames.length - 1].t;
+      movePlayheadTo(target + ((editor.layer && editor.layer.startTime) || 0) / 1000);
     });
 
     bindClick('mc-curve-btn-back', () => closeAnimationCurvePanel());

@@ -34,65 +34,84 @@
         <numeric key="randomSeed" value="0.0" minimum="0.0" maximum="5.0" increment="0.01" label="Random Seed" />
     </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-float hashUnit(float n){return fract(sin(n*127.1+311.7)*43758.5453123);}
-vec2 rotatePoint(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c-v.y*s,v.x*s+v.y*c);}
-float unitScale(){return screenSizePixels.y/max(sceneSizePixels.y,1.0);}
-vec4 sampleCopy(vec2 p,vec2 center,float angleDeg,float scaleFactor){
-  if(scaleFactor<=0.0001)return vec4(0.0);
-  vec2 local=rotatePoint(p-center,-angleDeg*0.0174532925)/scaleFactor;
-  if(abs(local.x)>layerSizePixels.x||abs(local.y)>layerSizePixels.y)return vec4(0.0);
-  vec2 uv=0.5+vec2(local.x,-local.y)/max(layerSizePixels,vec2(1.0));
-  vec2 pos=(vec4(uv,0.0,1.0)*layerToScreenMatrix).xy;
-  return sampleTexture(sourceLayer.image,pos);
+float hashUnit(float seedValue) {
+    return fract(sin(seedValue * 12.9898 + 78.233) * 43758.5453123);
 }
-vec4 compositeOver(vec4 dst,vec4 src){return src+dst*(1.0-src.a);}
-vec2 outputPoint(){vec2 local=(layerUv-0.5)*layerSizePixels;return vec2(local.x,-local.y);}
-
-float rangeFactor(float idx,float total){
-  float u=total<=1.0?0.0:idx/(total-1.0);
-  if(shuffledOrder)u=hashUnit(idx*17.31+randomSeed*91.7+4.13);
-  float span=max(endingPoint-startingPoint,0.0001);
-  float x=(u-startingPoint)/span+cycleOffset;
-  if(cycleOffset==0.0){x=clamp(x,0.0,1.0);}else{x=fract(x);}
-  x=clamp(x*(1.0+overlapAmount)-overlapAmount*0.5,0.0,1.0);
-  if(outlineShape==1){x=step(0.5,x);}
-  else if(outlineShape==2){x=x*x*(3.0-2.0*x);}
-  else if(outlineShape==3){x=1.0-abs(2.0*x-1.0);}
-  if(easeInAmount!=0.0)x=pow(max(x,0.0),max(1.0+easeInAmount,0.05));
-  if(easeOutAmount!=0.0)x=1.0-pow(max(1.0-x,0.0),max(1.0+easeOutAmount,0.05));
-  if(reverseOutput)x=1.0-x;
-  return clamp(x,0.0,1.0);
+float sceneUnit() {
+    return screenSizePixels.y / max(sceneSizePixels.y, 1.0);
 }
-vec4 applyRangeFinish(vec4 col,float f,float idx){
-  float blendF=clamp(mixAmount*f,0.0,1.0);
-  if(alternateCopiesCount&&mod(idx,2.0)<0.5)blendF=0.0;
-  col.rgb=mix(col.rgb,chosenColour.rgb*col.a,blendF);
-  col*=mix(1.0,opacity,f);
-  return col;
+vec2 fragmentPoint() {
+    vec2 local = (layerUv - 0.5) * layerSizePixels;
+    return vec2(local.x, -local.y);
+}
+// Sample the layer as one copy centred at `centre` (layer pixels, y up),
+// turned by angleDeg and scaled by scaleFactor.
+vec4 fetchCopy(vec2 point, vec2 centre, float angleDeg, float scaleFactor) {
+    if (scaleFactor <= 0.0001) return vec4(0.0);
+    float radians = -angleDeg * 0.0174532925;
+    float c = cos(radians);
+    float s = sin(radians);
+    mat2 inverseTurn = mat2(c, s, -s, c);
+    vec2 local = inverseTurn * (point - centre) / scaleFactor;
+    if (any(greaterThan(abs(local), layerSizePixels))) return vec4(0.0);
+    vec2 uv = vec2(0.5) + vec2(local.x, -local.y)
+        / max(layerSizePixels, vec2(1.0));
+    return sampleTexture(sourceLayer.image,
+        (vec4(uv, 0.0, 1.0) * layerToScreenMatrix).xy);
+}
+// Place a copy behind everything accumulated so far (index 0 stays on top).
+vec4 placeBehind(vec4 accumulated, vec4 copy) {
+    return accumulated + copy * (1.0 - accumulated.a);
 }
 
-void main(){
-  vec2 p=outputPoint();
-  float unit=unitScale();
-  float total=min(quantity*quantity,900.0);
-  vec4 result=vec4(0.0);
-  for(int k=0;k<900;k++){
-    float idx=total-1.0-float(k);
-    if(idx<0.0)break;
-    float f=rangeFactor(idx,total);
-    float side=max(quantity,1.0);
-    float colIdx=mod(idx,side);
-    float rowIdx=floor(idx/side);
-    vec2 gridUv=side>1.0?vec2(colIdx,rowIdx)/(side-1.0):vec2(0.5);
-    vec2 gridCenter=placement*(gridUv-0.5)*unit;
-    if(mod(rowIdx,2.0)>0.5)gridCenter.x+=staggerAmount*unit;
-    vec2 center=(gridCenter)+shiftAmount*f*unit;
-    float angle=(0.0)+tiltAngle*f;
-    float scaleF=(1.0)*mix(1.0,sizeFactor,f);
-    vec4 col=sampleCopy(p,center,angle,scaleF);
-    if(col.a>0.0)result=compositeOver(result,applyRangeFinish(col,f,idx));
-  }
-  gl_FragColor=result;
+float rangeFactor(float index, float total) {
+    float u = total <= 1.0 ? 0.0 : index / (total - 1.0);
+    if (shuffledOrder)
+        u = hashUnit(index * 17.31 + randomSeed * 91.7 + 4.13);
+    float span = max(endingPoint - startingPoint, 0.0001);
+    float x = (u - startingPoint) / span + cycleOffset;
+    x = cycleOffset == 0.0 ? clamp(x, 0.0, 1.0) : fract(x);
+    x = clamp(x * (1.0 + overlapAmount) - overlapAmount * 0.5, 0.0, 1.0);
+    if (outlineShape == 1) x = step(0.5, x);
+    else if (outlineShape == 2) x = x * x * (3.0 - 2.0 * x);
+    else if (outlineShape == 3) x = 1.0 - abs(2.0 * x - 1.0);
+    if (easeInAmount != 0.0)
+        x = pow(max(x, 0.0), max(1.0 + easeInAmount, 0.05));
+    if (easeOutAmount != 0.0)
+        x = 1.0 - pow(max(1.0 - x, 0.0), max(1.0 + easeOutAmount, 0.05));
+    if (reverseOutput) x = 1.0 - x;
+    return clamp(x, 0.0, 1.0);
+}
+vec4 finishCopy(vec4 colour, float factor, float index) {
+    float blend = clamp(mixAmount * factor, 0.0, 1.0);
+    if (alternateCopiesCount && mod(index, 2.0) < 0.5) blend = 0.0;
+    colour.rgb = mix(colour.rgb, chosenColour.rgb * colour.a, blend);
+    return colour * mix(1.0, opacity, factor);
+}
+
+void main() {
+    vec2 point = fragmentPoint();
+    float unit = sceneUnit();
+    float side = max(quantity, 1.0);
+    float total = min(quantity * quantity, 900.0);
+    vec4 result = vec4(0.0);
+    for (int step = 0; step < 900; step++) {
+        float index = float(step);
+        if (index >= total) break;
+        float factor = rangeFactor(index, total);
+        float column = mod(index, side);
+        float row = floor(index / side);
+        vec2 gridUv = side > 1.0 ? vec2(column, row) / (side - 1.0)
+                                 : vec2(0.5);
+        vec2 centre = placement * (gridUv - 0.5) * unit;
+        if (mod(row, 2.0) > 0.5) centre.x += staggerAmount * unit;
+        centre += shiftAmount * factor * unit;
+        vec4 copy = fetchCopy(point, centre, tiltAngle * factor,
+                              mix(1.0, sizeFactor, factor));
+        if (copy.a > 0.0)
+            result = placeBehind(result, finishCopy(copy, factor, index));
+    }
+    gl_FragColor = result;
 }
 ]]></program>
 </effectDefinition>

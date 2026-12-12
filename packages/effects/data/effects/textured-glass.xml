@@ -19,49 +19,67 @@
 </settings>
 <renderPasses><renderPass writesTo="horizontalDistanceBuffer" /><renderPass /></renderPasses>
 <program programKind="fragment"><![CDATA[
-vec2 packDistance(float v){
- vec2 packed=fract(vec2(v,v*255.0));
- packed.x-=packed.y/255.0;
- return packed;
+vec2 encodeDistance(float value) {
+  vec2 packed = fract(vec2(value, value * 255.0));
+  packed.x -= packed.y / 255.0;
+  return packed;
 }
-float unpackDistance(vec2 v){ return v.x+v.y/255.0; }
-vec4 overGlass(vec4 below,vec4 above){ return above+below*(1.0-above.a); }
-void main(){
- float scaledRadius=radialReach*length(textureSizeOf(sourceLayer.dimensions))/1448.1547;
- int reach=max(1,int(scaledRadius));
- vec2 texel=1.0/textureSizeOf(sourceLayer.dimensions);
- if(passNumber==0){
-  float left=16383.0; float right=16383.0;
-  for(int i=-reach;i<reach;i++){
-   float a=sampleTexture(sourceLayer.image,vec2(screenUv.s+float(i)*texel.x,screenUv.t)).a;
-   float d=a<0.003?abs(float(i)):scaledRadius*2.0;
-   if(i<0) left=min(left,d); else right=min(right,d);
+float decodeDistance(vec2 packed) {
+  return packed.x + packed.y / 255.0;
+}
+vec4 layerOver(vec4 below, vec4 above) {
+  return above + below * (1.0 - above.a);
+}
+void main() {
+  vec2 imageSize = textureSizeOf(sourceLayer.dimensions);
+  float scaledRadius = radialReach * length(imageSize) / 1448.1547;
+  int reach = max(1, int(scaledRadius));
+  vec2 texel = vec2(1.0) / imageSize;
+  if (passNumber == 0) {
+    vec2 nearest = vec2(16383.0);
+    for (int step = -reach; step < reach; step++) {
+      float alpha = sampleTexture(sourceLayer.image,
+        screenUv + vec2(float(step) * texel.x, 0.0)).a;
+      float gap = alpha < 0.003 ? abs(float(step))
+        : scaledRadius * 2.0;
+      if (step < 0) nearest.x = min(nearest.x, gap);
+      else nearest.y = min(nearest.y, gap);
+    }
+    gl_FragColor = vec4(encodeDistance(nearest.x / 16383.0),
+      encodeDistance(nearest.y / 16383.0));
+    return;
   }
-  gl_FragColor=vec4(packDistance(left/16383.0),packDistance(right/16383.0));
-  return;
- }
- vec4 quadrant=vec4(16383.0);
- for(int i=-reach;i<reach;i++){
-  vec4 stored=sampleTexture(horizontalDistanceBuffer.image,vec2(screenUv.s,screenUv.t+float(i)*texel.y));
-  float horizL=unpackDistance(stored.rg)*16383.0;
-  float horizR=unpackDistance(stored.ba)*16383.0;
-  vec2 dists=vec2(length(vec2(horizL,abs(float(i)))),length(vec2(horizR,abs(float(i)))));
-  if(i<0) quadrant.xy=min(quadrant.xy,dists);
-  else quadrant.zw=min(quadrant.zw,dists);
- }
- vec4 soft=smoothstep(0.0,1.0,quadrant/max(scaledRadius,1e-5));
- vec3 normal=(vec3(-1.,-1.,-1.)*soft.x+vec3(1.,-1.,-1.)*soft.y+vec3(-1.,1.,-1.)*soft.z+vec3(1.,1.,-1.)*soft.w)*0.25;
- vec4 original=sampleTexture(sourceLayer.image,screenUv.st);
- vec4 bent=sampleTexture(compositionLayer.image,screenUv.st+normal.xy*refractionAmount)*original.a;
- float rad=tiltAngle*0.0174533;
- vec3 lamp=vec3(cos(rad),-sin(rad),-heightAngle);
- float facing=dot(normalize(normal),normalize(lamp));
- vec4 diffuse=chosenColour*facing*forceLevel*(1.0-glossLevel2)*original.a;
- vec4 specular=glossLevel*pow(max(facing,0.0),highlightStrength)*forceLevel*glossLevel2*original.a;
- vec4 result=overGlass(bent,original*filledOutput);
- result=overGlass(result,diffuse);
- result=overGlass(result,specular);
- gl_FragColor=result;
+  vec4 quadrant = vec4(16383.0);
+  for (int step = -reach; step < reach; step++) {
+    vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+      screenUv + vec2(0.0, float(step) * texel.y));
+    vec2 horizontal = vec2(decodeDistance(stored.rg),
+      decodeDistance(stored.ba)) * 16383.0;
+    vec2 gaps = sqrt(horizontal * horizontal
+      + vec2(float(step) * float(step)));
+    if (step < 0) quadrant.xy = min(quadrant.xy, gaps);
+    else quadrant.zw = min(quadrant.zw, gaps);
+  }
+  vec4 soft = smoothstep(vec4(0.0), vec4(1.0),
+    quadrant / max(scaledRadius, 1e-5));
+  vec3 normal = (vec3(-1.0, -1.0, -1.0) * soft.x
+    + vec3(1.0, -1.0, -1.0) * soft.y
+    + vec3(-1.0, 1.0, -1.0) * soft.z
+    + vec3(1.0, 1.0, -1.0) * soft.w) * 0.25;
+  vec4 plain = sampleTexture(sourceLayer.image, screenUv);
+  vec4 bent = sampleTexture(compositionLayer.image,
+    screenUv + normal.xy * refractionAmount) * plain.a;
+  float turn = tiltAngle * 0.0174533;
+  vec3 lamp = vec3(cos(turn), -sin(turn), -heightAngle);
+  float facing = dot(normalize(normal), normalize(lamp));
+  vec4 diffuse = chosenColour * facing * forceLevel
+    * (1.0 - glossLevel2) * plain.a;
+  vec4 specular = glossLevel
+    * pow(max(facing, 0.0), highlightStrength)
+    * forceLevel * glossLevel2 * plain.a;
+  vec4 result = layerOver(bent, plain * filledOutput);
+  result = layerOver(result, diffuse);
+  gl_FragColor = layerOver(result, specular);
 }
 ]]></program>
 </effectDefinition>

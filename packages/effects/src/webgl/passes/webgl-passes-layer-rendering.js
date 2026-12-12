@@ -1,4 +1,5 @@
 import {
+  channelTimeSeconds,
   computeLayerScreenSpace,
   computeTransformedBounds,
   GLSL_BLEND_MODES,
@@ -52,7 +53,7 @@ export const layerRenderingMethods = {
       this.renderLayerOnce(layer, progress, layerTimeSec, 1);
       return;
     }
-    const values = utilityParamValues(echoEffect, progress);
+    const values = utilityParamValues(echoEffect, channelTimeSeconds(layer, progress));
     const seconds = utilityNumber(values, 'durationInSeconds', 0.5);
     const count = Math.max(0, Math.min(20,
       Math.round(utilityNumber(values, 'quantity', 1))));
@@ -318,7 +319,10 @@ export const layerRenderingMethods = {
     const absoluteMs = layer.startTime + layerTimeSec * 1000;
     const helper = findUtilityEffect(layer, 'parent-link-helper');
     const helperValues = helper
-      ? utilityParamValues(helper, this.resolveEffectTime(layer, absoluteMs))
+      ? utilityParamValues(
+        helper,
+        channelTimeSeconds(layer, this.resolveEffectTime(layer, absoluteMs)),
+      )
       : null;
     const ancestorLocation = { x: 0, y: 0 };
     const ancestorStartLocation = { x: 0, y: 0 };

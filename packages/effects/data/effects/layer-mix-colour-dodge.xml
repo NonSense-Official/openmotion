@@ -5,19 +5,13 @@
         <media key="compositionLayer" sourceKind="composition" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float dodgeChannel(float beneath, float overlay) {
-            float gap = 1.0 - overlay;
-            return beneath / gap;
-        }
-        void main() {
-            vec4 incoming = sampleTexture(sourceLayer.image, screenUv);
-            vec4 backdrop = sampleTexture(compositionLayer.image, screenUv);
-            vec3 scaledBackdrop = backdrop.rgb * incoming.a;
-            vec3 brightened = vec3(
-                dodgeChannel(scaledBackdrop.r, incoming.r),
-                dodgeChannel(scaledBackdrop.g, incoming.g),
-                dodgeChannel(scaledBackdrop.b, incoming.b));
-            gl_FragColor = vec4(brightened, incoming.a);
-        }
-]]></program>
+    // Colour dodge: brighten the base toward white by the layer.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = base / (vec3(1.0) - upper.rgb);
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

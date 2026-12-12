@@ -5,19 +5,13 @@
         <media key="compositionLayer" sourceKind="composition" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float excludeChannel(float baseValue, float layerValue) {
-            float layerWeight = 1.0 - 2.0 * baseValue;
-            return baseValue + layerValue * layerWeight;
-        }
-        void main() {
-            vec4 sheetPixel = sampleTexture(sourceLayer.image, screenUv);
-            vec4 canvasPixel = sampleTexture(compositionLayer.image, screenUv);
-            vec3 canvasColour = canvasPixel.rgb * sheetPixel.a;
-            vec3 combined = vec3(
-                excludeChannel(canvasColour.r, sheetPixel.r),
-                excludeChannel(canvasColour.g, sheetPixel.g),
-                excludeChannel(canvasColour.b, sheetPixel.b));
-            gl_FragColor = vec4(combined, sheetPixel.a);
-        }
-]]></program>
+    // Exclusion: softer cousin of difference.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = base + upper.rgb - 2.0 * base * upper.rgb;
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

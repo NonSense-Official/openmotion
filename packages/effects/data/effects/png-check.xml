@@ -13,11 +13,13 @@
     <media key="sourceLayer" source="testimg.webp" />
   </settings>
   <program programKind="fragment"><![CDATA[
+
+    // Legacy sample-image test: image mapped into layer space, multiplied.
     void main() {
-      vec2 pixel = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
-      vec2 positionSample = (pixel - layerCenterPixels) / layerSizePixels;
-      vec4 sampleValue = sampleTexture(sourceLayer.image, positionSample);
-      gl_FragColor = sampleValue * sampleTexture(contentLayer.image, screenUv);
+        vec2 pixelPoint = vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels;
+        vec2 imagePoint = (pixelPoint - layerCenterPixels) / layerSizePixels;
+        vec4 image = sampleTexture(sourceLayer.image, imagePoint);
+        gl_FragColor = image * sampleTexture(contentLayer.image, screenUv);
     }
-  ]]></program>
+    ]]></program>
 </effectDefinition>

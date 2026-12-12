@@ -20,60 +20,55 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec4 sampleSource(vec2 uv) {
-            return passNumber == 1 ? sampleTexture(downsampledLayer.image, uv)
-                                    : sampleTexture(horizontalBlurBuffer.image, uv);
-        }
-        float weightGauss(float distanceValue, float distribution) {
-            return exp(-distanceValue * distanceValue / (2.0 * distribution * distribution))
-                 / (sqrt(6.2831853) * distribution);
-        }
-        vec4 blurAligned(vec2 step, vec2 uv, float range) {
-            if (diffusionAmount <= 0.0) return vec4(0.0);
-            float distribution = range / 2.14596602;
-            float weightCenter = weightGauss(0.0, distribution);
-            vec4 accumulated = sampleSource(uv) * weightCenter;
-            float totalWeight = weightCenter;
-            for (float i = 1.0; i <= range; i += 2.0) {
-                float weightA = weightGauss(i, distribution);
-                float weightB = weightGauss(i + 1.0, distribution);
-                float weightPair = weightA + weightB;
-                float distanceMerge = (i * weightA + (i + 1.0) * weightB) / weightPair;
-                totalWeight += 2.0 * weightPair;
-                vec2 left = clamp(uv - step * distanceMerge, vec2(0.0), vec2(1.0));
-                vec2 right = clamp(uv + step * distanceMerge, vec2(0.0), vec2(1.0));
-                accumulated += (sampleSource(left) + sampleSource(right)) * weightPair;
-            }
-            return accumulated / totalWeight;
-        }
-        vec4 partBright(vec4 fill) {
-            float bright = dot(fill.rgb, vec3(0.2126, 0.7152, 0.0722));
-            return bright > cutoffLevel ? mix(fill, chosenColour * fill.a, mixAmount) : vec4(0.0);
-        }
-        void main() {
-            float range = diffusionAmount * 1.14 / 24.0 * length(previewSizePixels);
-            if (passNumber == 0) {
-                gl_FragColor = partBright(sampleTexture(sourceLayer.image, screenUv.st));
-            } else if (passNumber == 1) {
-                vec2 step = vec2(1.0 / downsampledLayer.dimensions.x, 0.0);
-                gl_FragColor = blurAligned(step, screenUv.st, range);
-            } else if (passNumber == 2) {
-                vec4 base = sampleTexture(sourceLayer.image, screenUv.st);
-                vec4 light = diffusionAmount <= 0.0
-                    ? partBright(base)
-                    : blurAligned(vec2(0.0, 1.0 / horizontalBlurBuffer.dimensions.y), screenUv.st, range);
-                vec3 colorLight = light.rgb / max(light.a, 0.0001) * forceLevel;
-                float widthHalo = 0.15;
-                float strongHalo = (1.0 - smoothstep(0.0, widthHalo, abs(light.a - widthHalo))) * outerHalo;
-                vec3 extraHalo = mix(colorLight / widthHalo * outerHalo, chosenColour.rgb * outerHalo, mixAmount);
-                colorLight += extraHalo * strongHalo;
-                vec3 colorBase = base.rgb / max(base.a, 0.0001);
-                vec3 combined = 1.0 - (1.0 - colorLight) * (1.0 - colorBase);
-                vec4 layer = vec4(combined, 1.0) * min(base.a, light.a) * opacity;
-                gl_FragColor = base * (1.0 - layer.a) + layer;
-            } else {
-                gl_FragColor = sampleTexture(verticalBlurBuffer.image, screenUv.st);
-            }
-        }
-    ]]></program>
+float ramp(float edge0, float edge1, float x) {
+    float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+vec4 stageSample(vec2 uv) {
+    return passNumber == 1 ? sampleTexture(downsampledLayer.image, uv)
+                           : sampleTexture(horizontalBlurBuffer.image, uv);
+}
+vec4 gaussianSpread(vec2 stepUv, vec2 uv, float reach) {
+    if (diffusionAmount <= 0.0) return vec4(0.0);
+    float sigma = reach / 2.14596602;
+    vec4 total = stageSample(uv);
+    float weightSum = 1.0;
+    for (float k = 1.0; k <= reach; k += 1.0) {
+        float w = exp(-(k * k) / (2.0 * sigma * sigma));
+        vec2 left = clamp(uv - stepUv * k, vec2(0.0), vec2(1.0));
+        vec2 right = clamp(uv + stepUv * k, vec2(0.0), vec2(1.0));
+        total += (stageSample(left) + stageSample(right)) * w;
+        weightSum += 2.0 * w;
+    }
+    return total / weightSum;
+}
+vec4 brightPart(vec4 fill) {
+    float level = dot(fill.rgb, vec3(0.2126, 0.7152, 0.0722));
+    return level > cutoffLevel ? mix(fill, chosenColour * fill.a, mixAmount) : vec4(0.0);
+}
+void main() {
+    float reach = diffusionAmount * 1.14 / 24.0 * length(previewSizePixels);
+    if (passNumber == 0) {
+        gl_FragColor = brightPart(sampleTexture(sourceLayer.image, screenUv.st));
+    } else if (passNumber == 1) {
+        gl_FragColor = gaussianSpread(vec2(1.0 / downsampledLayer.dimensions.x, 0.0), screenUv.st, reach);
+    } else if (passNumber == 2) {
+        vec4 base = sampleTexture(sourceLayer.image, screenUv.st);
+        vec4 light = diffusionAmount <= 0.0 ? brightPart(base)
+            : gaussianSpread(vec2(0.0, 1.0 / horizontalBlurBuffer.dimensions.y), screenUv.st, reach);
+        vec3 lightRgb = light.rgb / max(light.a, 0.0001) * forceLevel;
+        float haloWidth = 0.15;
+        float ring = (1.0 - ramp(0.0, haloWidth, abs(light.a - haloWidth))) * outerHalo;
+        vec3 extra = mix(lightRgb / haloWidth * outerHalo, chosenColour.rgb * outerHalo, mixAmount);
+        lightRgb += extra * ring;
+        vec3 baseRgb = base.rgb / max(base.a, 0.0001);
+        vec3 combined = baseRgb + lightRgb - baseRgb * lightRgb;
+        vec4 layer = vec4(combined, 1.0) * min(base.a, light.a) * opacity;
+        gl_FragColor = base * (1.0 - layer.a) + layer;
+    } else {
+        gl_FragColor = sampleTexture(verticalBlurBuffer.image, screenUv.st);
+    }
+}
+]]></program>
 </effectDefinition>

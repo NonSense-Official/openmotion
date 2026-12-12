@@ -10,20 +10,33 @@
 </choice>
 </settings>
 <behavior language="javascript"><![CDATA[
-function evaluateFrame(frame, layer, settings){
- var waves;
- if(settings.basisPattern==0){
-  var t=frame.time*frame.duration*settings.repetitionRate*0.25;
-  waves=[motioncraftScript.simplexNoise(t,0,settings.randomSeed),motioncraftScript.simplexNoise(0,t*2,settings.randomSeed),motioncraftScript.simplexNoise(t*4+234.34,t*4+547.931,settings.randomSeed)];
- }else{
-  var x=layer.transform.location.x*settings.repetitionRate/500.0;
-  var y=layer.transform.location.y*settings.repetitionRate/500.0;
-  waves=[motioncraftScript.simplexNoise(x,y,settings.randomSeed),motioncraftScript.simplexNoise(x*2,y*2,settings.randomSeed+7468.329),motioncraftScript.simplexNoise(x*4,y*4,settings.randomSeed+3668.789)];
- }
- var half=settings.effectPower/2;
- var gain=((1-half)+half*waves[0]/2)*((1-half)+half*waves[1])*((1-half)+half*waves[2]);
- layer.alpha*=gain;
- return layer;
+function noiseTrio(x, y, seed) {
+    return [
+        motioncraftScript.simplexNoise(x, y, seed),
+        motioncraftScript.simplexNoise(x * 2, y * 2, seed + 7468.329),
+        motioncraftScript.simplexNoise(x * 4, y * 4, seed + 3668.789)
+    ];
+}
+function evaluateFrame(frame, layer, settings) {
+    var samples;
+    if (settings.basisPattern == 0) {
+        var moment = frame.time * frame.duration * settings.repetitionRate * 0.25;
+        samples = [
+            motioncraftScript.simplexNoise(moment, 0, settings.randomSeed),
+            motioncraftScript.simplexNoise(0, moment * 2, settings.randomSeed),
+            motioncraftScript.simplexNoise(moment * 4 + 234.34, moment * 4 + 547.931, settings.randomSeed)
+        ];
+    } else {
+        var px = layer.transform.location.x * settings.repetitionRate / 500.0;
+        var py = layer.transform.location.y * settings.repetitionRate / 500.0;
+        samples = noiseTrio(px, py, settings.randomSeed);
+    }
+    var depth = settings.effectPower * 0.5;
+    var base = 1.0 - depth;
+    layer.alpha *= (base + depth * samples[0] * 0.5)
+                 * (base + depth * samples[1])
+                 * (base + depth * samples[2]);
+    return layer;
 }
 ]]></behavior>
 </effectDefinition>

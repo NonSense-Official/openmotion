@@ -9,35 +9,40 @@
         <toggle key="gaussianWeighting" label="Gaussian Weighting" value="false" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float curveGauss(float bottom, float top, float value) {
-            float p = clamp((value - bottom) / (top - bottom), 0.0, 1.0) - 1.0;
-            return exp(-(p * p) / 0.125);
+        float bellCurve(float share) {
+            float tail = clamp(share, 0.0, 1.0) - 1.0;
+            return exp(-tail * tail / 0.125);
         }
         void main() {
-            float ratio = layerSizePixels.x / layerSizePixels.y;
-            vec2 center = middlePoint * vec2(0.001, -0.001);
-            vec2 point = (layerUv - 0.5) * vec2(ratio, 1.0) - center;
-            float distanceValue = length(point);
-            vec2 result = point;
-            if (distanceValue < radialReach) {
-                float p = distanceValue / radialReach;
-                float factor;
+            float aspect = layerSizePixels.x / layerSizePixels.y;
+            vec2 centre = middlePoint * vec2(0.001, -0.001);
+            vec2 spoke = (layerUv - vec2(0.5)) * vec2(aspect, 1.0) - centre;
+            float radius = sqrt(dot(spoke, spoke));
+            vec2 warped = spoke;
+            if (radius < radialReach) {
+                float share = radius / radialReach;
+                float stretch;
                 if (effectPower > 0.0) {
-                    float curve = gaussianWeighting ? curveGauss(0.0, radialReach / distanceValue, p)
-                                              : smoothstep(0.0, radialReach / distanceValue, p);
-                    factor = mix(1.0, curve, effectPower * 0.75);
+                    float curve = gaussianWeighting
+                        ? bellCurve(share / (radialReach / radius))
+                        : smoothstep(0.0, radialReach / radius, share);
+                    stretch = mix(1.0, curve, effectPower * 0.75);
                 } else {
-                    factor = mix(1.0, pow(p, 1.0 + effectPower * 0.75) * radialReach / distanceValue, 1.0 - p);
+                    float eased = pow(share, 1.0 + effectPower * 0.75)
+                        * radialReach / radius;
+                    stretch = mix(1.0, eased, 1.0 - share);
                 }
-                vec2 dampingEdge = smoothstep(vec2(0.0), vec2(edgeSoftness), layerUv)
-                                 * smoothstep(vec2(1.0), vec2(1.0 - edgeSoftness), layerUv);
-                float inside = step(0.0, layerUv.x) * step(layerUv.x, 1.0)
-                              * step(0.0, layerUv.y) * step(layerUv.y, 1.0);
-                result = mix(point, point * factor, dampingEdge.x * dampingEdge.y * inside);
+                vec2 edgeFade = smoothstep(vec2(0.0), vec2(edgeSoftness),
+                    layerUv) * smoothstep(vec2(1.0),
+                    vec2(1.0 - edgeSoftness), layerUv);
+                vec2 inside = step(vec2(0.0), layerUv)
+                    * step(layerUv, vec2(1.0));
+                float gate = edgeFade.x * edgeFade.y * inside.x * inside.y;
+                warped = mix(spoke, spoke * stretch, gate);
             }
-            vec2 layer = (result + center) / vec2(ratio, 1.0) + 0.5;
-            gl_FragColor = sampleTexture(sourceLayer.image,
-                (vec4(layer, 0.0, 1.0) * layerToScreenMatrix).xy);
+            vec2 source = (warped + centre) / vec2(aspect, 1.0) + 0.5;
+            vec2 at = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
+            gl_FragColor = sampleTexture(sourceLayer.image, at);
         }
-    ]]></program>
+]]></program>
 </effectDefinition>

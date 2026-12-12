@@ -14,23 +14,41 @@
 <range key="brightnessChannel" value="1.172" minimum="0.5" maximum="2.0" label="Brightness Channel" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-float oldHash(vec2 p){ return fract(sin(dot(p,vec2(67.3,239.1)))*39117.53); }
-float oldNoise(vec2 p){
- vec2 c=floor(p); vec2 f=fract(p); vec2 w=f*f*(3.0-2.0*f);
- return mix(mix(oldHash(c),oldHash(c+vec2(1.,0.)),w.x),mix(oldHash(c+vec2(0.,1.)),oldHash(c+vec2(1.,1.)),w.x),w.y);
+float latticeValue(vec2 cell) {
+  return fract(sin(dot(cell, vec2(67.3, 239.1))) * 39117.53);
 }
-float oldFractal(vec2 p){
- float total=brightnessChannel; float amp=amplitudeAmount; float freq=zoomFactor;
- for(int i=0;i<4;i++){ total+=amp*oldNoise(freq*p); freq*=layerSpacing; amp*=signalGain; }
- return total;
+float smoothLattice(vec2 point) {
+  vec2 cell = floor(point);
+  vec2 local = point - cell;
+  vec2 blend = local * local * (3.0 - 2.0 * local);
+  vec4 corners = vec4(
+    latticeValue(cell), latticeValue(cell + vec2(1.0, 0.0)),
+    latticeValue(cell + vec2(0.0, 1.0)),
+    latticeValue(cell + vec2(1.0, 1.0)));
+  vec2 rows = mix(corners.xz, corners.yw, blend.x);
+  return mix(rows.x, rows.y, blend.y);
 }
-void main(){
- float t=timeSeconds*rate;
- vec2 plane=((vec2(screenUv.x,1.0-screenUv.y)*screenSizePixels)-layerCenterPixels)/layerSizePixels;
- plane.y*=layerSizePixels.y/layerSizePixels.x;
- vec2 drift=vec2(plane.y+t*0.1,plane.x+t*0.2);
- vec2 shift=vec2(plane.x*oldFractal(drift*2.1),plane.y*oldFractal(drift*3.4));
- gl_FragColor=sampleTexture(sourceLayer.image,screenUv.xy+shift);
+float stackedField(vec2 point) {
+  float total = brightnessChannel;
+  float weight = amplitudeAmount;
+  float scale = zoomFactor;
+  for (int step = 0; step < 4; step++) {
+    total += weight * smoothLattice(point * scale);
+    scale *= layerSpacing;
+    weight *= signalGain;
+  }
+  return total;
+}
+void main() {
+  float clock = timeSeconds * rate;
+  vec2 flipped = vec2(screenUv.x, 1.0 - screenUv.y);
+  vec2 plane = (flipped * screenSizePixels - layerCenterPixels)
+    / layerSizePixels;
+  plane.y *= layerSizePixels.y / layerSizePixels.x;
+  vec2 drift = plane.yx + clock * vec2(0.1, 0.2);
+  vec2 shift = plane * vec2(stackedField(drift * 2.1),
+    stackedField(drift * 3.4));
+  gl_FragColor = sampleTexture(sourceLayer.image, screenUv + shift);
 }
 ]]></program>
 </effectDefinition>

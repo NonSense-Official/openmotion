@@ -14,38 +14,49 @@
         <vector2 key="placement" value="0.0,0.0" label="Placement" />
     </settings>
     <program programKind="fragment"><![CDATA[
-        const float TAU = 6.28318;
-        vec4 sampleValue(float angleValue, float distanceValue) {
+        vec4 sampleStrip(float headingShare, float radiusShare) {
             float inset = 0.5 / layerSizePixels.x;
-            vec2 uv = vec2(angleValue * (1.0 - inset) + inset, distanceValue);
-            vec2 screen = (vec4(uv, 0.0, 1.0) * layerToScreenMatrix).xy;
-            return sampleTexture(sourceLayer.image, screen);
+            vec2 point = vec2(headingShare * (1.0 - inset) + inset,
+                radiusShare);
+            vec2 at = (vec4(point, 0.0, 1.0) * layerToScreenMatrix).xy;
+            return sampleTexture(sourceLayer.image, at);
         }
-        float edgeSmooth(float start, float end, float x) {
-            return start == end ? 1.0 : smoothstep(start, end, x);
+        float rampOrOne(float from, float to, float value) {
+            return from == to ? 1.0 : smoothstep(from, to, value);
         }
         void main() {
-            vec2 fromCenter = layerUv - vec2(0.5);
-            if (!matchRatioValue) fromCenter.x *= layerSizePixels.x / layerSizePixels.y;
-            fromCenter = fromCenter / sizeFactor + placement * vec2(-0.001, 0.001);
-            float distanceValue = (length(fromCenter) * 2.0 - radialReach) / max(horizontalSize, 0.0000001);
-            float angleValue = mod((atan(fromCenter.y, fromCenter.x) + tiltAngle * 0.0174533) / TAU + 0.5, 1.0);
-            angleValue = mod(angleValue * repeatCount, 1.0);
-            if (reflection) angleValue = abs(angleValue * 2.0 - 1.0);
+            vec2 spoke = layerUv - vec2(0.5);
+            if (!matchRatioValue) {
+                spoke.x *= layerSizePixels.x / layerSizePixels.y;
+            }
+            spoke = spoke / sizeFactor
+                + placement * vec2(-0.001, 0.001);
+            float radiusShare = (length(spoke) * 2.0 - radialReach)
+                / max(horizontalSize, 0.0000001);
+            float heading = atan(spoke.y, spoke.x)
+                + tiltAngle * 0.0174533;
+            float headingShare = mod(heading / 6.28318 + 0.5, 1.0);
+            headingShare = mod(headingShare * repeatCount, 1.0);
+            if (reflection) {
+                headingShare = abs(headingShare * 2.0 - 1.0);
+            }
             float cut = 1.0 - trimAmount / layerSizePixels.x;
             float soft = 1.0 - edgeSoftness / layerSizePixels.x;
-            angleValue = (angleValue - 0.5) * soft + 0.5;
-            float widthSoft = 1.0 - soft;
-            vec2 weight = vec2(edgeSmooth(0.0, widthSoft, angleValue),
-                              edgeSmooth(1.0, 1.0 - widthSoft, angleValue));
-            angleValue = (angleValue - 0.5) * cut + 0.5;
-            float shift = cut * soft;
+            headingShare = (headingShare - 0.5) * soft + 0.5;
+            float softWidth = 1.0 - soft;
+            vec2 weight = vec2(rampOrOne(0.0, softWidth, headingShare),
+                rampOrOne(1.0, 1.0 - softWidth, headingShare));
+            headingShare = (headingShare - 0.5) * cut + 0.5;
+            float seamStep = cut * soft;
             if (edgeSoftness >= 0.0 && weight.x + weight.y > 0.0) {
-                vec4 right = sampleValue(angleValue + shift, distanceValue);
-                vec4 center = mix(sampleValue(angleValue - shift, distanceValue), sampleValue(angleValue, distanceValue), weight.y);
-                gl_FragColor = mix(right, center, weight.x);
+                vec4 rightSide = sampleStrip(headingShare + seamStep,
+                    radiusShare);
+                vec4 middle = mix(
+                    sampleStrip(headingShare - seamStep, radiusShare),
+                    sampleStrip(headingShare, radiusShare), weight.y);
+                gl_FragColor = mix(rightSide, middle, weight.x);
             } else {
-                gl_FragColor = sampleValue(angleValue, distanceValue);
+                gl_FragColor = sampleStrip(headingShare, radiusShare);
             }
         }
 ]]></program>

@@ -13,26 +13,35 @@
         <numeric key="colourRichness" value="0" minimum="0" maximum="1" increment="0.01" label="Colour Richness" valueKind="percentage" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec2 rotate(vec2 p, float a) {
-            return vec2(cos(a) * p.x - sin(a) * p.y, sin(a) * p.x + cos(a) * p.y);
+        vec2 spinCounter(vec2 point, float turn) {
+            vec2 basis = vec2(cos(turn), sin(turn));
+            return vec2(dot(point, basis),
+                dot(point, vec2(-basis.y, basis.x)));
         }
         void main() {
             vec2 block = vec2(dimensions) * elongation / screenSizePixels;
-            vec2 grid = screenCoordinates ? screenUv : screenUv - layerCenterUv;
-            float a = radians(tiltAngle);
-            grid = rotate(grid, -a) - shiftAmount / 1000.0;
-            vec2 innerBlock = mod(grid, block);
-            vec2 fromCenter = rotate(innerBlock - block * 0.5, a) + block * 0.5;
-            vec2 sampleValue = screenUv - fromCenter + block * 0.5;
-            float toEdge = smoothstep(0.0, 1.0, length(fromCenter / block - 0.5));
-            vec4 color = sampleTexture(sourceLayer.image, sampleValue);
-            if (color.a > 0.0 && colourRichness > 0.0) {
-                color *= max(color.a, colourRichness) / color.a;
+            vec2 grid = screenCoordinates ? screenUv
+                : screenUv - layerCenterUv;
+            float turn = radians(tiltAngle);
+            grid = spinCounter(grid, turn) - shiftAmount * 0.001;
+            vec2 cellLocal = mod(grid, block);
+            vec2 fromCentre = spinCounter(cellLocal - block * 0.5, -turn)
+                + block * 0.5;
+            vec2 at = screenUv - fromCentre + block * 0.5;
+            vec2 cellShare = fromCentre / block - vec2(0.5);
+            float edgeShare = smoothstep(0.0, 1.0,
+                sqrt(dot(cellShare, cellShare)));
+            vec4 colour = sampleTexture(sourceLayer.image, at);
+            if (colour.a > 0.0 && colourRichness > 0.0) {
+                colour *= max(colour.a, colourRichness) / colour.a;
             }
-            color *= step(cutoffLevel, color.a);
-            vec4 dark = vec4(min(color.rgb * color.rgb * color.rgb, vec3(0.9)),
-                              color.a * color.a * color.a);
-            gl_FragColor = mix(color, dark, step(1.5, dimensions) * vignetteAmount * toEdge);
+            colour *= step(cutoffLevel, colour.a);
+            vec4 darkened = vec4(
+                min(colour.rgb * colour.rgb * colour.rgb, vec3(0.9)),
+                colour.a * colour.a * colour.a);
+            float blend = step(1.5, dimensions) * vignetteAmount
+                * edgeShare;
+            gl_FragColor = colour + (darkened - colour) * blend;
         }
-    ]]></program>
+]]></program>
 </effectDefinition>

@@ -13,11 +13,11 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        void main() {
-            float originalAlpha = sampleTexture(sourceLayer.image, screenUv.st).a;
-            vec4 blur = sampleTexture(horizontalBlurBuffer.image, screenUv.st);
-            vec3 colorStraight = blur.rgb / blur.a;
-            gl_FragColor = vec4(colorStraight, 1.0) * originalAlpha;
-        }
-    ]]></program>
+void main() {
+  float keptAlpha = sampleTexture(sourceLayer.image, screenUv.st).a;
+  vec4 blurred = sampleTexture(horizontalBlurBuffer.image, screenUv.st);
+  vec3 straight = blurred.a > 0.0 ? blurred.rgb / blurred.a : vec3(0.0);
+  gl_FragColor = vec4(straight * keptAlpha, keptAlpha);
+}
+]]></program>
 </effectDefinition>

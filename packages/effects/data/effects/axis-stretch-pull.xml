@@ -7,19 +7,22 @@
     <toggle key="limitToLayer" label="Limit to Layer" value="false" />
   </settings>
   <program programKind="fragment"><![CDATA[
-    vec2 rotate(vec2 v, float a) {
-      float s = sin(a); float c = cos(a);
-      return vec2(v.x * c + v.y * s, -v.x * s + v.y * c);
+    mat2 spinMatrix(float turn) {
+      float c = cos(turn);
+      float s = sin(turn);
+      return mat2(c, -s, s, c);
     }
     void main() {
-      float radian = tiltAngle * 0.0174533;
-      vec2 local = rotate(layerUv - 0.5, radian);
-      local.x /= sizeFactor;
-      vec2 source = rotate(local, -radian) + 0.5;
-      vec2 position = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
-      vec4 color = sampleTexture(sourceLayer.image, position);
-      if (limitToLayer) color *= sampleTexture(sourceLayer.image, screenUv).a;
-      gl_FragColor = color;
+      float turn = radians(tiltAngle);
+      vec2 centred = layerUv - vec2(0.5);
+      vec2 turned = spinMatrix(turn) * centred;
+      turned = vec2(turned.x / sizeFactor, turned.y);
+      vec2 source = spinMatrix(-turn) * turned + vec2(0.5);
+      vec2 at = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
+      vec4 pulled = sampleTexture(sourceLayer.image, at);
+      float gate = limitToLayer
+        ? sampleTexture(sourceLayer.image, screenUv).a : 1.0;
+      gl_FragColor = pulled * gate;
     }
-  ]]></program>
+]]></program>
 </effectDefinition>

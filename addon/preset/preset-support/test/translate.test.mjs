@@ -35,7 +35,7 @@ const fixture = `<scene title="Fixture" width="720" height="1280" bgcolor="#ff10
 test('external preset translates to a native document with semantic ids', () => {
   const document = importExternalProject(fixture, 'fixture.xml');
   assert.equal(document.format, 'motioncraft-project');
-  assert.equal(document.version, 1);
+  assert.equal(document.version, 2);
   assert.equal(document.canvas.width, 720);
   assert.deepEqual(document.canvas.background, [0x10 / 255, 0x20 / 255, 0x30 / 255, 1]);
   assert.equal(document.media[0].uri, 'motioncraft-media:photo.png');
@@ -47,6 +47,12 @@ test('external preset translates to a native document with semantic ids', () => 
   assert.equal(layer.effects[0].applyLocally, true);
   assert.equal(layer.effects[0].properties[1].id, 'lowerLimit');
   assert.equal(layer.transform.position.keyframes[1].easing, 'bezier 0.42 0 0.58 1');
+  // External keyframe t is a fraction of the 8s layer span; native time
+  // is layer-relative seconds.
+  assert.deepEqual(
+    layer.transform.position.keyframes.map((frame) => frame.time),
+    [0, 8],
+  );
 });
 
 test('identifier and key mapping', () => {

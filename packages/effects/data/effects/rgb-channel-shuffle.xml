@@ -40,36 +40,35 @@
         </choice>
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float pickSource(int choice, vec4 source, float luminance) {
-            if (choice == 0) return source.r;
-            if (choice == 1) return source.g;
-            if (choice == 2) return source.b;
-            if (choice == 3) return source.a;
-            if (choice == 4) return luminance;
-            if (choice == 5) return 0.0;
-            return 1.0;
-        }
 
-        void main() {
-            vec4 pixel = sampleTexture(sourceLayer.image, screenUv);
-            float luminance = dot(pixel.rgb, vec3(0.2126, 0.7152, 0.0722));
+    float pickChannel(int choice, vec4 source, float luminance) {
+        vec4 options = source;
+        float picked = choice == 0 ? options.r
+                     : choice == 1 ? options.g
+                     : choice == 2 ? options.b
+                     : choice == 3 ? options.a
+                     : choice == 4 ? luminance
+                     : choice == 5 ? 0.0 : 1.0;
+        return picked;
+    }
 
-            vec2 inside = step(vec2(0.0), layerUv) - step(vec2(1.0), layerUv);
-            float layerMask = inside.x * inside.y;
+    float layerMaskValue() {
+        vec2 inside = step(vec2(0.0), layerUv) - step(vec2(1.0), layerUv);
+        return inside.x * inside.y;
+    }
 
-            if (pixel.a > 0.0) {
-                pixel.rgb /= pixel.a;
-            }
-
-            vec4 remapped = vec4(
-                pickSource(redChannel, pixel, luminance),
-                pickSource(greenChannel, pixel, luminance),
-                pickSource(channelB, pixel, luminance),
-                pickSource(channelA, pixel, luminance)
-            );
-            remapped.rgb *= remapped.a;
-
-            gl_FragColor = remapped * layerMask;
-        }
+    void main() {
+        vec4 pixel = sampleTexture(sourceLayer.image, screenUv);
+        float luminance = dot(pixel.rgb, vec3(0.2126, 0.7152, 0.0722));
+        vec3 plain = pixel.a > 0.0 ? pixel.rgb / pixel.a : pixel.rgb;
+        vec4 source = vec4(plain, pixel.a);
+        vec4 remapped = vec4(
+            pickChannel(redChannel, source, luminance),
+            pickChannel(greenChannel, source, luminance),
+            pickChannel(channelB, source, luminance),
+            pickChannel(channelA, source, luminance));
+        remapped.rgb *= remapped.a;
+        gl_FragColor = remapped * layerMaskValue();
+    }
     ]]></program>
 </effectDefinition>

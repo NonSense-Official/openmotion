@@ -13,21 +13,26 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        vec2 edge(float threshold) {
-            float start = clamp(threshold - edgeSoftness * 0.5, 0.0, 1.0);
-            return vec2(start, clamp(start + edgeSoftness, 0.0, 1.0));
-        }
-        void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            vec3 weight = weightedRGBMix ? vec3(0.2126, 0.7152, 0.0722)
+float ramp(float edge0, float edge1, float x) {
+    float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+float windowPass(float level, float threshold, bool rising) {
+    float start = clamp(threshold - edgeSoftness * 0.5, 0.0, 1.0);
+    float end = clamp(start + edgeSoftness, 0.0, 1.0);
+    float passed = ramp(start, end, level);
+    return rising ? passed : 1.0 - passed;
+}
+void main() {
+    vec4 source = sampleTexture(sourceLayer.image, screenUv);
+    vec3 weights = weightedRGBMix ? vec3(0.2126, 0.7152, 0.0722)
                                   : vec3(0.3333, 0.3334, 0.3333);
-            float bright = length(source.rgb * weight);
-            vec2 bottom = edge(lowerLevel);
-            vec2 top = edge(upperLevel);
-            float passBottom = smoothstep(bottom.x, bottom.y, bright);
-            float passTop = 1.0 - smoothstep(top.x, top.y, bright);
-            float alpha = min(passBottom, passTop);
-            gl_FragColor = source * (reverseOutput ? 1.0 - alpha : alpha);
-        }
-    ]]></program>
+    vec3 weighted = source.rgb * weights;
+    float level = sqrt(dot(weighted, weighted));
+    float alpha = min(windowPass(level, lowerLevel, true),
+                      windowPass(level, upperLevel, false));
+    gl_FragColor = source * (reverseOutput ? 1.0 - alpha : alpha);
+}
+]]></program>
 </effectDefinition>

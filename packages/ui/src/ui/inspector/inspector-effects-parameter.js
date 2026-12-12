@@ -1,9 +1,9 @@
 import { escapeHtml } from '../shared/dom-formatting.js';
 import { createValueSpinner } from '../editor/live-shape.js';
 import { hexToRgba, rgbaToHex } from '../../catalog/effects/effects-catalog.js';
-import { repaint, snapshotForUndo, freshParameter, recordValueAtPlayhead } from './inspector-effects-model.js';
+import { repaint, snapshotForUndo, beginUndoGesture, freshParameter, recordValueAtPlayhead } from './inspector-effects-model.js';
 
-export function parameterCard(app, effect, definition) {
+export function parameterCard(app, effect, definition, layer, options = {}) {
   if (definition.kind === 'note') {
     const tip = document.createElement('div');
     tip.className = 'mc-fx-tip-card';
@@ -19,6 +19,11 @@ export function parameterCard(app, effect, definition) {
 
   const card = document.createElement('div');
   card.className = 'mc-fx-param-card';
+  if (options.enabled === false) {
+    card.style.opacity = '0.45';
+    card.style.pointerEvents = 'none';
+    card.setAttribute('aria-disabled', 'true');
+  }
   const title = escapeHtml(definition.label || definition.key);
 
   if (definition.valueKind === 'bool' || definition.kind === 'toggle') {
@@ -33,11 +38,13 @@ export function parameterCard(app, effect, definition) {
     const checkbox = card.querySelector('input[type="checkbox"]');
     const track = card.querySelector('.mc-switch-slider');
     checkbox.onchange = () => {
+      snapshotForUndo(app);
       const value = checkbox.checked ? 1 : 0;
       track.style.background = checkbox.checked ? 'var(--mc-accent-gray)' : '#252a3b';
       parameter.channel.value = [value];
-      recordValueAtPlayhead(app, parameter, [value]);
+      recordValueAtPlayhead(app, parameter, [value], layer);
       repaint(app);
+      if (definition.activates?.length) options.onStructuralChange?.();
     };
     return card;
   }
@@ -57,17 +64,47 @@ export function parameterCard(app, effect, definition) {
       </div>`;
     const picker = card.querySelector('.mc-fx-native-color');
     const readout = card.querySelector('.mc-fx-color-hex');
+    const gesture = beginUndoGesture(app);
     const applyHex = (hex) => {
+      gesture.capture();
       const rgba = hexToRgba(hex);
       parameter.channel.value = rgba;
       picker.value = hex;
       readout.textContent = hex.toUpperCase();
-      recordValueAtPlayhead(app, parameter, rgba.slice());
+      recordValueAtPlayhead(app, parameter, rgba.slice(), layer);
       repaint(app);
     };
     picker.oninput = () => applyHex(picker.value);
+    picker.onchange = () => gesture.commit();
     card.querySelectorAll('.mc-fx-palette-chip').forEach((chip) => {
-      chip.onclick = () => applyHex(chip.dataset.color);
+      chip.onclick = () => {
+        applyHex(chip.dataset.color);
+        gesture.commit();
+      };
+    });
+    return card;
+  }
+
+  if (definition.kind === 'rotation' || definition.valueKind === 'rotation') {
+    const angles = [0, 1, 2].map((axis) =>
+      Number(parameter.channel.value?.[axis]) || 0);
+    card.innerHTML = `<div class="mc-fx-selector-row">
+      <span class="mc-fx-param-title">${title}</span>
+      ${['X', 'Y', 'Z'].map((axisLabel, axis) =>
+        `<label>${axisLabel} <input type="number" step="1" min="-360" max="360" data-axis="${axis}" value="${angles[axis]}" style="width:64px"></label>`).join('')}
+    </div>`;
+    const gesture = beginUndoGesture(app);
+    card.querySelectorAll('input[data-axis]').forEach((input) => {
+      input.oninput = () => {
+        gesture.capture();
+        const next = [0, 1, 2].map((axis) =>
+          Number(parameter.channel.value?.[axis]) || 0);
+        next[Number(input.dataset.axis)] = Number(input.value) || 0;
+        parameter.channel.value = next;
+        recordValueAtPlayhead(app, parameter, next.slice(), layer);
+        repaint(app);
+      };
+      input.onchange = () => gesture.commit();
     });
     return card;
   }
@@ -82,8 +119,12 @@ export function parameterCard(app, effect, definition) {
     </div>`;
     const dropdown = card.querySelector('.mc-fx-select');
     dropdown.onchange = () => {
+      snapshotForUndo(app);
       parameter.channel.value = [parseInt(dropdown.value) || 0];
       repaint(app);
+      if (definition.options?.some((option) => option.activates?.length)) {
+        options.onStructuralChange?.();
+      }
     };
     return card;
   }
@@ -110,17 +151,19 @@ export function parameterCard(app, effect, definition) {
     <div class="mc-ls-prop-value">${format(numericValue())}</div>
   </div>`;
   const readout = card.querySelector('.mc-ls-prop-value');
+  const gesture = beginUndoGesture(app);
   createValueSpinner(card.querySelector('.mc-ls-spinner-canvas'), {
     ...bounds,
     getVal: numericValue,
     setVal: (next) => {
+      gesture.capture();
       const clamped = Math.max(bounds.min, Math.min(bounds.max, next));
       readout.textContent = format(clamped);
       parameter.channel.value = [clamped];
-      recordValueAtPlayhead(app, parameter, [clamped]);
+      recordValueAtPlayhead(app, parameter, [clamped], layer);
       repaint(app);
     },
-    onChange: () => snapshotForUndo(app),
+    onEnd: () => gesture.commit(),
   });
   return card;
 }

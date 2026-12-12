@@ -5,11 +5,13 @@
         <media key="compositionLayer" sourceKind="composition" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        void main() {
-            vec4 foreground = sampleTexture(sourceLayer.image, screenUv);
-            vec4 behind = sampleTexture(compositionLayer.image, screenUv);
-            vec4 flattened = mix(vec4(1.0), behind, behind.a);
-            gl_FragColor = foreground * flattened;
-        }
-]]></program>
+
+    // Multiply against the backdrop flattened over white.
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec4 behind = sampleTexture(compositionLayer.image, screenUv);
+        vec4 flattened = mix(vec4(1.0), behind, behind.a);
+        gl_FragColor = upper * flattened;
+    }
+    ]]></program>
 </effectDefinition>

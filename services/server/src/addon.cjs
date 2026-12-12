@@ -208,7 +208,7 @@ function normalizeAddonResult(result) {
   const document = result.project || result.document || result.scene || null;
   const isNative = document && typeof document === "object"
     && document.format === "motioncraft-project"
-    && Number(document.version) === 1
+    && (Number(document.version) === 1 || Number(document.version) === 2)
     && Array.isArray(document.layers);
   if (!isNative) {
     throw new Error("Addon did not return a MotionCraft native project document");

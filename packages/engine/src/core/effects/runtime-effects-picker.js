@@ -82,6 +82,7 @@ export function initRuntimeEffectsPicker(ctx) {
       closePicker();
       state.startBusyTask('fx', `Adding effect ${effectId}…`);
       try {
+        const snapshot = state.sceneSnapshot ? state.sceneSnapshot() : null;
         if (!layer.effects) layer.effects = [];
         layer.effects.push({
           id: effectId,
@@ -98,6 +99,7 @@ export function initRuntimeEffectsPicker(ctx) {
         if (definition && definition.name) {
           ctx.effectDefinitionCache.set(effectId, definition);
         }
+        if (snapshot && state.pushUndo) state.pushUndo(snapshot);
         markDirty();
         log(`[FX] Effect "${effectId}" added to layer "${layer.label || layer.id}".`);
         inspectLayerDetails(layer, layerIndex, timeOffsetMs);

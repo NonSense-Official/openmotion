@@ -5,19 +5,13 @@
         <media key="compositionLayer" sourceKind="composition" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float burnChannel(float beneath, float overlay) {
-            float headroom = 1.0 - beneath;
-            return 1.0 - headroom / overlay;
-        }
-        void main() {
-            vec4 layerPixel = sampleTexture(sourceLayer.image, screenUv);
-            vec4 canvasPixel = sampleTexture(compositionLayer.image, screenUv);
-            vec3 weightedCanvas = canvasPixel.rgb * layerPixel.a;
-            vec3 mixed;
-            mixed.r = burnChannel(weightedCanvas.r, layerPixel.r);
-            mixed.g = burnChannel(weightedCanvas.g, layerPixel.g);
-            mixed.b = burnChannel(weightedCanvas.b, layerPixel.b);
-            gl_FragColor = vec4(mixed, layerPixel.a);
-        }
-]]></program>
+    // Colour burn: darken the base by the inverse of the layer.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = vec3(1.0) - (vec3(1.0) - base) / upper.rgb;
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

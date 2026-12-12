@@ -25,7 +25,7 @@ function quantizeProgress(layer, progress) {
   if (!effect) return progress;
   const durationSec = (layer.endTime - layer.startTime) / 1000;
   if (!(durationSec > 0)) return progress;
-  const values = utilityParamValues(effect, progress);
+  const values = utilityParamValues(effect, progress * durationSec);
   const stepsPerSecond = utilityNumber(values, 'stepsPerSecond', 5);
   if (!(stepsPerSecond > 0)) return progress;
   const stepCount = durationSec * stepsPerSecond;

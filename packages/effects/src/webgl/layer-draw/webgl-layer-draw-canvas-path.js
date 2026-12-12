@@ -12,7 +12,7 @@ import {
 } from './webgl-layer-draw-shared.js';
 import {
   drawingRevealWindow,
-  layerLocalProgress,
+  layerLocalSeconds,
   polylineLengths,
   slicePolyline,
   strokeColourOverride,
@@ -71,10 +71,9 @@ export const canvasPathMethods = {
     ctx.translate(-bounds.cx * scale, -bounds.cy * scale);
     this.drawPathShadow(layer, ctx, commands, scale);
 
-    const progress = layerLocalProgress(layer);
-    const reveal = drawingRevealWindow(layer, progress);
-    const taper = strokeTaperSettings(layer, progress);
-    const colourOverride = strokeColourOverride(layer, progress);
+    const reveal = drawingRevealWindow(layer, layerLocalSeconds(layer));
+    const taper = strokeTaperSettings(layer, layerLocalSeconds(layer));
+    const colourOverride = strokeColourOverride(layer, layerLocalSeconds(layer));
     const subpaths = (reveal || taper) ? flattenPathCommands(commands) : null;
 
     if (layer.fillType === 'media') {
@@ -119,7 +118,7 @@ export const canvasPathMethods = {
         }
         ctx.fillStyle = paint;
       } else {
-        ctx.fillStyle = formatRgbaString(layer.fillColor);
+        ctx.fillStyle = formatRgbaString(layer.evaluatedFillColor || layer.fillColor);
       }
       ctx.fill();
     }
@@ -270,7 +269,7 @@ export const canvasPathMethods = {
     if (!painted) {
       ctx.save();
       this.tracePathCommands(ctx, commands, scale);
-      ctx.fillStyle = formatRgbaString(layer.fillColor);
+      ctx.fillStyle = formatRgbaString(layer.evaluatedFillColor || layer.fillColor);
       ctx.fill();
       ctx.restore();
     }
@@ -395,10 +394,9 @@ export const canvasPathMethods = {
   drawDrawingLayer(ctx, layer) {
     const scale = this.workHeight / (layer.ownerScene || this.scene).height;
     const strokes = layer.strokes || [];
-    const progress = layerLocalProgress(layer);
-    const reveal = drawingRevealWindow(layer, progress);
-    const taper = strokeTaperSettings(layer, progress);
-    const colourOverride = strokeColourOverride(layer, progress);
+    const reveal = drawingRevealWindow(layer, layerLocalSeconds(layer));
+    const taper = strokeTaperSettings(layer, layerLocalSeconds(layer));
+    const colourOverride = strokeColourOverride(layer, layerLocalSeconds(layer));
 
     const measured = strokes.map((stroke) => (
       stroke.points && stroke.points.length > 1 && stroke.type !== 'fill'

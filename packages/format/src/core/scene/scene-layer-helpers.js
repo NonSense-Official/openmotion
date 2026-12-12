@@ -62,11 +62,10 @@ function evaluateLayerGain(layer, timeMs) {
   const time = Number(timeMs) || 0;
   if (time < layer.startTime || time >= layer.endTime) return 0;
 
-  const duration = layer.endTime - layer.startTime;
-  const progress = duration > 0
-    ? Math.max(0, Math.min(1, (time - layer.startTime) / duration))
-    : 0;
-  const gain = evaluateScalarChannel(layer.gain, progress);
+  const gain = evaluateScalarChannel(
+    layer.gain,
+    Math.max(0, (time - layer.startTime) / 1000),
+  );
   return Math.max(0, Math.min(5, Number.isFinite(gain) ? gain : 1));
 }
 

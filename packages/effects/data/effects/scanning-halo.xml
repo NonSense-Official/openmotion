@@ -21,53 +21,58 @@
 <renderPass />
 </renderPasses>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-vec4 blurLine(sampler2D tex, vec2 uv, vec2 dir, float strengthValue) {
+vec4 gaussianLine(sampler2D tex, vec2 uv, vec2 axis, float strengthValue) {
     float radius = strengthValue * 0.0475 * length(previewSizePixels);
     if (radius < 0.5) return sampleTexture(tex, uv);
     float sigma = max(radius / 2.146, 0.001);
-    vec2 stepUv = dir / screenSizePixels;
-    vec4 sum = sampleTexture(tex, uv);
-    float weightSum = 1.0;
-    for (int i = 1; i <= 24; i++) {
-        float offset = radius * float(i) / 24.0;
-        float w = exp(-offset * offset / (2.0 * sigma * sigma));
-        sum += (sampleTexture(tex, uv + stepUv * offset)
-              + sampleTexture(tex, uv - stepUv * offset)) * w;
-        weightSum += 2.0 * w;
+    vec2 texelStep = axis / screenSizePixels;
+    vec4 weighted = vec4(0.0);
+    float weightTotal = 0.0;
+    for (int tap = -24; tap <= 24; tap++) {
+        float offset = radius * float(tap) / 24.0;
+        float weight = exp(-0.5 * (offset / sigma) * (offset / sigma));
+        weighted += sampleTexture(tex, uv + texelStep * offset) * weight;
+        weightTotal += weight;
     }
-    return sum / weightSum;
+    return weighted / weightTotal;
 }
-bool blurPasses() {
+
+bool runBlurPasses() {
     if (passNumber == 0) {
         gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
         return true;
     }
     if (passNumber == 1) {
-        gl_FragColor = blurLine(horizontalBlurBuffer.image, screenUv, vec2(1.0, 0.0), softening);
+        gl_FragColor = gaussianLine(horizontalBlurBuffer.image, screenUv, vec2(1.0, 0.0), softening);
         return true;
     }
     if (passNumber == 2) {
-        gl_FragColor = blurLine(blurScratchBuffer.image, screenUv, vec2(0.0, 1.0), softening);
+        gl_FragColor = gaussianLine(blurScratchBuffer.image, screenUv, vec2(0.0, 1.0), softening);
         return true;
     }
     return false;
 }
 
-void main(){
- if (blurPasses()) return;
- vec4 blurred=sampleTexture(blurFinalBuffer.image,screenUv.st);
- vec4 result=sampleTexture(sourceLayer.image,screenUv.st)*filledOutput;
- float luma=dot(blurred.rgb,vec3(0.2126,0.7152,0.0722));
- float bandStart=cutoffLevel*(1.0+radialReach)-radialReach;
- float offset=luma-bandStart;
- if(offset>=0.0 && offset<=radialReach){
-  float fromCenter=abs(offset-radialReach*0.5)/max(radialReach*0.5,1e-6);
-  float exponent=clamp(edgeSoftness*fromCenter*fromCenter,0.0,8.0);
-  vec4 tinted=max(mix(blurred,chosenColour*luma,clamp(mixAmount*0.99,0.0,0.99)),vec4(0.0001));
-  vec4 glow=pow(tinted,vec4(exponent));
-  result=mix(result,blurred+glow,opacity);
- }
- gl_FragColor=result;
+void main() {
+    if (runBlurPasses()) return;
+    vec4 blurred = sampleTexture(blurFinalBuffer.image, screenUv.st);
+    vec4 result = sampleTexture(sourceLayer.image, screenUv.st)
+        * filledOutput;
+    float luma = dot(blurred.rgb, vec3(0.2126, 0.7152, 0.0722));
+    float bandStart = cutoffLevel * (1.0 + radialReach) - radialReach;
+    float offset = luma - bandStart;
+    if (offset >= 0.0 && offset <= radialReach) {
+        float fromCentre = abs(offset - radialReach * 0.5)
+            / max(radialReach * 0.5, 1e-6);
+        float exponent = clamp(edgeSoftness * fromCentre * fromCentre,
+                               0.0, 8.0);
+        vec4 tinted = max(
+            mix(blurred, chosenColour * luma,
+                clamp(mixAmount * 0.99, 0.0, 0.99)),
+            vec4(0.0001));
+        result = mix(result, blurred + pow(tinted, vec4(exponent)), opacity);
+    }
+    gl_FragColor = result;
 }
 ]]></program>
 </effectDefinition>

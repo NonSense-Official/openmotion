@@ -40,14 +40,16 @@ export function initRuntimePropsState(ctx) {
     } catch {}
   }
 
-  function setKeyableValue(property, value) {
+  function setKeyableValue(property, value, layer) {
     if (!property) return;
     property.kfs = property.kfs || [];
     const values = Array.isArray(value) ? value : [value];
     property.value = values;
     if (!property.kfs.length) return;
 
-    const timeSeconds = runtime.playheadTimeMs / 1000;
+    const owner = layer || selectedLayer();
+    const timeSeconds = runtime.playheadTimeMs / 1000
+      - ((owner && owner.startTime) || 0) / 1000;
     const existingIndex = property.kfs.findIndex(
       (keyframe) => Math.abs(Number(keyframe.t) - timeSeconds) < 0.001,
     );

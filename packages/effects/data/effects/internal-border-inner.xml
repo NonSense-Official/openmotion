@@ -18,49 +18,60 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        const float DISTANCE_MAX = 16383.0;
-        vec2 packDistance(float distanceValue) {
-            vec2 packed = fract(vec2(1.0, 255.0) * (distanceValue / DISTANCE_MAX));
-            packed.x -= packed.y / 255.0;
-            return packed;
-        }
-        float openDistance(vec2 packed) {
-            return dot(packed, vec2(1.0, 1.0 / 255.0)) * DISTANCE_MAX;
-        }
-        void main() {
-            int range = max(1, int(innerDimensions));
-            vec2 size = textureSizeOf(sourceLayer.dimensions);
-            vec2 step = vec2(1.0, size.x / size.y) / 2048.0;
-            if (passNumber == 0) {
-                vec2 nearest = vec2(DISTANCE_MAX);
-                for (int i = -range; i < range; i++) {
-                    float alpha = sampleTexture(sourceLayer.image,
-                        vec2(screenUv.s + float(i) * step.x, screenUv.t)).a;
-                    float far = abs(float(i));
-                    if (alpha > 0.0) nearest.x = min(nearest.x, far);
-                    else nearest.x = min(nearest.x, innerDimensions * 2.0);
-                    if (alpha < 0.003) nearest.y = min(nearest.y, far);
-                    else nearest.y = min(nearest.y, innerDimensions * 2.0);
-                }
-                gl_FragColor = vec4(packDistance(nearest.x), packDistance(nearest.y));
-            } else {
-                vec2 nearest = vec2(DISTANCE_MAX);
-                for (int i = -range; i < range; i++) {
-                    vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
-                        vec2(screenUv.s, screenUv.t + float(i) * step.y));
-                    vec2 distanceX = vec2(openDistance(stored.rg), openDistance(stored.ba));
-                    vec2 distanceValue = sqrt(distanceX * distanceX + float(i * i));
-                    nearest = min(nearest, distanceValue);
-                }
-                float distanceLimit = max(nearest.x, nearest.y);
-                vec4 result = sampleTexture(sourceLayer.image, screenUv.st);
-                if (innerDimensions > 0.003) {
-                    float fade = smoothstep(1.0 - 1.5 / innerDimensions, 1.0, distanceLimit / innerDimensions);
-                    vec4 line = mix(innerColour, vec4(0.0), fade);
-                    result = line + result * (1.0 - line.a);
-                }
-                gl_FragColor = result;
+
+    // Distances travel between passes packed into two 8-bit channels:
+    // coarse part in the first, fine remainder in the second.
+    const float DISTANCE_SCALE = 16383.0;
+
+    vec2 packDistance(float distanceValue) {
+        float scaled = clamp(distanceValue / DISTANCE_SCALE, 0.0, 1.0);
+        float coarse = floor(scaled * 255.0) / 255.0;
+        return vec2(coarse, fract(scaled * 255.0));
+    }
+
+    float unpackDistance(vec2 packed) {
+        return (packed.x + packed.y / 255.0) * DISTANCE_SCALE;
+    }
+
+    // Edge line spanning both sides of the boundary: distance to the
+    // nearest filled and nearest empty pixel, the larger one rules.
+    void main() {
+        int reach = max(1, int(innerDimensions));
+        vec2 size = textureSizeOf(sourceLayer.dimensions);
+        vec2 step = vec2(1.0, size.x / size.y) / 2048.0;
+        if (passNumber == 0) {
+            vec2 nearest = vec2(DISTANCE_SCALE);
+            for (int offset = -200; offset < 200; offset++) {
+                if (offset < -reach || offset >= reach) continue;
+                float alpha = sampleTexture(sourceLayer.image,
+                    vec2(screenUv.x + float(offset) * step.x, screenUv.y)).a;
+                float far = abs(float(offset));
+                float cap = innerDimensions * 2.0;
+                nearest = min(nearest, vec2(alpha > 0.0 ? far : cap,
+                                            alpha < 0.003 ? far : cap));
             }
+            gl_FragColor = vec4(packDistance(nearest.x), packDistance(nearest.y));
+        } else {
+            vec2 nearest = vec2(DISTANCE_SCALE);
+            for (int offset = -200; offset < 200; offset++) {
+                if (offset < -reach || offset >= reach) continue;
+                vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+                    vec2(screenUv.x, screenUv.y + float(offset) * step.y));
+                vec2 horizontal = vec2(unpackDistance(stored.rg),
+                                       unpackDistance(stored.ba));
+                nearest = min(nearest,
+                    sqrt(horizontal * horizontal + float(offset * offset)));
+            }
+            float distanceLimit = max(nearest.x, nearest.y);
+            vec4 result = sampleTexture(sourceLayer.image, screenUv);
+            if (innerDimensions > 0.003) {
+                float fade = smoothstep(1.0 - 1.5 / innerDimensions, 1.0,
+                                        distanceLimit / innerDimensions);
+                vec4 line = mix(innerColour, vec4(0.0), fade);
+                result = line + result * (1.0 - line.a);
+            }
+            gl_FragColor = result;
         }
+    }
     ]]></program>
 </effectDefinition>

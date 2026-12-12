@@ -6,11 +6,10 @@
 <color key="colourSlot2" value="#FFEE88" label="Colour Slot 2" allowsAlpha="true" />
 </settings>
 <program programKind="fragment"><![CDATA[
-void main(){
- vec4 base=sampleTexture(sourceLayer.image,screenUv);
- float brightness=base.r*0.2126+base.g*0.7152+base.b*0.0722;
- vec4 mapped=colourSlot1+(colourSlot2-colourSlot1)*brightness;
- gl_FragColor=mapped*base.a;
+void main() {
+    vec4 base = sampleTexture(sourceLayer.image, screenUv);
+    float level = dot(base.rgb, vec3(0.2126, 0.7152, 0.0722));
+    gl_FragColor = mix(colourSlot1, colourSlot2, level) * base.a;
 }
 ]]></program>
 </effectDefinition>

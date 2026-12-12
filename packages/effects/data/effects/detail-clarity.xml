@@ -13,17 +13,18 @@
     <renderPass />
   </renderPasses>
   <program programKind="fragment" precisionLevel="high"><![CDATA[
-    float bright(vec3 color) {
-      return dot(color, vec3(0.2126, 0.7152, 0.0722));
-    }
-    void main() {
-      vec4 blur = sampleTexture(horizontalBlurBuffer.image, screenUv.st);
-      vec4 origin = sampleTexture(sourceLayer.image, screenUv.st);
-      float difference = abs(bright(blur.rgb) - bright(origin.rgb)) * 4.0;
-      float mask = smoothstep(cutoffLevel * 0.75, (cutoffLevel + 1.01) / 2.0, difference);
-      vec4 sharp = origin * (1.0 + level) - blur * level;
-      gl_FragColor = displayMask ? vec4(mask, 0.0, 0.0, 1.0) * origin.a
-                              : mix(origin, sharp, mask);
-    }
-  ]]></program>
+void main() {
+  vec4 blurred = sampleTexture(horizontalBlurBuffer.image, screenUv.st);
+  vec4 origin = sampleTexture(sourceLayer.image, screenUv.st);
+  vec3 lumaWeights = vec3(0.2126, 0.7152, 0.0722);
+  float gap = abs(dot(blurred.rgb - origin.rgb, lumaWeights)) * 4.0;
+  float gate = smoothstep(cutoffLevel * 0.75, (cutoffLevel + 1.01) / 2.0, gap);
+  if (displayMask) {
+    gl_FragColor = vec4(gate, 0.0, 0.0, 1.0) * origin.a;
+    return;
+  }
+  vec4 sharpened = origin + (origin - blurred) * level;
+  gl_FragColor = mix(origin, sharpened, gate);
+}
+]]></program>
 </effectDefinition>

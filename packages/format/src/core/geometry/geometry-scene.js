@@ -1,7 +1,12 @@
 export {
   evaluateChannel,
   evaluateChannelInto,
-  evaluateScalarChannel
+  evaluateScalarChannel,
+  layerDurationSeconds,
+  channelTimeSeconds,
+  collectLayerChannels,
+  shiftLayerKeyframes,
+  scaleLayerKeyframes
 } from '../scene/scene-channels.js';
 
 export {

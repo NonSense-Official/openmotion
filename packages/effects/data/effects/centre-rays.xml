@@ -26,40 +26,45 @@
         <numeric key="cycleOffset" value="0.0" minimum="0.0" maximum="2000." label="Cycle Offset" increment="0.1" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float strengthRay(vec2 point, float sizePixel) {
-            float distanceValue = length(point);
-            float rotation = (atan(point.x, point.y) + tiltAngle / 57.2958) / 6.2831853072;
-            rotation += sin(distanceValue * repetitionRate + cycleOffset) * vectorMagnitude / 10.0;
-            float innerSector = fract(rotation * quantity);
-            float blurAngle = angularAmount * 0.5 * sizePixel / distanceValue;
-            float halfWidth = horizontalSize * 0.5;
-            float left = smoothstep(0.5 - halfWidth - blurAngle,
-                                    0.5 - halfWidth + blurAngle, innerSector);
-            float right = smoothstep(0.5 + halfWidth + blurAngle,
-                                     0.5 + halfWidth - blurAngle, innerSector);
-            float blurDistance = radialDirection * 0.5 * sizePixel;
-            float ring = smoothstep(innerRadialReach - blurDistance, innerRadialReach + blurDistance, distanceValue)
-                         * smoothstep(outerRadialReach + blurDistance, outerRadialReach - blurDistance, distanceValue);
-            return left * right * ring;
+
+    // Rays are angular wedges around the placement point, clipped to a
+    // radial ring and softened on both the angular and radial edges.
+    float wedgeStrength(vec2 point, float pixelSize) {
+        float radius = length(point);
+        float turns = (atan(point.x, point.y) + tiltAngle / 57.2958) / 6.2831853072;
+        turns += sin(radius * repetitionRate + cycleOffset) * vectorMagnitude / 10.0;
+        float sectorPhase = fract(turns * quantity);
+        float angularBlur = angularAmount * 0.5 * pixelSize / max(radius, 0.0001);
+        float halfWidth = horizontalSize * 0.5;
+        float wedge = 1.0 - smoothstep(halfWidth - angularBlur,
+                                       halfWidth + angularBlur,
+                                       abs(sectorPhase - 0.5));
+        float radialBlur = radialDirection * 0.5 * pixelSize;
+        float ring = smoothstep(innerRadialReach - radialBlur,
+                                innerRadialReach + radialBlur, radius)
+                   * smoothstep(outerRadialReach + radialBlur,
+                                outerRadialReach - radialBlur, radius);
+        return wedge * ring;
+    }
+
+    void main() {
+        vec4 origin = sampleTexture(sourceLayer.image, screenUv);
+        vec2 point = vec2(layerUv.x - 0.5, 0.5 - layerUv.y);
+        point.x *= layerSizePixels.x / layerSizePixels.y;
+        point -= placement / 1000.0;
+        float pixelSize = 1.0 / length(textureSizeOf(sourceLayer.dimensions));
+        vec4 ray = chosenColour * wedgeStrength(point, pixelSize);
+        vec3 plain = origin.rgb / max(origin.a, 0.0001);
+        vec4 combined;
+        if (mixingMethod == 1) {
+            combined = vec4(plain * ray.rgb, 1.0) * origin.a;
+        } else if (mixingMethod == 2) {
+            combined = vec4(1.0 - (1.0 - plain) * (1.0 - ray.rgb), 1.0) * origin.a;
+        } else {
+            vec4 top = ray * origin.a;
+            combined = origin * (1.0 - top.a) + top;
         }
-        void main() {
-            vec4 origin = sampleTexture(sourceLayer.image, screenUv);
-            vec2 point = vec2(layerUv.x - 0.5, 0.5 - layerUv.y);
-            point.x *= layerSizePixels.x / layerSizePixels.y;
-            point -= placement / 1000.0;
-            float pixel = 1.0 / length(textureSizeOf(sourceLayer.dimensions));
-            vec4 ray = chosenColour * strengthRay(point, pixel);
-            vec3 plain = origin.rgb / origin.a;
-            vec4 combined;
-            if (mixingMethod == 1) {
-                combined = vec4(plain * ray.rgb, 1.0) * origin.a;
-            } else if (mixingMethod == 2) {
-                combined = vec4(1.0 - (1.0 - plain) * (1.0 - ray.rgb), 1.0) * origin.a;
-            } else {
-                vec4 top = ray * origin.a;
-                combined = origin * (1.0 - top.a) + top;
-            }
-            gl_FragColor = mix(origin, combined, opacity);
-        }
-]]></program>
+        gl_FragColor = mix(origin, combined, opacity);
+    }
+    ]]></program>
 </effectDefinition>

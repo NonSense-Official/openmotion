@@ -8,33 +8,45 @@
 <numeric key="colourRichness" value="0.0" minimum="0.0" maximum="1.0" label="Colour Richness" snapPoints="0.0" marks="0.0" increment="0.01" valueKind="percentage" />
 </settings>
 <behavior language="javascript"><![CDATA[
-function evaluateFrame(frame, layer, settings){
-  const picking=frame.editMode=="eyedropper-drag"&&frame.selected;
-  layer.programVariants=picking?[1]:[0];
-  return layer;
+function evaluateFrame(frame, layer, settings) {
+    var picking = frame.selected && frame.editMode == "eyedropper-drag";
+    layer.programVariants = picking ? [1] : [0];
+    return layer;
 }
 ]]></behavior>
 <program programKind="fragment" variant="1"><![CDATA[
-void main(){gl_FragColor=sampleTexture(sourceLayer.image,screenUv);}
+void main() {
+    gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
+}
 ]]></program>
 <program programKind="fragment" variant="0"><![CDATA[
-vec3 toYuv(vec3 rgb){
-  return vec3(dot(rgb,vec3(0.299,0.587,0.114)),
-              dot(rgb,vec3(-0.14713,-0.28886,0.436)),
-              dot(rgb,vec3(0.615,-0.51499,-0.10001)));}
-vec3 fromYuv(vec3 yuv){
-  return vec3(dot(yuv,vec3(1.0,0.0,1.13983)),
-              dot(yuv,vec3(1.0,-0.39465,-0.58060)),
-              dot(yuv,vec3(1.0,2.03211,0.0)));}
-void main(){
-  vec4 tex=sampleTexture(sourceLayer.image,screenUv);
-  vec3 spot=toYuv(chosenColour.rgb), pixel=toYuv(tex.rgb);
-  spot.yz*=2.0; pixel.yz*=2.0;
-  float low=max(cutoffLevel-edgeSoftness,0.);
-  float high=min(cutoffLevel+edgeSoftness,1.);
-  float keep=smoothstep(high,min(low,high-0.01),length(spot-pixel));
-  vec3 muted=pixel; muted.yz*=colourRichness/2.0;
-  gl_FragColor=mix(vec4(fromYuv(muted),tex.a),tex,keep);
+float ramp(float edge0, float edge1, float x) {
+    float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+vec3 splitColour(vec3 c) {
+    float y = dot(c, vec3(0.299, 0.587, 0.114));
+    return vec3(y, 0.492 * (c.b - y), 0.877 * (c.r - y));
+}
+vec3 joinColour(vec3 t) {
+    float r = t.x + t.z / 0.877;
+    float b = t.x + t.y / 0.492;
+    float g = (t.x - 0.299 * r - 0.114 * b) / 0.587;
+    return vec3(r, g, b);
+}
+
+void main() {
+    vec4 base = sampleTexture(sourceLayer.image, screenUv);
+    vec3 spotParts = splitColour(chosenColour.rgb);
+    vec3 pixelParts = splitColour(base.rgb);
+    float scale = 2.0;
+    vec3 gap = vec3(pixelParts.x - spotParts.x, (pixelParts.yz - spotParts.yz) * scale);
+    float low = max(cutoffLevel - edgeSoftness, 0.0);
+    float high = min(cutoffLevel + edgeSoftness, 1.0);
+    float keep = 1.0 - ramp(min(low, high - 0.01), high, length(gap));
+    vec3 muted = vec3(pixelParts.x, pixelParts.yz * (colourRichness * 0.5));
+    gl_FragColor = mix(vec4(joinColour(muted), base.a), base, keep);
 }
 ]]></program>
 </effectDefinition>

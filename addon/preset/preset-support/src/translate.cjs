@@ -16,7 +16,7 @@ const {
 } = require('./id-map.cjs');
 
 const NATIVE_PROJECT_FORMAT = 'motioncraft-project';
-const NATIVE_PROJECT_VERSION = 1;
+const NATIVE_PROJECT_VERSION = 2;
 const NATIVE_MEDIA_SCHEME = 'motioncraft-media:';
 
 const componentCounts = { vec2: 2, vec3: 3, vec4: 4 };
@@ -538,14 +538,14 @@ function childValueNumber(node, tagName, fallback) {
   return Number.isFinite(value) ? value : fallback;
 }
 
-function channelFromNode(node, componentCount = 1, fallback = [0]) {
+function channelFromNode(node, componentCount = 1, fallback = [0], layerDurationSeconds = 0) {
   const frames = directChildren(node, 'kf')
     .map((frameNode) => {
       const time = parseFloat(frameNode.getAttribute('t'));
       if (Number.isNaN(time)) return null;
       const values = readNumberList(frameNode.getAttribute('v'));
       const entry = {
-        time,
+        time: time * layerDurationSeconds,
         value: fitVectorLength(
           values.length ? values : [0],
           componentCount,
@@ -578,7 +578,7 @@ function fixedNativeChannel(value) {
   return { value: value.slice() };
 }
 
-function channelForType(node, dataType, componentCounts, booleanTypes) {
+function channelForType(node, dataType, componentCounts, booleanTypes, layerDurationSeconds = 0) {
   if (dataType === 'color') {
     return fixedNativeChannel(readExternalHexColor(node.getAttribute('value')));
   }
@@ -586,10 +586,10 @@ function channelForType(node, dataType, componentCounts, booleanTypes) {
     const raw = node.getAttribute('value');
     return fixedNativeChannel([raw === 'true' || raw === '1' ? 1 : 0]);
   }
-  return channelFromNode(node, componentCounts[dataType] || 1, [0]);
+  return channelFromNode(node, componentCounts[dataType] || 1, [0], layerDurationSeconds);
 }
 
-function transformFromNode(node) {
+function transformFromNode(node, layerDurationSeconds = 0) {
   const specs = [
     ['location', 'position', 3, [0, 0, 0]],
     ['scale', 'scale', 2, [1, 1]],
@@ -602,7 +602,7 @@ function transformFromNode(node) {
   for (const [externalName, nativeName, count, fallback] of specs) {
     const child = node ? firstChild(node, externalName) : null;
     transform[nativeName] = child
-      ? channelFromNode(child, count, fallback)
+      ? channelFromNode(child, count, fallback, layerDurationSeconds)
       : fixedNativeChannel(fallback);
   }
   return transform;
@@ -666,7 +666,7 @@ function strokePointsFromText(pointsText) {
   return points;
 }
 
-function effectFromNode(node) {
+function effectFromNode(node, layerDurationSeconds = 0) {
   const effectId = mapExternalEffectId(node.getAttribute('id') || '');
   return {
     id: effectId,
@@ -682,6 +682,7 @@ function effectFromNode(node) {
           dataType,
           componentCounts,
           new Set(['bool']),
+          layerDurationSeconds,
         ),
       };
     }),
@@ -745,6 +746,7 @@ function layerFromNode(node) {
     editor: undefined,
   };
   if (layer.endMs <= layer.startMs) layer.endMs = layer.startMs + 1;
+  const layerDurationSeconds = (layer.endMs - layer.startMs) / 1000;
 
   const editor = {};
   if (attrText(node, 'link')) editor.link = attrText(node, 'link');
@@ -756,7 +758,7 @@ function layerFromNode(node) {
 
   const readers = {
     content: (child) => { layer.text.content = child.textContent || ''; },
-    transform: (child) => { layer.transform = transformFromNode(child); },
+    transform: (child) => { layer.transform = transformFromNode(child, layerDurationSeconds); },
     fillType: (child) => {
       const declaredFill = child.getAttribute('value');
       if (declaredFill) layer.fill.mode = declaredFill;
@@ -773,7 +775,7 @@ function layerFromNode(node) {
     'path-stroke': (child) => { layer.pathStroke = readStrokeElement(child); },
     shadow: (child) => { layer.shadow = shadowFromNode(child); },
     border: (child) => { layer.border = borderFromNode(child); },
-    effect: (child) => { layer.effects.push(effectFromNode(child)); },
+    effect: (child) => { layer.effects.push(effectFromNode(child, layerDurationSeconds)); },
     stroke: (child) => {
       if (node.tagName === 'drawing') {
         layer.strokes.push({
@@ -784,7 +786,7 @@ function layerFromNode(node) {
         });
       }
     },
-    gain: (child) => { layer.gain = channelFromNode(child, 1, [1]); },
+    gain: (child) => { layer.gain = channelFromNode(child, 1, [1], layerDurationSeconds); },
     fov: (child) => {
       const fieldOfView = parseFloat(child.getAttribute('value'));
       if (Number.isFinite(fieldOfView) && fieldOfView > 0) {
@@ -817,10 +819,11 @@ function layerFromNode(node) {
         dataType,
         PROPERTY_COMPONENT_COUNTS,
         new Set(['bool', 'switch']),
+        layerDurationSeconds,
       );
       layer.shape.properties[mapExternalSettingKey(name, layer.shape.type)] = { type: dataType, channel };
       if (name === 'size') {
-        layer.shape.size = channelFromNode(child, 2, [0, 0]);
+        layer.shape.size = channelFromNode(child, 2, [0, 0], layerDurationSeconds);
       } else if (name === 'cornerRadius') {
         layer.shape.cornerRadius = attrNumber(child, 'value');
       } else if (name === 'blendMode' || name === 'blending' || name === 'blend') {

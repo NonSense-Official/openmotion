@@ -13,39 +13,34 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        int tapCountFor(vec2 spread) {
-            vec2 texel = 1.0 / textureSizeOf(sourceLayer.dimensions);
-            float reachInPixels = length(spread / texel);
-            return int(clamp(reachInPixels, 1.01, 100.01));
-        }
+vec4 integrateSegment(sampler2D tex, vec2 centreUv, vec2 halfSpan, int taps, bool clipToCanvas) {
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < taps; i++) {
+    float u = (float(i) + 0.5) / float(taps) * 2.0 - 1.0;
+    vec2 at = centreUv + halfSpan * u;
+    float inside = clipToCanvas
+      ? step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0) : 1.0;
+    acc += sampleTexture(tex, at) * inside;
+  }
+  return acc / float(taps);
+}
+int tapsForSpan(vec2 spanUv, vec2 texelUv) {
+  return int(clamp(length(spanUv / texelUv), 1.01, 100.01));
+}
+vec2 layerPointToScreen(vec2 layerPoint) {
+  return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
+}
 
-        vec2 spreadForPass() {
-            float heading = passNumber == 0 ? 0.0 : 90.0;
-            float radians = heading * 0.0174533;
-            float perPass = effectPower / (4.0 * float(passCount));
-            return vec2(cos(radians), -sin(radians)) * perPass;
-        }
-
-        void main() {
-            vec2 spread = spreadForPass();
-            int taps = tapCountFor(spread);
-            vec4 accumulated;
-
-            if (passNumber == 0) {
-                accumulated = sampleTexture(sourceLayer.image, screenUv);
-                for (int i = 1; i < taps; i++) {
-                    float along = float(i) / float(taps - 1) - 0.5;
-                    accumulated += sampleTexture(sourceLayer.image, screenUv - spread * along);
-                }
-            } else {
-                accumulated = sampleTexture(horizontalBlurBuffer.image, screenUv);
-                for (int i = 1; i < taps; i++) {
-                    float along = float(i) / float(taps - 1) - 0.5;
-                    accumulated += sampleTexture(horizontalBlurBuffer.image, screenUv - spread * along);
-                }
-            }
-
-            gl_FragColor = accumulated / float(taps);
-        }
-    ]]></program>
+void main() {
+  float heading = passNumber == 0 ? 0.0 : 90.0;
+  float radians = heading * 0.0174533;
+  vec2 span = vec2(cos(radians), -sin(radians))
+            * (effectPower / (4.0 * float(passCount)));
+  vec2 texel = 1.0 / textureSizeOf(sourceLayer.dimensions);
+  int taps = tapsForSpan(span, texel);
+  gl_FragColor = passNumber == 0
+    ? integrateSegment(sourceLayer.image, screenUv, span * 0.5, taps, false)
+    : integrateSegment(horizontalBlurBuffer.image, screenUv, span * 0.5, taps, false);
+}
+]]></program>
 </effectDefinition>

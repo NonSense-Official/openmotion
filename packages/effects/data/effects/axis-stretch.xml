@@ -7,24 +7,24 @@
     <toggle key="limitToLayer" label="Limit to Layer" value="false" />
   </settings>
   <program programKind="fragment"><![CDATA[
-    vec2 rotate(vec2 v, float a) {
-      float s = sin(a); float c = cos(a);
-      return vec2(v.x * c + v.y * s, -v.x * s + v.y * c);
+    vec2 spinPoint(vec2 point, float turn) {
+      vec2 turned = vec2(cos(turn), sin(turn));
+      return vec2(dot(point, turned), dot(point, vec2(-turned.y, turned.x)));
     }
     void main() {
-      float radian = tiltAngle * 0.0174533;
-      vec2 local = rotate(layerUv - 0.5, radian);
-      local.x /= sizeFactor;
-      vec2 source = rotate(local, -radian) + 0.5;
-      vec2 position = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
-      vec4 stretch = sampleTexture(sourceLayer.image, position);
+      float turn = radians(tiltAngle);
+      vec2 local = spinPoint(layerUv - vec2(0.5), turn);
+      local.x = local.x / sizeFactor;
+      vec2 source = spinPoint(local, -turn) + vec2(0.5);
+      vec2 at = (vec4(source, 0.0, 1.0) * layerToScreenMatrix).xy;
+      vec4 stretched = sampleTexture(sourceLayer.image, at);
       if (!limitToLayer) {
-        gl_FragColor = stretch;
-      } else {
-        vec4 origin = sampleTexture(sourceLayer.image, screenUv);
-        stretch *= origin.a;
-        gl_FragColor = stretch + origin * (1.0 - stretch.a);
+        gl_FragColor = stretched;
+        return;
       }
+      vec4 plain = sampleTexture(sourceLayer.image, screenUv);
+      vec4 clipped = stretched * plain.a;
+      gl_FragColor = clipped + plain * (1.0 - clipped.a);
     }
-  ]]></program>
+]]></program>
 </effectDefinition>

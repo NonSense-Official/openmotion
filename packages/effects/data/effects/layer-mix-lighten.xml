@@ -5,18 +5,13 @@
         <media key="compositionLayer" sourceKind="composition" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float higherOf(float first, float second) {
-            return first > second ? first : second;
-        }
-        void main() {
-            vec4 sheet = sampleTexture(sourceLayer.image, screenUv);
-            vec4 underneath = sampleTexture(compositionLayer.image, screenUv);
-            vec3 weightedBase = underneath.rgb * sheet.a;
-            vec3 chosen;
-            chosen.r = higherOf(sheet.r, weightedBase.r);
-            chosen.g = higherOf(sheet.g, weightedBase.g);
-            chosen.b = higherOf(sheet.b, weightedBase.b);
-            gl_FragColor = vec4(chosen, sheet.a);
-        }
-]]></program>
+    // Lighten: per-channel maximum.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = max(upper.rgb, base);
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

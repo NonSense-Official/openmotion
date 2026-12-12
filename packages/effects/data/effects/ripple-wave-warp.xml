@@ -36,24 +36,27 @@
     </savedPreset>
   </savedPresets>
   <program programKind="fragment" precisionLevel="high"><![CDATA[
-    float dampingValue(float distanceValue, float strength) {
-      float near = clamp(abs(distanceValue - anchorPoint), 0.0, 1.0);
-      if (strength < 0.0) return 1.0 - near * -strength;
-      if (strength > 0.0) return 1.0 - (1.0 - near) * strength;
+    float anchorDamping(float position, float strength) {
+      float gap = clamp(abs(position - anchorPoint), 0.0, 1.0);
+      if (strength < 0.0) return 1.0 + gap * strength;
+      if (strength > 0.0) return 1.0 - (1.0 - gap) * strength;
       return 1.0;
     }
     void main() {
-      vec2 p = screenCoordinates ? screenUv : layerUv;
-      float angleWave = tiltAngle * 0.0174533;
-      vec2 axis = vec2(cos(angleWave), -sin(angleWave));
-      float positionRaw = dot(p, axis);
-      float distanceValue = gapSize * dampingValue(positionRaw, gapSize2);
-      float position = dot(p, axis * distanceValue);
-      float strong = dampingValue(abs(position / distanceValue), vectorMagnitude2);
-      float angleShift = (tiltAngle + warpTilt) * 0.0174533;
-      vec2 shift = vec2(cos(angleShift), -sin(angleShift)) *
-                   (vectorMagnitude * strong) / 100.0 * sin(position + cycleOffset * 6.28318);
+      vec2 point = screenCoordinates ? screenUv : layerUv;
+      float waveTurn = tiltAngle * 0.0174533;
+      vec2 axis = vec2(cos(waveTurn), -sin(waveTurn));
+      float along = dot(point, axis);
+      float spacing = gapSize * anchorDamping(along, gapSize2);
+      float phase = along * spacing;
+      float strength = anchorDamping(abs(phase / spacing),
+        vectorMagnitude2);
+      float pushTurn = (tiltAngle + warpTilt) * 0.0174533;
+      vec2 pushAxis = vec2(cos(pushTurn), -sin(pushTurn));
+      float crest = sin(phase + cycleOffset * 6.28318);
+      vec2 shift = pushAxis * crest * strength
+        * vectorMagnitude * 0.01;
       gl_FragColor = sampleTexture(sourceLayer.image, screenUv + shift);
     }
-  ]]></program>
+]]></program>
 </effectDefinition>

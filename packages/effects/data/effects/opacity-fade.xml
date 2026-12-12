@@ -5,18 +5,22 @@
 <numeric key="fadeOutTime" value="0.5" minimum="0.0" maximum="10.0" label="Fade Out Time" valueKind="seconds" />
 </settings>
 <behavior language="javascript"><![CDATA[
-function easeInOut(x){
- var c=Math.max(0,Math.min(1,x));
- return c*c*(3-2*c);
+function smoothGain(x) {
+    var c = Math.max(0, Math.min(1, x));
+    return c * c * (3 - 2 * c);
 }
-function evaluateFrame(frame, layer, settings){
- var head=settings.fadeInTime/frame.duration;
- var tail=settings.fadeOutTime/frame.duration;
- var gain=1;
- if(head>0 && frame.time<head) gain*=easeInOut(frame.time/head);
- if(tail>0 && frame.time>1-tail) gain*=easeInOut((1-frame.time)/tail);
- layer.alpha*=gain;
- return layer;
+function evaluateFrame(frame, layer, settings) {
+    var headShare = settings.fadeInTime / frame.duration;
+    var tailShare = settings.fadeOutTime / frame.duration;
+    var gain = 1;
+    if (headShare > 0 && frame.time < headShare) {
+        gain *= smoothGain(frame.time / headShare);
+    }
+    if (tailShare > 0 && frame.time > 1 - tailShare) {
+        gain *= smoothGain((1 - frame.time) / tailShare);
+    }
+    layer.alpha *= gain;
+    return layer;
 }
 ]]></behavior>
 </effectDefinition>

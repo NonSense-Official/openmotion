@@ -11,15 +11,16 @@
         <numeric key="cycleOffset" value="0.0" minimum="0.0" maximum="1000.0" label="Cycle Offset" increment="0.01" marks="1,2,3,4,5" />
     </settings>
     <behavior language="javascript"><![CDATA[
-        function evaluateFrame(frame, layer, settings) {
-            const rotation = settings.repetitionRate + settings.cycleOffset * 2.0;
-            const wave = settings.waveAmount === 0
-                ? Math.sin(rotation * 3.14159)
-                : motioncraftScript.triangle(rotation / 2.0 + settings.cycleOffset);
-            const direction = settings.tiltAngle * Math.PI / 180;
-            layer.transform.location.x += Math.sin(direction) * settings.vectorMagnitude * wave;
-            layer.transform.location.y += Math.cos(direction) * settings.vectorMagnitude * wave;
-            return layer;
-        }
-    ]]></behavior>
+function evaluateFrame(frame, layer, settings) {
+  const phase = settings.repetitionRate + settings.cycleOffset * 2;
+  const wave = settings.waveAmount === 0
+    ? Math.sin(phase * 3.14159)
+    : motioncraftScript.triangle(phase / 2 + settings.cycleOffset);
+  const heading = settings.tiltAngle * Math.PI / 180;
+  const push = wave * settings.vectorMagnitude;
+  layer.transform.location.x += Math.sin(heading) * push;
+  layer.transform.location.y += Math.cos(heading) * push;
+  return layer;
+}
+]]></behavior>
 </effectDefinition>

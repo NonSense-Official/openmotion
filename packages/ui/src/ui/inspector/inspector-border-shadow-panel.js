@@ -25,7 +25,7 @@ export function renderBorderShadow(panel, layer) {
   const propertyName = () => (activeTab === 'border' ? 'stroke' : 'shadow');
   const hasKeyframeHere = () => {
     const keyable = activeTab === 'border' ? layer.strokeKeyable : layer.shadowKeyable;
-    const now = (host.playheadTimeMs || 0) / 1000;
+    const now = (host.playheadTimeMs || 0) / 1000 - (layer.startTime || 0) / 1000;
     return Boolean(keyable?.kfs?.some((frame) => Math.abs(Number(frame.t) - now) < 0.002));
   };
 

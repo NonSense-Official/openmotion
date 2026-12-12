@@ -87,6 +87,9 @@ export function initRuntimeFxCatalog(ctx) {
         } else if (tagName === 'choice') {
           dataType = 'int';
           value = [parseInt(defaultValue) || 0];
+        } else if (tagName === 'rotation') {
+          dataType = 'rotation';
+          value = [0, 0, 0];
         } else {
           return;
         }
@@ -126,6 +129,12 @@ export function initRuntimeFxCatalog(ctx) {
     const choiceBody = new RegExp(
       `<choice\\b[^>]*\\bkey="${escapedId}"[^>]*>([\\s\\S]*?)</choice>`, 'i',
     ).exec(entry.xml);
+    const listAttribute = (text, name) => {
+      const attributeMatch = text.match(new RegExp(`${name}="([^"]*)"`));
+      return attributeMatch
+        ? attributeMatch[1].split(',').map((item) => item.trim()).filter(Boolean)
+        : [];
+    };
     return {
       min: numberAttribute('minimum', 0),
       max: numberAttribute('maximum', 100),
@@ -133,16 +142,27 @@ export function initRuntimeFxCatalog(ctx) {
       choices: choiceBody
         ? [...choiceBody[1].matchAll(/<option\b[^>]*\blabel="([^"]*)"/g)].map((option) => option[1])
         : [],
+      choiceActivates: choiceBody
+        ? [...choiceBody[1].matchAll(/<option\b[^>]*>/g)]
+          .map((option) => listAttribute(option[0], 'activates'))
+        : [],
+      activates: listAttribute(tagText, 'activates'),
+      initiallyEnabled: !/\binitiallyEnabled="false"/.test(tagText),
       isPercent: /\bvalueKind="percentage"/.test(tagText),
       isAngleDegrees: /\bvalueKind="degrees"/.test(tagText),
     };
   }
 
-  function writeChannelValue(channel, value, animate) {
+  function writeChannelValue(channel, value, animate, layer) {
     channel.value = Array.isArray(value) ? value : [value];
     if (!animate && !(channel.kfs && channel.kfs.length)) return;
     if (!channel.kfs) channel.kfs = [];
-    const timeSec = state.playheadTimeMs / 1000;
+    const owner = layer
+      || (state.resolveLayer && state.selectedLayerId != null
+        ? state.resolveLayer(state.selectedLayerId)
+        : null);
+    const timeSec = state.playheadTimeMs / 1000
+      - ((owner && owner.startTime) || 0) / 1000;
     const existingIndex = channel.kfs.findIndex(
       (keyframe) => Math.abs(Number(keyframe.t) - timeSec) < 0.001,
     );

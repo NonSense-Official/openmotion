@@ -20,6 +20,9 @@ export function createTransformModel(internal, view, hooks) {
   };
   const snapshot = () => (internal.sceneSnapshot ? internal.sceneSnapshot() : null);
   const playheadSeconds = () => (internal.playheadTimeMs || 0) / 1000;
+  // Keyframe time is seconds relative to the layer start.
+  const layerLocalSeconds = (layer) => playheadSeconds()
+    - ((layer && layer.startTime) || 0) / 1000;
   const activeSpec = () => TAB_PROPERTIES[view.tab] || TAB_PROPERTIES.pos;
 
   function currentLayer() {
@@ -53,11 +56,11 @@ export function createTransformModel(internal, view, hooks) {
     const property = ensureTransform(layer)[field];
     if (!property) return;
     if (property.kfs && property.kfs.length && internal.setKeyableValue) {
-      internal.setKeyableValue(property, values);
+      internal.setKeyableValue(property, values, layer);
       return;
     }
     if (property.kfs && property.kfs.length) {
-      const time = playheadSeconds();
+      const time = layerLocalSeconds(layer);
       const frame = property.kfs.find((entry) => Math.abs(Number(entry.t) - time) < 0.002);
       const copy = Array.isArray(values) ? [...values] : [values];
       if (frame) frame.v = copy;
@@ -85,6 +88,7 @@ export function createTransformModel(internal, view, hooks) {
     log,
     snapshot,
     playheadSeconds,
+    layerLocalSeconds,
     activeSpec,
     currentLayer,
     ensureTransform,

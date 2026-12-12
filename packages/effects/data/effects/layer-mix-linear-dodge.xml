@@ -5,14 +5,13 @@
         <media key="compositionLayer" sourceKind="composition" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        void main() {
-            vec4 incoming = sampleTexture(sourceLayer.image, screenUv);
-            vec4 existing = sampleTexture(compositionLayer.image, screenUv);
-            vec3 accumulated = existing.rgb * incoming.a;
-            accumulated.r += incoming.r;
-            accumulated.g += incoming.g;
-            accumulated.b += incoming.b;
-            gl_FragColor = vec4(accumulated, incoming.a);
-        }
-]]></program>
+    // Linear dodge: plain addition.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = base + upper.rgb;
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

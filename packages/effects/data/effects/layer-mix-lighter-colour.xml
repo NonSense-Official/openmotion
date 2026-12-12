@@ -5,20 +5,19 @@
         <media key="compositionLayer" sourceKind="composition" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float perceivedStrength(vec3 shade) {
-            vec3 scaled = shade * vec3(0.2126, 0.7152, 0.0722);
-            return sqrt(dot(scaled, scaled));
-        }
-        void main() {
-            vec4 layerPixel = sampleTexture(sourceLayer.image, screenUv);
-            vec4 underPixel = sampleTexture(compositionLayer.image, screenUv);
-            vec3 upper = layerPixel.rgb;
-            vec3 lower = underPixel.rgb * layerPixel.a;
-            vec3 chosen = upper;
-            if (perceivedStrength(lower) >= perceivedStrength(upper)) {
-                chosen = lower;
-            }
-            gl_FragColor = vec4(chosen, layerPixel.a);
-        }
-]]></program>
+
+    // Lighter colour: whole-pixel choice by weighted strength.
+    float weightedStrength(vec3 colour) {
+        vec3 scaled = colour * vec3(0.2126, 0.7152, 0.0722);
+        return sqrt(dot(scaled, scaled));
+    }
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 winner = weightedStrength(base) >= weightedStrength(upper.rgb)
+                    ? base : upper.rgb;
+        gl_FragColor = vec4(winner, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

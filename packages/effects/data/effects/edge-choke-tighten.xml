@@ -12,38 +12,49 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        vec2 pack(float v) {
-            vec2 part = fract(vec2(v, v * 255.0));
-            return vec2(part.x - part.y / 255.0, part.y);
+vec2 encodeDistance(float d) {
+    float scaled = min(d, 400.0) * 16.0;
+    float high = floor(scaled / 256.0);
+    float low = scaled - high * 256.0;
+    return vec2(high / 255.0, low / 255.0);
+}
+float decodeDistance(vec2 packed) {
+    return (packed.x * 255.0 * 256.0 + packed.y * 255.0) / 16.0;
+}
+float holdFromDistance(float inner, float range) {
+    if (range <= 0.0) return 1.0;
+    float start = (1.0 - 1.5 / range) * (1.0 - edgeSoftness);
+    float t = clamp((inner / range - start) / (1.0 - start), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+void main() {
+    vec2 size = textureSizeOf(sourceLayer.dimensions);
+    float range = edgeTightening * length(size) / length(vec2(1024.0));
+    int limit = max(1, int(range));
+    if (passNumber == 0) {
+        float nearFill = 16383.0;
+        float nearEmpty = 16383.0;
+        for (int i = -limit; i < limit; i++) {
+            float a = sampleTexture(sourceLayer.image,
+                screenUv + vec2(float(i) / size.x, 0.0)).a;
+            float dist = abs(float(i));
+            nearFill = min(nearFill, a > 0.0 ? dist : range * 2.0);
+            nearEmpty = min(nearEmpty, a < 0.003 ? dist : range * 2.0);
         }
-        float unpack(vec2 v) { return v.x + v.y / 255.0; }
-        void main() {
-            vec2 size = textureSizeOf(sourceLayer.dimensions);
-            float range = edgeTightening * length(size) / length(vec2(1024.0));
-            int limit = max(1, int(range));
-            if (passNumber == 0) {
-                float nearFill = 16383.0;
-                float nearEmpty = 16383.0;
-                for (int i = -limit; i < limit; i++) {
-                    float a = sampleTexture(sourceLayer.image, screenUv + vec2(float(i) / size.x, 0.0)).a;
-                    float far = abs(float(i));
-                    nearFill = min(nearFill, a > 0.0 ? far : range * 2.0);
-                    nearEmpty = min(nearEmpty, a < 0.003 ? far : range * 2.0);
-                }
-                gl_FragColor = vec4(pack(nearFill / 16383.0), pack(nearEmpty / 16383.0));
-            } else {
-                float inner = 16383.0;
-                for (int i = -limit; i < limit; i++) {
-                    vec4 stored = sampleTexture(horizontalDistanceBuffer.image, screenUv + vec2(0.0, float(i) / size.y));
-                    float horizontal = unpack(stored.ba) * 16383.0;
-                    inner = min(inner, sqrt(horizontal * horizontal + float(i * i)));
-                }
-                float hold = range > 0.0
-                    ? smoothstep((1.0 - 1.5 / range) * (1.0 - edgeSoftness), 1.0, inner / range)
-                    : 1.0;
-                hold = reverseOutput ? 1.0 - hold : hold;
-                gl_FragColor = sampleTexture(sourceLayer.image, screenUv) * hold;
-            }
+        gl_FragColor = vec4(encodeDistance(nearFill), encodeDistance(nearEmpty));
+    } else {
+        float bestSquared = 16383.0 * 16383.0;
+        for (int i = -limit; i < limit; i++) {
+            vec4 stored = sampleTexture(horizontalDistanceBuffer.image,
+                screenUv + vec2(0.0, float(i) / size.y));
+            float horizontal = decodeDistance(stored.ba);
+            bestSquared = min(bestSquared, horizontal * horizontal + float(i * i));
         }
-    ]]></program>
+        float hold = holdFromDistance(sqrt(bestSquared), range);
+        if (reverseOutput) hold = 1.0 - hold;
+        gl_FragColor = sampleTexture(sourceLayer.image, screenUv) * hold;
+    }
+}
+]]></program>
 </effectDefinition>

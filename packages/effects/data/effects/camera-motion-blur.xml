@@ -9,74 +9,126 @@
         <toggle key="tiltAngle" value="true" label="Tilt Angle" />
     </settings>
     <behavior language="javascript"><![CDATA[
-        function evaluateFrame(frame, layer, settings) {
-            layer.programVariants = [];
-            if (settings.tiltAngle && Math.abs(frame.angularVelocity) > 0.0001) layer.programVariants.push(0);
-            if (settings.sizeFactor && Math.abs(frame.scaleVelocity) > 0.0001) layer.programVariants.push(1);
-            const shift = Math.hypot(frame.velocity.x, frame.velocity.y) > 0.0001;
-            if (settings.placement && shift) layer.programVariants.push(2);
-            return layer;
-        }
-    ]]></behavior>
+function evaluateFrame(frame, layer, settings) {
+  const wanted = [];
+  if (settings.tiltAngle && Math.abs(frame.angularVelocity) > 0.0001) wanted.push(0);
+  if (settings.sizeFactor && Math.abs(frame.scaleVelocity) > 0.0001) wanted.push(1);
+  const moving = Math.hypot(frame.velocity.x, frame.velocity.y) > 0.0001;
+  if (settings.placement && moving) wanted.push(2);
+  layer.programVariants = wanted;
+  return layer;
+}
+]]></behavior>
     <program programKind="fragment" variant="0" precisionLevel="high"><![CDATA[
-        void main() {
-            vec2 size = textureSizeOf(sourceLayer.dimensions);
-            float side = max(screenSizePixels.x, screenSizePixels.y);
-            vec2 pivotLayer = vec2(0.5 + pivotUv.x / layerSizePixels.x,
-                                     0.5 - pivotUv.y / layerSizePixels.y);
-            vec2 pivot = (vec4(pivotLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
-            vec2 arm = screenUv - pivot;
-            arm.y *= size.y / size.x;
-            float angle = abs(angularVelocity * fineTuning);
-            float arcPixel = 6.283185 * length(arm) * angle / 360.0 * side;
-            int sampleValue = int(clamp(arcPixel, 1.01, 100.01));
-            vec4 total = vec4(0.0);
-            for (int i = 0; i < sampleValue; i++) {
-                float a = radians(angle) * (float(i) / float(sampleValue) - 0.5);
-                vec2 point = vec2(cos(a) * arm.x + sin(a) * arm.y,
-                                  cos(a) * arm.y - sin(a) * arm.x);
-                point.y *= size.x / size.y;
-                total += sampleTexture(sourceLayer.image, pivot + point);
-            }
-            gl_FragColor = total / float(sampleValue);
-        }
-    ]]></program>
+vec4 integrateSegment(sampler2D tex, vec2 centreUv, vec2 halfSpan, int taps, bool clipToCanvas) {
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < taps; i++) {
+    float u = (float(i) + 0.5) / float(taps) * 2.0 - 1.0;
+    vec2 at = centreUv + halfSpan * u;
+    float inside = clipToCanvas
+      ? step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0) : 1.0;
+    acc += sampleTexture(tex, at) * inside;
+  }
+  return acc / float(taps);
+}
+int tapsForSpan(vec2 spanUv, vec2 texelUv) {
+  return int(clamp(length(spanUv / texelUv), 1.01, 100.01));
+}
+vec2 layerPointToScreen(vec2 layerPoint) {
+  return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
+}
+
+void main() {
+  vec2 size = textureSizeOf(sourceLayer.dimensions);
+  vec2 pivotLayer = vec2(0.5 + pivotUv.x / layerSizePixels.x,
+                         0.5 - pivotUv.y / layerSizePixels.y);
+  vec2 pivot = layerPointToScreen(pivotLayer);
+  vec2 arm = screenUv - pivot;
+  arm.y *= size.y / size.x;
+  float sweep = radians(abs(angularVelocity * fineTuning));
+  int taps = int(clamp(abs(sweep) * length(arm) * max(screenSizePixels.x, screenSizePixels.y), 1.01, 100.01));
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < taps; i++) {
+    float turn = sweep * ((float(i) + 0.5) / float(taps) - 0.5);
+    float c = cos(turn); float s = sin(turn);
+    vec2 rotated = vec2(arm.x * c + arm.y * s, arm.y * c - arm.x * s);
+    rotated.y *= size.x / size.y;
+    acc += sampleTexture(sourceLayer.image, pivot + rotated);
+  }
+  gl_FragColor = acc / float(taps);
+}
+]]></program>
     <program programKind="fragment" variant="1" precisionLevel="high"><![CDATA[
-        void main() {
-            vec2 size = textureSizeOf(sourceLayer.dimensions);
-            float side = max(screenSizePixels.x, screenSizePixels.y);
-            vec2 pivotLayer = vec2(0.5 + pivotUv.x / layerSizePixels.x,
-                                     0.5 - pivotUv.y / layerSizePixels.y);
-            vec2 pivot = (vec4(pivotLayer, 0.0, 1.0) * layerToScreenMatrix).xy;
-            vec2 arm = screenUv - pivot;
-            arm.y *= size.y / size.x;
-            float speed = abs(scaleVelocity * fineTuning) * 0.5 * length(layerUv - pivotLayer);
-            int sampleValue = int(clamp(speed, 1.01, 100.01));
-            vec2 step = normalize(arm) * (sqrt(2.0) / side) * speed;
-            vec4 total = vec4(0.0);
-            for (int i = 0; i < sampleValue; i++) {
-                float position = sampleValue > 1 ? float(i) / float(sampleValue - 1) - 0.5 : 0.0;
-                vec2 shift = step * position;
-                shift.y *= size.x / size.y;
-                total += sampleTexture(sourceLayer.image, screenUv - shift);
-            }
-            gl_FragColor = total / float(sampleValue);
-        }
-    ]]></program>
+vec4 integrateSegment(sampler2D tex, vec2 centreUv, vec2 halfSpan, int taps, bool clipToCanvas) {
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < taps; i++) {
+    float u = (float(i) + 0.5) / float(taps) * 2.0 - 1.0;
+    vec2 at = centreUv + halfSpan * u;
+    float inside = clipToCanvas
+      ? step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0) : 1.0;
+    acc += sampleTexture(tex, at) * inside;
+  }
+  return acc / float(taps);
+}
+int tapsForSpan(vec2 spanUv, vec2 texelUv) {
+  return int(clamp(length(spanUv / texelUv), 1.01, 100.01));
+}
+vec2 layerPointToScreen(vec2 layerPoint) {
+  return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
+}
+
+void main() {
+  vec2 size = textureSizeOf(sourceLayer.dimensions);
+  vec2 texel = 1.0 / size;
+  vec2 pivotLayer = vec2(0.5 + pivotUv.x / layerSizePixels.x,
+                         0.5 - pivotUv.y / layerSizePixels.y);
+  vec2 pivot = layerPointToScreen(pivotLayer);
+  vec2 arm = screenUv - pivot;
+  arm.y *= size.y / size.x;
+  float spanPixels = abs(scaleVelocity * fineTuning) * 0.5 * length(layerUv - pivotLayer);
+  int taps = int(clamp(spanPixels, 1.01, 100.01));
+  vec2 span = normalize(arm) * (sqrt(2.0) / max(screenSizePixels.x, screenSizePixels.y)) * spanPixels;
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < taps; i++) {
+    float u = (float(i) + 0.5) / float(taps) - 0.5;
+    vec2 shift = span * u;
+    shift.y *= size.x / size.y;
+    acc += sampleTexture(sourceLayer.image, screenUv - shift);
+  }
+  gl_FragColor = acc / float(taps);
+}
+]]></program>
     <program programKind="fragment" variant="2" precisionLevel="high"><![CDATA[
-        void main() {
-            vec2 size = textureSizeOf(sourceLayer.dimensions);
-            float side = max(screenSizePixels.x, screenSizePixels.y);
-            vec2 speed = linearVelocity * fineTuning / screenSizePixels;
-            int sampleValue = int(clamp(length(speed) * side, 1.01, 100.01));
-            vec4 total = vec4(0.0);
-            for (int i = 0; i < sampleValue; i++) {
-                float position = sampleValue > 1 ? float(i) / float(sampleValue - 1) - 0.5 : 0.0;
-                vec2 shift = speed * position;
-                shift.y *= size.x / size.y;
-                total += sampleTexture(sourceLayer.image, screenUv - shift);
-            }
-            gl_FragColor = total / float(sampleValue);
-        }
-    ]]></program>
+vec4 integrateSegment(sampler2D tex, vec2 centreUv, vec2 halfSpan, int taps, bool clipToCanvas) {
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < taps; i++) {
+    float u = (float(i) + 0.5) / float(taps) * 2.0 - 1.0;
+    vec2 at = centreUv + halfSpan * u;
+    float inside = clipToCanvas
+      ? step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0) : 1.0;
+    acc += sampleTexture(tex, at) * inside;
+  }
+  return acc / float(taps);
+}
+int tapsForSpan(vec2 spanUv, vec2 texelUv) {
+  return int(clamp(length(spanUv / texelUv), 1.01, 100.01));
+}
+vec2 layerPointToScreen(vec2 layerPoint) {
+  return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
+}
+
+void main() {
+  vec2 size = textureSizeOf(sourceLayer.dimensions);
+  vec2 spanUv = linearVelocity * fineTuning / screenSizePixels;
+  int taps = int(clamp(length(spanUv) * max(screenSizePixels.x, screenSizePixels.y), 1.01, 100.01));
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < taps; i++) {
+    float u = (float(i) + 0.5) / float(taps) - 0.5;
+    vec2 shift = spanUv * u;
+    shift.y *= size.x / size.y;
+    acc += sampleTexture(sourceLayer.image, screenUv - shift);
+  }
+  gl_FragColor = acc / float(taps);
+}
+]]></program>
 </effectDefinition>

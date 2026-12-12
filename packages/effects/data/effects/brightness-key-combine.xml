@@ -9,19 +9,23 @@
         <toggle key="weightedRGBMix" value="true" label="Weighted RGB Mix" />
     </settings>
     <program programKind="fragment"><![CDATA[
-        void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            vec3 weight = weightedRGBMix ? vec3(0.2126, 0.7152, 0.0722)
+float ramp(float edge0, float edge1, float x) {
+    float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+void main() {
+    vec4 source = sampleTexture(sourceLayer.image, screenUv);
+    vec3 weights = weightedRGBMix ? vec3(0.2126, 0.7152, 0.0722)
                                   : vec3(0.3333, 0.3334, 0.3333);
-            float bright = dot(source.rgb, weight);
-            float soft = max(edgeSoftness, 0.00001);
-            float tipBottom = lowerLevel + lowerLevel * edgeSoftness - 0.001;
-            float tipTop = upperLevel + upperLevel * edgeSoftness - edgeSoftness + 0.001;
-            float fromBottom = smoothstep(tipBottom - soft, tipBottom, bright);
-            float fromTop = 1.0 - smoothstep(tipTop, tipTop + soft, bright);
-            float alpha = min(fromBottom, fromTop);
-            if (reverseOutput) alpha = 1.0 - alpha;
-            gl_FragColor = source * alpha;
-        }
-    ]]></program>
+    float level = dot(source.rgb, weights);
+    float soft = max(edgeSoftness, 0.00001);
+    float bottomTip = lowerLevel * (1.0 + edgeSoftness) - 0.001;
+    float topTip = upperLevel * (1.0 + edgeSoftness) - edgeSoftness + 0.001;
+    float alpha = min(ramp(bottomTip - soft, bottomTip, level),
+                      1.0 - ramp(topTip, topTip + soft, level));
+    if (reverseOutput) alpha = 1.0 - alpha;
+    gl_FragColor = source * alpha;
+}
+]]></program>
 </effectDefinition>

@@ -15,53 +15,49 @@
         <numeric key="elongation" value="1.0" minimum=".01" maximum="50.0" label="Elongation" increment="0.001" snapPoints="1" marks="1" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec2 toScreen(vec2 layerPoint) {
-            return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
-        }
         void main() {
-            const float TAU = 6.2831853072;
-            vec2 point = layerUv;
-            bool rollingDown = heading == 1;
-            bool anchoredLeft = curlStartingEdge == 0;
-            vec2 hub = vec2(shiftAmount, rollingDown ? -radialReach : 1.0 + radialReach);
-            vec2 spoke = point - hub;
+            float fullTurn = 6.2831853072;
+            bool downward = heading == 1;
+            bool leftAnchored = curlStartingEdge == 0;
+            vec2 hub = vec2(shiftAmount,
+                downward ? -radialReach : 1.0 + radialReach);
             float aspect = layerSizePixels.x / layerSizePixels.y;
+            vec2 spoke = layerUv - hub;
             spoke.x *= aspect;
-            float spokeLen = length(spoke);
-            float turn = 0.5 - atan(spoke.x, spoke.y) / TAU;
-            float wrapLength = TAU * radialReach / aspect * elongation;
-            vec2 unrolled = point;
-            bool replace = false;
-            if (rollingDown) {
-                float edgeY = hub.y + radialReach;
-                float arc = mod(turn - 0.5, 1.0) * wrapLength;
-                if (anchoredLeft) {
-                    unrolled = vec2(hub.x - arc, edgeY + spokeLen - radialReach);
-                    replace = point.x < hub.x || point.y < edgeY;
-                } else {
-                    unrolled = vec2(hub.x + wrapLength - arc, edgeY + spokeLen - radialReach);
-                    replace = point.x > hub.x || point.y < edgeY;
-                }
+            float spokeLength = sqrt(dot(spoke, spoke));
+            float turnShare = 0.5 - atan(spoke.x, spoke.y) / fullTurn;
+            float wrapLength = fullTurn * radialReach * elongation / aspect;
+            float edgeY = downward ? hub.y + radialReach
+                : hub.y - radialReach;
+            float arc = (downward ? mod(turnShare - 0.5, 1.0) : turnShare)
+                * wrapLength;
+            float alongX;
+            bool swapped;
+            if (downward) {
+                alongX = leftAnchored ? hub.x - arc
+                    : hub.x + wrapLength - arc;
+                swapped = leftAnchored ? layerUv.x < hub.x
+                    : layerUv.x > hub.x;
+                swapped = swapped || layerUv.y < edgeY;
             } else {
-                float edgeY = hub.y - radialReach;
-                float arc = turn * wrapLength;
-                if (anchoredLeft) {
-                    unrolled = vec2(hub.x - wrapLength + arc, edgeY - spokeLen + radialReach);
-                    replace = point.x < hub.x || point.y > edgeY;
-                } else {
-                    unrolled = vec2(hub.x + arc, edgeY - spokeLen + radialReach);
-                    replace = point.x > hub.x || point.y > edgeY;
-                }
+                alongX = leftAnchored ? hub.x - wrapLength + arc
+                    : hub.x + arc;
+                swapped = leftAnchored ? layerUv.x < hub.x
+                    : layerUv.x > hub.x;
+                swapped = swapped || layerUv.y > edgeY;
             }
-            if (replace) point = unrolled;
-            float keep = step(0.0, point.x) * step(point.x, 1.0)
-                       * step(0.0, point.y) * step(point.y, 1.0)
-                       * step(radialReach, spokeLen);
-            vec4 image = sampleTexture(sourceLayer.image, toScreen(point)) * keep;
+            float lift = downward ? edgeY + spokeLength - radialReach
+                : edgeY - spokeLength + radialReach;
+            vec2 point = swapped ? vec2(alongX, lift) : layerUv;
+            vec2 inside = step(vec2(0.0), point) * step(point, vec2(1.0));
+            float keep = inside.x * inside.y
+                * step(radialReach, spokeLength);
+            vec2 at = (vec4(point, 0.0, 1.0) * layerToScreenMatrix).xy;
+            vec4 image = sampleTexture(sourceLayer.image, at) * keep;
             float rim = smoothstep(1.0 - 2.0 / layerSizePixels.y, 1.0,
-                                   1.0 - abs(radialReach - spokeLen));
-            float guideMix = guidesVisible ? rim * 0.5 : 0.0;
-            gl_FragColor = mix(image, vec4(0.2, 0.6, 0.9, 1.0), guideMix);
+                1.0 - abs(radialReach - spokeLength));
+            gl_FragColor = guidesVisible
+                ? mix(image, vec4(0.2, 0.6, 0.9, 1.0), rim * 0.5) : image;
         }
-    ]]></program>
+]]></program>
 </effectDefinition>

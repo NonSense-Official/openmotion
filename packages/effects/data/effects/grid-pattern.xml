@@ -11,24 +11,35 @@
 <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-float axisLine(float coord,float lineWidth,float softness){
- float phase=fract(coord/gapSize);
- float ridge=1.0-abs(phase-0.5)*2.0;
- return smoothstep(1.0-lineWidth-softness,1.0-lineWidth+softness,ridge);
-}
-void main(){
- vec4 base=sampleTexture(sourceLayer.image,screenUv);
- vec2 plane=screenCoordinates?screenUv:layerUv;
- plane.x*=screenCoordinates?screenSizePixels.x/screenSizePixels.y:layerSizePixels.x/layerSizePixels.y;
- plane=vec2(plane.x,1.0-plane.y)-vec2(0.5)-shiftAmount/1000.0;
- float lineWidth=clamp(horizontalSize/gapSize,0.0,1.0);
- float softness=lineWidth*softening;
- softness=mix(softness,max(softness,lineWidth*0.5),smoothstep(0.012,0.01,horizontalSize));
- softness=mix(softness,max(softness,lineWidth),smoothstep(0.006,0.005,horizontalSize));
- float cover=max(axisLine(plane.x,lineWidth,softness),axisLine(plane.y,lineWidth,softness));
- if(cutOut){ gl_FragColor=base*(1.0-cover); return; }
- vec4 line=chosenColour*cover*base.a;
- gl_FragColor=line+base*(1.0-line.a);
-}
-]]></program>
+
+    // Legacy line grid, same distance-to-line construction.
+    float axisCover(float coordinate, float lineWidth, float softness) {
+        float phaseDistance = abs(fract(coordinate / gapSize) - 0.5);
+        float halfWidth = lineWidth * 0.5;
+        return 1.0 - smoothstep(halfWidth - softness * 0.5,
+                                halfWidth + softness * 0.5, phaseDistance);
+    }
+
+    void main() {
+        vec4 base = sampleTexture(sourceLayer.image, screenUv);
+        vec2 plane = screenCoordinates ? screenUv : layerUv;
+        plane.x *= screenCoordinates ? screenSizePixels.x / screenSizePixels.y
+                                     : layerSizePixels.x / layerSizePixels.y;
+        plane = vec2(plane.x, 1.0 - plane.y) - 0.5 - shiftAmount / 1000.0;
+        float lineWidth = clamp(horizontalSize / gapSize, 0.0, 1.0);
+        float softness = lineWidth * softening;
+        softness = mix(softness, max(softness, lineWidth * 0.5),
+                       smoothstep(0.012, 0.01, horizontalSize));
+        softness = mix(softness, max(softness, lineWidth),
+                       smoothstep(0.006, 0.005, horizontalSize));
+        float cover = max(axisCover(plane.x, lineWidth, softness),
+                          axisCover(plane.y, lineWidth, softness));
+        if (cutOut) {
+            gl_FragColor = base * (1.0 - cover);
+            return;
+        }
+        vec4 line = chosenColour * cover * base.a;
+        gl_FragColor = line + base * (1.0 - line.a);
+    }
+    ]]></program>
 </effectDefinition>

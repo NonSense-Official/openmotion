@@ -99,7 +99,9 @@ function renderBlendingOpacity(panel, layer) {
   const keyframeButton = panel.querySelector('#mc-opacity-kf-btn');
   const groupsRoot = panel.querySelector('#mc-blend-categories');
 
-  const playheadSeconds = () => (host.playheadTimeMs || 0) / 1000;
+  // Keyframe time is seconds relative to the layer start.
+  const playheadSeconds = () => (host.playheadTimeMs || 0) / 1000
+    - (layer.startTime || 0) / 1000;
   const opacityProperty = () => layer.transform?.opacity;
   const keyframeIndexAtPlayhead = () => {
     const frames = opacityProperty()?.kfs;
@@ -147,10 +149,10 @@ function renderBlendingOpacity(panel, layer) {
   keyframeButton.addEventListener('click', () => {
     const index = keyframeIndexAtPlayhead();
     if (index >= 0) {
-      if (host.removeKeyframeAtPlayhead) host.removeKeyframeAtPlayhead('op');
+      if (host.removeKeyframeAtPlayhead) host.removeKeyframeAtPlayhead('op', layer);
       else opacityProperty().kfs.splice(index, 1);
     } else if (host.insertKeyframe) {
-      host.insertKeyframe('op');
+      host.insertKeyframe('op', layer);
     } else {
       const fraction = Number(slider.value) / 100;
       const property = ensureOpacityProperty(fraction);
@@ -169,7 +171,7 @@ function renderBlendingOpacity(panel, layer) {
     valueBox.textContent = `${percent}%`;
     const property = ensureOpacityProperty(fraction);
     if (host.setKeyableValue) {
-      host.setKeyableValue(property, fraction);
+      host.setKeyableValue(property, fraction, layer);
     } else {
       property.value = [fraction];
       if (property.kfs?.length) writeKeyframeValue(property, fraction);

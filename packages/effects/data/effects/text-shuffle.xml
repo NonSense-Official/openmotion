@@ -26,36 +26,46 @@
     <toggle key="preserveSpacing" value="true" label="Preserve Spacing" />
   </settings>
   <behavior language="javascript"><![CDATA[
-    function evaluateFrame(frame, layer, settings, previousSettings) {
-      const setValue = [
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-        "abcdefghijklmnopqrstuvwxyz",
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
-        "0123456789",
-        "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
-        layer.text,
-        "*", "•", "_", " ", "◊", "-",
-        "+=-!@#$%^*()[]{}:;\\/,.<>~`",
-        "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+=-!@#$%^*()[]{}:;\\/,.<>~`",
-        "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzΩµ+=-!@#$%^*()[]{}:;\\/,.<>~`∈∑ΨΦδγβϰψπλ∞≤≥≠àãëæñüóç¶‽∙✓✗➝←"
-      ];
-      const from = Math.round(layer.text.length * settings.startingPoint);
-      const until = Math.round(layer.text.length * settings.endingPoint);
-      const center = layer.text.slice(from, until);
-      const choice = setValue[settings.characterSelection] || "";
-      let random = "";
-      for (let i = 0; i < center.length; i++) {
-        const letter = center.charAt(i);
-        const fixedValue = (motioncraftScript.simplexNoise(i * 7.3921, settings.randomSeed) + 1) / 2 >= settings.level ||
-                      (settings.preserveSpacing && letter == " ");
-        if (fixedValue) {
-          random += letter;
+    const CHARACTER_SETS = [
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      "abcdefghijklmnopqrstuvwxyz",
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      "0123456789",
+      "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      null,
+      "*", "•", "_", " ", "◊", "-",
+      "+=-!@#$%^*()[]{}:;\\/,.<>~`",
+      "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+=-!@#$%^*()[]{}:;\\/,.<>~`",
+      "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzΩµ+=-!@#$%^*()[]{}:;\\/,.<>~`∈∑ΨΦδγβϰψπλ∞≤≥≠àãëæñüóç¶‽∙✓✗➝←"
+    ];
+    function hashUnit(seedValue) {
+      const wave = Math.sin(seedValue * 12.9898 + 78.233) * 43758.5453123;
+      return wave - Math.floor(wave);
+    }
+    function evaluateFrame(frame, layer, settings) {
+      const text = layer.text || "";
+      const from = Math.round(text.length * settings.startingPoint);
+      const until = Math.round(text.length * settings.endingPoint);
+      const charset = CHARACTER_SETS[settings.characterSelection] === null
+        ? text
+        : (CHARACTER_SETS[settings.characterSelection] || "");
+      let middle = "";
+      for (let index = from; index < until; index++) {
+        const letter = text.charAt(index);
+        const keep = hashUnit(index * 7.3921 + settings.randomSeed * 31.7)
+                >= settings.level
+            || (settings.preserveSpacing && letter === " ")
+            || charset.length === 0;
+        if (keep) {
+          middle += letter;
         } else {
-          const jump = (motioncraftScript.simplexNoise(i * 7.3921, settings.patternEvolution + 0.5) + 1) * 92.1734;
-          random += choice.charAt(Math.floor(jump * choice.length) % choice.length);
+          const pick = hashUnit(index * 7.3921
+              + (settings.patternEvolution + 0.5) * 17.31);
+          middle += charset.charAt(
+            Math.floor(pick * charset.length) % charset.length);
         }
       }
-      layer.text = layer.text.slice(0, from) + random + layer.text.slice(until);
+      layer.text = text.slice(0, from) + middle + text.slice(until);
       return layer;
     }
   ]]></behavior>

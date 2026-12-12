@@ -5,10 +5,10 @@
 <text key="summary">Rotates the layer following its direction of motion</text>
 </language></textEntries>
 <behavior language="javascript"><![CDATA[
-function evaluateFrame(frame, layer, settings){
- var heading=Math.atan2(frame.velocity.y,frame.velocity.x);
- layer.transform.angle=layer.transform.angle+heading*57.29577951308232;
- return layer;
+function evaluateFrame(frame, layer, settings) {
+  const heading = Math.atan2(frame.velocity.y, frame.velocity.x);
+  layer.transform.angle += heading * 180 / Math.PI;
+  return layer;
 }
 ]]></behavior>
 </effectDefinition>

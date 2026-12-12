@@ -8,20 +8,25 @@
     <numeric key="edgeSoftness" value="0.0" minimum="0.0" maximum="100.0" increment="0.1" label="Edge Softness" />
   </settings>
   <program programKind="fragment"><![CDATA[
-    float stairSoft(float edge0, float edge1, float value) {
-      return edge0 == edge1 ? step(edge0, value)
-                            : smoothstep(edge0, edge1, value);
-    }
-    void main() {
-      float radian = tiltAngle * 0.0174533;
-      vec2 axis = normalize(vec2(cos(radian), -sin(radian)));
-      float position = dot(layerUv.st - 0.5, axis) + 0.5;
-      float startValue = startingPoint / 100.0;
-      float endValue = endingPoint / 100.0;
-      float soft = edgeSoftness / 100.0;
-      float inputValue = stairSoft(startValue - soft, startValue, position);
-      float exit = 1.0 - stairSoft(endValue, endValue + soft, position);
-      gl_FragColor = sampleTexture(sourceLayer.image, screenUv.st) * inputValue * exit;
-    }
-  ]]></program>
+float softGate(float edge0, float edge1, float x) {
+    if (edge0 == edge1) return step(edge0, x);
+    float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+float sweepPosition() {
+    float angle = tiltAngle * 0.0174533;
+    vec2 axis = vec2(cos(angle), -sin(angle));
+    return dot(layerUv.st - 0.5, axis) + 0.5;
+}
+
+void main() {
+    float position = sweepPosition();
+    float startValue = startingPoint / 100.0;
+    float endValue = endingPoint / 100.0;
+    float soft = edgeSoftness / 100.0;
+    float entered = softGate(startValue - soft, startValue, position);
+    float remaining = 1.0 - softGate(endValue, endValue + soft, position);
+    gl_FragColor = sampleTexture(sourceLayer.image, screenUv.st) * (entered * remaining);
+}
+]]></program>
 </effectDefinition>

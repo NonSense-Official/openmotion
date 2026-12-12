@@ -18,40 +18,49 @@
         </choice>
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float cutoutMaskAt(vec2 uv) {
-            float onCanvas = step(0.0, uv.x) * step(uv.x, 1.0)
-                           * step(0.0, uv.y) * step(uv.y, 1.0);
-            vec4 front = sampleTexture(sourceLayer.image, uv) * onCanvas;
-            vec4 behind = sampleTexture(compositionLayer.image, uv);
-            float gap = length(front.rgb - behind.rgb) * front.a;
-            float low = cutoffLevel * (1.0 - edgeSoftness);
-            if (samplingMethod == 0) return clamp((gap - low) / (cutoffLevel - low), 0.0, 1.0);
-            return smoothstep(low, cutoffLevel, gap);
-        }
-        float scanDirection(vec2 axis, float signFlip, vec2 pixelStep) {
-            vec2 reach = axis * thickness * previewSizePixels * pixelStep;
-            reach.x *= screenSizePixels.y / screenSizePixels.x;
-            int taps = int(clamp(length(reach / pixelStep), 1.01, 30.01));
-            float strongest = 0.0;
-            for (int tap = 1; tap < taps; tap++) {
-                vec2 uv = screenUv + signFlip * reach * (float(tap) / float(taps - 1));
-                strongest = max(strongest, cutoutMaskAt(uv));
-            }
-            return strongest;
-        }
-        void main() {
-            vec2 pixelStep = 1.0 / textureSizeOf(sourceLayer.dimensions);
-            float towardRight = scanDirection(vec2(0.1, 0.0), 1.0, pixelStep);
-            float towardLeft = scanDirection(vec2(0.1, 0.0), -1.0, pixelStep);
-            float towardUp = scanDirection(vec2(0.0, 0.1), 1.0, pixelStep);
-            float towardDown = scanDirection(vec2(0.0, 0.1), -1.0, pixelStep);
-            float cutoutMask = max(min(towardLeft, towardRight), min(towardUp, towardDown));
-            vec4 front = sampleTexture(sourceLayer.image, screenUv);
-            if (thickness < 0.0001) cutoutMask = cutoutMaskAt(screenUv);
-            if (cutoutMask < shiftAmount) cutoutMask = 0.0;
-            if (operatingMethod == 0) gl_FragColor = front * cutoutMask;
-            else if (operatingMethod == 2) gl_FragColor = vec4(towardLeft, towardUp, towardRight, 1.0) * front.a;
-            else gl_FragColor = vec4(vec3(cutoutMask), 1.0) * front.a;
-        }
-    ]]></program>
+float ramp(float edge0, float edge1, float x) {
+    float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+float maskAt(vec2 uv) {
+    vec2 insidePair = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+    vec4 front = sampleTexture(sourceLayer.image, uv) * (insidePair.x * insidePair.y);
+    vec4 behind = sampleTexture(compositionLayer.image, uv);
+    vec3 gap = front.rgb - behind.rgb;
+    float distanceValue = sqrt(dot(gap, gap)) * front.a;
+    float low = cutoffLevel * (1.0 - edgeSoftness);
+    if (samplingMethod == 0) {
+        return clamp((distanceValue - low) / (cutoffLevel - low), 0.0, 1.0);
+    }
+    return ramp(low, cutoffLevel, distanceValue);
+}
+float scanAxis(vec2 axis, float signFlip, vec2 pixelStep) {
+    vec2 reach = axis * thickness * previewSizePixels * pixelStep;
+    reach.x *= screenSizePixels.y / screenSizePixels.x;
+    int taps = int(clamp(length(reach / pixelStep), 1.01, 30.01));
+    float strongest = 0.0;
+    int tap = 1;
+    while (tap < taps) {
+        vec2 uv = screenUv + signFlip * reach * (float(tap) / float(taps - 1));
+        strongest = max(strongest, maskAt(uv));
+        tap++;
+    }
+    return strongest;
+}
+void main() {
+    vec2 pixelStep = 1.0 / textureSizeOf(sourceLayer.dimensions);
+    float right = scanAxis(vec2(0.1, 0.0), 1.0, pixelStep);
+    float left = scanAxis(vec2(0.1, 0.0), -1.0, pixelStep);
+    float up = scanAxis(vec2(0.0, 0.1), 1.0, pixelStep);
+    float down = scanAxis(vec2(0.0, 0.1), -1.0, pixelStep);
+    float mask = max(min(left, right), min(up, down));
+    vec4 front = sampleTexture(sourceLayer.image, screenUv);
+    if (thickness < 0.0001) mask = maskAt(screenUv);
+    if (mask < shiftAmount) mask = 0.0;
+    if (operatingMethod == 0) gl_FragColor = front * mask;
+    else if (operatingMethod == 2) gl_FragColor = vec4(left, up, right, 1.0) * front.a;
+    else gl_FragColor = vec4(vec3(mask), 1.0) * front.a;
+}
+]]></program>
 </effectDefinition>

@@ -6,7 +6,7 @@ import {
 } from '../../../core/geometry/geometry.js';
 import {
   drawingRevealWindow,
-  layerLocalProgress,
+  layerLocalSeconds,
   polylineLengths,
   slicePolyline,
   strokeColourOverride,
@@ -153,7 +153,7 @@ export const layerFinishingMethods = {
     if (shapeDefinition) {
       try {
         const points = shapeDefinition.buildOutline(
-          evaluateShapeParams(shapeDefinition, layer, layerLocalProgress(layer)),
+          evaluateShapeParams(shapeDefinition, layer, layerLocalSeconds(layer)),
         );
         if (points && points.length) {
           const mapped = points.map((point) => [point[0] * scale, point[1] * scale]);
@@ -177,11 +177,11 @@ export const layerFinishingMethods = {
       let startAngle = 0;
       let endAngle = Math.PI * 2;
       if (shapeType === 'motioncraft.shape.pie-slice') {
-        const progress = layerLocalProgress(layer);
+        const channelTimeSec = layerLocalSeconds(layer);
         startAngle = (layer.startAngle
-          ? evaluateScalarChannel(layer.startAngle, progress) : 0) * Math.PI / 180;
+          ? evaluateScalarChannel(layer.startAngle, channelTimeSec) : 0) * Math.PI / 180;
         endAngle = (layer.endAngle
-          ? evaluateScalarChannel(layer.endAngle, progress) : 360) * Math.PI / 180;
+          ? evaluateScalarChannel(layer.endAngle, channelTimeSec) : 360) * Math.PI / 180;
         points.push([0, 0]);
       }
       const steps = 96;
@@ -243,9 +243,8 @@ export const layerFinishingMethods = {
       }
     };
 
-    const progress = layerLocalProgress(layer);
-    const colourOverride = strokeColourOverride(layer, progress);
-    const reveal = drawingRevealWindow(layer, progress);
+    const colourOverride = strokeColourOverride(layer, layerLocalSeconds(layer));
+    const reveal = drawingRevealWindow(layer, layerLocalSeconds(layer));
 
     ctx.save();
     ctx.strokeStyle = colourOverride

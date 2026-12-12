@@ -49,50 +49,63 @@
         <renderPass />
     </renderPasses>
     <behavior language="javascript"><![CDATA[
-        function evaluateFrame(frame, layer, settings) {
-            layer.programVariants = [(frame.editMode == "eyedropper-drag" && frame.selected) ? 1 : 0];
-            return layer;
-        }
+function evaluateFrame(frame, layer, settings) {
+    var picking = frame.selected && frame.editMode == "eyedropper-drag";
+    layer.programVariants = picking ? [1] : [0];
+    return layer;
+}
 ]]></behavior>
     <program programKind="fragment" variant="1"><![CDATA[
-        void main() {
-            gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
-        }
+void main() {
+    gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
+}
 ]]></program>
     <program programKind="fragment" variant="0"><![CDATA[
-        vec3 toLumaChroma(vec3 rgb) {
-            return vec3(dot(rgb, vec3(0.299, 0.587, 0.114)),
-                        dot(rgb, vec3(-0.14713, -0.28886, 0.436)),
-                        dot(rgb, vec3(0.615, -0.51499, -0.10001)));
-        }
+float ramp(float edge0, float edge1, float x) {
+    float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
 
-        // Returns (excluded amount, included amount, active exclude count).
-        vec3 slotVote(int slotMode, vec4 slotColour, float reach, float softness,
-                      float lumaWeight, vec3 pixelYuv) {
-            if (slotMode == 2) return vec3(0.0);
-            vec3 gap = (toLumaChroma(slotColour.rgb) - pixelYuv) * vec3(lumaWeight, 1.0, 1.0);
-            float closeness = 1.0 - smoothstep(reach - max(softness, 0.00001), reach, length(gap));
-            return slotMode == 0 ? vec3(closeness, 0.0, 1.0) : vec3(0.0, closeness, 0.0);
-        }
+vec3 splitColour(vec3 c) {
+    float y = dot(c, vec3(0.299, 0.587, 0.114));
+    return vec3(y, 0.492 * (c.b - y), 0.877 * (c.r - y));
+}
+vec3 joinColour(vec3 t) {
+    float r = t.x + t.z / 0.877;
+    float b = t.x + t.y / 0.492;
+    float g = (t.x - 0.299 * r - 0.114 * b) / 0.587;
+    return vec3(r, g, b);
+}
 
-        void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            vec3 pixelYuv = toLumaChroma(source.rgb);
-            vec3 votes = vec3(0.0);
-            votes += slotVote(colourSlot1 ? colourSlot1Method : 2, chosenColour, cutoffLevel, edgeSoftness, brightnessSensitivity, pixelYuv);
-            votes += slotVote(colourSlot2 ? colourSlot2Method : 2, chosenColour2, cutoffLevel2, edgeSoftness2, brightnessSensitivity2, pixelYuv);
-            votes += slotVote(colourSlot3 ? colourSlot3Method : 2, chosenColour3, cutoffLevel3, edgeSoftness3, brightnessSensitivity3, pixelYuv);
-            votes += slotVote(colourSlot4 ? colourSlot4Method : 2, chosenColour4, cutoffLevel4, edgeSoftness4, brightnessSensitivity4, pixelYuv);
-
-            float keep = clamp(step(0.5, votes.z) - clamp(votes.x, 0.0, 1.0)
-                               + clamp(votes.y, 0.0, 1.0), 0.0, 1.0);
-            vec2 inset = 0.5 / textureSizeOf(sourceLayer.dimensions);
-            if (any(lessThanEqual(layerUv, inset)) ||
-                any(greaterThanEqual(layerUv, vec2(1.0) - inset))) {
-                keep = 0.0;
-            }
-            gl_FragColor = displayMask ? vec4(keep, 0.0, 0.0, 1.0) * source.a
-                                    : vec4(source.rgb * keep, keep * source.a);
-        }
+vec3 slotVote(int mode, vec4 slotColour, float reach, float softness,
+              float lumaWeight, vec3 pixelParts) {
+    if (mode == 2) return vec3(0.0);
+    vec3 gap = splitColour(slotColour.rgb) - pixelParts;
+    float separation = sqrt(lumaWeight * lumaWeight * gap.x * gap.x + dot(gap.yz, gap.yz));
+    float closeness = 1.0 - ramp(reach - max(softness, 0.00001), reach, separation);
+    return mode == 0 ? vec3(closeness, 0.0, 1.0) : vec3(0.0, closeness, 0.0);
+}
+void main() {
+    vec4 source = sampleTexture(sourceLayer.image, screenUv);
+    vec3 pixelParts = splitColour(source.rgb);
+    vec3 votes = vec3(0.0);
+    votes += slotVote(colourSlot1 ? colourSlot1Method : 2, chosenColour,
+                      cutoffLevel, edgeSoftness, brightnessSensitivity, pixelParts);
+    votes += slotVote(colourSlot2 ? colourSlot2Method : 2, chosenColour2,
+                      cutoffLevel2, edgeSoftness2, brightnessSensitivity2, pixelParts);
+    votes += slotVote(colourSlot3 ? colourSlot3Method : 2, chosenColour3,
+                      cutoffLevel3, edgeSoftness3, brightnessSensitivity3, pixelParts);
+    votes += slotVote(colourSlot4 ? colourSlot4Method : 2, chosenColour4,
+                      cutoffLevel4, edgeSoftness4, brightnessSensitivity4, pixelParts);
+    float keep = clamp(step(0.5, votes.z) - clamp(votes.x, 0.0, 1.0)
+                       + clamp(votes.y, 0.0, 1.0), 0.0, 1.0);
+    vec2 inset = 0.5 / textureSizeOf(sourceLayer.dimensions);
+    if (any(lessThanEqual(layerUv, inset))
+        || any(greaterThanEqual(layerUv, vec2(1.0) - inset))) {
+        keep = 0.0;
+    }
+    gl_FragColor = displayMask ? vec4(keep, 0.0, 0.0, 1.0) * source.a
+                               : vec4(source.rgb * keep, keep * source.a);
+}
 ]]></program>
 </effectDefinition>

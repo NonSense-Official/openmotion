@@ -6,20 +6,16 @@
         <color key="chosenColour" value="#FF0000" label="Chosen Colour" allowsAlpha="false" />
     </settings>
     <program programKind="fragment"><![CDATA[
-        void main() {
-            vec4 pixel = sampleTexture(sourceLayer.image, screenUv);
-            vec2 diagonalStep = vec2(0.5) / screenSizePixels;
-            vec4 neighbour = sampleTexture(sourceLayer.image, screenUv + diagonalStep);
-
-            vec4 linearPixel = pow(pixel, vec4(2.2));
-            vec4 linearNeighbour = pow(neighbour, vec4(2.2));
-
-            float edgeAmount = clamp(length(linearPixel - linearNeighbour) * effectPower - 0.5,
-                                     0.0, 1.0);
-            vec4 banded = floor(pow(linearPixel, vec4(1.0 / 2.2)) * 6.999) / 6.0;
-
-            vec4 outlined = mix(banded, chosenColour, edgeAmount);
-            gl_FragColor = vec4(outlined.rgb, pixel.a);
-        }
-    ]]></program>
+void main() {
+    vec4 pixel = sampleTexture(sourceLayer.image, screenUv);
+    vec2 diagonalStep = vec2(0.5 / screenSizePixels.x, 0.5 / screenSizePixels.y);
+    vec4 neighbour = sampleTexture(sourceLayer.image, screenUv + diagonalStep);
+    vec4 linearGap = exp2(log2(max(pixel, vec4(0.000001))) * 2.2)
+                   - exp2(log2(max(neighbour, vec4(0.000001))) * 2.2);
+    float edgeAmount = clamp(sqrt(dot(linearGap, linearGap)) * effectPower - 0.5, 0.0, 1.0);
+    vec3 scaled = pixel.rgb * 6.999;
+    vec3 banded = (scaled - fract(scaled)) / 6.0;
+    gl_FragColor = vec4(mix(banded, chosenColour.rgb, edgeAmount), pixel.a);
+}
+]]></program>
 </effectDefinition>

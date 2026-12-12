@@ -25,23 +25,31 @@
         <range key="yShift" value="0.0" minimum="0.0" maximum="4000.0" label="@text/offsety" logarithmicScale="3.0" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float draw(vec2 p) {
-            float phase = mod(p.x * 719.310 + p.y * 178.233, 3.14);
-            return fract(sin(phase) * 33758.5453);
-        }
-        float value(vec2 grid, float t, float cycle, float start) {
-            float r = draw(grid * (mod(t, cycle) + start));
-            return (extremeValues ? step(0.5, r) : r) * effectPower * overshootAmount + 1.0 - effectPower;
-        }
-        void main() {
-            vec4 original = sampleTexture(sourceLayer.image, screenUv);
-            vec2 grid = floor(vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels
-                              - layerCenterPixels + vec2(xShift, yShift)) / layerSizePixels;
-            float t = freezeMotion ? 1.0 : timeSeconds;
-            vec3 multiplier = singleColour ? vec3(value(grid, t, 2.8, 2.7))
-                : vec3(value(grid, t, 4.7, 2.87), value(grid, t, 2.8, 1.55),
-                       value(grid, t, 3.25, 6.271));
-            gl_FragColor = vec4(multiplier, 1.0) * original;
-        }
+
+    // Legacy speckle gain with separate x/y shift controls.
+    float speckleValue(vec2 point) {
+        vec2 scrambled = fract(point * vec2(0.1031, 0.1137));
+        scrambled += dot(scrambled, scrambled.yx + 31.71);
+        return fract((scrambled.x + scrambled.y) * scrambled.x);
+    }
+
+    float channelGain(vec2 grid, float clock, float period, float phase) {
+        float rolled = speckleValue(grid * (mod(clock, period) + phase));
+        float shaped = extremeValues ? step(0.5, rolled) : rolled;
+        return (1.0 - effectPower) + shaped * effectPower * overshootAmount;
+    }
+
+    void main() {
+        vec4 original = sampleTexture(sourceLayer.image, screenUv);
+        vec2 grid = floor(vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels
+                          - layerCenterPixels + vec2(xShift, yShift)) / layerSizePixels;
+        float clock = freezeMotion ? 1.0 : timeSeconds;
+        vec3 gain = singleColour
+            ? vec3(channelGain(grid, clock, 2.8, 2.7))
+            : vec3(channelGain(grid, clock, 4.7, 2.87),
+                   channelGain(grid, clock, 2.8, 1.55),
+                   channelGain(grid, clock, 3.25, 6.271));
+        gl_FragColor = original * vec4(gain, 1.0);
+    }
     ]]></program>
 </effectDefinition>

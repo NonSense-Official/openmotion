@@ -10,29 +10,33 @@
         <vector2 key="shiftAmount" label="Shift Amount" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float tileNoise(vec2 cell) {
-            float phase = mod(cell.x * 719.310 + cell.y * 178.233, 3.14);
-            return fract(sin(phase) * 33758.5453);
-        }
+float cellRoll(vec2 cell) {
+    float phase = mod(dot(cell, vec2(719.310, 178.233)), 3.14);
+    float rolled = sin(phase) * 33758.5453;
+    return rolled - floor(rolled);
+}
+vec2 cellGrid(vec2 shift, float cellSize) {
+    vec2 flipped = vec2(screenUv.x, 1.0 - screenUv.y);
+    vec2 grid = floor(flipped * screenSizePixels - layerCenterPixels) / layerSizePixels;
+    grid.x *= layerSizePixels.x / layerSizePixels.y;
+    grid = (grid - shift / 1000.0) * (min(layerSizePixels.x, layerSizePixels.y) / cellSize);
+    return grid;
+}
+float dissolveKeep(float roll, float power, float fade) {
+    float softness = max(fade, 0.00001);
+    float pivot = 0.5 + (power - 0.5) * (1.0 + 2.0 * softness);
+    float t = clamp((roll - (pivot - softness)) / (2.0 * softness), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
 
-        void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            vec2 flipped = vec2(screenUv.x, 1.0 - screenUv.y);
-            vec2 grid = floor(flipped * screenSizePixels - layerCenterPixels) / layerSizePixels;
-            grid.x *= layerSizePixels.x / layerSizePixels.y;
-            grid = (grid - shiftAmount / 1000.0) * (min(layerSizePixels.x, layerSizePixels.y) / dimensions);
-            if (elongation < 0.0) {
-                grid.x /= 1.0 - elongation;
-            } else {
-                grid.y /= 1.0 + elongation;
-            }
-
-            float seedScale = mod(randomSeed * 3197.3791, 2.8) + 2.7;
-            float roll = tileNoise(floor(grid) * seedScale);
-            float softness = max(fadeAmount, 0.00001);
-            float pivot = 0.5 + (effectPower - 0.5) * (1.0 + 2.0 * softness);
-            float kept = smoothstep(pivot - softness, pivot + softness, roll);
-            gl_FragColor = source * kept;
-        }
+void main() {
+    vec4 source = sampleTexture(sourceLayer.image, screenUv);
+    vec2 grid = cellGrid(shiftAmount, dimensions);
+    if (elongation < 0.0) grid.x /= 1.0 - elongation;
+    else grid.y /= 1.0 + elongation;
+    float seedScale = 2.7 + mod(randomSeed * 3197.3791, 2.8);
+    float roll = cellRoll(floor(grid) * seedScale);
+    gl_FragColor = source * dissolveKeep(roll, effectPower, fadeAmount);
+}
 ]]></program>
 </effectDefinition>

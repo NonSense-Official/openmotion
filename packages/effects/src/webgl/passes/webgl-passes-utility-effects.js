@@ -1,21 +1,17 @@
 import { evaluateChannelInto } from '../../../core/geometry/geometry.js';
 
-// Shared readers for utility effects that have no shader or script program
+// Readers for utility effects that carry no shader or script program
 // (drawing reveal, stroke colour, stroke taper, frame time steps,
 // keyframe trail, parent link helper). Their parameters live on the effect
 // instance as keyframed channels, evaluated at the layer progress.
 
 export function findUtilityEffect(layer, suffix) {
-  if (!layer || !layer.effects) return null;
-  for (const effect of layer.effects) {
-    if (!effect || !effect.id) continue;
-    if (effect.disabled || effect.hidden === true || effect.hidden === 'true') continue;
-    if (effect.id === suffix || effect.id.endsWith('.' + suffix)) return effect;
-  }
-  return null;
+  if (!layer || !Array.isArray(layer.effects)) return null;
+  return layer.effects.find((effect) => effect && effect.id
+    && !effect.disabled
+    && effect.hidden !== true && effect.hidden !== 'true'
+    && (effect.id === suffix || effect.id.endsWith('.' + suffix))) || null;
 }
-
-const scratch = [0, 0, 0, 0];
 
 export function utilityParamValues(effect, progress) {
   const values = {};
@@ -23,8 +19,9 @@ export function utilityParamValues(effect, progress) {
   for (const param of effect.params || []) {
     if (!param || !param.id) continue;
     if (param.channel) {
+      const scratch = [0, 0, 0, 0];
       evaluateChannelInto(param.channel, progress, scratch);
-      values[param.id] = [scratch[0], scratch[1], scratch[2], scratch[3]];
+      values[param.id] = scratch;
     } else if (Array.isArray(param.value)) {
       values[param.id] = param.value.slice();
     } else if (param.value !== undefined) {
@@ -45,82 +42,84 @@ export function layerLocalProgress(layer) {
       ? layer.endTime - layer.startTime
       : 0);
   if (!(durationMs > 0)) return 0;
-  const localMs = layer.localTimeMs || 0;
-  return Math.max(0, Math.min(1, localMs / durationMs));
+  const ratio = (layer.localTimeMs || 0) / durationMs;
+  return ratio < 0 ? 0 : ratio > 1 ? 1 : ratio;
+}
+
+// Channel evaluation time for a layer, in seconds from its start.
+export function layerLocalSeconds(layer) {
+  return (layer.localTimeMs || 0) / 1000;
+}
+
+function clampedUnit(value) {
+  return value < 0 ? 0 : value > 1 ? 1 : value;
+}
+
+function effectValuesAt(layer, suffix, progress) {
+  const effect = findUtilityEffect(layer, suffix);
+  if (!effect) return null;
+  return utilityParamValues(
+    effect,
+    progress === undefined ? layerLocalSeconds(layer) : progress,
+  );
 }
 
 // Visible arc-length window of a stroke outline, as fractions 0..1.
 // Returns null when the effect is absent or shows the whole outline.
 export function drawingRevealWindow(layer, progress) {
-  const effect = findUtilityEffect(layer, 'drawing-reveal');
-  if (!effect) return null;
-  const values = utilityParamValues(
-    effect,
-    progress === undefined ? layerLocalProgress(layer) : progress,
-  );
-  const from = Math.max(0, Math.min(1, utilityNumber(values, 'startingPoint', 0) / 100));
-  const to = Math.max(0, Math.min(1, utilityNumber(values, 'endingPoint', 100) / 100));
-  if (from <= 0 && to >= 1) return null;
-  return { from, to };
+  const values = effectValuesAt(layer, 'drawing-reveal', progress);
+  if (!values) return null;
+  const from = clampedUnit(utilityNumber(values, 'startingPoint', 0) / 100);
+  const to = clampedUnit(utilityNumber(values, 'endingPoint', 100) / 100);
+  return from <= 0 && to >= 1 ? null : { from, to };
 }
 
 // Replacement stroke colour as an rgba array, or null when absent.
 export function strokeColourOverride(layer, progress) {
-  const effect = findUtilityEffect(layer, 'stroke-colour');
-  if (!effect) return null;
-  const values = utilityParamValues(
-    effect,
-    progress === undefined ? layerLocalProgress(layer) : progress,
-  );
-  const colour = values.chosenColour;
+  const values = effectValuesAt(layer, 'stroke-colour', progress);
+  const colour = values && values.chosenColour;
   if (!colour || !Number.isFinite(colour[0])) return null;
-  return [
-    colour[0],
-    Number.isFinite(colour[1]) ? colour[1] : 0,
-    Number.isFinite(colour[2]) ? colour[2] : 0,
-    Number.isFinite(colour[3]) ? colour[3] : 1,
-  ];
+  return [0, 1, 2, 3].map((channel) => (
+    Number.isFinite(colour[channel])
+      ? colour[channel]
+      : (channel === 3 ? 1 : 0)));
 }
 
 // Stroke taper settings, or null when absent / squeeze is zero.
 export function strokeTaperSettings(layer, progress) {
-  const effect = findUtilityEffect(layer, 'stroke-tapering');
-  if (!effect) return null;
-  const values = utilityParamValues(
-    effect,
-    progress === undefined ? layerLocalProgress(layer) : progress,
-  );
+  const values = effectValuesAt(layer, 'stroke-tapering', progress);
+  if (!values) return null;
   const squeeze = utilityNumber(values, 'squeezeAmount', 0);
   if (!(squeeze > 0)) return null;
   return {
-    from: Math.max(0, Math.min(1, utilityNumber(values, 'startingPoint', 0))),
-    to: Math.max(0, Math.min(1, utilityNumber(values, 'endingPoint', 1))),
+    from: clampedUnit(utilityNumber(values, 'startingPoint', 0)),
+    to: clampedUnit(utilityNumber(values, 'endingPoint', 1)),
     squeeze: Math.min(1, squeeze / 100),
   };
 }
 
 // Width multiplier at a fraction along a stroke: full width up to the taper
-// start, then narrowing towards the taper end by the squeeze amount.
+// start, then narrowing linearly towards the taper end by the squeeze
+// amount (squeeze 1 closes the stroke completely at the end point).
 export function taperWidthFactor(taper, fraction) {
   if (!taper) return 1;
   const span = taper.to - taper.from;
-  let ramp;
-  if (span > 0) ramp = (fraction - taper.from) / span;
-  else ramp = fraction >= taper.to ? 1 : 0;
-  ramp = Math.max(0, Math.min(1, ramp));
+  const ramp = span > 0
+    ? clampedUnit((fraction - taper.from) / span)
+    : (fraction >= taper.to ? 1 : 0);
   return Math.max(0, 1 - taper.squeeze * ramp);
 }
 
 // Cumulative arc lengths for a polyline of [x, y] points.
 export function polylineLengths(points) {
-  const lengths = [0];
+  const lengths = new Array(points.length);
   let total = 0;
+  lengths[0] = 0;
   for (let index = 1; index < points.length; index += 1) {
-    total += Math.hypot(
-      points[index][0] - points[index - 1][0],
-      points[index][1] - points[index - 1][1],
-    );
-    lengths.push(total);
+    const dx = points[index][0] - points[index - 1][0];
+    const dy = points[index][1] - points[index - 1][1];
+    total += Math.sqrt(dx * dx + dy * dy);
+    lengths[index] = total;
   }
   return { lengths, total };
 }
@@ -130,8 +129,15 @@ export function pointAtLength(points, lengths, target) {
   if (target <= 0) return points[0].slice();
   const total = lengths[lengths.length - 1];
   if (target >= total) return points[points.length - 1].slice();
-  let index = 1;
-  while (index < lengths.length - 1 && lengths[index] < target) index += 1;
+  // Binary search for the segment containing the target length.
+  let low = 1;
+  let high = lengths.length - 1;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (lengths[mid] < target) low = mid + 1;
+    else high = mid;
+  }
+  const index = low;
   const segment = lengths[index] - lengths[index - 1] || 1;
   const mix = (target - lengths[index - 1]) / segment;
   const before = points[index - 1];

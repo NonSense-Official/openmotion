@@ -5,6 +5,7 @@ import {
 } from '../../../core/geometry/geometry.js';
 import {
   drawingRevealWindow,
+  layerLocalSeconds,
   strokeColourOverride,
 } from '../passes/webgl-passes-utility-effects.js';
 
@@ -42,7 +43,10 @@ export const compositorContentMethods = {
 
     const shapeType = layer.shapeType || 'motioncraft.shape.rectangle';
     const baseSize = this.resolveBaseLayerSize(layer);
-    const cornerRadius = (layer.cornerRadius || 0) * (baseSize[0] > 0 ? width / baseSize[0] : 1);
+    const cornerBase = layer.evaluatedCornerRadius !== undefined
+      ? layer.evaluatedCornerRadius
+      : (layer.cornerRadius || 0);
+    const cornerRadius = cornerBase * (baseSize[0] > 0 ? width / baseSize[0] : 1);
     const hasCustomShape = shapeType !== 'motioncraft.shape.rectangle' && shapeType !== '';
     const sceneHeight = (layer.ownerScene || this.scene).height;
 
@@ -76,7 +80,7 @@ export const compositorContentMethods = {
     if (layer.fillType !== 'none') {
       ctx.fillStyle = layer.fillType === 'gradient' && layer.gradient
         ? buildGradient(ctx, layer.gradient, width, height)
-        : formatRgbaString(layer.fillColor);
+        : formatRgbaString(layer.evaluatedFillColor || layer.fillColor);
       ctx.save();
       this.applyLayerShadow(ctx, layer);
       if (hasCustomShape) {
@@ -92,7 +96,7 @@ export const compositorContentMethods = {
 
   drawTextLayer(layer, ctx, width, height, baseSize, sceneHeight) {
     ctx.save();
-    ctx.fillStyle = colorToCss(layer.fillColor || layer.color || [1, 1, 1, 1]);
+    ctx.fillStyle = colorToCss(layer.evaluatedFillColor || layer.fillColor || layer.color || [1, 1, 1, 1]);
 
     const heightScale = this.workHeight / sceneHeight;
     const sizeFactor = baseSize[1] > 0 && baseSize[1] !== 100 ? baseSize[1] / 18 : 1;
@@ -106,7 +110,7 @@ export const compositorContentMethods = {
     const spacingEffect = findTextEffect(layer, 'text-letter-spacing')
       || findTextEffect(layer, 'textspacing');
     const spacingParams = spacingEffect
-      ? readEffectParams(spacingEffect, progress)
+      ? readEffectParams(spacingEffect, layerLocalSeconds(layer))
       : null;
     let letterSpacing = layer.letterSpacing !== undefined
       ? layer.letterSpacing
@@ -138,26 +142,36 @@ export const compositorContentMethods = {
     if (layer.align === 'left' || justified) anchorX = -width / 2;
     else if (layer.align === 'right') anchorX = width / 2;
 
-    const revealWindow = drawingRevealWindow(layer, progress);
+    const revealWindow = drawingRevealWindow(layer, layerLocalSeconds(layer));
     if (revealWindow) {
       // Glyph outlines are not available to the canvas rasterizer, so the
-      // text stroke is revealed with a left-to-right clip over the widest
-      // line, matching the visible start/end portion of the outline.
-      let widest = 0;
-      for (const lineText of lines) {
-        widest = Math.max(widest, ctx.measureText(lineText).width);
-      }
-      if (widest > 0) {
-        let left = -widest / 2;
-        if (layer.align === 'left' || justified) left = -width / 2;
-        else if (layer.align === 'right') left = width / 2 - widest;
+      // reveal walks the text in reading order: the visible window is a
+      // fraction of the total advance width, clipped line by line from
+      // the first line to the last.
+      const lineWidths = lines.map(
+        (lineText) => ctx.measureText(lineText).width);
+      const totalAdvance = lineWidths.reduce((sum, value) => sum + value, 0);
+      if (totalAdvance > 0) {
+        const windowFrom = revealWindow.from * totalAdvance;
+        const windowTo = revealWindow.to * totalAdvance;
         ctx.beginPath();
-        ctx.rect(
-          left + widest * revealWindow.from,
-          -height,
-          Math.max(0, widest * (revealWindow.to - revealWindow.from)),
-          height * 2,
-        );
+        let offset = 0;
+        lines.forEach((lineText, lineIndex) => {
+          const lineWidth = lineWidths[lineIndex];
+          const segmentFrom = Math.max(0, windowFrom - offset);
+          const segmentTo = Math.min(lineWidth, windowTo - offset);
+          offset += lineWidth;
+          if (segmentTo <= segmentFrom) return;
+          let left = -lineWidth / 2;
+          if (layer.align === 'left' || justified) left = -width / 2;
+          else if (layer.align === 'right') left = width / 2 - lineWidth;
+          ctx.rect(
+            left + segmentFrom,
+            firstLineY + lineIndex * lineHeight - lineHeight / 2,
+            segmentTo - segmentFrom,
+            lineHeight,
+          );
+        });
         ctx.clip();
       }
     }
@@ -168,7 +182,7 @@ export const compositorContentMethods = {
       drawMotionText(layer, ctx, {
         lines, firstLineY, lineHeight, width, fontSizePx,
         letterSpacing, heightScale, progress,
-        params: readEffectParams(motionEffect, progress),
+        params: readEffectParams(motionEffect, layerLocalSeconds(layer)),
       });
       ctx.restore();
       return;
@@ -217,12 +231,12 @@ function findTextEffect(layer, idPart) {
     && effect.hidden !== 'true') || null;
 }
 
-function readEffectParams(effect, progress) {
+function readEffectParams(effect, channelTimeSec) {
   const values = {};
   for (const param of effect.params || []) {
     if (!param || !param.id) continue;
     values[param.id] = param.channel
-      ? evaluateChannelInto(param.channel, progress, [])
+      ? evaluateChannelInto(param.channel, channelTimeSec, [])
       : (Array.isArray(param.value) ? param.value : [param.value]);
   }
   return values;
@@ -245,6 +259,14 @@ function motionAmount(params, fraction, count) {
   const overlap = Math.max(0, Math.min(10, paramNumber(params, 'overlapAmount', 0)));
   const width = count > 0 ? overlap / count : 0;
   const shape = Math.round(paramNumber(params, 'outlineShape', 0));
+  // The overlap transition is centered on each range edge, so without
+  // compensation the last component still holds half its transform when
+  // the starting point reaches 100% and the animation never settles.
+  // Stretching each edge outward by half the transition width at the
+  // extremes (and not at all mid-range) makes amount exactly 1 across
+  // the whole text at 0% and exactly 0 across the whole text at 100%.
+  low += (low - 0.5) * width;
+  high += (high - 0.5) * width;
 
   let amount;
   if (shape === 2) {
@@ -253,7 +275,9 @@ function motionAmount(params, fraction, count) {
     amount = half > 0 ? clamp01(1 - Math.abs(fraction - center) / half) : 0;
   } else {
     const inside = Math.min(fraction - low, high - fraction);
-    amount = width > 0 ? clamp01(0.5 + inside / width) : (inside >= 0 ? 1 : 0);
+    amount = width > 0
+      ? clamp01(0.5 + inside / width)
+      : (fraction >= low && fraction < high ? 1 : 0);
     if (shape === 1) amount = amount * amount * (3 - 2 * amount);
   }
 
@@ -267,8 +291,8 @@ function motionAmount(params, fraction, count) {
 
 function shuffledFraction(order, count, seed) {
   if (count <= 1) return 0;
-  const hash = Math.sin((order + 1) * 127.1 + seed * 311.7) * 43758.5453;
-  return hash - Math.floor(hash);
+  const wave = Math.sin((order + 1) * 39.425 + seed * 17.17) * 43758.5453;
+  return wave - Math.floor(wave);
 }
 
 function splitComponents(lineText, mode) {
@@ -293,8 +317,8 @@ function drawMotionText(layer, ctx, options) {
   const seed = paramNumber(params, 'randomSeed', 0);
   const overrideFill = Boolean(params.overrideFillColour && params.overrideFillColour[0]);
   const fillColour = params.fillColour || [0, 1, 0, 1];
-  const baseFill = Array.isArray(layer.fillColor || layer.color)
-    ? (layer.fillColor || layer.color)
+  const baseFill = Array.isArray(layer.evaluatedFillColor || layer.fillColor || layer.color)
+    ? (layer.evaluatedFillColor || layer.fillColor || layer.color)
     : [1, 1, 1, 1];
   const gapPx = letterSpacing * fontSizePx;
 
@@ -324,9 +348,12 @@ function drawMotionText(layer, ctx, options) {
       cursorX += tokenWidth;
       if (!token.trim()) return;
 
+      // Component centers along the sequence: the first sits just after
+      // 0 and the last just before 1, so a starting point swept to 100%
+      // passes every component and the text settles completely.
       const fraction = shuffled
         ? shuffledFraction(order, total, seed)
-        : (total <= 1 ? 0 : order / (total - 1));
+        : (total <= 1 ? 0.5 : (order + 0.5) / total);
       order += 1;
       const amount = motionAmount(params, fraction, total);
       const scale = Math.max(0, 1 + sizeFactor * amount);

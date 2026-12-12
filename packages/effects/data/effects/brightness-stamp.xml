@@ -9,17 +9,15 @@
         <toggle key="reverseOutput" value="false" label="Reverse Output" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float brightFrom(vec4 px) {
-            vec3 pure = px.rgb / max(px.a, 0.000001);
-            return pure.r * 0.2126 + pure.g * 0.7152 + pure.b * 0.0722;
-        }
-        void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            float top = max(1.0 - upperClip, lowerClip + 0.0001);
-            float weight = clamp((brightFrom(source) - lowerClip) / (top - lowerClip), 0.0, 1.0);
-            weight = pow(weight, 1.0 / gammaCorrection);
-            weight = reverseOutput ? 1.0 - weight : weight;
-            gl_FragColor = chosenColour * (weight * source.a);
-        }
-    ]]></program>
+void main() {
+    vec4 source = sampleTexture(sourceLayer.image, screenUv);
+    vec3 straight = source.rgb / max(source.a, 0.000001);
+    float level = dot(straight, vec3(0.2126, 0.7152, 0.0722));
+    float top = max(1.0 - upperClip, lowerClip + 0.0001);
+    float weight = clamp((level - lowerClip) / (top - lowerClip), 0.0, 1.0);
+    weight = exp2(log2(max(weight, 0.000001)) / gammaCorrection);
+    if (reverseOutput) weight = 1.0 - weight;
+    gl_FragColor = chosenColour * (weight * source.a);
+}
+]]></program>
 </effectDefinition>

@@ -5,23 +5,15 @@
     <media key="compositionLayer" sourceKind="composition" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float pinChannel(float upperValue, float lowerValue) {
-            if (upperValue > 0.5) {
-                float floorValue = (upperValue - 0.5) * 2.0;
-                return lowerValue > floorValue ? lowerValue : floorValue;
-            }
-            float ceilingValue = upperValue * 2.0;
-            return lowerValue < ceilingValue ? lowerValue : ceilingValue;
-        }
-        void main() {
-            vec4 layerSample = sampleTexture(sourceLayer.image, screenUv);
-            vec4 baseSample = sampleTexture(compositionLayer.image, screenUv);
-            vec3 baseShade = baseSample.rgb * layerSample.a;
-            vec3 pinned;
-            pinned.r = pinChannel(layerSample.r, baseShade.r);
-            pinned.g = pinChannel(layerSample.g, baseShade.g);
-            pinned.b = pinChannel(layerSample.b, baseShade.b);
-            gl_FragColor = vec4(pinned, layerSample.a);
-        }
-]]></program>
+    // Pin light: base clamped between the doubled layer bounds.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = mix(min(base, 2.0 * upper.rgb),
+            max(base, 2.0 * upper.rgb - vec3(1.0)),
+            step(vec3(0.5), upper.rgb));
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

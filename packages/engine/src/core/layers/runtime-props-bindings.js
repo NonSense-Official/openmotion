@@ -46,7 +46,7 @@ export function initRuntimePropsBindings(ctx) {
       runtime.activeCurveProperty = 'op';
       beginEdit();
       layer.transform.opacity = layer.transform.opacity || { value: [1], kfs: [] };
-      setKeyableValue(layer.transform.opacity, Number(opacityInput.value) / 100);
+      setKeyableValue(layer.transform.opacity, Number(opacityInput.value) / 100, layer);
       field('#mc-propOpv').textContent = `${opacityInput.value}%`;
       liveRender();
     });

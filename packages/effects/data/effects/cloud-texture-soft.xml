@@ -19,40 +19,47 @@
         <range key="sizeFactor" value="1.0" minimum="0.1" maximum="4.0" label="Size Factor" increment="0.01" snapPoints="1" marks="1" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float latticeValue(vec2 corner) {
-            return fract(sin(corner.x * 12.9898 + corner.y * 78.233) * 43758.5453123);
-        }
 
-        float smoothField(vec2 point) {
-            vec2 cell = floor(point);
-            vec2 local = fract(point);
-            vec2 easing = local * local * (3.0 - 2.0 * local);
-            float lower = mix(latticeValue(cell), latticeValue(cell + vec2(1.0, 0.0)), easing.x);
-            float upper = mix(latticeValue(cell + vec2(0.0, 1.0)),
-                              latticeValue(cell + vec2(1.0, 1.0)), easing.x);
-            return mix(lower, upper, easing.y);
-        }
+    // Soft clouds from stacked octaves of interpolated lattice noise.
+    float latticeValue(vec2 corner) {
+        vec2 scrambled = fract(corner * vec2(0.1031, 0.1137));
+        scrambled += dot(scrambled, scrambled.yx + 31.71);
+        return fract((scrambled.x + scrambled.y) * scrambled.x);
+    }
 
-        float layeredField(vec2 point, vec2 drift, int layers, float persistence) {
-            float total = 0.0;
-            float weight = 0.5;
-            for (int layer = 0; layer < layers; layer++) {
-                total += weight * smoothField(point);
-                point = point * 2.0 + drift;
-                weight *= persistence;
-            }
-            return total;
-        }
+    float smoothField(vec2 point) {
+        vec2 cell = floor(point);
+        vec2 local = fract(point);
+        vec2 curve = local * local * local * (local * (local * 6.0 - 15.0) + 10.0);
+        float lower = mix(latticeValue(cell), latticeValue(cell + vec2(1.0, 0.0)), curve.x);
+        float upper = mix(latticeValue(cell + vec2(0.0, 1.0)),
+                          latticeValue(cell + vec2(1.0, 1.0)), curve.x);
+        return mix(lower, upper, curve.y);
+    }
 
-        void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            vec2 plane = layerUv;
-            plane.x *= layerSizePixels.x / layerSizePixels.y;
-            plane += vec2(horizontalShift, verticalShift);
-            vec2 sampled = (plane - 0.5) * 3.0 * sizeFactor + 0.5;
-            float density = layeredField(sampled, vec2(horizontalDepthShift, verticalDepthShift), int(detailLayers), forceLevel);
-            vec4 cloud = mix(colourSlot1, colourSlot2, density) * source.a;
-            gl_FragColor = cloud + source * (1.0 - cloud.a);
+    float layeredField(vec2 point, vec2 drift) {
+        float total = 0.0;
+        float amplitude = 0.5;
+        mat2 octaveTurn = mat2(0.8, -0.6, 0.6, 0.8);
+        for (int octave = 0; octave < 9; octave++) {
+            if (octave >= int(detailLayers)) break;
+            total += amplitude * smoothField(point);
+            point = (point * octaveTurn) * 2.0 + drift;
+            amplitude *= forceLevel;
         }
-]]></program>
+        return total;
+    }
+
+    void main() {
+        vec4 source = sampleTexture(sourceLayer.image, screenUv);
+        vec2 plane = layerUv;
+        plane.x *= layerSizePixels.x / layerSizePixels.y;
+        plane += vec2(horizontalShift, verticalShift);
+        vec2 sampled = (plane - 0.5) * 3.0 * sizeFactor + 0.5;
+        float density = layeredField(sampled,
+                                     vec2(horizontalDepthShift, verticalDepthShift));
+        vec4 cloud = mix(colourSlot1, colourSlot2, density) * source.a;
+        gl_FragColor = cloud + source * (1.0 - cloud.a);
+    }
+    ]]></program>
 </effectDefinition>

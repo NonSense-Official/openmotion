@@ -2,6 +2,9 @@ import { hexToRgba } from '../../catalog/effects/effects-catalog.js';
 
 export const appState = () => window.__MC_INTERNAL || {};
 export const playheadSeconds = (app) => (app.playheadTimeMs || 0) / 1000;
+// Keyframe time is seconds relative to the layer start.
+export const layerLocalSeconds = (app, layer) => playheadSeconds(app)
+  - ((layer && layer.startTime) || 0) / 1000;
 export const isEffectOff = (effect) => Boolean(effect.disabled || effect.hidden === true || effect.hidden === 'true');
 
 export function repaint(app) {
@@ -9,8 +12,26 @@ export function repaint(app) {
   app.renderEngine?.renderAt(app.playheadTimeMs || 0);
 }
 
+// Undo snapshots must be taken BEFORE the mutation they should revert.
+// snapshotForUndo is for discrete actions: call it, then mutate.
+// beginUndoGesture is for continuous controls (drag, color picker, typing):
+// capture() before the first change, commit() when the gesture ends, so one
+// gesture becomes one undo step holding the pre-gesture scene.
 export function snapshotForUndo(app) {
   if (app.pushUndo && app.sceneSnapshot) app.pushUndo(app.sceneSnapshot());
+}
+
+export function beginUndoGesture(app) {
+  let snapshot = null;
+  return {
+    capture() {
+      if (!snapshot && app.sceneSnapshot) snapshot = app.sceneSnapshot();
+    },
+    commit() {
+      if (snapshot && app.pushUndo) app.pushUndo(snapshot);
+      snapshot = null;
+    },
+  };
 }
 
 export async function ensureEffectLoaded(app, effectId) {
@@ -37,10 +58,10 @@ export function freshParameter(definition) {
   };
 }
 
-export function recordValueAtPlayhead(app, parameter, value) {
+export function recordValueAtPlayhead(app, parameter, value, layer) {
   const frames = parameter.channel.kfs;
   if (!frames?.length) return;
-  const at = playheadSeconds(app);
+  const at = layerLocalSeconds(app, layer);
   const existing = frames.find((frame) => Math.abs(Number(frame.t) - at) < 0.002);
   if (existing) {
     existing.v = value;

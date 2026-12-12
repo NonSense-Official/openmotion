@@ -7,23 +7,27 @@
     <numeric key="radialReach" value="0.3" minimum="0.0" maximum="0.8" label="Radial Reach" increment="0.01" />
   </settings>
   <program programKind="fragment" precisionLevel="high"><![CDATA[
-    vec2 swirl(vec2 v) {
-      float distanceValue = length(v);
-      if (distanceValue >= radialReach) return v;
-      float near = 1.0 - distanceValue / radialReach;
-      float weight = effectPower <= 0.5 ? effectPower / 0.5 : 1.0 - (effectPower - 0.5) / 0.5;
-      float angle = near * near * weight * 8.0 * 3.14159;
-      float s = sin(angle); float c = cos(angle);
-      return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
+    vec2 swirlSpoke(vec2 spoke) {
+      float radius = sqrt(dot(spoke, spoke));
+      if (radius >= radialReach) return spoke;
+      float closeness = 1.0 - radius / radialReach;
+      float weight = effectPower <= 0.5 ? effectPower * 2.0
+        : 1.0 - (effectPower - 0.5) * 2.0;
+      float turn = closeness * closeness * weight * 8.0 * 3.14159;
+      vec2 basis = vec2(cos(turn), sin(turn));
+      return vec2(dot(spoke, vec2(basis.x, -basis.y)),
+        dot(spoke, vec2(basis.y, basis.x)));
     }
+
     void main() {
-      vec2 center = layerCenterUv - middlePoint / 1000.0 * vec2(-1.0, 1.0);
-      float scaleY = screenSizePixels.y / screenSizePixels.x;
-      vec2 relative = screenUv - center;
-      relative.y *= scaleY;
-      relative = swirl(relative);
-      relative.y /= scaleY;
-      gl_FragColor = sampleTexture(sourceLayer.image, center + relative);
+      vec2 centre = layerCenterUv
+        + middlePoint * vec2(0.001, -0.001);
+      float squash = screenSizePixels.y / screenSizePixels.x;
+      vec2 spoke = screenUv - centre;
+      spoke.y *= squash;
+      spoke = swirlSpoke(spoke);
+      spoke.y /= squash;
+      gl_FragColor = sampleTexture(sourceLayer.image, centre + spoke);
     }
-  ]]></program>
+]]></program>
 </effectDefinition>

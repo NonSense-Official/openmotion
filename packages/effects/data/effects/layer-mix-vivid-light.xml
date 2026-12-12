@@ -5,23 +5,15 @@
     <media key="compositionLayer" sourceKind="composition" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-        float vividChannel(float upperValue, float lowerValue) {
-            float distanceFromMid = upperValue * 2.0 - 1.0;
-            if (upperValue > 0.5) {
-                return 1.0 - (1.0 - lowerValue) * distanceFromMid;
-            }
-            return lowerValue * -distanceFromMid;
-        }
-        void main() {
-            vec4 foreground = sampleTexture(sourceLayer.image, screenUv);
-            vec4 backdrop = sampleTexture(compositionLayer.image, screenUv);
-            vec3 backdropShade = backdrop.rgb * foreground.a;
-            vec3 intensified = vec3(
-                vividChannel(foreground.r, backdropShade.r),
-                vividChannel(foreground.g, backdropShade.g),
-                vividChannel(foreground.b, backdropShade.b)
-            );
-            gl_FragColor = vec4(intensified, foreground.a);
-        }
-]]></program>
+    // Vivid light in the linear form this effect uses.
+
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 blended = mix(base * (vec3(1.0) - 2.0 * upper.rgb),
+            vec3(1.0) - (vec3(1.0) - base) * (2.0 * upper.rgb - vec3(1.0)),
+            clamp((upper.rgb - 0.5) * 10000.0, 0.0, 1.0));
+        gl_FragColor = vec4(blended, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

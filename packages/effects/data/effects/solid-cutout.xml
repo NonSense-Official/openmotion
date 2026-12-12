@@ -8,15 +8,15 @@
 <toggle key="screenCoordinates" value="false" label="Screen Coordinates" />
 </settings>
 <program programKind="fragment"><![CDATA[
-void main(){
-  vec4 front=sampleTexture(sourceLayer.image,screenUv);
-  vec4 back=chosenColour*opacity;
-  if(!screenCoordinates){
-    bool inside=all(greaterThanEqual(layerUv,vec2(0.0)))&&all(lessThanEqual(layerUv,vec2(1.0)));
-    back*=inside?1.0:0.0;
-  }
-  vec4 behind=back*(1.-front.a);
-  gl_FragColor=cutOut?behind:behind+front;
+void main() {
+    vec4 front = sampleTexture(sourceLayer.image, screenUv);
+    vec4 back = chosenColour * opacity;
+    if (!screenCoordinates) {
+        vec2 insidePair = step(vec2(0.0), layerUv) * step(layerUv, vec2(1.0));
+        back *= insidePair.x * insidePair.y;
+    }
+    vec4 behind = back * (1.0 - front.a);
+    gl_FragColor = cutOut ? behind : behind + front;
 }
 ]]></program>
 </effectDefinition>

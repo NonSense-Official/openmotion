@@ -1,4 +1,5 @@
 import { sharedRuntimeState } from '../state/runtime-shared.js';
+import { scaleLayerKeyframes } from '../geometry/geometry.js';
 
 export function initRuntimeRetimeActions() {
   const runtime = sharedRuntimeState;
@@ -128,6 +129,8 @@ export function initRuntimeRetimeActions() {
     if (stretchDuration) {
       target.timeStretchMode = 'stretch';
       const stretchedDuration = Math.max(50, Math.round(target.originalDurationMs / clampedSpeed));
+      const previousDuration = Math.max(50, layerEndMs(target) - (target.startTime || 0));
+      scaleLayerKeyframes(target, stretchedDuration / previousDuration);
       target.endTime = (target.startTime || 0) + stretchedDuration;
       runtime.extendTimelineDuration(target.endTime);
     } else {
@@ -166,12 +169,16 @@ export function initRuntimeRetimeActions() {
       const nextStart = action === 'extend_start'
         ? Math.min(playhead, end - 50)
         : Math.min(Math.max(playhead, 0), end - 50);
+      const nextDuration = Math.max(50, end - nextStart);
+      scaleLayerKeyframes(target, nextDuration / previousDuration);
       target.startTime = nextStart;
-      applyRetimeSpeed(target, previousDuration, Math.max(50, end - nextStart));
+      applyRetimeSpeed(target, previousDuration, nextDuration);
     } else if (action === 'reduce_end' || action === 'extend_end') {
       const nextEnd = Math.max(playhead, start + 50);
+      const nextDuration = Math.max(50, nextEnd - start);
+      scaleLayerKeyframes(target, nextDuration / previousDuration);
       target.endTime = nextEnd;
-      applyRetimeSpeed(target, previousDuration, Math.max(50, nextEnd - start));
+      applyRetimeSpeed(target, previousDuration, nextDuration);
       if (action === 'extend_end') runtime.extendTimelineDuration(target.endTime);
     }
 

@@ -5,30 +5,39 @@
     <toggle key="frameCount" value="true" label="Frame Count" />
   </settings>
   <behavior language="javascript"><![CDATA[
-    function twoDigit(value) {
-      const text = value.toString();
-      return text.length < 2 ? "0" + text : text;
+    function pad2(value) {
+      return String(value).padStart(2, "0");
     }
     function evaluateFrame(frame, layer, settings) {
-      const second = settings.relativeAmount ? frame.time * frame.duration + frame.startOffset : frame.absoluteTime;
-      const frameCount = settings.relativeAmount ? second * frame.fps : frame.index;
-      let hour, minute, secondValue, fraction;
+      const seconds = settings.relativeAmount
+        ? frame.time * frame.duration + frame.startOffset
+        : frame.absoluteTime;
+      const totalFrames = settings.relativeAmount
+        ? seconds * frame.fps
+        : frame.index;
+      let hour;
+      let minute;
+      let second;
+      let fraction;
       if (settings.frameCount) {
-        hour = Math.trunc(frameCount / (3600.0 * frame.fps));
-        minute = Math.trunc((frameCount % (3600.0 * frame.fps)) / (60.0 * frame.fps));
-        secondValue = Math.trunc((frameCount % (60.0 * frame.fps)) / frame.fps);
-        fraction = Math.trunc(frameCount % frame.fps);
+        const frames = Math.trunc(totalFrames);
+        const perHour = 3600 * frame.fps;
+        const perMinute = 60 * frame.fps;
+        hour = Math.trunc(frames / perHour);
+        minute = Math.trunc((frames % perHour) / perMinute);
+        second = Math.trunc((frames % perMinute) / frame.fps);
+        fraction = Math.trunc(frames % frame.fps);
       } else {
-        hour = Math.trunc(second / 3600.0);
-        minute = Math.trunc((second % 3600.0) / 60.0);
-        secondValue = Math.trunc(second % 60.0);
-        fraction = Math.trunc((second % 1.0) * 100);
+        hour = Math.trunc(seconds / 3600);
+        minute = Math.trunc((seconds % 3600) / 60);
+        second = Math.trunc(seconds % 60);
+        fraction = Math.trunc((seconds % 1) * 100);
       }
-      const separatorEnd = settings.frameCount ? ":" : ".";
-      const part = hour > 0
-        ? [twoDigit(hour), twoDigit(minute), twoDigit(secondValue)]
-        : [twoDigit(minute), twoDigit(secondValue)];
-      layer.text = part.join(":") + separatorEnd + twoDigit(fraction);
+      const head = hour > 0
+        ? [pad2(hour), pad2(minute), pad2(second)]
+        : [pad2(minute), pad2(second)];
+      layer.text = head.join(":")
+        + (settings.frameCount ? ":" : ".") + pad2(fraction);
       return layer;
     }
   ]]></behavior>

@@ -8,37 +8,58 @@
 <numeric key="darkMatterAmount" value="0.300" minimum="0.001" increment="0.001" maximum="2.00" label="Dark Matter Amount" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
-void main(){
-  vec4 tex=sampleTexture(sourceLayer.image,screenUv);
-  if(tex.a<=0.0001) discard;
-  vec2 uv=((vec2(screenUv.x,1.0-screenUv.y)*screenSizePixels)-layerCenterPixels)/layerSizePixels;
-  uv.y*=layerSizePixels.y/layerSizePixels.x;
-  mat2 yaw=turn(.5+1.0/screenSizePixels.x);
-  mat2 pitch=turn(.8+1.0/screenSizePixels.y);
-  vec3 dir=vec3(uv*sizeFactor,1.); dir.xz*=yaw; dir.xy*=pitch;
-  vec3 origin=vec3(1.,.5,0.5)+vec3(-shiftAmount/1000.,-2.);
-  origin.xz*=yaw; origin.xy*=pitch;
-  vec3 volume=vec3(0.);
-  float fade=1.;
-  for(int r=0;r<16;r++){
-    float stepPos=0.1+float(r)*0.1;
-    vec3 p=origin+stepPos*dir*.5;
-    p=abs(vec3(0.850)-mod(p,vec3(1.700)));
-    float previous=0.,density=0.;
-    for(int i=0;i<14;i++){
-      p=abs(p)/dot(p,p)-0.53;
-      float len=length(p);
-      density+=abs(len-previous);
-      previous=len;
+
+    // Volumetric fractal star space inside the layer shape.
+    mat2 rotationMatrix(float angle) {
+        float cosine = cos(angle);
+        float sine = sin(angle);
+        return mat2(cosine, sine, -sine, cosine);
     }
-    float dark=max(0.,darkMatterAmount-density*density*.001);
-    density=density*density*density;
-    if(r>6) fade*=1.-dark;
-    volume+=fade*(1.+vec3(stepPos,stepPos*stepPos,pow(stepPos,4.))*density*lightness);
-    fade*=0.730;
-  }
-  gl_FragColor=vec4(mix(vec3(0.,volume.g,length(volume)),volume,0.450)*.01,1.);
-}
-]]></program>
+
+    float foldDensity(vec3 point) {
+        float previousLength = 0.0;
+        float accumulated = 0.0;
+        for (int iteration = 0; iteration < 14; iteration++) {
+            point = abs(point) / max(dot(point, point), 0.0001) - 0.53;
+            point.yz = rotationMatrix(-0.09) * point.yz;
+            float currentLength = length(point);
+            accumulated += abs(currentLength - previousLength);
+            previousLength = currentLength;
+        }
+        return accumulated;
+    }
+
+    void main() {
+        vec4 base = sampleTexture(sourceLayer.image, screenUv);
+        if (base.a <= 0.0001) discard;
+        vec2 plane = ((vec2(screenUv.x, 1.0 - screenUv.y) * screenSizePixels)
+                      - layerCenterPixels) / layerSizePixels;
+        plane.y *= layerSizePixels.y / layerSizePixels.x;
+        mat2 yaw = rotationMatrix(0.5 + 1.0 / screenSizePixels.x);
+        mat2 pitch = rotationMatrix(0.8 + 1.0 / screenSizePixels.y);
+        vec3 direction = vec3(plane * sizeFactor, 1.0);
+        direction.xz *= yaw;
+        direction.xy *= pitch;
+        vec3 origin = vec3(1.0, 0.5, 0.5) + vec3(-shiftAmount / 1000.0, -2.0);
+        origin.xz *= yaw;
+        origin.xy *= pitch;
+        vec3 volume = vec3(0.0);
+        float fade = 1.0;
+        for (int stepIndex = 0; stepIndex < 16; stepIndex++) {
+            float stepPosition = 0.1 + float(stepIndex) * 0.1;
+            vec3 samplePoint = origin + stepPosition * direction * 0.5;
+            samplePoint = abs(vec3(0.85) - mod(samplePoint, vec3(1.7)));
+            float density = foldDensity(samplePoint);
+            float dark = max(0.0, darkMatterAmount - density * density * 0.001);
+            float cubed = density * density * density;
+            if (stepIndex > 6) fade *= 1.0 - dark;
+            vec3 tint = vec3(stepPosition, stepPosition * stepPosition,
+                             pow(stepPosition, 4.0));
+            volume += fade * (1.0 + tint * cubed * lightness);
+            fade *= 0.73;
+        }
+        vec3 coloured = mix(vec3(0.0, volume.g, length(volume)), volume, 0.45);
+        gl_FragColor = vec4(coloured * 0.01, 1.0);
+    }
+    ]]></program>
 </effectDefinition>

@@ -17,39 +17,53 @@
         <renderPass />
     </renderPasses>
     <program programKind="fragment"><![CDATA[
-        vec4 fade(vec4 color, float distanceValue) {
-            return mix(color, vec4(0.0), smoothstep(1.0 - 1.5 / radialReach, 1.0, distanceValue));
-        }
-        vec4 above(vec4 bottom, vec4 top) { return top + bottom * (1.0 - top.a); }
-        void main() {
-            vec2 size = textureSizeOf(sourceLayer.dimensions);
-            int limit = max(1, int(radialReach));
-            if (passNumber == 0) {
-                vec2 nearest = vec2(radialReach * 2.0);
-                for (int i = -limit; i < limit; i++) {
-                    float a = sampleTexture(sourceLayer.image,
-                        screenUv + vec2(float(i) / size.x, 0.0)).a;
-                    nearest = min(nearest, vec2(
-                        a > 0.0 ? abs(float(i)) : radialReach * 2.0,
-                        a < 0.003 ? abs(float(i)) : radialReach * 2.0));
-                }
-                gl_FragColor = vec4(nearest / radialReach, 0.0, 1.0);
-                return;
+
+    // Two-pass distance transform: red outside, blue inside, green seam.
+    vec4 fadedColour(vec4 colour, float distanceValue) {
+        float fade = smoothstep(1.0 - 1.5 / radialReach, 1.0, distanceValue);
+        return mix(colour, vec4(0.0), fade);
+    }
+
+    vec4 compositeOver(vec4 under, vec4 top) {
+        return top + under * (1.0 - top.a);
+    }
+
+    void main() {
+        vec2 size = textureSizeOf(sourceLayer.dimensions);
+        int reach = max(1, int(radialReach));
+        if (passNumber == 0) {
+            vec2 nearestSquared = vec2(radialReach * radialReach * 4.0);
+            for (int offset = -200; offset < 200; offset++) {
+                if (offset < -reach || offset >= reach) continue;
+                float alpha = sampleTexture(sourceLayer.image,
+                    screenUv + vec2(float(offset) / size.x, 0.0)).a;
+                float squared = float(offset * offset);
+                float farSquared = radialReach * radialReach * 4.0;
+                nearestSquared = min(nearestSquared, vec2(
+                    alpha > 0.0 ? squared : farSquared,
+                    alpha < 0.003 ? squared : farSquared));
             }
-            vec2 distanceValue = vec2(2.0);
-            for (int i = -limit; i < limit; i++) {
-                vec2 horizontal = sampleTexture(horizontalDistanceBuffer.image,
-                    screenUv + vec2(0.0, float(i) / size.y)).rg;
-                float decreasing = abs(float(i)) / radialReach;
-                distanceValue = min(distanceValue, vec2(length(vec2(horizontal.x, decreasing)),
-                                        length(vec2(horizontal.y, decreasing))));
-            }
-            vec4 original = sampleTexture(sourceLayer.image, screenUv);
-            vec4 result = fade(vec4(1.0, 0.0, 0.0, 1.0), distanceValue.x);
-            result = above(result, original);
-            result = above(result, fade(vec4(0.0, 0.0, 1.0, 1.0), distanceValue.y) * original.a);
-            result = above(result, fade(vec4(0.0, 1.0, 0.0, 1.0), (distanceValue.x + distanceValue.y) * 2.0));
-            gl_FragColor = result;
+            gl_FragColor = vec4(sqrt(nearestSquared) / radialReach, 0.0, 1.0);
+            return;
         }
+        vec2 nearest = vec2(2.0);
+        for (int offset = -200; offset < 200; offset++) {
+            if (offset < -reach || offset >= reach) continue;
+            vec2 horizontal = sampleTexture(horizontalDistanceBuffer.image,
+                screenUv + vec2(0.0, float(offset) / size.y)).rg;
+            float vertical = abs(float(offset)) / radialReach;
+            nearest = min(nearest, vec2(
+                length(vec2(horizontal.x, vertical)),
+                length(vec2(horizontal.y, vertical))));
+        }
+        vec4 original = sampleTexture(sourceLayer.image, screenUv);
+        vec4 result = fadedColour(vec4(1.0, 0.0, 0.0, 1.0), nearest.x);
+        result = compositeOver(result, original);
+        result = compositeOver(result,
+            fadedColour(vec4(0.0, 0.0, 1.0, 1.0), nearest.y) * original.a);
+        result = compositeOver(result,
+            fadedColour(vec4(0.0, 1.0, 0.0, 1.0), (nearest.x + nearest.y) * 2.0));
+        gl_FragColor = result;
+    }
     ]]></program>
 </effectDefinition>

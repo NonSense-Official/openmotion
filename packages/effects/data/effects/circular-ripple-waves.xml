@@ -10,23 +10,26 @@
         <numeric key="edgeSoftness" value="0.1" minimum="0.001" maximum="1.0" increment="0.001" label="Edge Softness" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec2 displacedUv() {
-            vec2 hub = layerCenterUv + vec2(middlePoint.x / 1000.0, -middlePoint.y / 1000.0);
-            vec2 offset = screenUv - hub;
-            offset.y *= screenSizePixels.y / screenSizePixels.x;
-            float range = length(offset);
-            float halfBand = 0.5 * radialReach * edgeSoftness;
-            float nearEdge = max(radialReach - halfBand, 0.0);
-            float farEdge = max(radialReach + halfBand, nearEdge + 0.00001);
-            float falloff = smoothstep(farEdge, nearEdge, range);
-            float oscillation = sin(6.28318 * (range * repetitionRate + cycleOffset));
-            offset += normalize(offset) * (oscillation * falloff * effectPower * 0.5);
-            offset.y *= screenSizePixels.x / screenSizePixels.y;
-            return hub + offset;
+        vec2 ripplePoint() {
+            vec2 hub = layerCenterUv
+                + vec2(middlePoint.x, -middlePoint.y) * 0.001;
+            float squash = screenSizePixels.y / screenSizePixels.x;
+            vec2 spoke = screenUv - hub;
+            spoke.y *= squash;
+            float radius = sqrt(dot(spoke, spoke));
+            float halfBand = radialReach * edgeSoftness * 0.5;
+            float inner = max(radialReach - halfBand, 0.0);
+            float outer = max(radialReach + halfBand, inner + 0.00001);
+            float gate = 1.0 - smoothstep(inner, outer, radius);
+            float crest = sin((radius * repetitionRate + cycleOffset)
+                * 6.28318);
+            vec2 direction = radius > 0.0 ? spoke / radius : vec2(0.0);
+            spoke += direction * crest * gate * effectPower * 0.5;
+            spoke.y /= squash;
+            return hub + spoke;
         }
-
         void main() {
-            gl_FragColor = sampleTexture(sourceLayer.image, displacedUv());
+            gl_FragColor = sampleTexture(sourceLayer.image, ripplePoint());
         }
 ]]></program>
 </effectDefinition>

@@ -113,5 +113,8 @@ export function initLayerSelectionHook() {
     }
 
     if (typeof getUiAction('updateDockLayout') === 'function') callUiAction('updateDockLayout');
+    // Last, so an open subpanel re-rendering for the new layer is not
+    // undone by the element panel/bar display changes above.
+    window.dispatchEvent(new CustomEvent('mc-layer-selected', { detail: { layer } }));
   };
 }

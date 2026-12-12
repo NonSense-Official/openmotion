@@ -32,41 +32,67 @@
     </choice>
   </settings>
   <program programKind="fragment"><![CDATA[
-    float merge(float current, float sampleValue, int mode) {
-      if (mode == 0) return min(current, sampleValue);
-      if (mode == 1) return max(current, sampleValue);
-      if (mode == 3) return current + sampleValue;
-      return current;
-    }
-    vec2 rotate(vec2 v, float a) {
-      float s = sin(a); float c = cos(a);
-      return vec2(v.x * c + v.y * s, -v.x * s + v.y * c);
-    }
-    void main() {
-      vec2 size = textureSizeOf(sourceLayer.dimensions);
-      vec2 relativeCenter = vec2(0.5 + middlePoint.x / 500.0, 0.5 - middlePoint.y / 500.0);
-      vec2 center = (vec4(relativeCenter, 0.0, 1.0) * layerToScreenMatrix).xy;
-      vec2 radius = screenUv.st - center;
-      radius.y *= size.y / size.x;
-      float arc = 6.283185 * length(radius) * sweepAngle / 360.0;
-      float sweep = sweepAngle * 0.0174533;
-      float start = -(sweep * 0.5 + sweep * biasLevel * 0.5);
-      int count = int(clamp(arc * size.x, 1.01, 100.01));
-      vec4 origin = sampleTexture(sourceLayer.image, screenUv.st);
-      vec4 result = origin;
-      if (result.a > 0.0) result.rgb /= result.a;
-      for (int i = 1; i < count; i++) {
-        float a = start + sweep * float(i) / float(count);
-        vec2 shift = rotate(radius, a);
-        shift.y *= size.x / size.y;
-        vec4 sampleValue = sampleTexture(sourceLayer.image, center + shift);
-        result = vec4(merge(result.r, sampleValue.r, redChannel), merge(result.g, sampleValue.g, greenChannel),
-                     merge(result.b, sampleValue.b, channelB), merge(result.a, sampleValue.a, channelA));
-      }
-      result /= vec4(redChannel == 3 ? float(count) : 1.0, greenChannel == 3 ? float(count) : 1.0,
-                    channelB == 3 ? float(count) : 1.0, channelA == 3 ? float(count) : 1.0);
-      result.rgb *= result.a;
-      gl_FragColor = mix(origin, result, opacity);
-    }
-  ]]></program>
+vec4 integrateSegment(sampler2D tex, vec2 centreUv, vec2 halfSpan, int taps, bool clipToCanvas) {
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < taps; i++) {
+    float u = (float(i) + 0.5) / float(taps) * 2.0 - 1.0;
+    vec2 at = centreUv + halfSpan * u;
+    float inside = clipToCanvas
+      ? step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0) : 1.0;
+    acc += sampleTexture(tex, at) * inside;
+  }
+  return acc / float(taps);
+}
+int tapsForSpan(vec2 spanUv, vec2 texelUv) {
+  return int(clamp(length(spanUv / texelUv), 1.01, 100.01));
+}
+vec2 layerPointToScreen(vec2 layerPoint) {
+  return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
+}
+
+float foldChannel(float held, float incoming, int mode) {
+  float picked = held;
+  picked = mode == 0 ? min(held, incoming) : picked;
+  picked = mode == 1 ? max(held, incoming) : picked;
+  picked = mode == 3 ? held + incoming : picked;
+  return picked;
+}
+vec4 foldSample(vec4 held, vec4 incoming) {
+  return vec4(foldChannel(held.r, incoming.r, redChannel),
+              foldChannel(held.g, incoming.g, greenChannel),
+              foldChannel(held.b, incoming.b, channelB),
+              foldChannel(held.a, incoming.a, channelA));
+}
+vec4 foldDivisor(float taps) {
+  return vec4(redChannel == 3 ? taps : 1.0, greenChannel == 3 ? taps : 1.0,
+              channelB == 3 ? taps : 1.0, channelA == 3 ? taps : 1.0);
+}
+vec4 straighten(vec4 premultiplied) {
+  return premultiplied.a > 0.0
+    ? vec4(premultiplied.rgb / premultiplied.a, premultiplied.a) : premultiplied;
+}
+
+void main() {
+  vec2 imageSize = textureSizeOf(sourceLayer.dimensions);
+  vec2 centreLayer = vec2(0.5 + middlePoint.x / 500.0, 0.5 - middlePoint.y / 500.0);
+  vec2 centre = layerPointToScreen(centreLayer);
+  vec2 arm = screenUv.st - centre;
+  arm.y *= imageSize.y / imageSize.x;
+  float sweep = sweepAngle * 0.0174533;
+  float arcPixels = abs(sweep) * length(arm) * imageSize.x;
+  int taps = int(clamp(arcPixels, 1.01, 100.01));
+  vec4 origin = sampleTexture(sourceLayer.image, screenUv.st);
+  vec4 folded = straighten(origin);
+  for (int i = 1; i < taps; i++) {
+    float turn = sweep * (float(i) / float(taps) - 0.5 - biasLevel * 0.5);
+    float c = cos(turn); float s = sin(turn);
+    vec2 rotated = vec2(arm.x * c + arm.y * s, arm.y * c - arm.x * s);
+    rotated.y *= imageSize.x / imageSize.y;
+    folded = foldSample(folded, sampleTexture(sourceLayer.image, centre + rotated));
+  }
+  folded /= foldDivisor(float(taps));
+  folded.rgb *= folded.a;
+  gl_FragColor = mix(origin, folded, opacity);
+}
+]]></program>
 </effectDefinition>

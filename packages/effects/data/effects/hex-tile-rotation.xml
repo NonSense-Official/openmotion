@@ -15,62 +15,71 @@
         <toggle key="limitToLayer" label="Limit to Layer" value="false" />
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-        const vec2 RATIO_HEX = vec2(1.0, 1.73);
-        vec2 rotateRight(vec2 point, float rad) {
-            float c = cos(rad);
-            float s = sin(rad);
-            return vec2(point.x * c + point.y * s, -point.x * s + point.y * c);
+        const vec2 CELL = vec2(1.0, 1.73);
+        vec2 spinClockwise(vec2 point, float turn) {
+            vec2 basis = vec2(cos(turn), sin(turn));
+            return vec2(dot(point, basis),
+                dot(point, vec2(-basis.y, basis.x)));
         }
-        vec2 remainderGrid(vec2 point, vec2 offset) {
-            return fract((point - offset) / RATIO_HEX) * RATIO_HEX - RATIO_HEX * 0.5;
+        vec2 nearestCellOffset(vec2 point) {
+            vec2 first = fract(point / CELL) * CELL - CELL * 0.5;
+            vec2 second = fract((point - CELL * 0.5) / CELL) * CELL
+                - CELL * 0.5;
+            return dot(first, first) < dot(second, second) ? first : second;
         }
-        vec2 fromCenterTile(vec2 point) {
-            vec2 candidateA = remainderGrid(point, vec2(0.0));
-            vec2 candidateB = remainderGrid(point, RATIO_HEX * 0.5);
-            return dot(candidateA, candidateA) < dot(candidateB, candidateB) ? candidateA : candidateB;
+        float cellRandom(vec2 marker) {
+            float folded = mod(dot(marker, vec2(719.310, 178.233)), 3.14);
+            return fract(sin(folded) * 33758.5453);
         }
-        float randomTile(vec2 marker) {
-            float combined = dot(marker, vec2(719.310, 178.233));
-            return fract(sin(mod(combined, 3.14)) * 33758.5453);
+        vec2 gridPoint(vec2 scale, float turn, out vec2 shiftTurned) {
+            vec2 anchor = screenCoordinates ? screenUv : layerUv;
+            float aspect = screenCoordinates
+                ? screenSizePixels.x / screenSizePixels.y
+                : layerSizePixels.x / layerSizePixels.y;
+            vec2 point = anchor - vec2(0.5);
+            point.x *= aspect;
+            shiftTurned = spinClockwise(
+                shiftAmount * vec2(0.002, -0.002), -turn);
+            return spinClockwise(point / scale, turn);
         }
-        vec2 reflectValue(vec2 uv) {
-            return abs(fract((uv - 1.0) * 0.5) * 2.0 - 1.0);
+
+        vec2 mirrorWrap(vec2 point) {
+            return abs(fract((point - 1.0) * 0.5) * 2.0 - 1.0);
         }
         void main() {
-            vec4 fill = sampleTexture(sourceLayer.image, screenUv);
-            vec2 point = screenCoordinates ? screenUv - 0.5 : layerUv - 0.5;
-            point.x *= screenCoordinates ? screenSizePixels.x / screenSizePixels.y
-                                   : layerSizePixels.x / layerSizePixels.y;
-            vec2 scale = elongation * (dimensions * 0.01);
-            float angleGrid = tiltAngle * 0.0174533;
-            vec2 positionValue = shiftAmount * vec2(0.002, -0.002);
-            point = rotateRight(point / scale, angleGrid);
-            positionValue = rotateRight(positionValue, -angleGrid);
-            vec2 remainderPosition = mod(positionValue, RATIO_HEX * 2.0);
-            vec2 basePosition = positionValue - remainderPosition;
-            point -= remainderPosition;
-            vec2 fromCenter = fromCenterTile(point);
-            vec2 marker = point - fromCenter - basePosition + 1000.0;
-            vec2 centerTile = point - fromCenter + remainderPosition;
-            centerTile = rotateRight(centerTile, -angleGrid) * scale;
-            centerTile.x /= layerSizePixels.x / layerSizePixels.y;
-            centerTile += 0.5;
-            vec2 centerScreen = (vec4(centerTile, 0.0, 1.0) * layerToScreenMatrix).xy;
-            float angleRandom = (0.5 - randomTile(vec2(marker.x,
+            vec4 plain = sampleTexture(sourceLayer.image, screenUv);
+            float turn = radians(tiltAngle);
+            vec2 scale = elongation * dimensions * 0.01;
+            vec2 shiftTurned;
+            vec2 point = gridPoint(scale, turn, shiftTurned);
+            vec2 remainder = mod(shiftTurned, CELL * 2.0);
+            point -= remainder;
+            vec2 fromCentre = nearestCellOffset(point);
+            vec2 marker = point - fromCentre
+                - (shiftTurned - remainder) + 1000.0;
+            vec2 centre = point - fromCentre + remainder;
+            centre = spinClockwise(centre, -turn) * scale;
+            centre.x /= layerSizePixels.x / layerSizePixels.y;
+            vec2 centreAt = (vec4(centre + 0.5, 0.0, 1.0)
+                * layerToScreenMatrix).xy;
+            float randomTurn = (0.5 - cellRandom(vec2(marker.x,
                 marker.y + 1937.7249 * (randomSeed + 0.01)))) * 12.56636;
-            float vortex = swirlAmount * smoothstep(0.0, 1.0, length(fromCenter));
-            vec2 difference = screenUv - centerScreen;
-            difference.x *= screenSizePixels.x / screenSizePixels.y;
-            float rotation = (turnAngle + vortex) * 0.0174533 + turnRange / 360.0 * angleRandom;
-            difference = rotateRight(difference, rotation);
-            difference.x /= screenSizePixels.x / screenSizePixels.y;
-            vec4 sampleValue = sampleTexture(sourceLayer.image, reflectValue(centerScreen + difference));
+            float swirl = swirlAmount
+                * smoothstep(0.0, 1.0, length(fromCentre));
+            float spin = radians(turnAngle + swirl)
+                + turnRange / 360.0 * randomTurn;
+            vec2 spoke = screenUv - centreAt;
+            spoke.x *= screenSizePixels.x / screenSizePixels.y;
+            spoke = spinClockwise(spoke, spin);
+            spoke.x /= screenSizePixels.x / screenSizePixels.y;
+            vec4 turned = sampleTexture(sourceLayer.image,
+                mirrorWrap(centreAt + spoke));
             if (limitToLayer) {
-                sampleValue *= fill.a;
-                gl_FragColor = fill * (1.0 - sampleValue.a) + sampleValue;
+                turned *= plain.a;
+                gl_FragColor = plain * (1.0 - turned.a) + turned;
             } else {
-                gl_FragColor = sampleValue;
+                gl_FragColor = turned;
             }
         }
-    ]]></program>
+]]></program>
 </effectDefinition>

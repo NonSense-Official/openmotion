@@ -11,16 +11,17 @@
         </choice>
     </settings>
     <behavior language="javascript"><![CDATA[
-        function evaluateFrame(frame, layer, settings) {
-            const step = frame.time * frame.duration * settings.repetitionRate + settings.startingCycleOffset;
-            const swing = settings.waveAmount == 0
-                ? Math.sin(step * 3.14159)
-                : motioncraftScript.triangle(step / 2.0);
-            const mixture = (swing + 1.0) / 2.0;
-            const factor = settings.shrinkAmount * (1.0 - mixture) + settings.growthAmount * mixture;
-            layer.transform.scale.x *= factor;
-            layer.transform.scale.y *= factor;
-            return layer;
-        }
+function evaluateFrame(frame, layer, settings) {
+  const phase = frame.time * frame.duration * settings.repetitionRate + settings.startingCycleOffset;
+  const wave = settings.waveAmount === 0
+    ? Math.sin(phase * 3.14159)
+    : motioncraftScript.triangle(phase / 2);
+  const share = wave * 0.5 + 0.5;
+  const factor = settings.shrinkAmount * (1 - share)
+    + settings.growthAmount * share;
+  layer.transform.scale.x *= factor;
+  layer.transform.scale.y *= factor;
+  return layer;
+}
 ]]></behavior>
 </effectDefinition>

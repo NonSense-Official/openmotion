@@ -30,118 +30,129 @@
 <renderPass />
 </renderPasses>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
-vec4 blurLine(sampler2D tex, vec2 uv, vec2 dir, float strengthValue) {
-    float radius = strengthValue * 0.0475 * length(previewSizePixels);
-    if (radius < 0.5) return sampleTexture(tex, uv);
-    float sigma = max(radius / 2.146, 0.001);
-    vec2 stepUv = dir / screenSizePixels;
-    vec4 sum = sampleTexture(tex, uv);
-    float weightSum = 1.0;
-    for (int i = 1; i <= 24; i++) {
-        float offset = radius * float(i) / 24.0;
-        float w = exp(-offset * offset / (2.0 * sigma * sigma));
-        sum += (sampleTexture(tex, uv + stepUv * offset)
-              + sampleTexture(tex, uv - stepUv * offset)) * w;
-        weightSum += 2.0 * w;
+
+    // Contour strips: the layer is blurred first so strip edges can follow
+    // a smooth height field, then horizontal bands are stacked and lit.
+    vec4 blurLine(sampler2D tex, vec2 uv, vec2 axis) {
+        float radius = strength * 0.0475 * length(previewSizePixels);
+        if (radius < 0.5) return sampleTexture(tex, uv);
+        vec2 stepUv = axis / screenSizePixels;
+        vec4 total = sampleTexture(tex, uv);
+        float weightTotal = 1.0;
+        // Quadratically spaced taps with a bell weight of our own shaping.
+        for (int tap = 1; tap <= 16; tap++) {
+            float fraction = float(tap) / 16.0;
+            float offset = radius * fraction * fraction;
+            float weight = exp(-2.303 * fraction * fraction * fraction * fraction);
+            total += (sampleTexture(tex, uv + stepUv * offset)
+                    + sampleTexture(tex, uv - stepUv * offset)) * weight;
+            weightTotal += 2.0 * weight;
+        }
+        return total / weightTotal;
     }
-    return sum / weightSum;
-}
-bool blurPasses() {
-    if (passNumber == 0) {
-        gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
-        return true;
+
+    bool blurPasses() {
+        if (passNumber == 0) {
+            gl_FragColor = sampleTexture(sourceLayer.image, screenUv);
+            return true;
+        }
+        if (passNumber == 1) {
+            gl_FragColor = blurLine(blurBuffer.image, screenUv, vec2(1.0, 0.0));
+            return true;
+        }
+        if (passNumber == 2) {
+            gl_FragColor = blurLine(blurScratchBuffer.image, screenUv, vec2(0.0, 1.0));
+            return true;
+        }
+        return false;
     }
-    if (passNumber == 1) {
-        gl_FragColor = blurLine(blurBuffer.image, screenUv, vec2(1.0, 0.0), strength);
-        return true;
+
+    vec2 rotatePoint(vec2 point, float angle) {
+        float cosine = cos(angle);
+        float sine = sin(angle);
+        return mat2(cosine, sine, -sine, cosine) * point;
     }
-    if (passNumber == 2) {
-        gl_FragColor = blurLine(blurScratchBuffer.image, screenUv, vec2(0.0, 1.0), strength);
-        return true;
+
+    vec2 layerToScreen(vec2 layerPoint) {
+        return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
     }
-    return false;
-}
 
-        vec2 turn(vec2 p, float radians) {
-            float c = cos(radians);
-            float s = sin(radians);
-            return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
-        }
-        vec2 toScreen(vec2 layerPoint) {
-            return (vec4(layerPoint, 0.0, 1.0) * layerToScreenMatrix).xy;
-        }
-        vec4 over(vec4 under, vec4 top) {
-            return under * (1.0 - top.a) + top;
-        }
-        vec4 premultiply(vec4 c) {
-            return vec4(c.rgb * c.a, c.a);
-        }
-        float heightOf(vec4 px) {
-            float h = verticalSizeMap == 0 ? px.a
-                    : dot(px.rgb, vec3(0.2126, 0.7152, 0.0722));
-            return reverseOutput ? h : 1.0 - h;
-        }
-        void main() {
-            if (blurPasses()) return;
-            float stripAngle = (tiltAngle + 180.0) * 0.0174532925;
-            float lightRadians = lightTilt * 0.0174532925;
-            vec2 lightDir = vec2(cos(lightRadians), sin(lightRadians));
-            float bandSize = 1.0 / quantity;
-            float phaseShift = (cycleOffset + 0.055) / 10.0 + 0.5 / layerSizePixels.y;
+    vec4 compositeOver(vec4 under, vec4 top) {
+        return under * (1.0 - top.a) + top;
+    }
 
-            vec2 frame = turn(layerUv - 0.5, stripAngle) + 0.5;
-            frame.y += phaseShift;
+    vec4 premultiplied(vec4 colour) {
+        return vec4(colour.rgb * colour.a, colour.a);
+    }
 
-            float pixelStep = 1.0 / min(layerSizePixels.x, layerSizePixels.y);
-            float sideReach = pixelStep * 4.0 * max(1.0, verticalSize);
-            float edgeSoftness = pixelStep / quantity / verticalSize;
-            float baseEdge = strokeThickness / verticalSize * quantity / 20.0;
+    float heightOf(vec4 pixel) {
+        float value = verticalSizeMap == 0
+            ? pixel.a
+            : dot(pixel.rgb, vec3(0.2126, 0.7152, 0.0722));
+        return reverseOutput ? value : 1.0 - value;
+    }
 
-            vec4 accumulated = vec4(0.0);
-            for (float layerIndex = -1.0; layerIndex < verticalSize + 1.0; layerIndex += 1.0) {
-                float withinBand = mod(frame.y, bandSize);
-                vec2 stripPoint = frame;
-                stripPoint.y += bandSize * layerIndex - withinBand;
-                float bandFraction = withinBand / bandSize;
+    void main() {
+        if (blurPasses()) return;
+        float stripAngle = (tiltAngle + 180.0) * 0.0174532925;
+        float lightAngle = lightTilt * 0.0174532925;
+        vec2 lightDirection = vec2(cos(lightAngle), sin(lightAngle));
+        float bandSize = 1.0 / quantity;
+        float phaseShift = (cycleOffset + 0.055) / 10.0 + 0.5 / layerSizePixels.y;
+        vec2 frame = rotatePoint(layerUv - 0.5, stripAngle) + 0.5;
+        frame.y += phaseShift;
+        float pixelStep = 1.0 / min(layerSizePixels.x, layerSizePixels.y);
+        float sideReach = pixelStep * 4.0 * max(1.0, verticalSize);
+        float edgeSoftness = pixelStep / quantity / verticalSize;
+        float baseEdge = strokeThickness / verticalSize * quantity / 20.0;
+        float withinBand = mod(frame.y, bandSize);
+        float bandFraction = withinBand / bandSize;
 
-                stripPoint.y -= phaseShift;
-                vec2 samplePoint = turn(stripPoint - 0.5, -stripAngle) + 0.5;
-                float stripY = 1.0 - ((1.0 - bandFraction) + layerIndex) / verticalSize;
+        vec4 accumulated = vec4(0.0);
+        for (float bandIndex = -1.0; bandIndex < verticalSize + 1.0; bandIndex += 1.0) {
+            vec2 stripPoint = frame;
+            stripPoint.y += bandSize * bandIndex - withinBand - phaseShift;
+            vec2 samplePoint = rotatePoint(stripPoint - 0.5, -stripAngle) + 0.5;
+            float stripY = 1.0 - ((1.0 - bandFraction) + bandIndex) / verticalSize;
 
-                vec4 centrePx = sampleTexture(sourceLayer.image, toScreen(samplePoint));
-                vec4 leftPx = sampleTexture(blurFinalBuffer.image, toScreen(samplePoint + vec2(-sideReach, 0.0)));
-                vec4 rightPx = sampleTexture(blurFinalBuffer.image, toScreen(samplePoint + vec2(sideReach, 0.0)));
-                float centreH = heightOf(centrePx);
-                float leftH = heightOf(leftPx);
-                float rightH = heightOf(rightPx);
+            vec4 centrePixel = sampleTexture(sourceLayer.image, layerToScreen(samplePoint));
+            float centreHeight = heightOf(centrePixel);
+            float leftHeight = heightOf(sampleTexture(
+                blurFinalBuffer.image, layerToScreen(samplePoint + vec2(-sideReach, 0.0))));
+            float rightHeight = heightOf(sampleTexture(
+                blurFinalBuffer.image, layerToScreen(samplePoint + vec2(sideReach, 0.0))));
 
-                vec2 slopeVec = vec2(2.0 * sideReach, (rightH - leftH) * bandSize * verticalSize);
-                vec2 normal = normalize(vec2(slopeVec.y, -slopeVec.x));
-                float steepness = abs(slopeVec.y) / abs(slopeVec.x);
-                float edgeHalf = baseEdge * (1.0 + steepness * 0.5);
-                float edgeLine = smoothstep(centreH - edgeHalf - edgeSoftness, centreH - edgeHalf, stripY)
-                               * smoothstep(centreH + edgeHalf + edgeSoftness, centreH + edgeHalf, stripY);
+            vec2 slope = vec2(2.0 * sideReach,
+                              (rightHeight - leftHeight) * bandSize * verticalSize);
+            vec2 surfaceNormal = normalize(vec2(slope.y, -slope.x));
+            float steepness = abs(slope.y) / abs(slope.x);
+            float edgeHalf = baseEdge * (1.0 + steepness * 0.5);
+            float edgeLine = smoothstep(centreHeight - edgeHalf - edgeSoftness,
+                                        centreHeight - edgeHalf, stripY)
+                           * smoothstep(centreHeight + edgeHalf + edgeSoftness,
+                                        centreHeight + edgeHalf, stripY);
+            vec4 litEdge = saturate(mix(edgeColour,
+                                        compositeOver(edgeColour, premultiplied(lightColour)),
+                                        saturate(dot(surfaceNormal, lightDirection)))
+                                    * saturate(edgeLine));
 
-                vec4 litEdge = saturate(mix(edgeColour,
-                                            over(edgeColour, premultiply(lightColour)),
-                                            saturate(dot(normal, lightDir)))
-                                        * saturate(edgeLine));
-                float fillGate = smoothstep(centreH - 0.02, centreH + 0.01, stripY);
-                vec4 stripFill;
-                if (verticalSizeMap == 0) {
-                    stripFill = mix(over(centrePx, premultiply(colourSlot1)),
-                                    over(centrePx, premultiply(colourSlot2)), stripY) * fillGate;
-                } else {
-                    stripFill = mix(premultiply(colourSlot1), premultiply(colourSlot2), stripY) * fillGate;
-                }
-                if (limitToLayer) {
-                    stripFill *= centrePx.a;
-                    litEdge *= centrePx.a;
-                }
-                accumulated = over(accumulated, stripFill);
-                accumulated = over(accumulated, litEdge);
+            float fillGate = smoothstep(centreHeight - 0.02, centreHeight + 0.01, stripY);
+            vec4 stripFill;
+            if (verticalSizeMap == 0) {
+                stripFill = mix(compositeOver(centrePixel, premultiplied(colourSlot1)),
+                                compositeOver(centrePixel, premultiplied(colourSlot2)),
+                                stripY) * fillGate;
+            } else {
+                stripFill = mix(premultiplied(colourSlot1),
+                                premultiplied(colourSlot2), stripY) * fillGate;
             }
-            gl_FragColor = accumulated;
+            if (limitToLayer) {
+                stripFill *= centrePixel.a;
+                litEdge *= centrePixel.a;
+            }
+            accumulated = compositeOver(compositeOver(accumulated, stripFill), litEdge);
         }
+        gl_FragColor = accumulated;
+    }
     ]]></program>
 </effectDefinition>

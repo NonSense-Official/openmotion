@@ -5,52 +5,34 @@
     <media key="compositionLayer" sourceKind="composition" />
 </settings>
 <program programKind="fragment" precisionLevel="high"><![CDATA[
-        vec3 shadeToHsv(vec3 shade) {
-            float strongest = max(shade.r, max(shade.g, shade.b));
-            float weakest = min(shade.r, min(shade.g, shade.b));
-            float spread = strongest - weakest;
-            float hue = 0.0;
-            if (spread > 0.0) {
-                if (strongest == shade.r) {
-                    hue = mod((shade.g - shade.b) / spread, 6.0);
-                } else if (strongest == shade.g) {
-                    hue = (shade.b - shade.r) / spread + 2.0;
-                } else {
-                    hue = (shade.r - shade.g) / spread + 4.0;
-                }
-                hue /= 6.0;
-            }
-            float saturation = spread / (strongest + 1.0e-10);
-            return vec3(hue, saturation, strongest);
-        }
-        vec3 hsvToShade(vec3 hsv) {
-            float sectorPos = fract(hsv.x) * 6.0;
-            float chroma = hsv.z * hsv.y;
-            float rising = chroma * (1.0 - abs(mod(sectorPos, 2.0) - 1.0));
-            float floorValue = hsv.z - chroma;
-            vec3 picked;
-            if (sectorPos < 1.0) {
-                picked = vec3(chroma, rising, 0.0);
-            } else if (sectorPos < 2.0) {
-                picked = vec3(rising, chroma, 0.0);
-            } else if (sectorPos < 3.0) {
-                picked = vec3(0.0, chroma, rising);
-            } else if (sectorPos < 4.0) {
-                picked = vec3(0.0, rising, chroma);
-            } else if (sectorPos < 5.0) {
-                picked = vec3(rising, 0.0, chroma);
-            } else {
-                picked = vec3(chroma, 0.0, rising);
-            }
-            return picked + vec3(floorValue);
-        }
-        void main() {
-            vec4 foreground = sampleTexture(sourceLayer.image, screenUv);
-            vec4 backdrop = sampleTexture(compositionLayer.image, screenUv);
-            vec3 baseHsv = shadeToHsv(backdrop.rgb * foreground.a);
-            float borrowedSaturation = shadeToHsv(foreground.rgb).y;
-            vec3 combined = hsvToShade(vec3(baseHsv.x, borrowedSaturation, baseHsv.z));
-            gl_FragColor = vec4(combined, foreground.a);
-        }
-]]></program>
+
+    // Hue from the chroma plane angle; rebuilding uses the triangular
+    // wave each channel traces as hue turns.
+    vec3 rgbToHsv(vec3 rgb) {
+        float peak = max(rgb.r, max(rgb.g, rgb.b));
+        float floorValue = min(rgb.r, min(rgb.g, rgb.b));
+        float spread = peak - floorValue;
+        float hue = fract(atan(1.7320508 * (rgb.g - rgb.b),
+                               2.0 * rgb.r - rgb.g - rgb.b) / 6.2831853);
+        if (spread <= 0.0) hue = 0.0;
+        float saturation = peak <= 0.0 ? 0.0 : spread / peak;
+        return vec3(hue, saturation, peak);
+    }
+
+    vec3 hsvToRgb(vec3 hsv) {
+        vec3 wave = clamp(abs(fract(hsv.x + vec3(0.0, 0.6666667, 0.3333333))
+                              * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+        return hsv.z * mix(vec3(1.0), wave, hsv.y);
+    }
+
+    // Saturation: saturation from the layer, hue and value from the base.
+    void main() {
+        vec4 upper = sampleTexture(sourceLayer.image, screenUv);
+        vec3 base = sampleTexture(compositionLayer.image, screenUv).rgb * upper.a;
+        vec3 baseHsv = rgbToHsv(base);
+        float borrowedSaturation = rgbToHsv(upper.rgb).y;
+        vec3 combined = hsvToRgb(vec3(baseHsv.x, borrowedSaturation, baseHsv.z));
+        gl_FragColor = vec4(combined, upper.a);
+    }
+    ]]></program>
 </effectDefinition>

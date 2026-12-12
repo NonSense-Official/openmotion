@@ -16,25 +16,28 @@
         <numeric key="cycleOffset" value="0.0" minimum="0.0" maximum="1000.0" label="Cycle Offset" increment="0.01" marks="1,2,3,4,5" />
     </settings>
     <behavior language="javascript"><![CDATA[
-        function evaluateFrame(frame, layer, settings) {
-            const wave = (shiftPhase) => settings.waveAmount === 0
-                ? Math.sin((settings.repetitionRate * 2.0 + shiftPhase * 2.0) * 3.14159)
-                : motioncraftScript.triangle((settings.repetitionRate * 2.0 + shiftPhase * 2.0) / 2.0 + shiftPhase);
-            const primary = wave(settings.cycleOffset);
-            if (settings.heading === 1) {
-                layer.transform.location.z += settings.vectorMagnitude * primary;
-                return layer;
-            }
-            const directionValue = (90 - settings.tiltAngle) * Math.PI / 180;
-            layer.transform.location.x += Math.sin(directionValue) * settings.vectorMagnitude * primary;
-            layer.transform.location.y += Math.cos(directionValue) * settings.vectorMagnitude * primary;
-            if (settings.heading === 2) {
-                const companion = settings.waveAmount === 0
-                    ? wave(settings.cycleOffset + 0.25)
-                    : motioncraftScript.triangle((settings.repetitionRate * 2.0 + (settings.cycleOffset + 0.125) * 2.0) / 2.0 + settings.cycleOffset + 0.125);
-                layer.transform.location.z += settings.vectorMagnitude * companion;
-            }
-            return layer;
-        }
-    ]]></behavior>
+function evaluateFrame(frame, layer, settings) {
+  const cycles = settings.repetitionRate;
+  const offset = settings.cycleOffset;
+  const waveAt = (shift) => settings.waveAmount === 0
+    ? Math.sin((cycles + shift) * 2 * 3.14159)
+    : motioncraftScript.triangle(cycles + 2 * shift);
+  const place = layer.transform.location;
+  const primary = waveAt(offset) * settings.vectorMagnitude;
+  if (settings.heading === 1) {
+    place.z += primary;
+    return layer;
+  }
+  const heading = (90 - settings.tiltAngle) * Math.PI / 180;
+  place.x += Math.sin(heading) * primary;
+  place.y += Math.cos(heading) * primary;
+  if (settings.heading === 2) {
+    const companion = settings.waveAmount === 0
+      ? waveAt(offset + 0.25)
+      : motioncraftScript.triangle(cycles + 2 * offset + 0.25);
+    place.z += companion * settings.vectorMagnitude;
+  }
+  return layer;
+}
+]]></behavior>
 </effectDefinition>

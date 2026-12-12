@@ -29,41 +29,54 @@
     </settings>
     <program programKind="fragment" precisionLevel="high"><![CDATA[
         float channelValue(vec4 pixel, int which) {
-            if (which == 1) return pixel.r;
-            if (which == 2) return pixel.g;
-            if (which == 3) return pixel.b;
-            return dot(pixel.rgb, vec3(0.2126, 0.7152, 0.0722));
+            vec3 weights = vec3(0.2126, 0.7152, 0.0722);
+            if (which == 1) weights = vec3(1.0, 0.0, 0.0);
+            else if (which == 2) weights = vec3(0.0, 1.0, 0.0);
+            else if (which == 3) weights = vec3(0.0, 0.0, 1.0);
+            return dot(pixel.rgb, weights);
         }
+        vec4 finishShift(vec2 at, float ownAlpha) {
+            bool outside = at.x < 0.0 || at.x > 1.0
+                || at.y < 0.0 || at.y > 1.0;
+            if (edgeHandling == 2 && outside) return vec4(0.0);
+            vec2 wrapped = at;
+            if (edgeHandling == 1) {
+                wrapped = vec2(1.0)
+                    - abs(mod(at, vec2(2.0)) - vec2(1.0));
+            } else if (edgeHandling == 3) {
+                wrapped = fract(at);
+            }
+            vec4 shifted = sampleTexture(compositionLayer.image, wrapped);
+            return edgeHandling == 0 ? shifted : shifted * ownAlpha;
+        }
+
         void main() {
-            vec4 source = sampleTexture(sourceLayer.image, screenUv);
-            vec2 drive = vec2(channelValue(source, phiAngle), channelValue(source, rhoValue));
-            vec2 amounts = vec2(tiltAngle, insetOrOutset);
-            if (phiAngle < 0 || phiAngle > 3 || rhoValue < 0 || rhoValue > 3) amounts = vec2(0.0);
+            vec4 own = sampleTexture(sourceLayer.image, screenUv);
+            vec2 drive = vec2(channelValue(own, phiAngle),
+                channelValue(own, rhoValue));
             if (fromTheMiddle) drive = drive * 2.0 - 1.0;
-            if (reverseOutput) drive = 1.0 - drive;
-            vec2 polarShift = amounts * drive * source.a;
-            vec2 pivot = layerCenterUv - middlePoint / 1000.0 * vec2(-1.0, 1.0);
-            vec2 rel = screenUv - pivot;
+            if (reverseOutput) drive = vec2(1.0) - drive;
+            bool known = phiAngle >= 0 && phiAngle <= 3
+                && rhoValue >= 0 && rhoValue <= 3;
+            vec2 amounts = known ? vec2(tiltAngle, insetOrOutset)
+                : vec2(0.0);
+            vec2 polarPush = amounts * drive * own.a;
+            vec2 pivot = layerCenterUv
+                + middlePoint * vec2(0.001, -0.001);
             float squash = screenSizePixels.y / screenSizePixels.x;
-            rel.y *= squash;
-            float turn = polarShift.x * 0.0174533;
-            float cs = cos(turn);
-            float sn = sin(turn);
-            rel = vec2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
-            rel += normalize(rel) * (polarShift.y / length(screenSizePixels));
-            rel.y /= squash;
-            vec2 uv = rel + pivot;
-            if (edgeHandling == 0) {
-                gl_FragColor = sampleTexture(compositionLayer.image, uv);
-                return;
+            vec2 spoke = screenUv - pivot;
+            spoke.y *= squash;
+            float turn = polarPush.x * 0.0174533;
+            vec2 basis = vec2(cos(turn), sin(turn));
+            spoke = vec2(dot(spoke, vec2(basis.x, -basis.y)),
+                dot(spoke, vec2(basis.y, basis.x)));
+            float radius = sqrt(dot(spoke, spoke));
+            if (radius > 0.0) {
+                spoke += spoke / radius
+                    * (polarPush.y / length(screenSizePixels));
             }
-            if (edgeHandling == 2 && (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)) {
-                gl_FragColor = vec4(0.0);
-                return;
-            }
-            if (edgeHandling == 1) uv = 1.0 - abs(mod(uv, 2.0) - 1.0);
-            else if (edgeHandling == 3) uv = mod(uv, 1.0);
-            gl_FragColor = sampleTexture(compositionLayer.image, uv) * source.a;
+            spoke.y /= squash;
+            gl_FragColor = finishShift(pivot + spoke, own.a);
         }
-    ]]></program>
+]]></program>
 </effectDefinition>
