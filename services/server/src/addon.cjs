@@ -262,9 +262,16 @@ async function importViaAddon(id, url, project) {
 
 async function importFileViaAddon(id, text, filename, fallback) {
   if (!text) throw new Error("Import file is empty");
+  const startedAt = Date.now();
+  console.log(`[IMPORT] addon ${id} translating ${filename} (${text.length} chars)`);
   const result = await getAddonHandler(id, "importFile")
     .importFile({ text, filename: filename || "preset.xml", fallback: fallback || null });
-  return normalizeAddonResult(result);
+  const normalized = normalizeAddonResult(result);
+  console.log(
+    `[IMPORT] addon ${id} translated ${filename}: `
+    + `${normalized.project.layers.length} layers (${Date.now() - startedAt}ms)`,
+  );
+  return normalized;
 }
 
 function findImportFileAddonId() {

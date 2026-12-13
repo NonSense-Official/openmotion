@@ -23,10 +23,39 @@ export function initRuntimeScenePrepare(ctx) {
     }
   }
 
+  async function step(name, timeoutMs, work, onTimeout) {
+    const startedAt = Date.now();
+    runtime.appendLogMessage(`[SCENE] step start: ${name}`);
+    let timer = null;
+    try {
+      const result = await Promise.race([
+        work(),
+        new Promise((resolve) => {
+          timer = setTimeout(() => resolve('__timeout__'), timeoutMs);
+        }),
+      ]);
+      if (result === '__timeout__') {
+        runtime.appendLogMessage(
+          `[SCENE] step timeout after ${timeoutMs}ms, continuing: ${name}`,
+        );
+        if (onTimeout) onTimeout();
+      } else {
+        runtime.appendLogMessage(`[SCENE] step done: ${name} (${Date.now() - startedAt}ms)`);
+      }
+      return result;
+    } catch (error) {
+      runtime.appendLogMessage(`[SCENE] step failed: ${name}: ${error.message}`);
+      throw error;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   async function prepareScene() {
     const scene = runtime.activeScene;
+    runtime.appendLogMessage(`[SCENE] prepare start: "${scene.title}"`);
     runtime.collectSceneMediaEntries();
-    await runtime.preloadSceneMedia();
+    await step('preload media', 30000, () => runtime.preloadSceneMedia(), () => runtime.finishBusyTask('media'));
     runtime.groupStack = [];
     runtime.expandedGroupKeys.clear();
     runtime.appendLogMessage(`[SCENE] "${scene.title}" ${scene.width}x${scene.height} ${(scene.totalTime / 1000).toFixed(2)}s @ ${scene.fps}fps`);
@@ -38,26 +67,26 @@ export function initRuntimeScenePrepare(ctx) {
 
     const effectIds = [...runtime.collectEffectIds(scene, new Set())];
     runtime.appendLogMessage(`[SCENE] ${effectIds.length} unique effects used by this preset`);
-    await loadLibrary({
+    await step(`load ${effectIds.length} effects`, 60000, () => loadLibrary({
       kind: 'fx',
       heading: 'Preparing effect shader…',
       ids: effectIds,
       loadOne: (id) => runtime.fetchEffectDefinition(id),
       labelFor: (id) => String(id).split('.').pop(),
-    });
+    }), () => runtime.finishBusyTask('fx'));
 
     let shapeIds = [...runtime.collectShapeIds(scene, new Set())];
     try {
       const shapeIndex = await (await fetch('./shape-index.json')).json();
       shapeIds = [...new Set([...Object.keys(shapeIndex), ...shapeIds])];
     } catch {}
-    await loadLibrary({
+    await step(`load ${shapeIds.length} shapes`, 60000, () => loadLibrary({
       kind: 'shape',
       heading: 'Preparing built-in shapes…',
       ids: shapeIds,
       loadOne: (id) => runtime.fetchShapeDefinition(id),
       labelFor: (id) => id,
-    });
+    }), () => runtime.finishBusyTask('shape'));
 
     runtime.renderMediaSlots();
     runtime.renderAudioTrackRows();
@@ -85,8 +114,10 @@ export function initRuntimeScenePrepare(ctx) {
     runtime.isRenderLoopIdle = false;
     runtime.fitPreviewStage();
     const frameMs = Math.min(runtime.playheadTimeMs, scene.totalTime);
-    await runtime.renderEngine.prepareMedia(frameMs);
+    await step('prepare first frame media', 20000, () => runtime.renderEngine.prepareMedia(frameMs));
+    runtime.appendLogMessage(`[SCENE] render first frame at ${frameMs}ms`);
     runtime.renderEngine.renderAt(frameMs);
+    runtime.appendLogMessage('[SCENE] first frame rendered');
     runtime.fitPreviewStage();
     runtime.resolutionLabelEl.textContent = `${runtime.renderEngine.workWidth}x${runtime.renderEngine.workHeight} (canvas ${runtime.viewCanvasEl.width}x${runtime.viewCanvasEl.height})`;
     runtime.sizeScaleEl.value = 'auto';

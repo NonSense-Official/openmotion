@@ -80,6 +80,13 @@ function staticFilePath(pathname) {
 }
 
 async function handleRoute(req, res, pathname, query) {
+  const requestStartedAt = Date.now();
+  res.on("finish", () => {
+    console.log(
+      `[HTTP] ${req.method} ${pathname} -> ${res.statusCode} `
+      + `(${Date.now() - requestStartedAt}ms)`,
+    );
+  });
   if (pathname === "/project" || pathname.startsWith("/project/")) {
     const rest = pathname.replace(/^\/project(\/[A-Za-z0-9_-]{8,64})?/, "");
     if (/\.[a-z0-9]+$/i.test(rest)) pathname = rest.startsWith("/") ? rest : "/" + rest;
@@ -178,8 +185,13 @@ async function handleRoute(req, res, pathname, query) {
   }
 
   if (pathname === "/api/addon-import-file" && req.method === "POST") {
+    const importStartedAt = Date.now();
+    console.log(
+      `[IMPORT] request: addon=${query.get("addon")} name=${query.get("name")}`,
+    );
     try {
       const raw = await readBody(req, MAX_ZIP_BYTES);
+      console.log(`[IMPORT] body read: ${raw.length} bytes`);
       let text = raw.toString("utf8");
       let fallback = null;
       if ((req.headers["content-type"] || "").includes("application/json")) {
@@ -189,8 +201,16 @@ async function handleRoute(req, res, pathname, query) {
       }
       const result = await importFileViaAddon(
         query.get("addon"), text, query.get("name"), fallback);
+      console.log(
+        `[IMPORT] done: ${query.get("name")} -> `
+        + `${result.project.layers.length} layers (${Date.now() - importStartedAt}ms)`,
+      );
       return sendJson(res, 200, result);
     } catch (e) {
+      console.log(
+        `[IMPORT] failed: ${query.get("name")}: ${e.message} `
+        + `(${Date.now() - importStartedAt}ms)`,
+      );
       return sendJson(res, 400, { error: e.message || "Addon file import failed" });
     }
   }

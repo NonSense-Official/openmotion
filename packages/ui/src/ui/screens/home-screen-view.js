@@ -2,7 +2,12 @@ import { loadIntoEditor } from './home-navigation.js';
 import { loadHomeProjects } from './home-projects.js';
 import { openNewProjectModal } from './home-new-project.js';
 
+function importLog(message) {
+  console.log(`[IMPORT] ${message}`);
+}
+
 function setImportStatus(message, kind) {
+  importLog(message);
   const status = document.getElementById('mc-home-import-status');
   if (!status) return;
   status.textContent = message;
@@ -28,18 +33,27 @@ async function importFromHome(link, addonId = null) {
 
 async function importAddonFile(file, addonId) {
   if (!file) return;
-  setImportStatus(`Loading ${file.name}...`, 'info');
+  const startedAt = Date.now();
+  setImportStatus(`Reading ${file.name} (${file.size} bytes)...`, 'info');
   try {
+    const text = await file.text();
+    setImportStatus(`Translating ${file.name} (${text.length} chars)...`, 'info');
     const params = new URLSearchParams({ addon: addonId, name: file.name });
     const response = await fetch(`/api/addon-import-file?${params.toString()}`, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-      body: await file.text(),
+      body: text,
+      signal: AbortSignal.timeout(30000),
     });
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.project) {
       throw new Error(data?.error || `HTTP ${response.status}`);
     }
+    importLog(
+      `translated ${file.name}: ${data.project.layers.length} layers `
+      + `(${Date.now() - startedAt}ms)`,
+    );
+    setImportStatus(`Opening ${file.name} in editor...`, 'info');
     if (!window.MC?.loadPreset) return;
     const nativeFile = new File(
       [JSON.stringify(data.project)],
@@ -47,23 +61,30 @@ async function importAddonFile(file, addonId) {
       { type: 'application/json' },
     );
     await loadIntoEditor(nativeFile, 'Imported Preset');
+    importLog(`opened ${file.name} (${Date.now() - startedAt}ms total)`);
     const status = document.getElementById('mc-home-import-status');
     if (status) status.style.display = 'none';
   } catch (error) {
-    setImportStatus(`Failed to load: ${error.message}`, 'error');
+    const reason = error.name === 'TimeoutError'
+      ? 'translator did not answer within 30s'
+      : error.message;
+    setImportStatus(`Failed to load ${file.name}: ${reason}`, 'error');
   }
 }
 
 async function importXmlFile(file) {
   if (!file) return;
-  setImportStatus(`Loading ${file.name}...`, 'info');
+  const startedAt = Date.now();
+  setImportStatus(`Reading ${file.name} (${file.size} bytes)...`, 'info');
   try {
     if (!window.MC?.loadPreset) return;
+    setImportStatus(`Opening ${file.name} in editor...`, 'info');
     await loadIntoEditor(file, 'Imported Preset');
+    importLog(`opened ${file.name} (${Date.now() - startedAt}ms total)`);
     const status = document.getElementById('mc-home-import-status');
     if (status) status.style.display = 'none';
   } catch (error) {
-    setImportStatus(`Failed to load: ${error.message}`, 'error');
+    setImportStatus(`Failed to load ${file.name}: ${error.message}`, 'error');
   }
 }
 

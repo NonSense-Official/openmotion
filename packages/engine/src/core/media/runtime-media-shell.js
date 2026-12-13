@@ -51,10 +51,13 @@ export function initRuntimeMediaShell(ctx) {
   }
 
   function appendLog(message) {
-    ctx.logLines.push(message);
+    const stamp = new Date().toISOString().slice(11, 23);
+    const line = `[${stamp}] ${message}`;
+    ctx.logLines.push(line);
     if (ctx.logLines.length > 400) ctx.logLines.shift();
     ctx.logEl.textContent = ctx.logLines.join("\n");
     ctx.logEl.scrollTop = ctx.logEl.scrollHeight;
+    console.log(line);
   }
 
   byId("copyLogBtn")?.addEventListener("click", async (event) => {
@@ -121,7 +124,8 @@ export function initRuntimeMediaShell(ctx) {
   }
 
   function startBusyTask(key, label) {
-    ctx.busyTasks.set(key, { label, detail: "" });
+    ctx.busyTasks.set(key, { label, detail: "", startedAt: Date.now() });
+    appendLog(`[LOAD] start ${key}: ${label}`);
     renderBusyOverlay();
   }
 
@@ -132,14 +136,21 @@ export function initRuntimeMediaShell(ctx) {
     task.detail = detail;
     ctx.busyTasks.delete(key);
     ctx.busyTasks.set(key, task);
+    if (detail) appendLog(`[LOAD] ${key}: ${label} ${detail}`);
     renderBusyOverlay();
   }
 
   function finishBusyTask(key) {
+    const task = ctx.busyTasks.get(key);
+    if (task) {
+      const elapsed = Date.now() - (task.startedAt || Date.now());
+      appendLog(`[LOAD] done ${key}: ${task.label} (${elapsed}ms)`);
+    }
     if (ctx.busyTasks.delete(key)) renderBusyOverlay();
   }
 
   function showBusyError(error) {
+    appendLog(`[LOAD] error: ${error || "unknown error"}`);
     ctx.busyErrorText = String(error || "unknown error");
     if (ctx.playing) state.setPlaying(false);
     renderBusyOverlay();

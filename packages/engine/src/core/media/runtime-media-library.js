@@ -87,22 +87,32 @@ export function initRuntimeMediaLibrary(ctx) {
     return image;
   }
 
-  function waitMediaReady(name) {
+  function waitMediaReady(name, timeoutMs = 10000) {
     const element = getOrCreateMediaElement(name);
+    const startedAt = Date.now();
+    const done = (how) => {
+      appendLog(`[MEDIA] ${how} ${name} (${Date.now() - startedAt}ms)`);
+      return element;
+    };
     if (element.tagName === "VIDEO") {
-      if (element.readyState >= 1) return Promise.resolve(element);
+      if (element.readyState >= 1) return Promise.resolve(done("ready"));
+      if (element.error) return Promise.resolve(done("failed (already errored)"));
       return new Promise((resolve) => {
-        element.addEventListener("loadedmetadata", () => resolve(element), { once: true });
-        element.addEventListener("error", () => resolve(element), { once: true });
+        const timer = setTimeout(() => resolve(done("timeout, continuing without it")), timeoutMs);
+        const settle = (how) => { clearTimeout(timer); resolve(done(how)); };
+        element.addEventListener("loadedmetadata", () => settle("ready"), { once: true });
+        element.addEventListener("error", () => settle("failed"), { once: true });
       });
     }
-    if (element.complete && element.naturalWidth) return Promise.resolve(element);
+    if (element.complete && element.naturalWidth) return Promise.resolve(done("ready"));
+    // A broken image is complete with naturalWidth 0 and its error
+    // event already fired; waiting for load/error here hangs forever.
+    if (element.complete) return Promise.resolve(done("failed (already broken)"));
     return new Promise((resolve) => {
-      element.addEventListener("load", () => resolve(element), { once: true });
-      element.addEventListener("error", () => {
-        appendLog("[MEDIA] Failed to load " + name);
-        resolve(element);
-      }, { once: true });
+      const timer = setTimeout(() => resolve(done("timeout, continuing without it")), timeoutMs);
+      const settle = (how) => { clearTimeout(timer); resolve(done(how)); };
+      element.addEventListener("load", () => settle("ready"), { once: true });
+      element.addEventListener("error", () => settle("failed"), { once: true });
     });
   }
 

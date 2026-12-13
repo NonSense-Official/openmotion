@@ -78,6 +78,10 @@ export function initRuntimeSceneImportProject(ctx) {
         }
       }
 
+      runtime.appendLogMessage(
+        `[IMPORT] scene built: "${scene.title}" ${scene.layers.length} layers, `
+        + `${scene.media.length} media, ${scene.audio.length} audio`,
+      );
       runtime.setPlaying(false);
       runtime.activeScene = scene;
       runtime.selectedSceneFileIndex = selectedIndex >= 0 ? selectedIndex : runtime.selectedSceneFileIndex;
@@ -115,6 +119,10 @@ export function initRuntimeSceneImportProject(ctx) {
   async function importProjectFiles(files) {
     const list = [...files];
     if (!list.length) return;
+    const importStartedAt = Date.now();
+    runtime.appendLogMessage(
+      `[IMPORT] start: ${list.map((file) => `${file.name} (${file.size} bytes)`).join(', ')}`,
+    );
 
     runtime.startBusyTask('read', 'Reading project files…');
     const sceneFiles = [];
@@ -128,8 +136,13 @@ export function initRuntimeSceneImportProject(ctx) {
         runtime.updateBusyTask('read', 'Reading project files…', `${done}/${list.length} ${file.name}`);
         let text = '';
         try {
+          const readStartedAt = Date.now();
           text = await file.text();
+          runtime.appendLogMessage(
+            `[IMPORT] read ${file.name}: ${text.length} chars (${Date.now() - readStartedAt}ms)`,
+          );
         } catch (error) {
+          runtime.appendLogMessage(`[IMPORT] read failed ${file.name}: ${error.message}`);
           problems.push(`${file.name}: ${error.message}`);
           continue;
         }
@@ -146,8 +159,10 @@ export function initRuntimeSceneImportProject(ctx) {
               mime: asset.mimeType || '',
             })));
           }
+          runtime.appendLogMessage(`[IMPORT] native project: ${file.name}`);
           sceneFiles.push(entry);
         } else if (looksLikeExternalXml(text)) {
+          runtime.appendLogMessage(`[IMPORT] external preset, translating: ${file.name}`);
           // External preset documents only open through an installed
           // preset support addon; the core reads native documents.
           try {
@@ -156,8 +171,12 @@ export function initRuntimeSceneImportProject(ctx) {
               runtime.registerPackageMedia(translated.media);
             }
             entry = { name: translated.name, text: translated.text };
+            runtime.appendLogMessage(
+              `[IMPORT] translated ${file.name} -> ${translated.name} (${translated.text.length} chars)`,
+            );
             sceneFiles.push(entry);
           } catch (error) {
+            runtime.appendLogMessage(`[IMPORT] translate failed ${file.name}: ${error.message}`);
             problems.push(error.message);
           }
         } else {
@@ -195,7 +214,9 @@ export function initRuntimeSceneImportProject(ctx) {
     });
     if (bestIndex >= 0) runtime.importPickEl.value = String(bestIndex);
     runtime.appendLogMessage(`[IMPORT] ${sceneFiles.length} preset + ${groupFiles.length} group project files read.`);
+    runtime.appendLogMessage('[IMPORT] opening project in editor');
     await assembleScene(bestIndex, problems);
+    runtime.appendLogMessage(`[IMPORT] finished (${Date.now() - importStartedAt}ms total)`);
   }
   return { updateImportSummary, assembleScene, importProjectFiles };
 }

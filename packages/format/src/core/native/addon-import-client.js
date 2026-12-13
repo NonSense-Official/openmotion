@@ -35,7 +35,10 @@ export async function findImportFileAddon() {
 // Translate one external preset document through the installed addon.
 // Returns native project document text ready for sceneFromProjectText.
 export async function translateExternalProjectText(text, filename = '', fallback = null) {
+  const startedAt = Date.now();
+  console.log(`[IMPORT] translate start: ${filename} (${text.length} chars)`);
   const addon = await findImportFileAddon();
+  console.log(`[IMPORT] translate addon: ${addon ? addon.id : 'none installed'}`);
   if (!addon) {
     throw new Error(
       `${filename || 'project'}: external preset file. `
@@ -43,16 +46,35 @@ export async function translateExternalProjectText(text, filename = '', fallback
     );
   }
   const params = new URLSearchParams({ addon: addon.id, name: filename || 'preset.xml' });
-  const response = await fetch(`/api/addon-import-file?${params.toString()}`, {
-    method: 'POST',
-    headers: { 'Content-Type': fallback ? 'application/json' : 'text/plain; charset=utf-8' },
-    body: fallback ? JSON.stringify({ text, fallback }) : text,
-  });
+  let response;
+  try {
+    response = await fetch(`/api/addon-import-file?${params.toString()}`, {
+      method: 'POST',
+      headers: { 'Content-Type': fallback ? 'application/json' : 'text/plain; charset=utf-8' },
+      body: fallback ? JSON.stringify({ text, fallback }) : text,
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch (error) {
+    const reason = error.name === 'TimeoutError'
+      ? 'translator did not answer within 30s'
+      : error.message;
+    console.log(`[IMPORT] translate request failed: ${filename}: ${reason}`);
+    throw new Error(`${filename}: ${reason}`);
+  }
+  console.log(
+    `[IMPORT] translate response: HTTP ${response.status} (${Date.now() - startedAt}ms)`,
+  );
   let payload = null;
   try { payload = await response.json(); } catch { /* handled below */ }
   if (!response.ok || !payload || !payload.project) {
-    throw new Error((payload && payload.error) || `Addon import failed (HTTP ${response.status})`);
+    const reason = (payload && payload.error) || `Addon import failed (HTTP ${response.status})`;
+    console.log(`[IMPORT] translate failed: ${filename}: ${reason}`);
+    throw new Error(reason);
   }
+  console.log(
+    `[IMPORT] translate done: ${filename} -> ${payload.project.layers.length} layers `
+    + `(${Date.now() - startedAt}ms)`,
+  );
   return {
     text: JSON.stringify(payload.project),
     name: payload.projectName || filename.replace(/\.[^.]+$/, '') + '.json',
