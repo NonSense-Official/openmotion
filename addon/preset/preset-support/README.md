@@ -21,3 +21,7 @@ the button disappears again.
 - `handler.cjs` entry point called by the MotionCraft server
 - `src/translate.cjs` external preset XML to native document translator
 - `src/id-map.cjs` external effect/shape/parameter name tables
+
+## Trademark notice
+
+Alight Motion is a trademark of its respective owner. The name is used here only to identify file-format compatibility. This project is not affiliated with, endorsed by, or sponsored by Alight Motion.

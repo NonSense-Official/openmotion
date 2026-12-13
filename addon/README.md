@@ -15,8 +15,6 @@ codebase) and install it from the home page.
 - `preset/preset-support` - **Preset Support**: opens external preset
   XML files. MotionCraft itself only opens native project documents;
   this addon translates external presets into native projects.
-- `preset/alightlink` - **Support Alight Link**: opens shared preset
-  links, including alight.link, the same way.
 
 ## Writing an addon
 
@@ -45,3 +43,7 @@ Addons that serve package media also export
 Zip the addon folder with `manifest.json` at the zip root, then use
 **Install addon (.zip)** on the home page. Installed addons live in
 `addon/installed/<id>` and can be removed from the home page.
+
+## Trademark notice
+
+Alight Motion is a trademark of its respective owner. The name is used here only to identify file-format compatibility. This project is not affiliated with, endorsed by, or sponsored by Alight Motion.

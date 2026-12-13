@@ -12,8 +12,8 @@ physical layout does not leak into the editor. The project route is
 
 Projects use the native `motioncraft-project` v1 JSON format
 (`project.json`), and the core only opens native documents. External
-preset files and links enter through the bundled support addons in
-`addon/preset/` (Preset Support and Support Alight Link), the only
+preset files enter through the bundled support addon in
+`addon/preset/` (Preset Support), the only
 code that knows external schemas and identifier tables. Effect,
 shape, and thumbnail assets use semantic names taken from each
 definition's own title (`motioncraft.effect.<slug>`,

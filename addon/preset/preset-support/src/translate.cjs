@@ -1,719 +1,682 @@
 "use strict";
 
-// Preset support translator: external preset XML in, MotionCraft
-// native project document out. This is the only module that understands
-// the external schema: its element and attribute names, its effect and
-// shape identifiers, its parameter names, its media URI schemes, its
-// easing names, and its alpha-first hex colours. Everything it returns
-// is a native document, so the editor never sees the external schema.
+/*
+ * Preset translator for MotionCraft.
+ *
+ * Input is an external preset document (XML). Output is a native
+ * MotionCraft project document whose identifiers, parameter keys,
+ * media URIs, easings, and colours all use MotionCraft vocabulary.
+ * The identifier tables in id-map.cjs hold the name mapping.
+ * Implementation notes: addon/PROVENANCE.md.
+ */
 
-const {
-  EXTERNAL_EFFECT_IDS,
-  EXTERNAL_SHAPE_IDS,
-  EFFECT_KEY_MAPS,
-  SHAPE_KEY_MAPS,
-  GLOBAL_KEY_MAP,
-} = require('./id-map.cjs');
+const tables = require("./id-map.cjs");
 
-const NATIVE_PROJECT_FORMAT = 'motioncraft-project';
-const NATIVE_PROJECT_VERSION = 2;
-const NATIVE_MEDIA_SCHEME = 'motioncraft-media:';
+const FORMAT_TAG = "motioncraft-project";
+const FORMAT_REVISION = 2;
+const MEDIA_PREFIX = "motioncraft-media:";
 
-const componentCounts = { vec2: 2, vec3: 3, vec4: 4 };
+/* ------------------------------------------------------------------ */
+/* Small value helpers                                                 */
+/* ------------------------------------------------------------------ */
 
-function readNumberList(value) {
-  if (value == null) return [];
-  const numbers = [];
-  for (const piece of String(value).trim().split(/[,\s]+/)) {
+// "360,640,0" or "1 0.5" -> [360, 640, 0]; unparsable pieces drop out.
+function numericList(raw) {
+  if (raw == null) return [];
+  const out = [];
+  for (const piece of String(raw).trim().split(/[,\s]+/)) {
     const parsed = parseFloat(piece);
-    if (!Number.isNaN(parsed)) numbers.push(parsed);
+    if (!Number.isNaN(parsed)) out.push(parsed);
   }
-  return numbers;
+  return out;
 }
 
-// External documents write colours alpha-first (#AARRGGBB); MotionCraft
-// channels are [red, green, blue, alpha] regardless of source format.
-function readExternalHexColor(value) {
-  if (!value) return [0, 0, 0, 1];
-  let digits = String(value).trim().replace(/^#/, '');
-  if (digits.length === 3) digits = [...digits].map((digit) => digit + digit).join('');
-  if (digits.length === 6) digits = `ff${digits}`;
-  if (digits.length !== 8) return [0, 0, 0, 1];
-  const byteAt = (offset) => parseInt(digits.substr(offset, 2), 16) / 255;
-  return [byteAt(2), byteAt(4), byteAt(6), byteAt(0)];
+// External colours are written alpha-first (#AARRGGBB, or #RRGGBB /
+// #RGB without alpha). Native channels are [red, green, blue, alpha].
+function paintFromHex(raw) {
+  const fallbackPaint = [0, 0, 0, 1];
+  if (!raw) return fallbackPaint;
+  let hex = String(raw).trim().replace(/^#/, "");
+  if (hex.length === 3) hex = Array.from(hex, (ch) => ch + ch).join("");
+  if (hex.length === 6) hex = "ff" + hex;
+  if (hex.length !== 8) return fallbackPaint;
+  const channel = (at) => parseInt(hex.slice(at, at + 2), 16) / 255;
+  return [channel(2), channel(4), channel(6), channel(0)];
 }
 
-function fitVectorLength(values, wantedLength, fallback) {
-  const fitted = new Array(wantedLength);
-  for (let index = 0; index < wantedLength; index += 1) {
-    fitted[index] = values[index] !== undefined
-      ? values[index]
-      : fallback[index] !== undefined ? fallback[index] : 0;
+// Force a numeric list to an exact width, padding from a spare list
+// first and with zeroes after that.
+function padVector(values, width, spare) {
+  const out = new Array(width);
+  for (let i = 0; i < width; i += 1) {
+    out[i] = values[i] !== undefined
+      ? values[i]
+      : spare[i] !== undefined ? spare[i] : 0;
   }
-  return fitted;
+  return out;
 }
 
-function directChildren(parent, tagName) {
-  if (!parent || !parent.children) return [];
-  const found = [];
-  for (const child of parent.children) {
-    if (!tagName || child.tagName === tagName) found.push(child);
-  }
-  return found;
-}
-
-function nativeMediaUri(value) {
-  const text = String(value || '').trim();
-  if (!text) return '';
-  if (text.startsWith(NATIVE_MEDIA_SCHEME)) return text;
+// External media references carry a foreign scheme (for example a
+// package-local prefix). Native documents keep web/data/blob and
+// path-like references untouched and re-home everything else under
+// the native media scheme.
+function rewriteMediaUri(raw) {
+  const text = String(raw || "").trim();
+  if (!text || text.startsWith(MEDIA_PREFIX)) return text;
   if (/^(https?:|blob:|data:|\/|\.\/)/i.test(text)) return text;
-  const withoutScheme = text.replace(/^[a-z][a-z0-9+.-]*:(\/\/)?/i, '');
-  return NATIVE_MEDIA_SCHEME + withoutScheme;
+  return MEDIA_PREFIX + text.replace(/^[a-z][a-z0-9+.-]*:(\/\/)?/i, "");
 }
 
-const pathTokenPattern = /([MmLlHhVvCcSsQqTtAaZz])|(-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)/g;
+/* ------------------------------------------------------------------ */
+/* Identifier, parameter-key, and easing translation                   */
+/* ------------------------------------------------------------------ */
 
-function readPathCommands(pathData) {
-  const commands = [];
-  if (!pathData) return commands;
-  const tokens = [];
-  pathTokenPattern.lastIndex = 0;
-  let match = pathTokenPattern.exec(pathData);
-  while (match !== null) {
-    tokens.push(match[1] ? match[1] : parseFloat(match[2]));
-    match = pathTokenPattern.exec(pathData);
-  }
-  const argumentCounts = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7 };
-  let cursor = 0;
-  let currentCommand = null;
-  let previousKind = '';
-  let pointX = 0;
-  let pointY = 0;
-  let subpathX = 0;
-  let subpathY = 0;
-  let controlX = 0;
-  let controlY = 0;
-  const takeNumber = () => (typeof tokens[cursor] === 'number' ? tokens[cursor++] : 0);
-  const place = (relative, baseX, baseY, rawX, rawY) => [
-    relative ? baseX + rawX : rawX,
-    relative ? baseY + rawY : rawY
-  ];
-  const quadraticAsCubic = (quadX, quadY, endX, endY) => {
-    commands.push([
-      'C',
-      pointX + (2 / 3) * (quadX - pointX),
-      pointY + (2 / 3) * (quadY - pointY),
-      endX + (2 / 3) * (quadX - endX),
-      endY + (2 / 3) * (quadY - endY),
-      endX,
-      endY
-    ]);
-    controlX = quadX;
-    controlY = quadY;
-    pointX = endX;
-    pointY = endY;
-  };
-
-  while (cursor < tokens.length) {
-    if (typeof tokens[cursor] === 'string') {
-      currentCommand = tokens[cursor++];
-    } else if (currentCommand) {
-      if (currentCommand === 'M') currentCommand = 'L';
-      else if (currentCommand === 'm') currentCommand = 'l';
-    } else {
-      cursor += 1;
-      continue;
-    }
-    const kind = currentCommand.toUpperCase();
-    const relative = currentCommand !== kind;
-    if (kind === 'Z') {
-      commands.push(['Z']);
-      pointX = subpathX;
-      pointY = subpathY;
-      previousKind = 'Z';
-      continue;
-    }
-    const values = [];
-    for (let index = 0; index < (argumentCounts[kind] || 0); index += 1) {
-      values.push(takeNumber());
-    }
-
-    if (kind === 'M' || kind === 'L') {
-      [pointX, pointY] = place(relative, pointX, pointY, values[0], values[1]);
-      if (kind === 'M') {
-        subpathX = pointX;
-        subpathY = pointY;
-      }
-      commands.push([kind, pointX, pointY]);
-    } else if (kind === 'H') {
-      pointX = relative ? pointX + values[0] : values[0];
-      commands.push(['L', pointX, pointY]);
-    } else if (kind === 'V') {
-      pointY = relative ? pointY + values[0] : values[0];
-      commands.push(['L', pointX, pointY]);
-    } else if (kind === 'C' || kind === 'S') {
-      let firstX;
-      let firstY;
-      let secondX;
-      let secondY;
-      let endX;
-      let endY;
-      if (kind === 'C') {
-        [firstX, firstY] = place(relative, pointX, pointY, values[0], values[1]);
-        [secondX, secondY] = place(relative, pointX, pointY, values[2], values[3]);
-        [endX, endY] = place(relative, pointX, pointY, values[4], values[5]);
-      } else {
-        const reflected = previousKind === 'C' || previousKind === 'S';
-        firstX = reflected ? 2 * pointX - controlX : pointX;
-        firstY = reflected ? 2 * pointY - controlY : pointY;
-        [secondX, secondY] = place(relative, pointX, pointY, values[0], values[1]);
-        [endX, endY] = place(relative, pointX, pointY, values[2], values[3]);
-      }
-      commands.push(['C', firstX, firstY, secondX, secondY, endX, endY]);
-      controlX = secondX;
-      controlY = secondY;
-      pointX = endX;
-      pointY = endY;
-    } else if (kind === 'Q' || kind === 'T') {
-      let quadX;
-      let quadY;
-      let endX;
-      let endY;
-      if (kind === 'Q') {
-        [quadX, quadY] = place(relative, pointX, pointY, values[0], values[1]);
-        [endX, endY] = place(relative, pointX, pointY, values[2], values[3]);
-      } else {
-        const reflected = previousKind === 'Q' || previousKind === 'T';
-        quadX = reflected ? 2 * pointX - controlX : pointX;
-        quadY = reflected ? 2 * pointY - controlY : pointY;
-        [endX, endY] = place(relative, pointX, pointY, values[0], values[1]);
-      }
-      quadraticAsCubic(quadX, quadY, endX, endY);
-    } else if (kind === 'A') {
-      [pointX, pointY] = place(relative, pointX, pointY, values[5], values[6]);
-      commands.push(['L', pointX, pointY]);
-    }
-
-    previousKind = kind;
-    if (kind !== 'C' && kind !== 'S' && kind !== 'Q' && kind !== 'T') {
-      controlX = pointX;
-      controlY = pointY;
-    }
-  }
-  return commands;
-}
-
-function pathBounds(commands) {
-  let left = Infinity;
-  let top = Infinity;
-  let right = -Infinity;
-  let bottom = -Infinity;
-  let pointX = 0;
-  let pointY = 0;
-  const widen = (x, y) => {
-    if (x < left) left = x;
-    if (x > right) right = x;
-    if (y < top) top = y;
-    if (y > bottom) bottom = y;
-  };
-  for (const command of commands) {
-    if (command[0] === 'M' || command[0] === 'L') {
-      widen(command[1], command[2]);
-      pointX = command[1];
-      pointY = command[2];
-    } else if (command[0] === 'C') {
-      for (let sample = 0; sample <= 16; sample += 1) {
-        const t = sample / 16;
-        const rest = 1 - t;
-        const x = rest * rest * rest * pointX
-          + 3 * rest * rest * t * command[1]
-          + 3 * rest * t * t * command[3]
-          + t * t * t * command[5];
-        const y = rest * rest * rest * pointY
-          + 3 * rest * rest * t * command[2]
-          + 3 * rest * t * t * command[4]
-          + t * t * t * command[6];
-        widen(x, y);
-      }
-      pointX = command[5];
-      pointY = command[6];
-    }
-  }
-  if (!(left <= right)) {
-    return { minX: 0, minY: 0, maxX: 0, maxY: 0, cx: 0, cy: 0, hx: 1, hy: 1, w: 2, h: 2 };
-  }
-  const width = right - left;
-  const height = bottom - top;
-  return {
-    minX: left,
-    minY: top,
-    maxX: right,
-    maxY: bottom,
-    cx: (left + right) / 2,
-    cy: (top + bottom) / 2,
-    hx: width / 2,
-    hy: height / 2,
-    w: width,
-    h: height
-  };
-}
-
-function readPathElement(element) {
-  const commands = readPathCommands(element.getAttribute('d'));
-  return { commands, bounds: pathBounds(commands) };
-}
-
-function readStrokeElement(element) {
-  const colorElement = directChildren(element, 'color')[0];
-  const sizeElement = directChildren(element, 'size')[0];
-  return {
-    enabled: element.getAttribute('enabled') !== 'false',
-    direction: element.getAttribute('direction') || 'centered',
-    cap: element.getAttribute('cap') || 'round',
-    endSize: parseFloat(element.getAttribute('end-size')) || 1,
-    color: readExternalHexColor(colorElement ? colorElement.getAttribute('value') : null),
-    size: parseFloat(sizeElement ? sizeElement.getAttribute('value') : '') || 0
-  };
-}
-
-
-const LAYER_TAGS = new Set([
-  'shape', 'embedScene', 'group', 'text', 'nullobj', 'camera', 'audio',
-  'drawing',
-]);
-const TAG_TO_KIND = {
-  shape: 'shape',
-  embedScene: 'composition',
-  group: 'group',
-  text: 'text',
-  nullobj: 'null',
-  camera: 'camera',
-  audio: 'audio',
-  drawing: 'drawing',
-};
-const PROPERTY_COMPONENT_COUNTS = {
-  ...componentCounts,
-  point: 2,
-  size: 2,
-  offset: 2,
-};
-
-// --- identifier and easing mapping ---------------------------------------
-
-function slugify(value) {
-  return String(value || '')
+function slugOf(text) {
+  const slug = String(text || "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'unknown';
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "unknown";
 }
 
-function lookupId(table, alias) {
-  if (!alias) return null;
-  if (table[alias]) return table[alias];
-  const parts = alias.split('.');
-  for (let start = 1; start < parts.length; start += 1) {
-    const suffix = parts.slice(start).join('.');
+// A table may key an entry by a short alias while documents spell the
+// identifier with extra dotted prefixes, so progressively shorter
+// dotted suffixes are tried as well.
+function tableLookup(table, candidate) {
+  if (!candidate) return null;
+  if (table[candidate]) return table[candidate];
+  const segments = candidate.split(".");
+  for (let cut = 1; cut < segments.length; cut += 1) {
+    const suffix = segments.slice(cut).join(".");
     if (table[suffix]) return table[suffix];
   }
   return null;
 }
 
-function mapExternalEffectId(value) {
-  const text = String(value || '').trim();
-  if (!text) return '';
-  if (EXTERNAL_EFFECT_IDS[text]) return EXTERNAL_EFFECT_IDS[text];
+function resolveEffectId(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return "";
+  const effectTable = tables.EXTERNAL_EFFECT_IDS;
+  if (effectTable[text]) return effectTable[text];
   if (/^motioncraft\.effect\.[a-z]/.test(text)) return text;
-  const alias = text.replace(/^com\.[^.]+\./, '');
-  const mapped = lookupId(EXTERNAL_EFFECT_IDS, alias)
-    || lookupId(EXTERNAL_EFFECT_IDS, text);
-  if (mapped) return mapped;
-  return `motioncraft.effect.unknown-${slugify(text.split('.').pop())}`;
+  const stripped = text.replace(/^com\.[^.]+\./, "");
+  const hit = tableLookup(effectTable, stripped) || tableLookup(effectTable, text);
+  if (hit) return hit;
+  return "motioncraft.effect.unknown-" + slugOf(text.split(".").pop());
 }
 
-function mapExternalShapeId(value) {
-  const text = String(value || '').trim();
-  if (!text || text === 'vector') return text;
-  if (EXTERNAL_SHAPE_IDS[text]) return EXTERNAL_SHAPE_IDS[text];
+function resolveShapeId(raw) {
+  const text = String(raw || "").trim();
+  if (!text || text === "vector") return text;
+  const shapeTable = tables.EXTERNAL_SHAPE_IDS;
+  if (shapeTable[text]) return shapeTable[text];
   if (/^motioncraft\.shape\.[a-z]/.test(text)) return text;
-  const alias = text
-    .replace(/^\./, '')
-    .replace(/^com\.[^.]+\.shapes\./, '')
-    .replace(/^shapes\./, '');
-  const mapped = lookupId(EXTERNAL_SHAPE_IDS, alias)
-    || lookupId(EXTERNAL_SHAPE_IDS, text.replace(/^\./, ''));
-  if (mapped) return mapped;
-  return `motioncraft.shape.unknown-${slugify(alias.split('.').pop())}`;
+  const stripped = text
+    .replace(/^\./, "")
+    .replace(/^com\.[^.]+\.shapes\./, "")
+    .replace(/^shapes\./, "");
+  const hit = tableLookup(shapeTable, stripped)
+    || tableLookup(shapeTable, text.replace(/^\./, ""));
+  if (hit) return hit;
+  return "motioncraft.shape.unknown-" + slugOf(stripped.split(".").pop());
 }
 
-// External parameter names become the label-synced MotionCraft keys of
-// the owning effect or shape; names the definition does not declare
-// fall back to the unambiguous global table.
-function mapExternalSettingKey(value, ownerId) {
-  const text = String(value || '');
-  const perOwner = (EFFECT_KEY_MAPS[ownerId] || SHAPE_KEY_MAPS[ownerId] || {});
-  return perOwner[text] || GLOBAL_KEY_MAP[text] || text;
+// Parameter names are owned by an effect or a shape definition; the
+// owner's table wins, then a shared table for unambiguous names, then
+// the name passes through unchanged.
+function resolveSettingKey(raw, ownerId) {
+  const text = String(raw || "");
+  const owned = tables.EFFECT_KEY_MAPS[ownerId]
+    || tables.SHAPE_KEY_MAPS[ownerId]
+    || {};
+  return owned[text] || tables.GLOBAL_KEY_MAP[text] || text;
 }
 
-const EASING_NAME_MAP = {
-  cubicBezier: 'bezier',
-  elastic: 'spring',
-  cyclic: 'cycle',
-  bounce: 'bounce',
-  'bounce-reverse': 'bounce-reverse',
-  step: 'steps',
-  elasticStep: 'spring-steps',
-  random: 'noise',
-  linear: 'linear',
-  none: 'linear',
-  bezier: 'bezier',
-  spring: 'spring',
-  'spring-reverse': 'spring-reverse',
-  cycle: 'cycle',
-  steps: 'steps',
-  'spring-steps': 'spring-steps',
-  noise: 'noise',
-};
+const EASING_ALIASES = new Map(Object.entries({
+  cubicBezier: "bezier",
+  bezier: "bezier",
+  elastic: "spring",
+  spring: "spring",
+  "spring-reverse": "spring-reverse",
+  elasticStep: "spring-steps",
+  "spring-steps": "spring-steps",
+  cyclic: "cycle",
+  cycle: "cycle",
+  bounce: "bounce",
+  "bounce-reverse": "bounce-reverse",
+  step: "steps",
+  steps: "steps",
+  random: "noise",
+  noise: "noise",
+  linear: "linear",
+  none: "linear",
+}));
 
-function mapExternalEasing(value) {
-  if (!value) return null;
-  const words = String(value).trim().split(/\s+/).filter(Boolean);
+// Easing strings are "<kind> <numbers...>", optionally prefixed with
+// "local" and/or "reverse". Reversing means 1 - base(1 - t): spring
+// and bounce have dedicated native reverse kinds, a reversed bezier
+// is the same curve with mirrored handles, and every other kind
+// keeps an explicit "reverse" marker for the native curve reader.
+function resolveEasing(raw) {
+  if (!raw) return null;
+  const words = String(raw).trim().split(/\s+/).filter(Boolean);
   if (!words.length) return null;
-  const local = words[0] === 'local';
-  const rest = local ? words.slice(1) : words;
-  let name;
+
+  const isLocal = words[0] === "local";
+  const body = isLocal ? words.slice(1) : words;
+  const isReversed = body[0] === "reverse";
+
+  let kind;
   let params;
-  if (rest[0] === 'reverse' && (rest[1] === 'elastic' || rest[1] === 'bounce')) {
-    name = rest[1] === 'elastic' ? 'spring-reverse' : 'bounce-reverse';
-    params = rest.slice(2);
-  } else if (rest[0] === 'reverse') {
-    name = EASING_NAME_MAP[rest[1]];
-    params = rest.slice(2);
+  if (isReversed && (body[1] === "elastic" || body[1] === "bounce")) {
+    kind = body[1] === "elastic" ? "spring-reverse" : "bounce-reverse";
+    params = body.slice(2);
+  } else if (isReversed) {
+    kind = EASING_ALIASES.get(body[1]);
+    params = body.slice(2);
   } else {
-    name = EASING_NAME_MAP[rest[0]];
-    params = rest.slice(1);
+    kind = EASING_ALIASES.get(body[0]);
+    params = body.slice(1);
   }
-  if (!name) return 'linear';
+  if (!kind) return "linear";
+
   const numbers = params.filter((token) => Number.isFinite(parseFloat(token)));
-  const reversed = rest[0] === 'reverse';
-  // A reversed easing is 1 - base(1 - t). Elastic and bounce have
-  // dedicated native reverse names (handled above); a reversed cubic
-  // bezier is the same curve with mirrored handles; every other kind
-  // keeps an explicit reverse prefix the native curve reader applies.
-  if (reversed && name === 'bezier' && numbers.length >= 4) {
+  const head = isLocal ? "local" : "";
+  const assemble = (parts) => parts.filter((part) => Boolean(part)).join(" ");
+
+  if (isReversed && kind === "bezier" && numbers.length >= 4) {
     const [x1, y1, x2, y2] = numbers.map(parseFloat);
     const mirrored = [1 - x2, 1 - y2, 1 - x1, 1 - y1, ...numbers.slice(4)];
-    return [local ? 'local' : '', name, ...mirrored].filter(Boolean).join(' ');
+    return assemble([head, kind, ...mirrored]);
   }
-  if (reversed && name !== 'spring-reverse' && name !== 'bounce-reverse'
-      && name !== 'linear') {
-    return [local ? 'local' : '', 'reverse', name, ...numbers]
-      .filter(Boolean).join(' ');
+  if (isReversed && kind !== "spring-reverse" && kind !== "bounce-reverse"
+      && kind !== "linear") {
+    return assemble([head, "reverse", kind, ...numbers]);
   }
-  return [local ? 'local' : '', name, ...numbers].filter(Boolean).join(' ');
+  return assemble([head, kind, ...numbers]);
 }
 
-// --- minimal XML reader ---------------------------------------------------
-// Enough for project documents: elements, attributes, text, CDATA,
-// comments, and processing instructions. Works in the browser and Node.
+/* ------------------------------------------------------------------ */
+/* Minimal XML reader                                                  */
+/*                                                                     */
+/* Project documents only need elements, attributes, text, CDATA,     */
+/* comments, and processing instructions. This reader covers that     */
+/* subset with no dependencies, in Node and in the browser alike.     */
+/* ------------------------------------------------------------------ */
 
-function decodeEntities(text) {
+function unescapeMarkup(text) {
   return String(text)
     .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
     .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
 }
 
-function createNode(tagName, attributes) {
-  return {
-    tagName,
-    attributes,
-    children: [],
-    textParts: [],
-    get textContent() {
-      return this.textParts.join('')
-        + this.children.map((child) => child.textContent).join('');
-    },
-    getAttribute(name) {
-      return Object.prototype.hasOwnProperty.call(this.attributes, name)
-        ? this.attributes[name]
-        : null;
-    },
-  };
+class MarkupNode {
+  constructor(name, attrs) {
+    this.name = name;
+    this.attrs = attrs;
+    this.kids = [];
+    this.chunks = [];
+  }
+
+  attr(key) {
+    return Object.prototype.hasOwnProperty.call(this.attrs, key)
+      ? this.attrs[key]
+      : null;
+  }
+
+  // Own text first, then each child's text in document order.
+  get text() {
+    let out = this.chunks.join("");
+    for (const kid of this.kids) out += kid.text;
+    return out;
+  }
+
+  named(tag) {
+    return this.kids.filter((kid) => kid.name === tag);
+  }
+
+  firstNamed(tag) {
+    return this.kids.find((kid) => kid.name === tag) || null;
+  }
 }
 
-function parseXmlDocument(xmlText) {
-  const text = String(xmlText || '');
-  const root = createNode('#document', {});
-  const stack = [root];
-  let index = 0;
-  const top = () => stack[stack.length - 1];
+function parseMarkup(source) {
+  const text = String(source || "");
+  const root = new MarkupNode("#document", Object.create(null));
+  const openStack = [root];
+  const innermost = () => openStack[openStack.length - 1];
+  let cursor = 0;
 
-  while (index < text.length) {
-    const open = text.indexOf('<', index);
-    if (open === -1) {
-      top().textParts.push(decodeEntities(text.slice(index)));
+  while (cursor < text.length) {
+    const bracket = text.indexOf("<", cursor);
+    if (bracket === -1) {
+      innermost().chunks.push(unescapeMarkup(text.slice(cursor)));
       break;
     }
-    if (open > index) top().textParts.push(decodeEntities(text.slice(index, open)));
+    if (bracket > cursor) {
+      innermost().chunks.push(unescapeMarkup(text.slice(cursor, bracket)));
+    }
 
-    if (text.startsWith('<!--', open)) {
-      const end = text.indexOf('-->', open + 4);
-      index = end === -1 ? text.length : end + 3;
+    // Comments, CDATA sections, and declarations / instructions.
+    const skipPast = (closer, from) => {
+      const end = text.indexOf(closer, from);
+      return end === -1 ? text.length : end + closer.length;
+    };
+    if (text.startsWith("<!--", bracket)) {
+      cursor = skipPast("-->", bracket + 4);
       continue;
     }
-    if (text.startsWith('<![CDATA[', open)) {
-      const end = text.indexOf(']]>', open + 9);
-      top().textParts.push(text.slice(open + 9, end === -1 ? text.length : end));
-      index = end === -1 ? text.length : end + 3;
+    if (text.startsWith("<![CDATA[", bracket)) {
+      const end = text.indexOf("]]>", bracket + 9);
+      innermost().chunks.push(text.slice(bracket + 9, end === -1 ? text.length : end));
+      cursor = end === -1 ? text.length : end + 3;
       continue;
     }
-    if (text.startsWith('<?', open) || text.startsWith('<!', open)) {
-      const end = text.indexOf('>', open + 2);
-      index = end === -1 ? text.length : end + 1;
+    if (text.startsWith("<?", bracket) || text.startsWith("<!", bracket)) {
+      cursor = skipPast(">", bracket + 2);
       continue;
     }
-    if (text.startsWith('</', open)) {
-      const end = text.indexOf('>', open + 2);
-      if (end === -1) break;
-      const tagName = text.slice(open + 2, end).trim();
-      for (let depth = stack.length - 1; depth > 0; depth -= 1) {
-        if (stack[depth].tagName === tagName) {
-          stack.length = depth;
+
+    const tagEnd = text.indexOf(">", bracket + 1);
+    if (tagEnd === -1) break;
+
+    if (text.startsWith("</", bracket)) {
+      const closing = text.slice(bracket + 2, tagEnd).trim();
+      // Unwind to the matching open element, tolerating stray closers.
+      for (let depth = openStack.length - 1; depth > 0; depth -= 1) {
+        if (openStack[depth].name === closing) {
+          openStack.length = depth;
           break;
         }
       }
-      index = end + 1;
+      cursor = tagEnd + 1;
       continue;
     }
 
-    const end = text.indexOf('>', open + 1);
-    if (end === -1) break;
-    let inner = text.slice(open + 1, end);
+    let inner = text.slice(bracket + 1, tagEnd);
     const selfClosing = /\/\s*$/.test(inner);
-    if (selfClosing) inner = inner.replace(/\/\s*$/, '');
+    if (selfClosing) inner = inner.replace(/\/\s*$/, "");
     const nameMatch = inner.match(/^\s*([^\s/>]+)/);
     if (!nameMatch) {
-      index = end + 1;
+      cursor = tagEnd + 1;
       continue;
     }
-    const attributes = {};
-    const attributePattern = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-    let attributeMatch;
-    while ((attributeMatch = attributePattern.exec(inner)) !== null) {
-      attributes[attributeMatch[1]] = decodeEntities(
-        attributeMatch[2] !== undefined ? attributeMatch[2] : attributeMatch[3],
-      );
+    const attrs = Object.create(null);
+    for (const m of inner.matchAll(/([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+      attrs[m[1]] = unescapeMarkup(m[2] !== undefined ? m[2] : m[3]);
     }
-    const node = createNode(nameMatch[1], attributes);
-    top().children.push(node);
-    if (!selfClosing) stack.push(node);
-    index = end + 1;
+    const node = new MarkupNode(nameMatch[1], attrs);
+    innermost().kids.push(node);
+    if (!selfClosing) openStack.push(node);
+    cursor = tagEnd + 1;
   }
   return root;
 }
 
-function findFirst(node, tagName) {
+function findDescendant(node, tag) {
   if (!node) return null;
-  if (node.tagName === tagName) return node;
-  for (const child of node.children || []) {
-    const found = findFirst(child, tagName);
-    if (found) return found;
+  if (node.name === tag) return node;
+  for (const kid of node.kids) {
+    const hit = findDescendant(kid, tag);
+    if (hit) return hit;
   }
   return null;
 }
 
-function looksLikeExternalProject(text) {
-  return /<scene[\s>]|<element[\s>]/.test(String(text || ''));
+function sniffExternalProject(text) {
+  return /<scene[\s>]|<element[\s>]/.test(String(text || ""));
 }
 
-// --- external document to native document --------------------------------
+/* ------------------------------------------------------------------ */
+/* SVG-style path data -> absolute native commands                     */
+/*                                                                     */
+/* Only M, L, C, and Z survive: H/V become lines, quadratic curves    */
+/* are raised to cubics, smooth curves reflect the previous control   */
+/* point, arcs collapse to a line to their endpoint, and every        */
+/* coordinate is made absolute.                                       */
+/* ------------------------------------------------------------------ */
 
-function attrText(node, name, fallback = '') {
-  const value = node.getAttribute(name);
+function tracePath(pathData) {
+  const commands = [];
+  if (!pathData) return commands;
+
+  const tokens = [];
+  const tokenPattern = /([MmLlHhVvCcSsQqTtAaZz])|(-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)/g;
+  for (const m of String(pathData).matchAll(tokenPattern)) {
+    tokens.push(m[1] ? m[1] : parseFloat(m[2]));
+  }
+
+  const arity = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7 };
+  let at = 0;
+  let pending = null;
+  let previousKind = "";
+  let pen = { x: 0, y: 0 };
+  let subpathStart = { x: 0, y: 0 };
+  let lastControl = { x: 0, y: 0 };
+
+  const nextNumber = () => (typeof tokens[at] === "number" ? tokens[at++] : 0);
+  const absolute = (relative, rawX, rawY) => (relative
+    ? { x: pen.x + rawX, y: pen.y + rawY }
+    : { x: rawX, y: rawY });
+
+  while (at < tokens.length) {
+    if (typeof tokens[at] === "string") {
+      pending = tokens[at++];
+    } else if (pending) {
+      // Repeated argument groups reuse the command; a repeated move
+      // degrades into line segments, per the path grammar.
+      if (pending === "M") pending = "L";
+      else if (pending === "m") pending = "l";
+    } else {
+      at += 1;
+      continue;
+    }
+
+    const kind = pending.toUpperCase();
+    const relative = pending !== kind;
+
+    if (kind === "Z") {
+      commands.push(["Z"]);
+      pen = { ...subpathStart };
+      previousKind = "Z";
+      continue;
+    }
+
+    const args = [];
+    for (let i = 0; i < (arity[kind] || 0); i += 1) args.push(nextNumber());
+
+    switch (kind) {
+      case "M":
+      case "L": {
+        pen = absolute(relative, args[0], args[1]);
+        if (kind === "M") subpathStart = { ...pen };
+        commands.push([kind, pen.x, pen.y]);
+        break;
+      }
+      case "H": {
+        pen = { x: relative ? pen.x + args[0] : args[0], y: pen.y };
+        commands.push(["L", pen.x, pen.y]);
+        break;
+      }
+      case "V": {
+        pen = { x: pen.x, y: relative ? pen.y + args[0] : args[0] };
+        commands.push(["L", pen.x, pen.y]);
+        break;
+      }
+      case "C":
+      case "S": {
+        let first;
+        let second;
+        let end;
+        if (kind === "C") {
+          first = absolute(relative, args[0], args[1]);
+          second = absolute(relative, args[2], args[3]);
+          end = absolute(relative, args[4], args[5]);
+        } else {
+          const smooth = previousKind === "C" || previousKind === "S";
+          first = smooth
+            ? { x: 2 * pen.x - lastControl.x, y: 2 * pen.y - lastControl.y }
+            : { ...pen };
+          second = absolute(relative, args[0], args[1]);
+          end = absolute(relative, args[2], args[3]);
+        }
+        commands.push(["C", first.x, first.y, second.x, second.y, end.x, end.y]);
+        lastControl = second;
+        pen = end;
+        break;
+      }
+      case "Q":
+      case "T": {
+        let quad;
+        let end;
+        if (kind === "Q") {
+          quad = absolute(relative, args[0], args[1]);
+          end = absolute(relative, args[2], args[3]);
+        } else {
+          const smooth = previousKind === "Q" || previousKind === "T";
+          quad = smooth
+            ? { x: 2 * pen.x - lastControl.x, y: 2 * pen.y - lastControl.y }
+            : { ...pen };
+          end = absolute(relative, args[0], args[1]);
+        }
+        // Degree elevation: cubic handles sit two thirds of the way
+        // from each endpoint toward the quadratic control point.
+        commands.push([
+          "C",
+          pen.x + (2 / 3) * (quad.x - pen.x),
+          pen.y + (2 / 3) * (quad.y - pen.y),
+          end.x + (2 / 3) * (quad.x - end.x),
+          end.y + (2 / 3) * (quad.y - end.y),
+          end.x,
+          end.y,
+        ]);
+        lastControl = quad;
+        pen = end;
+        break;
+      }
+      case "A": {
+        pen = absolute(relative, args[5], args[6]);
+        commands.push(["L", pen.x, pen.y]);
+        break;
+      }
+      default:
+        break;
+    }
+
+    previousKind = kind;
+    if (kind !== "C" && kind !== "S" && kind !== "Q" && kind !== "T") {
+      lastControl = { ...pen };
+    }
+  }
+  return commands;
+}
+
+/* ------------------------------------------------------------------ */
+/* Attribute accessors                                                 */
+/* ------------------------------------------------------------------ */
+
+function textAttr(node, key, fallback = "") {
+  const value = node.attr(key);
   return value == null ? fallback : value;
 }
 
-function attrNumber(node, name, fallback = 0) {
-  const value = parseFloat(node.getAttribute(name));
+function numberAttr(node, key, fallback = 0) {
+  const value = parseFloat(node.attr(key));
   return Number.isFinite(value) ? value : fallback;
 }
 
-function firstChild(node, tagName) {
-  return directChildren(node, tagName)[0] || null;
-}
-
-function childValueNumber(node, tagName, fallback) {
-  const child = firstChild(node, tagName);
+// Numeric "value" attribute of a named child element.
+function childValue(node, tag, fallback) {
+  const child = node.firstNamed(tag);
   if (!child) return fallback;
-  const value = parseFloat(child.getAttribute('value'));
+  const value = parseFloat(child.attr("value"));
   return Number.isFinite(value) ? value : fallback;
 }
 
-function channelFromNode(node, componentCount = 1, fallback = [0], layerDurationSeconds = 0) {
-  const frames = directChildren(node, 'kf')
-    .map((frameNode) => {
-      const time = parseFloat(frameNode.getAttribute('t'));
-      if (Number.isNaN(time)) return null;
-      const values = readNumberList(frameNode.getAttribute('v'));
-      const entry = {
-        time: time * layerDurationSeconds,
-        value: fitVectorLength(
-          values.length ? values : [0],
-          componentCount,
-          fallback,
-        ),
-      };
-      const easing = mapExternalEasing(frameNode.getAttribute('e'));
-      if (easing) entry.easing = easing;
-      const smoothing = frameNode.getAttribute('s');
-      if (smoothing && smoothing !== 'none') entry.smoothing = smoothing;
-      return entry;
-    })
-    .filter(Boolean)
-    .sort((a, b) => a.time - b.time);
-  const declared = readNumberList(node.getAttribute('value'));
-  const starting = declared.length
+/* ------------------------------------------------------------------ */
+/* Animated channels                                                   */
+/*                                                                     */
+/* A channel element carries a resting "value" plus optional <kf>     */
+/* children. External keyframe time t is a fraction of the layer      */
+/* span; native keyframe time is layer-relative seconds.              */
+/* ------------------------------------------------------------------ */
+
+function readFrames(node, spanSeconds, decodeValue) {
+  const frames = [];
+  for (const frameNode of node.named("kf")) {
+    const fraction = parseFloat(frameNode.attr("t"));
+    if (Number.isNaN(fraction)) continue;
+    const frame = {
+      time: fraction * spanSeconds,
+      value: decodeValue(frameNode.attr("v")),
+    };
+    const easing = resolveEasing(frameNode.attr("e"));
+    if (easing) frame.easing = easing;
+    const smoothing = frameNode.attr("s");
+    if (smoothing && smoothing !== "none") frame.smoothing = smoothing;
+    frames.push(frame);
+  }
+  frames.sort((a, b) => a.time - b.time);
+  return frames;
+}
+
+function numericChannel(node, width, spare, spanSeconds) {
+  const frames = readFrames(node, spanSeconds, (raw) => {
+    const values = numericList(raw);
+    return padVector(values.length ? values : [0], width, spare);
+  });
+  const declared = numericList(node.attr("value"));
+  const resting = declared.length
     ? declared
-    : frames.length
-      ? frames[0].value
-      : fallback;
-  const native = { value: fitVectorLength(starting, componentCount, fallback) };
+    : frames.length ? frames[0].value : spare;
+  const channel = { value: padVector(resting, width, spare) };
   if (frames.length) {
-    native.keyframes = frames.map((frame) => ({
+    // Short frame values pad from the resting value, not the spare.
+    channel.keyframes = frames.map((frame) => ({
       ...frame,
-      value: fitVectorLength(frame.value, componentCount, native.value),
+      value: padVector(frame.value, width, channel.value),
     }));
   }
-  return native;
-}
-
-function fixedNativeChannel(value) {
-  return { value: value.slice() };
-}
-
-function keyframesFromNode(node, layerDurationSeconds, readValue) {
-  return directChildren(node, 'kf')
-    .map((frameNode) => {
-      const time = parseFloat(frameNode.getAttribute('t'));
-      if (Number.isNaN(time)) return null;
-      const entry = {
-        time: time * layerDurationSeconds,
-        value: readValue(frameNode.getAttribute('v')),
-      };
-      const easing = mapExternalEasing(frameNode.getAttribute('e'));
-      if (easing) entry.easing = easing;
-      const smoothing = frameNode.getAttribute('s');
-      if (smoothing && smoothing !== 'none') entry.smoothing = smoothing;
-      return entry;
-    })
-    .filter(Boolean)
-    .sort((a, b) => a.time - b.time);
-}
-
-// Colour keyframe values arrive either as alpha-first hex or as a
-// numeric channel list; both become [red, green, blue, alpha].
-function readColorValue(value) {
-  const text = String(value || '').trim();
-  if (text.startsWith('#')) return readExternalHexColor(text);
-  const numbers = readNumberList(text);
-  return numbers.length ? fitVectorLength(numbers, 4, [0, 0, 0, 1]) : [0, 0, 0, 1];
-}
-
-function colorChannelFromNode(node, layerDurationSeconds = 0) {
-  const channel = { value: readColorValue(node.getAttribute('value')) };
-  const keyframes = keyframesFromNode(node, layerDurationSeconds, readColorValue);
-  if (keyframes.length) channel.keyframes = keyframes;
   return channel;
 }
 
-function channelForType(node, dataType, componentCounts, booleanTypes, layerDurationSeconds = 0) {
-  if (dataType === 'color') {
-    return colorChannelFromNode(node, layerDurationSeconds);
-  }
-  if (booleanTypes.has(dataType)) {
-    const readBoolean = (raw) => [raw === 'true' || raw === '1' ? 1 : 0];
-    const channel = { value: readBoolean(node.getAttribute('value')) };
-    const keyframes = keyframesFromNode(node, layerDurationSeconds, readBoolean);
-    if (keyframes.length) channel.keyframes = keyframes;
-    return channel;
-  }
-  return channelFromNode(node, componentCounts[dataType] || 1, [0], layerDurationSeconds);
+function stillChannel(values) {
+  return { value: values.slice() };
 }
 
-function transformFromNode(node, layerDurationSeconds = 0) {
-  const specs = [
-    ['location', 'position', 3, [0, 0, 0]],
-    ['scale', 'scale', 2, [1, 1]],
-    ['rotation', 'rotation', 1, [0]],
-    ['opacity', 'opacity', 1, [1]],
-    ['pivot', 'pivot', 2, [0, 0]],
-    ['skew', 'skew', 2, [0, 0]],
-  ];
+// Colour values arrive as alpha-first hex or as a numeric list; both
+// become [red, green, blue, alpha].
+function decodePaint(raw) {
+  const text = String(raw || "").trim();
+  if (text.startsWith("#")) return paintFromHex(text);
+  const numbers = numericList(text);
+  return numbers.length ? padVector(numbers, 4, [0, 0, 0, 1]) : [0, 0, 0, 1];
+}
+
+function paintChannel(node, spanSeconds) {
+  const channel = { value: decodePaint(node.attr("value")) };
+  const frames = readFrames(node, spanSeconds, decodePaint);
+  if (frames.length) channel.keyframes = frames;
+  return channel;
+}
+
+function booleanChannel(node, spanSeconds) {
+  const decode = (raw) => [raw === "true" || raw === "1" ? 1 : 0];
+  const channel = { value: decode(node.attr("value")) };
+  const frames = readFrames(node, spanSeconds, decode);
+  if (frames.length) channel.keyframes = frames;
+  return channel;
+}
+
+const VECTOR_WIDTHS = { vec2: 2, vec3: 3, vec4: 4 };
+const SHAPE_VECTOR_WIDTHS = { ...VECTOR_WIDTHS, point: 2, size: 2, offset: 2 };
+
+// Typed property channel. Which type names count as boolean depends
+// on the context (effect properties versus shape properties).
+function typedChannel(node, dataType, widths, booleanTypes, spanSeconds) {
+  if (dataType === "color") return paintChannel(node, spanSeconds);
+  if (booleanTypes.includes(dataType)) return booleanChannel(node, spanSeconds);
+  return numericChannel(node, widths[dataType] || 1, [0], spanSeconds);
+}
+
+/* ------------------------------------------------------------------ */
+/* Layer sub-structures                                                */
+/* ------------------------------------------------------------------ */
+
+// [external element, native key, width, resting value]
+const TRANSFORM_PARTS = [
+  ["location", "position", 3, [0, 0, 0]],
+  ["scale", "scale", 2, [1, 1]],
+  ["rotation", "rotation", 1, [0]],
+  ["opacity", "opacity", 1, [1]],
+  ["pivot", "pivot", 2, [0, 0]],
+  ["skew", "skew", 2, [0, 0]],
+];
+
+function buildTransform(node, spanSeconds) {
   const transform = {};
-  for (const [externalName, nativeName, count, fallback] of specs) {
-    const child = node ? firstChild(node, externalName) : null;
+  for (const [externalName, nativeName, width, resting] of TRANSFORM_PARTS) {
+    const child = node ? node.firstNamed(externalName) : null;
     transform[nativeName] = child
-      ? channelFromNode(child, count, fallback, layerDurationSeconds)
-      : fixedNativeChannel(fallback);
+      ? numericChannel(child, width, resting, spanSeconds)
+      : stillChannel(resting);
   }
   return transform;
 }
 
-function gradientFromNode(node) {
+function buildGradient(node) {
   return {
-    type: attrText(node, 'type', 'linear'),
-    startColor: readExternalHexColor(node.getAttribute('startColor')),
-    endColor: readExternalHexColor(node.getAttribute('endColor')),
-    start: readNumberList(node.getAttribute('start')),
-    end: readNumberList(node.getAttribute('end')),
-    radius: readNumberList(node.getAttribute('radius')),
-    stops: directChildren(node, 'stop').map((stopNode) => ({
-      position: attrNumber(stopNode, 't'),
-      color: readExternalHexColor(stopNode.getAttribute('color') || stopNode.getAttribute('value')),
+    type: textAttr(node, "type", "linear"),
+    startColor: paintFromHex(node.attr("startColor")),
+    endColor: paintFromHex(node.attr("endColor")),
+    start: numericList(node.attr("start")),
+    end: numericList(node.attr("end")),
+    radius: numericList(node.attr("radius")),
+    stops: node.named("stop").map((stop) => ({
+      position: numberAttr(stop, "t"),
+      color: paintFromHex(stop.attr("color") || stop.attr("value")),
     })),
   };
 }
 
-function shadowFromNode(node) {
-  const colorNode = firstChild(node, 'color');
-  const opacityNode = firstChild(node, 'opacity');
-  const offsetValues = readNumberList(firstChild(node, 'offset')?.getAttribute('value') || '');
+function buildShadow(node) {
+  const colorNode = node.firstNamed("color");
+  const opacityNode = node.firstNamed("opacity");
+  const offsetNode = node.firstNamed("offset");
+  const offsetValues = numericList(offsetNode ? offsetNode.attr("value") : "");
   const color = colorNode
-    ? readExternalHexColor(colorNode.getAttribute('value'))
+    ? paintFromHex(colorNode.attr("value"))
     : [0, 0, 0, 1];
-  const opacity = opacityNode ? parseFloat(opacityNode.getAttribute('value')) : NaN;
+  const opacity = opacityNode ? parseFloat(opacityNode.attr("value")) : NaN;
   if (Number.isFinite(opacity)) color[3] *= opacity;
   else if (!colorNode) color[3] = 0.5;
   return {
-    enabled: node.getAttribute('enabled') !== 'false',
-    direction: attrText(node, 'direction', 'outside'),
+    enabled: node.attr("enabled") !== "false",
+    direction: textAttr(node, "direction", "outside"),
     color,
-    size: childValueNumber(node, 'size', 0),
+    size: childValue(node, "size", 0),
     offset: [offsetValues[0] || 0, offsetValues[1] || 0],
   };
 }
 
-function borderFromNode(node) {
-  const colorNode = firstChild(node, 'color');
+function buildBorder(node) {
+  const colorNode = node.firstNamed("color");
   return {
-    direction: attrText(node, 'direction', 'outside'),
-    color: colorNode ? readExternalHexColor(colorNode.getAttribute('value')) : [1, 1, 1, 1],
-    size: childValueNumber(node, 'size', 0),
+    direction: textAttr(node, "direction", "outside"),
+    color: colorNode ? paintFromHex(colorNode.attr("value")) : [1, 1, 1, 1],
+    size: childValue(node, "size", 0),
   };
 }
 
-function strokePointsFromText(pointsText) {
-  if (!pointsText) return [];
+function buildPathStroke(node) {
+  const colorNode = node.firstNamed("color");
+  const sizeNode = node.firstNamed("size");
+  return {
+    enabled: node.attr("enabled") !== "false",
+    direction: textAttr(node, "direction", "centered"),
+    cap: textAttr(node, "cap", "round"),
+    endSize: parseFloat(node.attr("end-size")) || 1,
+    color: paintFromHex(colorNode ? colorNode.attr("value") : null),
+    size: parseFloat(sizeNode ? sizeNode.attr("value") : "") || 0,
+  };
+}
+
+// Freehand stroke points are "x,y,pressure;x,y,pressure;...".
+function parseStrokePoints(raw) {
+  if (!raw) return [];
   const points = [];
-  for (const segment of String(pointsText).split(';')) {
+  for (const segment of String(raw).split(";")) {
     const trimmed = segment.trim();
     if (!trimmed) continue;
-    const numbers = trimmed.split(',').map((token) => parseFloat(token));
-    if (numbers.length < 2 || !Number.isFinite(numbers[0]) || !Number.isFinite(numbers[1])) {
+    const numbers = trimmed.split(",").map((token) => parseFloat(token));
+    if (numbers.length < 2
+        || !Number.isFinite(numbers[0])
+        || !Number.isFinite(numbers[1])) {
       continue;
     }
     points.push([numbers[0], numbers[1], Number.isFinite(numbers[2]) ? numbers[2] : 1]);
@@ -721,72 +684,86 @@ function strokePointsFromText(pointsText) {
   return points;
 }
 
-function effectFromNode(node, layerDurationSeconds = 0) {
-  const effectId = mapExternalEffectId(node.getAttribute('id') || '');
+function buildEffect(node, spanSeconds) {
+  const effectId = resolveEffectId(node.attr("id") || "");
   return {
     id: effectId,
-    applyLocally: node.getAttribute('locallyApplied') !== 'false',
-    hidden: node.getAttribute('hidden') === 'true',
-    properties: directChildren(node, 'property').map((propertyNode) => {
-      const dataType = propertyNode.getAttribute('type');
+    applyLocally: node.attr("locallyApplied") !== "false",
+    hidden: node.attr("hidden") === "true",
+    properties: node.named("property").map((propertyNode) => {
+      const dataType = propertyNode.attr("type");
       return {
-        id: mapExternalSettingKey(propertyNode.getAttribute('name'), effectId),
-        type: dataType || 'float',
-        channel: channelForType(
-          propertyNode,
-          dataType,
-          componentCounts,
-          new Set(['bool']),
-          layerDurationSeconds,
+        id: resolveSettingKey(propertyNode.attr("name"), effectId),
+        type: dataType || "float",
+        channel: typedChannel(
+          propertyNode, dataType, VECTOR_WIDTHS, ["bool"], spanSeconds,
         ),
       };
     }),
   };
 }
 
-function layerFromNode(node) {
-  const kind = TAG_TO_KIND[node.tagName] || node.tagName;
+/* ------------------------------------------------------------------ */
+/* Layers                                                              */
+/* ------------------------------------------------------------------ */
+
+const LAYER_KINDS = new Map(Object.entries({
+  shape: "shape",
+  embedScene: "composition",
+  group: "group",
+  text: "text",
+  nullobj: "null",
+  camera: "camera",
+  audio: "audio",
+  drawing: "drawing",
+}));
+
+function attachKeyable(layer, key, channel) {
+  layer.keyable = { ...(layer.keyable || {}), [key]: channel };
+}
+
+function buildLayer(node) {
   const layer = {
-    id: attrText(node, 'id'),
-    kind,
-    name: attrText(node, 'label'),
-    startMs: attrNumber(node, 'startTime'),
-    endMs: attrNumber(node, 'endTime'),
-    trimStartMs: attrNumber(node, 'inTime'),
-    trimEndMs: attrNumber(node, 'outTime'),
-    parentId: attrText(node, 'parent'),
-    hidden: node.getAttribute('hidden') === 'true',
-    blendMode: node.getAttribute('blending') || node.getAttribute('blendMode') || 'normal',
-    speed: attrNumber(node, 'speed', 1),
-    source: nativeMediaUri(attrText(node, 'src')),
+    id: textAttr(node, "id"),
+    kind: LAYER_KINDS.get(node.name) || node.name,
+    name: textAttr(node, "label"),
+    startMs: numberAttr(node, "startTime"),
+    endMs: numberAttr(node, "endTime"),
+    trimStartMs: numberAttr(node, "inTime"),
+    trimEndMs: numberAttr(node, "outTime"),
+    parentId: textAttr(node, "parent"),
+    hidden: node.attr("hidden") === "true",
+    blendMode: node.attr("blending") || node.attr("blendMode") || "normal",
+    speed: numberAttr(node, "speed", 1),
+    source: rewriteMediaUri(textAttr(node, "src")),
     fill: {
-      mode: attrText(node, 'fillType'),
-      image: nativeMediaUri(attrText(node, 'fillImage')),
-      video: nativeMediaUri(attrText(node, 'fillVideo')),
-      mediaScale: attrText(node, 'mediaFillMode', 'fill'),
+      mode: textAttr(node, "fillType"),
+      image: rewriteMediaUri(textAttr(node, "fillImage")),
+      video: rewriteMediaUri(textAttr(node, "fillVideo")),
+      mediaScale: textAttr(node, "mediaFillMode", "fill"),
       color: [1, 1, 1, 1],
       gradient: undefined,
     },
     shape: {
-      type: mapExternalShapeId(attrText(node, 's').trim()),
+      type: resolveShapeId(textAttr(node, "s").trim()),
       cornerRadius: 0,
-      size: fixedNativeChannel([100, 100]),
+      size: stillChannel([100, 100]),
       properties: {},
     },
     text: {
-      content: '',
-      font: attrText(node, 'font'),
-      size: attrNumber(node, 'size', 18),
-      align: attrText(node, 'align', 'center'),
-      wrapWidth: attrNumber(node, 'wrapWidth'),
-      letterSpacing: attrNumber(node, 'letterSpacing'),
-      lineSpacing: attrNumber(node, 'lineSpacing', 1),
+      content: "",
+      font: textAttr(node, "font"),
+      size: numberAttr(node, "size", 18),
+      align: textAttr(node, "align", "center"),
+      wrapWidth: numberAttr(node, "wrapWidth"),
+      letterSpacing: numberAttr(node, "letterSpacing"),
+      lineSpacing: numberAttr(node, "lineSpacing", 1),
     },
-    transform: transformFromNode(null),
-    gain: fixedNativeChannel([1]),
+    transform: buildTransform(null, 0),
+    gain: stillChannel([1]),
     camera: {
-      type: attrText(node, 'type', 'perspective'),
-      fieldOfView: node.tagName === 'camera' ? 60 : 0,
+      type: textAttr(node, "type", "perspective"),
+      fieldOfView: node.name === "camera" ? 60 : 0,
       focusBlur: undefined,
       fog: undefined,
     },
@@ -801,225 +778,251 @@ function layerFromNode(node) {
     editor: undefined,
   };
   if (layer.endMs <= layer.startMs) layer.endMs = layer.startMs + 1;
-  const layerDurationSeconds = (layer.endMs - layer.startMs) / 1000;
+  const spanSeconds = (layer.endMs - layer.startMs) / 1000;
 
   const editor = {};
-  if (attrText(node, 'link')) editor.link = attrText(node, 'link');
-  const mask = attrText(node, 'mask');
+  if (textAttr(node, "link")) editor.link = textAttr(node, "link");
+  const mask = textAttr(node, "mask");
   if (mask) {
     editor.mask = true;
     editor.maskType = mask;
   }
 
-  const readers = {
-    content: (child) => { layer.text.content = child.textContent || ''; },
-    transform: (child) => { layer.transform = transformFromNode(child, layerDurationSeconds); },
-    fillType: (child) => {
-      const declaredFill = child.getAttribute('value');
-      if (declaredFill) layer.fill.mode = declaredFill;
-      const colorNode = firstChild(child, 'fillColor');
-      if (colorNode) readers.fillColor(colorNode);
+  const applyFillColor = (child) => {
+    const channel = paintChannel(child, spanSeconds);
+    layer.fill.color = channel.value;
+    if (channel.keyframes) attachKeyable(layer, "fillColor", channel);
+  };
+
+  // One handler per child element kind, applied in document order so
+  // later elements override earlier ones exactly as written.
+  const handlers = new Map(Object.entries({
+    content(child) {
+      layer.text.content = child.text || "";
     },
-    fillColor: (child) => {
-      const channel = colorChannelFromNode(child, layerDurationSeconds);
-      layer.fill.color = channel.value;
-      if (channel.keyframes) {
-        layer.keyable = { ...(layer.keyable || {}), fillColor: channel };
+    transform(child) {
+      layer.transform = buildTransform(child, spanSeconds);
+    },
+    fillType(child) {
+      const declared = child.attr("value");
+      if (declared) layer.fill.mode = declared;
+      const colorNode = child.firstNamed("fillColor");
+      if (colorNode) applyFillColor(colorNode);
+    },
+    fillColor: applyFillColor,
+    gradient(child) {
+      layer.fill.gradient = buildGradient(child);
+    },
+    path(child) {
+      layer.path = { commands: tracePath(child.attr("d")) };
+    },
+    "path-stroke"(child) {
+      layer.pathStroke = buildPathStroke(child);
+    },
+    shadow(child) {
+      layer.shadow = buildShadow(child);
+      const sizeNode = child.firstNamed("size");
+      if (sizeNode && sizeNode.named("kf").length) {
+        attachKeyable(
+          layer, "shadow",
+          numericChannel(sizeNode, 1, [layer.shadow.size], spanSeconds),
+        );
       }
     },
-    gradient: (child) => { layer.fill.gradient = gradientFromNode(child); },
-    path: (child) => {
-      layer.path = { commands: readPathElement(child).commands };
-    },
-    'path-stroke': (child) => { layer.pathStroke = readStrokeElement(child); },
-    shadow: (child) => {
-      layer.shadow = shadowFromNode(child);
-      const sizeNode = firstChild(child, 'size');
-      if (sizeNode && directChildren(sizeNode, 'kf').length) {
-        layer.keyable = {
-          ...(layer.keyable || {}),
-          shadow: channelFromNode(sizeNode, 1, [layer.shadow.size], layerDurationSeconds),
-        };
+    border(child) {
+      layer.border = buildBorder(child);
+      const sizeNode = child.firstNamed("size");
+      if (sizeNode && sizeNode.named("kf").length) {
+        attachKeyable(
+          layer, "stroke",
+          numericChannel(sizeNode, 1, [layer.border.size], spanSeconds),
+        );
       }
     },
-    border: (child) => {
-      layer.border = borderFromNode(child);
-      const sizeNode = firstChild(child, 'size');
-      if (sizeNode && directChildren(sizeNode, 'kf').length) {
-        layer.keyable = {
-          ...(layer.keyable || {}),
-          stroke: channelFromNode(sizeNode, 1, [layer.border.size], layerDurationSeconds),
-        };
+    effect(child) {
+      layer.effects.push(buildEffect(child, spanSeconds));
+    },
+    stroke(child) {
+      if (node.name !== "drawing") return;
+      layer.strokes.push({
+        color: paintFromHex(child.attr("color")),
+        width: numberAttr(child, "width"),
+        type: textAttr(child, "type", "pen"),
+        points: parseStrokePoints(child.attr("points")),
+      });
+    },
+    speedMap(child) {
+      // Speed keyframes sit on the source timeline: t is a source
+      // position in milliseconds (not a layer fraction like every
+      // other keyframe) and v is the playback speed there. A lone
+      // keyframe is just the scalar speed.
+      const frames = [];
+      for (const frameNode of child.named("kf")) {
+        const sourceMs = parseFloat(frameNode.attr("t"));
+        const speed = parseFloat(frameNode.attr("v"));
+        if (!Number.isFinite(sourceMs) || !Number.isFinite(speed)) continue;
+        const frame = { sourceMs, speed };
+        const easing = resolveEasing(frameNode.attr("e"));
+        if (easing && easing !== "linear") frame.easing = easing;
+        frames.push(frame);
       }
+      frames.sort((a, b) => a.sourceMs - b.sourceMs);
+      if (frames.length > 1) layer.speedMap = { keyframes: frames };
+      else if (frames.length === 1) layer.speed = frames[0].speed;
     },
-    effect: (child) => { layer.effects.push(effectFromNode(child, layerDurationSeconds)); },
-    stroke: (child) => {
-      if (node.tagName === 'drawing') {
-        layer.strokes.push({
-          color: readExternalHexColor(child.getAttribute('color')),
-          width: attrNumber(child, 'width'),
-          type: attrText(child, 'type', 'pen'),
-          points: strokePointsFromText(child.getAttribute('points')),
-        });
-      }
+    gain(child) {
+      layer.gain = numericChannel(child, 1, [1], spanSeconds);
     },
-    speedMap: (child) => {
-      // Speed keyframes sit on the source timeline: t is a
-      // source position in milliseconds (not a layer fraction
-      // like every other keyframe), v is the playback speed at
-      // that position, and the segment easing is linear or
-      // cubic bezier. A single keyframe is written as the
-      // scalar speed attribute instead of this element.
-      const keyframes = directChildren(child, 'kf')
-        .map((frameNode) => {
-          const sourceMs = parseFloat(frameNode.getAttribute('t'));
-          const speed = parseFloat(frameNode.getAttribute('v'));
-          if (!Number.isFinite(sourceMs) || !Number.isFinite(speed)) return null;
-          const entry = { sourceMs, speed };
-          const easing = mapExternalEasing(frameNode.getAttribute('e'));
-          if (easing && easing !== 'linear') entry.easing = easing;
-          return entry;
-        })
-        .filter(Boolean)
-        .sort((a, b) => a.sourceMs - b.sourceMs);
-      if (keyframes.length > 1) layer.speedMap = { keyframes };
-      else if (keyframes.length === 1) layer.speed = keyframes[0].speed;
-    },
-    gain: (child) => { layer.gain = channelFromNode(child, 1, [1], layerDurationSeconds); },
-    fov: (child) => {
-      const fieldOfView = parseFloat(child.getAttribute('value'));
+    fov(child) {
+      const fieldOfView = parseFloat(child.attr("value"));
       if (Number.isFinite(fieldOfView) && fieldOfView > 0) {
         layer.camera.fieldOfView = fieldOfView;
       }
     },
-    'focus-blur': (child) => {
+    "focus-blur"(child) {
       layer.camera.focusBlur = {
-        enabled: child.getAttribute('enabled') !== 'false',
-        distance: childValueNumber(child, 'distance', 500),
-        depthOfField: childValueNumber(child, 'depth-of-field', 100),
-        strength: childValueNumber(child, 'strength', 0.5),
+        enabled: child.attr("enabled") !== "false",
+        distance: childValue(child, "distance", 500),
+        depthOfField: childValue(child, "depth-of-field", 100),
+        strength: childValue(child, "strength", 0.5),
       };
     },
-    fog: (child) => {
-      const colorNode = firstChild(child, 'color');
+    fog(child) {
+      const colorNode = child.firstNamed("color");
       layer.camera.fog = {
-        enabled: child.getAttribute('enabled') !== 'false',
-        color: colorNode ? readExternalHexColor(colorNode.getAttribute('value')) : [1, 1, 1, 1],
-        nearZ: childValueNumber(child, 'near-z', 0),
-        farZ: childValueNumber(child, 'far-z', 500),
+        enabled: child.attr("enabled") !== "false",
+        color: colorNode ? paintFromHex(colorNode.attr("value")) : [1, 1, 1, 1],
+        nearZ: childValue(child, "near-z", 0),
+        farZ: childValue(child, "far-z", 500),
       };
     },
-    property: (child) => {
-      const name = child.getAttribute('name');
+    property(child) {
+      const name = child.attr("name");
       if (!name) return;
-      const dataType = child.getAttribute('type') || 'float';
-      const channel = channelForType(
-        child,
-        dataType,
-        PROPERTY_COMPONENT_COUNTS,
-        new Set(['bool', 'switch']),
-        layerDurationSeconds,
+      const dataType = child.attr("type") || "float";
+      const channel = typedChannel(
+        child, dataType, SHAPE_VECTOR_WIDTHS, ["bool", "switch"], spanSeconds,
       );
-      layer.shape.properties[mapExternalSettingKey(name, layer.shape.type)] = { type: dataType, channel };
-      if (name === 'size') {
-        layer.shape.size = channelFromNode(child, 2, [0, 0], layerDurationSeconds);
-      } else if (name === 'cornerRadius') {
-        layer.shape.cornerRadius = attrNumber(child, 'value');
-        if (directChildren(child, 'kf').length) {
-          layer.keyable = {
-            ...(layer.keyable || {}),
-            cornerRadius: channelFromNode(
-              child, 1, [layer.shape.cornerRadius], layerDurationSeconds,
-            ),
-          };
+      layer.shape.properties[resolveSettingKey(name, layer.shape.type)] = {
+        type: dataType,
+        channel,
+      };
+      if (name === "size") {
+        layer.shape.size = numericChannel(child, 2, [0, 0], spanSeconds);
+      } else if (name === "cornerRadius") {
+        layer.shape.cornerRadius = numberAttr(child, "value");
+        if (child.named("kf").length) {
+          attachKeyable(
+            layer, "cornerRadius",
+            numericChannel(child, 1, [layer.shape.cornerRadius], spanSeconds),
+          );
         }
-      } else if (name === 'blendMode' || name === 'blending' || name === 'blend') {
-        const blendMode = child.getAttribute('value');
+      } else if (name === "blendMode" || name === "blending" || name === "blend") {
+        const blendMode = child.attr("value");
         if (blendMode) layer.blendMode = blendMode;
       }
     },
-    scene: (child) => { layer.composition = sceneFromNode(child); },
-  };
+    scene(child) {
+      layer.composition = buildScene(child);
+    },
+  }));
 
-  for (const child of directChildren(node)) {
-    const reader = readers[child.tagName];
-    if (reader) reader(child);
-    else if (node.tagName === 'group' && LAYER_TAGS.has(child.tagName)) {
-      layer.children.push(layerFromNode(child));
+  for (const child of node.kids) {
+    const handler = handlers.get(child.name);
+    if (handler) handler(child);
+    else if (node.name === "group" && LAYER_KINDS.has(child.name)) {
+      layer.children.push(buildLayer(child));
     }
   }
   if (Object.keys(editor).length) layer.editor = editor;
   return layer;
 }
 
-function sceneFromNode(node) {
-  const document = {
-    format: NATIVE_PROJECT_FORMAT,
-    version: NATIVE_PROJECT_VERSION,
-    title: attrText(node, 'title'),
-    canvas: {
-      width: attrNumber(node, 'width', 1080),
-      height: attrNumber(node, 'height', 1920),
-      exportWidth: attrNumber(node, 'exportWidth') || attrNumber(node, 'width', 1080),
-      exportHeight: attrNumber(node, 'exportHeight') || attrNumber(node, 'height', 1920),
-      background: readExternalHexColor(node.getAttribute('bgcolor')),
-    },
-    timeline: {
-      durationMs: attrNumber(node, 'totalTime'),
-      framesPerSecond: attrNumber(node, 'fps', 30),
-      bookmarks: [],
-    },
+/* ------------------------------------------------------------------ */
+/* Scenes and whole documents                                          */
+/* ------------------------------------------------------------------ */
+
+function emptyDocument({ title, canvas, timeline }) {
+  return {
+    format: FORMAT_TAG,
+    version: FORMAT_REVISION,
+    title,
+    canvas,
+    timeline,
     media: [],
     audio: [],
     layers: [],
   };
+}
 
-  for (const child of directChildren(node)) {
-    if (child.tagName === 'media') {
-      document.media.push({
-        uri: nativeMediaUri(attrText(child, 'uri')),
-        mimeType: attrText(child, 'type'),
-        fileName: attrText(child, 'filename'),
-        title: attrText(child, 'title'),
-        // External media duration is in microseconds (a 27.456s clip
-        // is written as 27456006); native durationMs is milliseconds.
-        durationMs: attrNumber(child, 'duration') / 1000,
-        width: attrNumber(child, 'width'),
-        height: attrNumber(child, 'height'),
-        orientation: attrNumber(child, 'orientation'),
-      });
-    } else if (child.tagName === 'audio') {
-      document.audio.push({
-        id: attrText(child, 'id'),
-        label: attrText(child, 'label'),
-        source: nativeMediaUri(attrText(child, 'src')),
-        startMs: attrNumber(child, 'startTime'),
-        endMs: attrNumber(child, 'endTime'),
-        trimStartMs: attrNumber(child, 'inTime'),
-        trimEndMs: attrNumber(child, 'outTime'),
-      });
-      document.layers.push(layerFromNode(child));
-    } else if (child.tagName === 'bookmark') {
-      document.timeline.bookmarks.push(attrNumber(child, 't'));
-    } else if (LAYER_TAGS.has(child.tagName)) {
-      document.layers.push(layerFromNode(child));
+function buildScene(node) {
+  const document = emptyDocument({
+    title: textAttr(node, "title"),
+    canvas: {
+      width: numberAttr(node, "width", 1080),
+      height: numberAttr(node, "height", 1920),
+      exportWidth: numberAttr(node, "exportWidth") || numberAttr(node, "width", 1080),
+      exportHeight: numberAttr(node, "exportHeight") || numberAttr(node, "height", 1920),
+      background: paintFromHex(node.attr("bgcolor")),
+    },
+    timeline: {
+      durationMs: numberAttr(node, "totalTime"),
+      framesPerSecond: numberAttr(node, "fps", 30),
+      bookmarks: [],
+    },
+  });
+
+  for (const child of node.kids) {
+    switch (child.name) {
+      case "media":
+        document.media.push({
+          uri: rewriteMediaUri(textAttr(child, "uri")),
+          mimeType: textAttr(child, "type"),
+          fileName: textAttr(child, "filename"),
+          title: textAttr(child, "title"),
+          // External media duration is microseconds (a 27.456 second
+          // clip is written 27456006); native durationMs is millis.
+          durationMs: numberAttr(child, "duration") / 1000,
+          width: numberAttr(child, "width"),
+          height: numberAttr(child, "height"),
+          orientation: numberAttr(child, "orientation"),
+        });
+        break;
+      case "audio":
+        document.audio.push({
+          id: textAttr(child, "id"),
+          label: textAttr(child, "label"),
+          source: rewriteMediaUri(textAttr(child, "src")),
+          startMs: numberAttr(child, "startTime"),
+          endMs: numberAttr(child, "endTime"),
+          trimStartMs: numberAttr(child, "inTime"),
+          trimEndMs: numberAttr(child, "outTime"),
+        });
+        document.layers.push(buildLayer(child));
+        break;
+      case "bookmark":
+        document.timeline.bookmarks.push(numberAttr(child, "t"));
+        break;
+      default:
+        if (LAYER_KINDS.has(child.name)) {
+          document.layers.push(buildLayer(child));
+        }
+        break;
     }
   }
   return document;
 }
 
-function importExternalProject(xmlText, filename = '', options = {}) {
-  const parsed = parseXmlDocument(xmlText);
-  const sceneNode = findFirst(parsed, 'scene');
-  if (sceneNode) return sceneFromNode(sceneNode);
+function convertPresetDocument(xmlText, filename = "", options = {}) {
+  const parsed = parseMarkup(xmlText);
+  const sceneNode = findDescendant(parsed, "scene");
+  if (sceneNode) return buildScene(sceneNode);
 
-  // A fragment without a scene element (for example a group file) becomes
-  // a document with the caller's canvas and timeline settings.
+  // A fragment without a scene element (for example a group file)
+  // becomes a document using the caller's canvas and timeline setup.
   const fallback = options.fallback || {};
-  const document = {
-    format: NATIVE_PROJECT_FORMAT,
-    version: NATIVE_PROJECT_VERSION,
-    title: fallback.title || filename.replace(/\.[^.]+$/, ''),
+  const document = emptyDocument({
+    title: fallback.title || filename.replace(/\.[^.]+$/, ""),
     canvas: {
       width: fallback.width || 1080,
       height: fallback.height || 1920,
@@ -1032,29 +1035,25 @@ function importExternalProject(xmlText, filename = '', options = {}) {
       framesPerSecond: fallback.framesPerSecond || fallback.fps || 30,
       bookmarks: [],
     },
-    media: [],
-    audio: [],
-    layers: [],
-  };
+  });
   const collectLayers = (node) => {
-    for (const child of directChildren(node)) {
-      if (LAYER_TAGS.has(child.tagName)) document.layers.push(layerFromNode(child));
+    for (const child of node.kids) {
+      if (LAYER_KINDS.has(child.name)) document.layers.push(buildLayer(child));
       else collectLayers(child);
     }
   };
   collectLayers(parsed);
   if (!document.layers.length) {
-    throw new Error(`${filename || 'project'}: could not find a scene element.`);
+    throw new Error(`${filename || "project"}: could not find a scene element.`);
   }
   return document;
 }
 
-
 module.exports = {
-  importExternalProject,
-  mapExternalEffectId,
-  mapExternalShapeId,
-  mapExternalSettingKey,
-  mapExternalEasing,
-  looksLikeExternalProject,
+  importExternalProject: convertPresetDocument,
+  mapExternalEffectId: resolveEffectId,
+  mapExternalShapeId: resolveShapeId,
+  mapExternalSettingKey: resolveSettingKey,
+  mapExternalEasing: resolveEasing,
+  looksLikeExternalProject: sniffExternalProject,
 };

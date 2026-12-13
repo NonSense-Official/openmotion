@@ -21,7 +21,7 @@ Web-based motion editor with WebGL rendering and in-browser video export.
 
 Open http://localhost:3000/
 
-Projects are saved natively as `project.json` (`motioncraft-project` version 1), and the core only opens native documents. External preset files and links open through the bundled support addons in `addon/preset/` (Preset Support and Support Alight Link): install their zip from the home page and shared presets translate into native projects, including projects saved before the native format, which are stored natively on the next save without their stored files being changed first. See `addon/README.md`.
+Projects are saved natively as `project.json` (`motioncraft-project` version 1), and the core only opens native documents. External preset files open through the bundled support addon in `addon/preset/` (Preset Support): install its zip from the home page and shared presets translate into native projects, including projects saved before the native format, which are stored natively on the next save without their stored files being changed first. See `addon/README.md`.
 
 ## License
 

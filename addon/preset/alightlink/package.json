@@ -1,9 +1,0 @@
-{
-  "name": "@motioncraft/addon-preset-alightlink",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Bundled MotionCraft support addon for shared preset links, including alight.link.",
-  "scripts": {
-    "start": "node server.cjs"
-  }
-}
