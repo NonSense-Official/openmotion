@@ -135,7 +135,7 @@ export function renderBorderShadow(panel, layer) {
         prop: propertyName(),
         layer,
         title: activeTab === 'border' ? 'BORDER LINE' : 'SHADOW',
-        onBack: () => callUiAction('openSubpanel', 'Border & Shadow', renderBorderShadow),
+        onBack: () => callUiAction('openSubpanel', 'Outline & Shadow', renderBorderShadow),
       });
     });
 

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.heat-colour-plus" title="Heat Colour Plus" summary="Builds a glowing ramp around one tint, leaning on its neighbouring hues for dark and bright ends." family="color" keywords="colour,energy" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.heat-colour-plus" title="Heat Colour Plus" summary="Older glowing ramp built around one tint, borrowing neighbouring hues for its dark and bright ends." family="colour-lab" keywords="colour,energy" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <color-wheel key="tint" value="0,0,0" label="Colour Wash" biased="true" />

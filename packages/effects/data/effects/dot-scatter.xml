@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.dot-scatter" title="Dot Scatter" summary="Legacy version that scatters random two-colour dots over the layer, kept for projects already using it." family="procedural" keywords="particle,procedural,random" previewImage="./effect-thumb/dot-scatter.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.dot-scatter" title="Dot Scatter" summary="Older scatter of random two-colour dots with soft radial falloff over the layer." family="patterns" keywords="particle,procedural,random" retired="true">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <numeric key="sizeFactor" value="16.0" minimum="1.0" maximum="200.0" increment="0.25" label="Size Factor" />

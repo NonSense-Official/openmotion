@@ -46,7 +46,7 @@ export function initRuntimeRetimeDialog(actions) {
     backdrop.style.cssText = 'position:fixed;inset:0;z-index:100003;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
     backdrop.innerHTML = `
       <div class="mc-dialog" style="max-width:400px;width:100%">
-        <h2>Edit Text</h2>
+        <h2>Text Editor</h2>
         <div class="mc-field" style="margin-bottom:8px">
           <label>Text</label>
           <textarea id="mc-txt" rows="3" style="width:100%;background:var(--card);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:8px;font-size:.9rem" spellcheck="false"></textarea>
@@ -157,17 +157,17 @@ export function initRuntimeRetimeDialog(actions) {
       { label: 'Trim right', run: () => trimLayerSide('r') },
       { label: 'Mute', title: 'This layer has no audio', run: toggleLayerMute },
       { label: 'Text', run: () => openTextDialog() },
-      { label: 'Color & Fill', run: () => focusPanelSection('mc-sec-fill') },
-      { label: 'Border & Shadow', run: () => focusPanelSection('mc-sec-bord') },
-      { label: 'Blending & Opacity', run: () => focusPanelSection('mc-sec-blend') },
+      { label: 'Fill Style', run: () => focusPanelSection('mc-sec-fill') },
+      { label: 'Outline & Shadow', run: () => focusPanelSection('mc-sec-bord') },
+      { label: 'Blend & Transparency', run: () => focusPanelSection('mc-sec-blend') },
       {
-        label: 'Move & Transform',
+        label: 'Transform',
         run: () => {
           if (typeof window.openMoveTransform === 'function') window.openMoveTransform();
           else focusPanelSection('mc-sec-xf');
         },
       },
-      { label: 'Edit Points', title: 'Vector point editor coming soon', run: () => {} },
+      { label: 'Point Editor', title: 'Vector point editor coming soon', run: () => {} },
       { label: 'Effects', title: 'Effect browser coming soon', run: () => {} },
       { label: 'Preset', title: 'Layer presets coming soon', run: () => {} },
     ];

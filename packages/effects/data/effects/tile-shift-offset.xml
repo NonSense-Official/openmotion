@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.tile-shift-offset" title="Tile Shift Offset" summary="Shifts each layer tile in a random direction fixed for that tile, so the image looks broken into blocks." family="distort" keywords="distort,geometric" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.tile-shift-offset" title="Tile Shift Offset" summary="Each tile shifted in a random direction fixed for that tile, blocks broken apart." family="warp" keywords="distort,geometric">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="effectPower" value="0.1" minimum="0.0" maximum="1.0" increment="0.001" label="Effect Power" />

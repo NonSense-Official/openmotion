@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<effectDefinition identifier="motioncraft.effect.checkerboard-pattern" title="Checkerboard Pattern" summary="Overlays a two-tone checkerboard, or cuts alternate squares out of the layer." keywords="pattern,procedural,block" family="procedural" previewImage="./effect-thumb/checkerboard-pattern.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.checkerboard-pattern" title="Checkerboard Pattern" summary="Lays a rotated checkerboard over the layer, tinting alternate squares or cutting them out entirely." keywords="pattern,procedural,block" family="patterns" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="shiftAmount" label="Shift Amount" />

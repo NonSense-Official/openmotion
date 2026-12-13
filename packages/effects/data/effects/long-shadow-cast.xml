@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.long-shadow-cast" title="Long Shadow Cast" summary="Legacy long shadow that fades following the chosen axis or angle." family="color" previewImage="./effect-thumb/long-shadow-cast.webp" allowsOverdraw="true" retired="true" maximumOverdraw="0.1">
+<effectDefinition identifier="motioncraft.effect.long-shadow-cast" title="Long Shadow Cast" summary="Older long shadow fading along the chosen axis or angle." family="glow-shadow" allowsOverdraw="true" retired="true" maximumOverdraw="0.1">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="dimensions" value="0.15" minimum="0.0" maximum="1.0" increment="0.001" label="Dimensions" />

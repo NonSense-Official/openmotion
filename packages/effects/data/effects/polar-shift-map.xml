@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.polar-shift-map" title="Polar Shift Map" summary="Rotates and shifts pixels around a centre point following the layer colour channels." family="distort" keywords="warp,brightnessMap" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.polar-shift-map" title="Polar Shift Map" summary="Rotates and shifts pixels around a centre following the layer colour channels." family="warp" keywords="warp,brightnessMap">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="compositionLayer" sourceKind="composition" />

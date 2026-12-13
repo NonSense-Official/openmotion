@@ -1,1 +1,58 @@
-[{"id": "all", "label": "Everything"}, {"id": "drawing", "label": "Drawing and Edges"}, {"id": "color", "label": "Colour and Light"}, {"id": "blur", "label": "Blur Effects"}, {"id": "distort", "label": "Distortion and Warp"}, {"id": "procedural", "label": "Procedural Patterns"}, {"id": "3d", "label": "Three-Dimensional"}, {"id": "text", "label": "Text Effects"}, {"id": "opacity", "label": "Opacity and Masking"}, {"id": "repeat", "label": "Repeating Patterns"}, {"id": "transform", "label": "Transform Effects"}, {"id": "other", "label": "Other Effects"}]
+[
+ {
+  "id": "all",
+  "label": "Everything"
+ },
+ {
+  "id": "tone",
+  "label": "Tone and Exposure"
+ },
+ {
+  "id": "colour-lab",
+  "label": "Colour Lab"
+ },
+ {
+  "id": "cutout",
+  "label": "Cutout, Keying and Fades"
+ },
+ {
+  "id": "soft-focus",
+  "label": "Soft Focus and Blur"
+ },
+ {
+  "id": "glow-shadow",
+  "label": "Glow, Shadow and Light"
+ },
+ {
+  "id": "outlines",
+  "label": "Outlines and Print"
+ },
+ {
+  "id": "warp",
+  "label": "Warp and Bend"
+ },
+ {
+  "id": "motion",
+  "label": "Motion and Shake"
+ },
+ {
+  "id": "copies",
+  "label": "Copies and Repeats"
+ },
+ {
+  "id": "patterns",
+  "label": "Generated Patterns"
+ },
+ {
+  "id": "depth",
+  "label": "Depth and Volume"
+ },
+ {
+  "id": "words",
+  "label": "Words and Numbers"
+ },
+ {
+  "id": "utility",
+  "label": "Backdrop and Utility"
+ }
+]

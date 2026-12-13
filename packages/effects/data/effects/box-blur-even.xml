@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<effectDefinition identifier="motioncraft.effect.box-blur-even" title="Box Blur Even" summary="Softens the layer by averaging pixels first across, then down." family="blur" previewImage="./effect-thumb/box-blur-even.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.box-blur-even" title="Box Blur Even" summary="Averages pixels across, then down, repeating for the set pass count to soften the layer." family="soft-focus" retired="true">
     <textEntries>
         <language code="en">
             <text key="title">Box Blur Even</text>
-            <text key="summary">Averages neighbouring pixels along each axis to soften the layer.</text>
+            <text key="summary">Softens by averaging along each axis in turn.</text>
             <text key="strength">Effect Power</text>
             <text key="iterations">Pass Count</text>
         </language>

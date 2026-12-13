@@ -1,5 +1,5 @@
 import { escapeHtml } from '../shared/dom-formatting.js';
-import { loadEffectCatalog, EFFECT_FAMILIES } from '../../catalog/effects/effects-catalog.js';
+import { loadEffectCatalog, EFFECT_FAMILIES, effectCategoryIconSvg, effectThumbnail } from '../../catalog/effects/effects-catalog.js';
 import { appState, repaint, snapshotForUndo, ensureEffectLoaded, freshParameter } from './inspector-effects-model.js';
 
 export async function openMobileEffectPicker(layer, onAdded) {
@@ -19,7 +19,7 @@ export async function openMobileEffectPicker(layer, onAdded) {
       <button id="mc-fx-search-clear" style="background:transparent;border:0;color:#8c93a7;cursor:pointer;font-size:14px;display:none;padding:4px;">✕</button>
     </div>
     <div class="mc-fx-cats-bar">${EFFECT_FAMILIES.map((category) => `
-      <button class="mc-fx-cat-chip ${category.id === 'all' ? 'active' : ''}" data-cat="${category.id}">${category.label}</button>`).join('')}
+      <button class="mc-fx-cat-chip ${category.id === 'all' ? 'active' : ''}" data-cat="${category.id}">${effectCategoryIconSvg(category.id)}${category.label}</button>`).join('')}
     </div>
     <div id="mc-fx-grid" class="mc-fx-picker-grid"></div>
   </div>`;
@@ -77,7 +77,7 @@ export async function openMobileEffectPicker(layer, onAdded) {
       ].join('');
       return `<div class="mc-fx-card" data-id="${escapeHtml(effect.id)}">
         <div class="mc-fx-card-thumb">
-          <img src="${effect.thumb || './icons/icon-066.svg'}" onerror="this.src='./icons/icon-066.svg';this.style.width='36px';this.style.height='36px';" alt="${escapeHtml(effect.name)}">
+          <img src="${effect.thumb || effectThumbnail(effect)}" alt="${escapeHtml(effect.name)}">
         </div>
         <div class="mc-fx-card-title">${escapeHtml(effect.name)}</div>
         <div class="mc-fx-card-tags">${badges}</div>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.layer-mix-vivid-light" title="Layer Mix Vivid Light" hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.layer-mix-vivid-light" title="Layer Mix Vivid Light" summary="Blend helper: vivid light in its linear form over the backdrop." hidden="true" family="blend">
 <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <media key="compositionLayer" sourceKind="composition" />

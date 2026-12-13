@@ -48,17 +48,17 @@ function elementPanel() {
     iconButton({ id, className: 'mc-pbtn-sub', title, file, alt })).join('');
 
   const grid = [
-    { id: 'mc-btn-colorfill', file: 'icon-043.svg', alt: 'Color & Fill', label: 'Color & Fill' },
-    { id: 'mc-btn-bordershadow', file: 'icon-034.svg', alt: 'Border & Shadow', label: 'Border & Shadow' },
-    { id: 'mc-btn-blendopacity', file: 'icon-032.svg', alt: 'Blending & Opacity', label: 'Blending & Opacity' },
-    { id: 'mc-btn-movetransform', file: 'icon-098.svg', alt: 'Move & Transform', label: 'Move & Transform' },
+    { id: 'mc-btn-colorfill', file: 'icon-043.svg', alt: 'Fill Style', label: 'Fill Style' },
+    { id: 'mc-btn-bordershadow', file: 'icon-034.svg', alt: 'Outline & Shadow', label: 'Outline & Shadow' },
+    { id: 'mc-btn-blendopacity', file: 'icon-032.svg', alt: 'Blend & Transparency', label: 'Blend & Transparency' },
+    { id: 'mc-btn-movetransform', file: 'icon-098.svg', alt: 'Transform', label: 'Transform' },
     {
-      id: 'mc-btn-editcontext', file: 'icon-013.svg', alt: 'Edit', label: 'Edit Object',
+      id: 'mc-btn-editcontext', file: 'icon-013.svg', alt: 'Edit', label: 'Layer Editor',
       imgId: 'mc-context-icon', labelId: 'mc-context-text',
     },
     {
-      id: 'mc-btn-camera', file: 'icon-038.svg', alt: 'Camera Options', label: 'Camera Options',
-      data: 'data-id="buttonEditCamera"', hidden: true, title: 'Camera Options',
+      id: 'mc-btn-camera', file: 'icon-038.svg', alt: 'Camera Controls', label: 'Camera Controls',
+      data: 'data-id="buttonEditCamera"', hidden: true, title: 'Camera Controls',
     },
     { id: 'mc-btn-effects', file: 'icon-066.svg', alt: 'Effects', label: 'Effects' },
   ].map((item) => labelledButton({ ...item, className: 'mc-grid-btn' })).join('');
@@ -160,7 +160,7 @@ function drawingPanel() {
           <div class="mc-draw-row mc-draw-color-row">
             <div class="mc-draw-swatches" id="mc-draw-swatches"></div>
             <label class="mc-draw-picker-label" title="Choose Custom Color">
-              <input type="color" id="mc-draw-color-picker" value="#00ffa8">
+              <input type="color" id="mc-draw-color-picker" value="#2fbf71">
               <div class="mc-draw-picker-btn"></div>
             </label>
           </div>
@@ -263,8 +263,8 @@ function addPopup() {
   })).join('');
 
   const quick = [
-    ['mc-btn-quick-draw', 'Free Drawing', 'icon-005.svg', 'Drawing', 'Image'],
-    ['mc-btn-quick-vector', 'Vector Drawing', 'icon-016.svg', 'Vector', 'Vector'],
+    ['mc-btn-quick-draw', 'Freehand Sketch', 'icon-005.svg', 'Drawing', 'Image'],
+    ['mc-btn-quick-vector', 'Vector Sketch', 'icon-016.svg', 'Vector', 'Vector'],
     ['mc-btn-quick-text', 'Text', 'icon-015.svg', 'Text', 'Text'],
   ].map(([id, title, file, alt, label]) => labelledButton({
     id, className: 'mc-quick-item', title, file, alt, label,

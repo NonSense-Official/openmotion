@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.opacity-fade" title="Opacity Fade" summary="Fades the layer in gradually at the start and out again at the end over the set duration." family="opacity" keywords="opacity,visibility,auto" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.opacity-fade" title="Opacity Fade" summary="Fades the layer in at the start and out at the end over the set times." family="cutout" keywords="opacity,visibility,auto">
 <settings>
 <numeric key="fadeInTime" value="0.5" minimum="0.0" maximum="10.0" label="Fade In Time" valueKind="seconds" />
 <numeric key="fadeOutTime" value="0.5" minimum="0.0" maximum="10.0" label="Fade Out Time" valueKind="seconds" />

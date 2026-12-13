@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.inner-pinch-and-bulge" title="Inner Pinch and Bulge" summary="Pinch or bulge inside the layer boundary only, softening at its edge, optionally with a gaussian curve." family="distort" keywords="distort" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.inner-pinch-and-bulge" title="Inner Pinch and Bulge" summary="Pinches or bulges only inside the layer boundary, softened at the edge, gaussian curve optional." family="warp" keywords="distort">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="middlePoint" label="Middle Point" />

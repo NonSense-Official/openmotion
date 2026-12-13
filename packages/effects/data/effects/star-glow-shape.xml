@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.star-glow-shape" title="Star Glow Shape" summary="Draws one glowing star over the layer with selectable point count, colour, and blend mode." family="procedural" keywords="procedural,shape" previewImage="./effect-thumb/star-glow-shape.webp">
+<effectDefinition identifier="motioncraft.effect.star-glow-shape" title="Star Glow Shape" summary="One glowing star: radial falloff shaped by angular spikes, point count selectable." family="glow-shadow" keywords="procedural,shape">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <vector2 key="placement" label="Placement" />

@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.face-travel-direction" title="Face Travel Direction" summary="Rotates the layer so it faces its own direction of motion." family="transform" automaticTransform="true" retired="true">
+<effectDefinition identifier="motioncraft.effect.face-travel-direction" title="Face Travel Direction" summary="Turns the layer so it points along its own direction of travel." family="motion" automaticTransform="true" retired="true">
 <textEntries><language code="en">
 <text key="title">Face Travel Direction</text>
-<text key="summary">Rotates the layer following its direction of motion</text>
+<text key="summary">Points the layer along its travel direction</text>
 </language></textEntries>
 <behavior language="javascript"><![CDATA[
 function evaluateFrame(frame, layer, settings) {

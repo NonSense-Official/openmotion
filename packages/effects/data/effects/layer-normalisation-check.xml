@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.layer-normalisation-check" title="Layer Normalisation Check" summary="Legacy test file for checking layer coordinate mapping." family="color" retired="true">
+<effectDefinition identifier="motioncraft.effect.layer-normalisation-check" title="Layer Normalisation Check" summary="Old test file for checking how layer coordinates are mapped." family="utility" retired="true">
     <textEntries>
         <language code="en">
             <text key="title">Layer Normalisation Check</text>
-            <text key="summary">Test</text>
+            <text key="summary">Coordinate mapping test</text>
         </language>
     </textEntries>
     <settings>

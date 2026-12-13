@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.scale-helper" title="Scale Helper" summary="Assists layer scaling on the chosen axis, with damping for opposite or same-direction motion on the Y axis." family="transform" keywords="transform,linked" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.scale-helper" title="Scale Helper" summary="Scaling aid on a chosen axis, damping motion that fights or follows the Y direction." family="motion" keywords="transform,linked">
 <settings>
 <choice key="axisDirection" value="3" presentation="inlineOptions" label="Axis Direction">
 <option label="Horizontal Value" value="0" />

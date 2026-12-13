@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.copies" title="Copies" summary="Makes many layer copies that shift, rotate, and change size gradually." family="repeat" keywords="repeat" previewImage="./effect-thumb/copies.webp" allowsOverdraw="true" maximumOverdraw="20">
+<effectDefinition identifier="motioncraft.effect.copies" title="Copies" summary="Repeats the layer with progressive shift, turn, and scale; time-based copies trail where it was." family="copies" keywords="repeat" allowsOverdraw="true" maximumOverdraw="20">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="quantity" value="10" minimum="0" maximum="9999" increment="1" label="Quantity" />

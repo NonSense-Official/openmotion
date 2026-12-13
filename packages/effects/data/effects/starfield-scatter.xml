@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.starfield-scatter" title="Starfield Scatter" summary="Procedural fractal star space inside the layer shape, with adjustable brightness and dark matter." family="procedural" keywords="procedural,random" previewImage="./effect-thumb/starfield-layered.webp">
+<effectDefinition identifier="motioncraft.effect.starfield-scatter" title="Starfield Scatter" summary="Volumetric fractal star space contained inside the layer shape." family="patterns" keywords="procedural,random">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <vector2 key="shiftAmount" label="Shift Amount" />

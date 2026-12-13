@@ -73,7 +73,7 @@ export function initRuntimeControlsExperiment(ctx) {
     const counts = {};
     if (state.renderEngine && state.renderEngine.programs) {
       for (const program of state.renderEngine.programs.values()) {
-        const category = (program.definition && program.definition.category) || 'other';
+        const category = (program.definition && program.definition.category) || 'utility';
         counts[category] = (counts[category] || 0) + 1;
       }
     }

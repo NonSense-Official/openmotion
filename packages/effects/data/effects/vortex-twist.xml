@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.vortex-twist" title="Vortex Twist" summary="Oldest version of the swirl at the layer centre, kept for old projects." family="distort" previewImage="./effect-thumb/vortex-twist.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.vortex-twist" title="Vortex Twist" summary="Oldest swirl at the layer centre, kept for old projects." family="warp" retired="true">
   <textEntries>
     <language code="en">
       <text key="title">Vortex Twist</text>
-      <text key="summary">Image vortex with adjustable strength and reach.</text>
+      <text key="summary">Centre swirl with settable strength and reach.</text>
     </language>
   </textEntries>
   <settings>

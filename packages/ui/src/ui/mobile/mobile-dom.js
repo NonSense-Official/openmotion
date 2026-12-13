@@ -105,7 +105,7 @@ function shapeBar() {
   return `
     <div id="mc-navbar-liveshape">
       ${barButton('mc-btn-liveshape-back', 'Back', 'icon-031.svg', 'Back')}
-      ${barTitle('mc-liveshape-title', 'Edit Shape')}
+      ${barTitle('mc-liveshape-title', 'Shape Settings')}
       ${barButton('mc-btn-liveshape-aspect', 'Lock Aspect Ratio', 'icon-135.svg', 'Aspect Ratio', {
         className: 'mc-icon-btn active', imgId: 'mc-img-liveshape-aspect',
       })}
@@ -119,12 +119,12 @@ function pointBar() {
   return `
     <div id="mc-navbar-editpoints">
       ${barButton('mc-btn-editpoints-back', 'Back / Done', 'icon-031.svg', 'Back')}
-      ${barTitle('mc-editpoints-title', 'Edit Points')}
+      ${barTitle('mc-editpoints-title', 'Point Editor')}
       ${barButton('mc-btn-editpoints-prev', 'Previous Contour', 'icon-116.svg', 'Prev', { hidden: true })}
       ${barButton('mc-btn-editpoints-next', 'Next Contour', 'icon-100.svg', 'Next', { hidden: true })}
       <div class="mc-actionbar-segmented">
         ${barButton('mc-btn-mode-keyframes', 'Point Animation', 'icon-084.svg', 'Keyframe Mode', { className: 'mc-seg-btn' })}
-        ${barButton('mc-btn-mode-points', 'Edit Points', 'icon-115.svg', 'Point Mode', { className: 'mc-seg-btn active' })}
+        ${barButton('mc-btn-mode-points', 'Point Editor', 'icon-115.svg', 'Point Mode', { className: 'mc-seg-btn active' })}
       </div>
     </div>`;
 }
@@ -140,7 +140,7 @@ function drawingBar() {
   return `
     <div id="mc-navbar-drawing">
       ${barButton('mc-btn-drawing-back', 'Back / Done', 'icon-031.svg', 'Back')}
-      ${barTitle('mc-drawing-title', 'Free Drawing')}
+      ${barTitle('mc-drawing-title', 'Freehand Sketch')}
       <div class="mc-drawing-actionbar-tools">${tools}</div>
     </div>`;
 }

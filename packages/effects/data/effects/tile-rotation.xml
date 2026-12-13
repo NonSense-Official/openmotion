@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.tile-rotation" title="Tile Rotation" summary="Legacy rotation of layer tile contents, kept for projects already using it." family="distort" keywords="distort,geometric" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.tile-rotation" title="Tile Rotation" summary="Older rotation of tile contents, kept for projects already using it." family="warp" keywords="distort,geometric" retired="true">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="turnAngle" value="45" minimum="0.0" maximum="3600.0" label="Turn Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />

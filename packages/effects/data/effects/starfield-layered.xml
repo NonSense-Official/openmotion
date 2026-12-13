@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.starfield-layered" title="Starfield Layered" summary="Legacy animated fractal star space for old projects, its speed following time." family="procedural" previewImage="./effect-thumb/starfield-layered.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.starfield-layered" title="Starfield Layered" summary="Older volumetric fractal star space drifting with time, folded and inverted per march step." family="patterns" retired="true">
 <textEntries>
 <language code="en">
 <text key="title">Starfield Layered</text>
-<text key="summary">An animated parallax starfield. Speed, density, brightness and various other properties can be adjusted. To change the color, combine with the Hue Shift effect.</text>
+<text key="summary">Animated parallax starfield with settable speed, density, and brightness; recolour it with a hue shift.</text>
 </language>
 </textEntries>
 <settings>

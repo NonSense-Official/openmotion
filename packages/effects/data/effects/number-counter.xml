@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.number-counter" title="Number Counter" summary="Shifts and scales the number written in the text." appliesTo="text!" targetKind="text" keywords="text,utility" family="text" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.number-counter" title="Number Counter" summary="Adds to and scales the number written in the text, grouped in thousands." appliesTo="text!" targetKind="text" keywords="text,utility" family="words">
     <settings>
         <numeric key="addAmount" value="0" minimum="-100000" maximum="100000" increment="1" label="Add Amount" marks="0" />
         <numeric key="multiplyAmount" value="1" minimum="-2" maximum="2" increment=".01" label="Multiply Amount" marks="1" />

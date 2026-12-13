@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.teardrop" title="Teardrop">
+<shapeDefinition identifier="motioncraft.shape.teardrop" title="Teardrop" summary="Pointed tip over a round body, squeeze pulling the tip handles toward the axis.">
   <settings>
     <numeric key="radialReach" label="Radial Reach" minimum="0" maximum="2000" increment="1" value="100" />
     <numeric key="tailLength" label="Tail Length" minimum="0" maximum="5000" increment="1" value="200" />

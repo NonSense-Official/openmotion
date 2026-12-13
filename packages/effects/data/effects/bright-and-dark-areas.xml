@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.bright-and-dark-areas" title="Bright and Dark Areas" summary="Lifts the dark parts and holds back the bright parts separately." family="color" keywords="colour,colourGrade" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.bright-and-dark-areas" title="Bright and Dark Areas" summary="Raises or lowers the dark areas and the bright areas with two separate amounts." family="tone" keywords="colour,colourGrade">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="brightAreas" value="1.0" minimum="0.0" maximum="2.0" label="Bright Areas" snapPoints="1.0" marks="1.0" increment="0.01" valueKind="percentage" />

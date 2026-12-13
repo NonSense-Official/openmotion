@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.triangle" title="Triangle">
+<shapeDefinition identifier="motioncraft.shape.triangle" title="Triangle" summary="Three free corners joined in order, outline optionally left open.">
   <settings>
     <vector2 key="pointNumber1" label="Point Number 1" value="-100,100" />
     <vector2 key="pointNumber2" label="Point Number 2" value="0,-100" />

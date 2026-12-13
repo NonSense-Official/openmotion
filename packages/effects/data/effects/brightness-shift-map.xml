@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.brightness-shift-map" title="Brightness Shift Map" summary="Shifts composition pixels following the brightness or colour channels of this layer." family="distort" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.brightness-shift-map" title="Brightness Shift Map" summary="Pushes composition pixels around following the brightness or colour channels of this layer." family="warp" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="compositionLayer" sourceKind="composition" />

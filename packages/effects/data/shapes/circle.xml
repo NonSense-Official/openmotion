@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.circle" title="Circle">
+<shapeDefinition identifier="motioncraft.shape.circle" title="Circle" summary="Ellipse from two axis radii, drawn with four cubic handles at the axis endpoints.">
   <settings>
     <vector2 key="dimensions" label="Dimensions" value="100,100" valueKind="dimensions" />
   </settings>

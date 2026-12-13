@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.brightness-key-combine" title="Brightness Key Combine" summary="Cuts the layer based on a brightness range with edges that can be softened." family="opacity" keywords="masking,mask,key,compositing,glitch" previewImage="./effect-thumb/brightness-key-basic.webp">
+<effectDefinition identifier="motioncraft.effect.brightness-key-combine" title="Brightness Key Combine" summary="Keeps only the brightness range between the lower and upper levels, with softened edges and optional reversal." family="cutout" keywords="masking,mask,key,compositing,glitch">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="lowerLevel" value="0" minimum="0" maximum="1" increment="0.001" label="Lower Level" />

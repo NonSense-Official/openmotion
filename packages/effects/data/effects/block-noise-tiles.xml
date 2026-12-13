@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<effectDefinition identifier="motioncraft.effect.block-noise-tiles" title="Block Noise Tiles" summary="Multiplies the layer by a grid of randomly flickering blocks." family="procedural" previewImage="./icons/icon-066.svg" keywords="random,noise,procedural,auto,glitch,geometric" retired="true">
+<effectDefinition identifier="motioncraft.effect.block-noise-tiles" title="Block Noise Tiles" summary="A flickering block grid multiplies into the picture, stretched along whichever axis the sign picks." family="patterns" keywords="random,noise,procedural,auto,glitch,geometric" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="dimensions" value="20" minimum="1.0" maximum="999.0" increment="0.1" label="Dimensions" />

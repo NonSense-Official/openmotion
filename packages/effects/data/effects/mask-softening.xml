@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.mask-softening" title="Mask Softening" summary="Blurs the composition by the amount set by a chosen layer channel, first horizontally, then downward." family="blur" keywords="blur" previewImage="./icons/icon-066.svg" allowsOverdraw="false" maximumOverdraw="0.001">
+<effectDefinition identifier="motioncraft.effect.mask-softening" title="Mask Softening" summary="Blurs the composition by an amount read from a chosen layer channel, across then down." family="cutout" keywords="blur" allowsOverdraw="false" maximumOverdraw="0.001">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="compositionLayer" sourceKind="composition" />

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.opacity-pulse-blink" title="Opacity Pulse Blink" summary="Makes layer opacity rise and fall like a pulse of light." family="opacity" keywords="opacity,visibility,auto" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.opacity-pulse-blink" title="Opacity Pulse Blink" summary="Opacity rises and falls like a pulse of light at the set repetition rate." family="motion" keywords="opacity,visibility,auto">
     <settings>
         <numeric key="repetitionRate" value="2.0" minimum="0.1" maximum="16.0" label="Repetition Rate" valueKind="hertz" />
         <numeric key="effectPower" value="1" minimum="0" maximum="1" label="Effect Power" valueKind="percentage" />

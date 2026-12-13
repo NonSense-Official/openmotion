@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.streak-bands" title="Streak Bands" summary="Cuts the image into parallel strips, then shifts each strip following the chosen angle." family="blur" keywords="blur" previewImage="./icons/icon-066.svg" appliesTo="media">
+<effectDefinition identifier="motioncraft.effect.streak-bands" title="Streak Bands" summary="Parallel strips cut from the picture, each shifted along the chosen angle." family="soft-focus" keywords="blur" appliesTo="media">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="quantity" value="10.0" minimum="0.5" maximum="500.0" label="Quantity" increment="0.1" marks="10" />

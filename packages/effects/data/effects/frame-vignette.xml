@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.frame-vignette" title="Frame Vignette" summary="Darkens the image corners toward a chosen colour, or makes the corners transparent." family="opacity" keywords="masking,frame" previewImage="./effect-thumb/frame-vignette.webp">
+<effectDefinition identifier="motioncraft.effect.frame-vignette" title="Frame Vignette" summary="Darkens the corners toward a chosen colour with rounded falloff, or cuts them out transparent." family="cutout" keywords="masking,frame">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="dimensions" value="0.95" minimum="0.001" maximum="2.0" increment="0.001" label="Dimensions" marks="0.5,1.0" valueKind="percentage" />

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.brightness-key-basic" title="Brightness Key Basic" summary="Legacy brightness-based cutout with one main threshold." family="opacity" previewImage="./effect-thumb/brightness-key-basic.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.brightness-key-basic" title="Brightness Key Basic" summary="Older cutout that makes parts of the layer transparent by one brightness threshold." family="cutout" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <range key="cutoffLevel" value="0.5" minimum="0.0" maximum="1.0" label="Cutoff Level" />

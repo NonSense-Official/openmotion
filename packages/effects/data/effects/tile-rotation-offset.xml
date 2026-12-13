@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.tile-rotation-offset" title="Tile Rotation Offset" summary="Divides the layer into tiles, then rotates each tile content, with rotation randomisation if wanted." family="distort" keywords="distort,geometric" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.tile-rotation-offset" title="Tile Rotation Offset" summary="Tiles divided per axis, each tile content rotated, randomisation optional." family="warp" keywords="distort,geometric">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="turnAngle" value="45" minimum="0.0" maximum="3600.0" label="Turn Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />

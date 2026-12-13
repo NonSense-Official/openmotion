@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.internal-shadow-helper" title="Internal Shadow Helper" summary="Internal helper for building a soft shadow offset from the layer shape." hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.internal-shadow-helper" title="Internal Shadow Helper" summary="Internal helper: soft shadow from a gaussian blur of the offset layer alpha." hidden="true" family="internal">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="downsampledLayer" sourceKind="passBuffer" downscaleFactor="2" />

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.pixel-transform" title="Pixel Transform" summary="Shifts, rotates, and resizes the layer content as an image, with a choice of pixel sampling method." family="transform" keywords="transform" previewImage="./icons/icon-066.svg" trial="false">
+<effectDefinition identifier="motioncraft.effect.pixel-transform" title="Pixel Transform" summary="Shifts, rotates, and resizes the content as pixels, sampling method selectable." family="motion" keywords="transform" trial="false">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="sizeFactor" value="1" minimum="0.01" maximum="50.0" increment="0.01" label="Size Factor" marks="0" />

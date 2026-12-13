@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.edge-halo" title="Edge Halo" summary="Finds the image edges and spreads them into soft coloured light around the lines." keywords="drawing,edge,neon" previewImage="./effect-thumb/edge-halo.webp" family="drawing" trial="false">
+<effectDefinition identifier="motioncraft.effect.edge-halo" title="Edge Halo" summary="Finds the picture edges and spreads them into soft coloured light with blur and dispersion." keywords="drawing,edge,neon" family="glow-shadow" trial="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <media key="edgeBuffer" sourceKind="passBuffer" />

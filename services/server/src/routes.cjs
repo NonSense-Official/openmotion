@@ -60,7 +60,6 @@ function staticFilePath(pathname) {
     ["/effects/", path.join(EFFECTS_DATA_DIR, "effects")],
     ["/shapes/", path.join(EFFECTS_DATA_DIR, "shapes")],
     ["/icons/", path.join(ASSETS_DIR, "icons")],
-    ["/effect-thumb/", path.join(ASSETS_DIR, "effect-thumb")],
     ["/preset/", path.join(ASSETS_DIR, "preset")],
   ];
   for (const [prefix, folder] of routes) {

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.cloud-drift" title="Cloud Drift" summary="Builds billowing procedural clouds that can be stretched independently on each axis." keywords="random,fractal,procedural" family="procedural" previewImage="./effect-thumb/cloud-texture-soft.webp">
+<effectDefinition identifier="motioncraft.effect.cloud-drift" title="Cloud Drift" summary="Fractal value noise clouds stretched independently on each axis, layered by detail octaves." keywords="random,fractal,procedural" family="patterns">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="depthShift" label="Depth Shift" />

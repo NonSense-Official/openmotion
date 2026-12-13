@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.steady-spin" title="Steady Spin" summary="Rotates the layer continuously at the set rotation speed." automaticTransform="true" family="transform" keywords="transform,auto,linked,camera" previewImage="./effect-thumb/steady-spin.webp">
+<effectDefinition identifier="motioncraft.effect.steady-spin" title="Steady Spin" summary="Rotates the layer continuously at the set revolutions per minute." automaticTransform="true" family="motion" keywords="transform,auto,linked,camera">
 <settings>
 <numeric key="revolutionsPerMinute" value="60.0" minimum="-3600.0" maximum="3600.0" increment="1" label="Revolutions per Minute" marks="-1800,-900,-480,-240,-120,-60,-30,0,30,60,120,240,480,900,1800" valueKind="revolutionsPerMinute" />
 </settings>

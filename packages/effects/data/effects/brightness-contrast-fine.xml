@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.brightness-contrast-fine" title="Brightness Contrast Fine" summary="Pushes the brightness up or down and stretches or squeezes the gap between dark and light around the middle." family="color" keywords="colour,colourGrade" previewImage="./effect-thumb/brightness-contrast-fine.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.brightness-contrast-fine" title="Brightness Contrast Fine" summary="Older brightness and contrast pair that stretches or squeezes tones around the middle." family="tone" keywords="colour,colourGrade" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="lightness" value="0.0" minimum="-1.0" maximum="1.0" label="Lightness" marks="0.0" snapPoints="0.0" increment="0.01" valueKind="relativePercentage" />

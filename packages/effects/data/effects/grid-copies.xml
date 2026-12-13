@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.grid-copies" title="Grid Copies" summary="Duplicates the layer into an arrangement of boxes in rows and columns." family="repeat" keywords="repeat,pattern" previewImage="./effect-thumb/grid-copies.webp" allowsOverdraw="true" maximumOverdraw="20">
+<effectDefinition identifier="motioncraft.effect.grid-copies" title="Grid Copies" summary="Duplicates the layer into rows and columns with stagger, easing, and shuffled order options." family="copies" keywords="repeat,pattern" allowsOverdraw="true" maximumOverdraw="20">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="quantity" value="5" minimum="0" maximum="150" increment="1" label="Quantity" />

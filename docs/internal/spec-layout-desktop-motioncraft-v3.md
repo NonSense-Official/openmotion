@@ -145,7 +145,7 @@ If a tag outside these 9 is found: stop and report.
   - 3D: 26, Blur: 30, Color & Light: 41, Distortion / Warp: 46, Image & Edge: 22, Opacity & Mask: 27, Other: 13, Procedural: 39, Repeat: 7, Text: 6, Transform: 25. Total: 282 effects.
 - Search by name and tags.
 - Double-click or drag onto a layer = add to the Effect Stack.
-- Thumbnails from `effect-thumb/`.
+- Thumbnails generated in code per effect category.
 - Effect preview available.
 
 ## 12. Shapes (19)

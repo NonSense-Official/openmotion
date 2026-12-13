@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.ripple-wave-warp" title="Ripple Wave Warp" summary="Swings the image like a wave, with damping that can be centred on one anchor point." family="distort" keywords="warp" previewImage="./effect-thumb/ripple-wave-warp.webp">
+<effectDefinition identifier="motioncraft.effect.ripple-wave-warp" title="Ripple Wave Warp" summary="Two wave swings combined, damping centred on an anchor point if wanted." family="warp" keywords="warp">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="cycleOffset" value="0" minimum="0" maximum="500.0" label="Cycle Offset" increment="0.01" snapPoints="1" marks="1,2,3,4,5" logarithmicScale="4" />

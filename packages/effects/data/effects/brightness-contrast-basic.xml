@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<effectDefinition definitionVersion="2" identifier="motioncraft.effect.brightness-contrast-basic" title="Brightness Contrast Basic" summary="Shifts overall lightness and stretches or flattens the tonal range around mid-grey." family="color" keywords="colour,colourGrade" previewImage="./icons/icon-066.svg" appliesTo="media">
+<effectDefinition definitionVersion="2" identifier="motioncraft.effect.brightness-contrast-basic" title="Brightness Contrast Basic" summary="Moves overall lightness and widens or narrows the tonal range around mid-grey." family="tone" keywords="colour,colourGrade" appliesTo="media">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="lightness" value="0.0" minimum="-1.0" maximum="1.0" label="Lightness" marks="0.0" snapPoints="0.0" increment="0.01" valueKind="relativePercentage" />

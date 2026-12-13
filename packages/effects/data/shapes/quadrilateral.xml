@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.quadrilateral" title="Quadrilateral">
+<shapeDefinition identifier="motioncraft.shape.quadrilateral" title="Quadrilateral" summary="Four free corners joined in order, outline optionally left open.">
   <settings>
     <vector2 key="pointNumber1" label="Point Number 1" value="-100,-100" />
     <vector2 key="pointNumber2" label="Point Number 2" value="50,-100" />

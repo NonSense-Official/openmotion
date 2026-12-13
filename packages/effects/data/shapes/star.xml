@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.star" title="Star">
+<shapeDefinition identifier="motioncraft.shape.star" title="Star" summary="Star from alternating outer and inner radii at each spoke angle, point count settable.">
   <settings>
     <range key="pointCount" value="5" minimum="3" maximum="32" label="Point Count" increment="1" valueKind="wholeNumber" marks="3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32" />
     <numeric key="outerRadialReach" minimum="0" maximum="2000" value="100" increment="1" label="Outer Radial Reach" />

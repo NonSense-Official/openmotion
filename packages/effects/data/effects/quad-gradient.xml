@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.quad-gradient" title="Quad Gradient" summary="Blends four colours from four free points into a smooth gradient overlaid on the layer." family="color" keywords="colour,stylish" previewImage="./icons/icon-066.svg" retired="false" trial="false">
+<effectDefinition identifier="motioncraft.effect.quad-gradient" title="Quad Gradient" summary="Blends four colours from four free placement points into one smooth gradient overlay." family="colour-lab" keywords="colour,stylish" retired="false" trial="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <color key="colourSlot1" value="#FF0000" label="Colour Slot 1" allowsAlpha="true" />

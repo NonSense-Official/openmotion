@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.speckle-dissolve" title="Speckle Dissolve" summary="Removes layer pixels at random, like grains dissolving away." family="opacity" keywords="opacity,visibility,random,noise,glitch" previewImage="./effect-thumb/speckle-dissolve.webp">
+<effectDefinition identifier="motioncraft.effect.speckle-dissolve" title="Speckle Dissolve" summary="Deletes pixels at random in growing proportion, like grains dissolving away." family="cutout" keywords="opacity,visibility,random,noise,glitch">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="effectPower" value="0.75" minimum="0.0" maximum="1.0" increment="0.005" label="Effect Power" />

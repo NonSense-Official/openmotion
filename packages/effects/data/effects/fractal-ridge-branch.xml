@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.fractal-ridge-branch" title="Fractal Ridge Branch" summary="Builds fractal ridge lines from layered noise." family="procedural" keywords="distort,random,fractal" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.fractal-ridge-branch" title="Fractal Ridge Branch" summary="Older ridge fractal: folded gradient-noise octaves whose zero crossings branch like veins." family="patterns" keywords="distort,random,fractal" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="depthShift" label="Depth Shift" />

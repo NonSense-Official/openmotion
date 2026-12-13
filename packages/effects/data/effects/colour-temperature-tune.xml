@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.colour-temperature-tune" title="Colour Temperature Tune" summary="Warms or cools the picture as if lit at the chosen kelvin temperature, blended by strength." appliesTo="media" keywords="colour,colourGrade" family="color" previewImage="./icons/icon-066.svg" retired="false" trial="false">
+<effectDefinition identifier="motioncraft.effect.colour-temperature-tune" title="Colour Temperature Tune" summary="Warms or cools the picture toward the chosen kelvin temperature, blended by strength." appliesTo="media" keywords="colour,colourGrade" family="colour-lab" retired="false" trial="false">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="colourTemperature" value="6.5" minimum="1.0" maximum="40.0" increment="0.01" marks="6.5" valueKind="kelvin" label="Colour Temperature" />

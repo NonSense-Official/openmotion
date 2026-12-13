@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.layer-mix-exclusion" title="Layer Mix Exclusion" hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.layer-mix-exclusion" title="Layer Mix Exclusion" summary="Blend helper: a softer relative of difference between layer and backdrop." hidden="true" family="blend">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="compositionLayer" sourceKind="composition" />

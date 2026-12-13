@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.spin-blur-centre" title="Spin Blur Centre" summary="Legacy spin blur for old projects, with the rotation centre set through two sliders." family="blur" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.spin-blur-centre" title="Spin Blur Centre" summary="Older spin blur with its rotation centre set through two sliders." family="soft-focus" retired="true">
 <textEntries>
 <language code="en">
 <text key="title">Spin Blur Centre</text>
-<text key="summary">Spin Blur</text>
+<text key="summary">Rotation blur</text>
 <text key="angle">Tilt Angle</text>
 </language>
 </textEntries>

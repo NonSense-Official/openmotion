@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.triangular-prism-volume" title="Triangular Prism Volume" summary="Legacy three-dimensional triangular prism kept for old projects, complete with lighting and layer texture mapping." family="3d" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="true" retired="true">
+<effectDefinition identifier="motioncraft.effect.triangular-prism-volume" title="Triangular Prism Volume" summary="Older triangular prism with lighting and layer texture mapping, for old projects." family="depth" allowsOverdraw="true" maximumOverdraw="0.2" trial="true" retired="true">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <rotation key="facing" label="Facing" inverted="true" />

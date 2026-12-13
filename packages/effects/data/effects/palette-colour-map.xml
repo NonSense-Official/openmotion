@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.palette-colour-map" title="Palette Colour Map" summary="Replaces each layer colour with the nearest colour from a retro palette or a custom palette." family="color" keywords="colour,retro" previewImage="./effect-thumb/palette-colour-map.webp">
+<effectDefinition identifier="motioncraft.effect.palette-colour-map" title="Palette Colour Map" summary="Every tone snaps to its closest match in a retro or custom palette of up to eight entries." family="colour-lab" keywords="colour,retro">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <choice key="colourPalette" value="1" presentation="dropDownList" label="Colour Palette">

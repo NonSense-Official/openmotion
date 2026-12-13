@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.cube-volume-textured" title="Cube Volume Textured" summary="A three-dimensional block textured with the layer, with a choice of lighting styles." family="3d" previewImage="./icons/icon-066.svg" allowsOverdraw="true" keywords="3d,shape,lighting" maximumOverdraw="0.2" trial="false" retired="false">
+<effectDefinition identifier="motioncraft.effect.cube-volume-textured" title="Cube Volume Textured" summary="A textured three-dimensional block with facing rotation, surface shading choices, gloss, and ambient light." family="depth" allowsOverdraw="true" keywords="3d,shape,lighting" maximumOverdraw="0.2" trial="false" retired="false">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <rotation key="facing" label="Facing" inverted="true" />

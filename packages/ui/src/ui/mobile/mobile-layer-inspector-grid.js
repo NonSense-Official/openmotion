@@ -19,13 +19,13 @@ export function createLayerInspectorGrid(engine, getSubpanel) {
   function bindInspectorGrid() {
     const subpanel = getSubpanel();
     const panels = [
-      ['mc-btn-speed', 'Speed & Retiming', renderSpeedControl],
-      ['mc-btn-audio', 'Volume & Audio', renderAudioVolume],
-      ['mc-btn-bordershadow', 'Border & Shadow', renderBorderShadow],
-      ['mc-btn-movetransform', 'Move & Transform', renderMoveTransform],
-      ['mc-btn-effects', 'Effect', renderEffects],
-      ['mc-btn-colorfill', 'Color & Fill', renderColorFill],
-      ['mc-btn-blendopacity', 'Blending & Opacity', renderBlendingOpacity],
+      ['mc-btn-speed', 'Layer Timing', renderSpeedControl],
+      ['mc-btn-audio', 'Audio Levels', renderAudioVolume],
+      ['mc-btn-bordershadow', 'Outline & Shadow', renderBorderShadow],
+      ['mc-btn-movetransform', 'Transform', renderMoveTransform],
+      ['mc-btn-effects', 'Effects', renderEffects],
+      ['mc-btn-colorfill', 'Fill Style', renderColorFill],
+      ['mc-btn-blendopacity', 'Blend & Transparency', renderBlendingOpacity],
     ];
     for (const [id, title, render] of panels) {
       on(id, 'click', () => subpanel.open(title, render));
@@ -40,13 +40,13 @@ export function createLayerInspectorGrid(engine, getSubpanel) {
     });
 
     on('mc-btn-camera', 'click', () => {
-      if (selected()) subpanel.open('Camera Options', renderCameraOptions);
+      if (selected()) subpanel.open('Camera Controls', renderCameraOptions);
     });
 
     on('mc-btn-editcontext', 'click', () => {
       const layer = selected();
       if (!layer) return;
-      if (layer.tag === 'camera') subpanel.open('Camera Options', renderCameraOptions);
+      if (layer.tag === 'camera') subpanel.open('Camera Controls', renderCameraOptions);
       else if (engine.isGroup?.(layer)) engine.enterGroup?.(layer);
       else if (layer.tag === 'text') openTextEditor(layer);
       else if (layer.tag === 'drawing') window.openDrawingMode?.(layer);

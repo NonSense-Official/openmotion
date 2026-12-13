@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.hex-prism-volume" title="Hex Prism Volume" summary="The layer is formed into a three-dimensional hexagonal prism that can be rotated, lit, and textured with the layer itself." family="3d" keywords="3d,shape,lighting" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
+<effectDefinition identifier="motioncraft.effect.hex-prism-volume" title="Hex Prism Volume" summary="Six-sided prism formed from the layer, rotatable, lit, and textured with the layer itself." family="depth" keywords="3d,shape,lighting" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <rotation key="facing" label="Facing" inverted="true" />

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.low-resolution-pixelate" title="Low Resolution Pixelate" summary="Breaks the layer into coarse blocks that can be stretched, tilted, and darkened toward the block edges." family="distort" keywords="distort,block,retro" previewImage="./effect-thumb/retro-pixel-blocks.webp">
+<effectDefinition identifier="motioncraft.effect.low-resolution-pixelate" title="Low Resolution Pixelate" summary="Coarse blocks that can be stretched, tilted, and darkened toward their edges." family="warp" keywords="distort,block,retro">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="dimensions" value="20" minimum="1" maximum="500" increment="1" label="Dimensions" />

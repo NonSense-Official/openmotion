@@ -152,7 +152,7 @@ function renderBlendingOpacity(panel, layer) {
       prop: 'op',
       layer,
       title: 'Opacity',
-      onBack: () => callUiAction('openSubpanel', 'Blending & Opacity', renderBlendingOpacity),
+      onBack: () => callUiAction('openSubpanel', 'Blend & Transparency', renderBlendingOpacity),
     });
   });
 

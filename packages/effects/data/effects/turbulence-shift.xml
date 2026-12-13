@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.turbulence-shift" title="Turbulence Shift" summary="Oldest version of image displacement by a turbulent pattern, kept for old projects." family="distort" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.turbulence-shift" title="Turbulence Shift" summary="Oldest turbulent displacement, kept for old projects." family="warp" retired="true">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <vector2 key="depthShift" label="Depth Shift" />

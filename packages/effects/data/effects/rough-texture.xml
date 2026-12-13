@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.rough-texture" title="Rough Texture" summary="Applies dirty, rough texture to the layer edge or fill with eight optional layers." family="procedural" keywords="texture,lighting" previewImage="./effect-thumb/rough-texture.webp" trial="false">
+<effectDefinition identifier="motioncraft.effect.rough-texture" title="Rough Texture" summary="Eight optional grain slots painted into edge, middle, fill, or halo regions over a blurred copy." family="patterns" keywords="texture,lighting" trial="false">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="blurBuffer" sourceKind="passBuffer" />

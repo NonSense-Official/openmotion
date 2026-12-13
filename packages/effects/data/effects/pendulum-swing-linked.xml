@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.pendulum-swing-linked" title="Pendulum Swing Linked" summary="Swings the layer angle back and forth between two limit angles following a chosen wave." automaticTransform="true" family="transform" keywords="transform,auto,shake,linked,camera" previewImage="./effect-thumb/pendulum-swing.webp">
+<effectDefinition identifier="motioncraft.effect.pendulum-swing-linked" title="Pendulum Swing Linked" summary="Swings the angle between two limit angles following a chosen wave and cycle offset." automaticTransform="true" family="motion" keywords="transform,auto,shake,linked,camera">
   <settings>
     <numeric key="repetitionRate" value="2.0" minimum="0.1" maximum="16.0" increment="0.01" marks="1,2,4,8" label="Repetition Rate" valueKind="hertz" />
     <numeric key="firstTiltAngle" value="-30" minimum="-180.0" maximum="180.0" increment="0.1" label="First Tilt Angle" valueKind="degrees" snapPoints="-135,-90,-45,0,45,90,135" marks="-180,-135,-90,-45,0,45,90,135,180" origin="0" />

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.segment-stretch" title="Segment Stretch" summary="Pulls a middle slice of the layer lengthwise along an angle, with pull edges that can be softened." family="distort" keywords="distort,fun" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.segment-stretch" title="Segment Stretch" summary="Pulls a middle slice lengthwise along an angle, pull edges softened." family="warp" keywords="distort,fun">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" marks="0,45,90,135,180,225,270,315,360" increment="0.5" />

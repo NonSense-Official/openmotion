@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.rectangle" title="Rectangle">
+<shapeDefinition identifier="motioncraft.shape.rectangle" title="Rectangle" summary="Box from half-width and half-height, corners at the four sign combinations.">
   <settings>
     <vector2 key="dimensions" label="Dimensions" value="100,100" valueKind="dimensions" />
   </settings>

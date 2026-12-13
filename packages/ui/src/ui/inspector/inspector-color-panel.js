@@ -10,7 +10,7 @@ export function renderColorFill(host, layer) {
   else if (layer.fillType === 'gradient') mode = gradient?.type === 'radial' ? 'radial' : 'linear';
 
   const state = {
-    solid: readColor(layer.color || layer.fillColor || '#00ffa8'),
+    solid: readColor(layer.color || layer.fillColor || '#2fbf71'),
     startPoint: gradient?.start ? [...gradient.start] : mode === 'radial' ? [0.5, 0.5] : [0, 0.5],
     endPoint: gradient?.end ? [...gradient.end] : [1, 0.5],
     mediaScale: layer.mediaScaleMode || 'fill',
@@ -157,8 +157,8 @@ export function renderColorFill(host, layer) {
       window.openAnimationCurvePanel?.({
         prop: 'color',
         layer,
-        title: 'COLOR & FILL',
-        onBack: () => callUiAction('openSubpanel', 'Color & Fill', renderColorFill),
+        title: 'FILL STYLE',
+        onBack: () => callUiAction('openSubpanel', 'Fill Style', renderColorFill),
       });
     };
 

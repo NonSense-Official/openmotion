@@ -66,13 +66,13 @@ export function createLayerSubpanel(shared) {
     // closes instead of rendering controls the type does not have.
     const panelSupportedBy = (title, layer) => {
       const flags = layerTypeFlags(layer);
-      if (title === 'Color & Fill') return flags.hasFill;
-      if (title === 'Border & Shadow') return flags.hasBorderAndShadow;
-      if (title === 'Blending & Opacity') return flags.hasBlendingMode || flags.hasOpacity;
-      if (title === 'Move & Transform') return flags.hasTransform;
+      if (title === 'Fill Style') return flags.hasFill;
+      if (title === 'Outline & Shadow') return flags.hasBorderAndShadow;
+      if (title === 'Blend & Transparency') return flags.hasBlendingMode || flags.hasOpacity;
+      if (title === 'Transform') return flags.hasTransform;
       if (title === 'Effect' || title === 'Effects') return flags.hasVisualEffects;
-      if (title === 'Volume & Audio') return flags.hasGain || flags.hasVolume;
-      if (title === 'Camera Options') return layer.tag === 'camera';
+      if (title === 'Audio Levels') return flags.hasGain || flags.hasVolume;
+      if (title === 'Camera Controls') return layer.tag === 'camera';
       return true;
     };
 

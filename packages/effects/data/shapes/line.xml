@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.line" title="Line">
+<shapeDefinition identifier="motioncraft.shape.line" title="Line" summary="Straight open segment joining two endpoint positions.">
   <settings>
     <vector2 key="pointNumber1" label="Point Number 1" value="-100,100" />
     <vector2 key="pointNumber2" label="Point Number 2" value="100,-100" />

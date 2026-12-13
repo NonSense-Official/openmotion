@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<effectDefinition identifier="motioncraft.effect.exact-box-blur" title="Exact Box Blur" summary="Blurs in two measured passes, spreading each pixel evenly along one axis at a time." family="blur" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.1" retired="true">
+<effectDefinition identifier="motioncraft.effect.exact-box-blur" title="Exact Box Blur" summary="Older measured box blur spreading each pixel evenly along one axis at a time." family="soft-focus" allowsOverdraw="true" maximumOverdraw="0.1" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="horizontalBlurBuffer" sourceKind="passBuffer" />

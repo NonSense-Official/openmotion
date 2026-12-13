@@ -93,7 +93,7 @@ export function createLiveShapeSettings(context) {
           prop: `shape:${paramId}`,
           layer,
           keyable: keyableFor(layer, paramId),
-          title: 'EDIT SHAPE',
+          title: 'SHAPE SETTINGS',
           onBack: () => {
             const panel = byId('mc-liveshape-panel');
             if (panel) panel.classList.add('open');

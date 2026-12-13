@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.three-axis-cross-volume" title="Three Axis Cross Volume" summary="Three blocks crossing on different axes form a three-dimensional plus sign layered with layer texture and adjustable light." family="3d" keywords="3d,lighting,shape" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
+<effectDefinition identifier="motioncraft.effect.three-axis-cross-volume" title="Three Axis Cross Volume" summary="Three blocks crossing on different axes form a plus sign with texture and adjustable light." family="depth" keywords="3d,lighting,shape" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <rotation key="facing" label="Facing" inverted="true" />

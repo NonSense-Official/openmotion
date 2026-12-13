@@ -1,4 +1,5 @@
 import { sharedRuntimeState as state } from '../state/runtime-shared.js';
+import { effectThumbnail } from '../../catalog/effects/effect-artwork.js';
 
 export function initRuntimeEffectsPicker(ctx) {
   const escapeHtml = (value) => state.escapeHtml(value);
@@ -39,17 +40,18 @@ export function initRuntimeEffectsPicker(ctx) {
     }
   }
 
-  // Thumbnail file names are assigned by the effect catalog, so the
-  // picker reads them from there instead of deriving a name from the
-  // effect file name.
+  // Thumbnails are generated in code from each effect identity and
+  // category, so the picker only reads the catalog for the category
+  // of each effect and never loads a bundled image asset.
   async function loadEffectThumbnails() {
     try {
       const catalog = await (await fetch('./effects-catalog.json')).json();
       const thumbnails = new Map();
       for (const effect of Array.isArray(catalog) ? catalog : []) {
-        if (!effect || typeof effect.thumb !== 'string' || !effect.thumb.endsWith('.webp')) continue;
-        if (effect.id) thumbnails.set(effect.id, effect.thumb);
-        if (effect.file) thumbnails.set(effect.file, effect.thumb);
+        if (!effect || (!effect.id && !effect.file)) continue;
+        const thumbnail = effectThumbnail(effect);
+        if (effect.id) thumbnails.set(effect.id, thumbnail);
+        if (effect.file) thumbnails.set(effect.file, thumbnail);
       }
       return thumbnails;
     } catch {
@@ -65,12 +67,8 @@ export function initRuntimeEffectsPicker(ctx) {
 
     const image = document.createElement('img');
     image.style.cssText = 'width:64px;height:64px;object-fit:cover;border-radius:6px;background:#000;margin-bottom:6px;';
-    if (thumbnail) {
-      image.src = thumbnail;
-      image.onerror = () => { image.style.display = 'none'; };
-    } else {
-      image.style.display = 'none';
-    }
+    image.src = thumbnail || effectThumbnail({ id: effectId, file: fileName });
+    image.onerror = () => { image.style.display = 'none'; };
 
     const caption = document.createElement('span');
     caption.style.cssText = 'font-size:11px;color:#ddd;line-height:1.2;word-break:break-word;';

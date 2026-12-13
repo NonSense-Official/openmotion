@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.coloured-contour-outline" title="Coloured Contour Outline" summary="A three-colour edge distance map: red outside the shape, blue inside, green where the two meet." retired="true" family="other">
+<effectDefinition identifier="motioncraft.effect.coloured-contour-outline" title="Coloured Contour Outline" summary="Distance map in three colours: red outside the shape, blue inside, green along the seam." retired="true" family="outlines">
     <textEntries>
         <language code="en">
             <text key="title">Coloured Contour Outline</text>
-            <text key="summary">Outline</text>
+            <text key="summary">Edge distance map in red, blue, and green.</text>
             <text key="radius">Radial Reach</text>
         </language>
     </textEntries>

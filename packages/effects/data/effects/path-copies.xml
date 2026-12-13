@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.path-copies" title="Path Copies" summary="Places layer copies following the flow of a drawn path." family="repeat" keywords="repeat,path" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="20">
+<effectDefinition identifier="motioncraft.effect.path-copies" title="Path Copies" summary="Copies placed along the drawn outline flow, following the shape instead of the rectangle." family="copies" keywords="repeat,path" allowsOverdraw="true" maximumOverdraw="20">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="quantity" value="25" minimum="0" maximum="150" increment="1" label="Quantity" />

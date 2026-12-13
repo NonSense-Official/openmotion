@@ -23,23 +23,23 @@ export function initRuntimePropsPanel(ctx) {
   function propsPanelHtml() {
     return `
       <div class="mc-props-head"><strong id="mc-pname2">-</strong><span id="mc-ptype2"></span><button class="iconbtn" type="button" id="mc-pclose" style="width:28px;height:28px">✕</button></div>
-      <div class="mc-props-sec" id="mc-sec-text" style="display:none">Text &amp; Typography</div>
+      <div class="mc-props-sec" id="mc-sec-text" style="display:none">Text Style</div>
       <div id="mc-propTextRow" style="display:none">
         <label class="field">Text Content<textarea id="mc-propText" rows="2" style="width:100%;background:var(--card);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:6px 8px;font-size:.82rem" spellcheck="false"></textarea></label>
         <label class="field" style="margin-top:6px">Font Options<div style="display:flex;gap:6px"><select id="mc-propFont" style="flex:1"></select><input type="file" id="mc-propFontFile" accept=".ttf,.otf,.woff,.woff2" style="display:none"><button type="button" class="btn sm" id="mc-propFontImport" title="Import font file (.ttf, .otf, .woff)" style="white-space:nowrap">+ Import</button></div></label>
         <div class="mc-props-row" style="margin-top:6px"><label class="field" style="flex:1">Size<input type="number" id="mc-propFontSize" min="6" max="600" step="1"></label><label class="field" style="flex:1">Align<select id="mc-propTextAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="justify">Justify</option></select></label></div>
         <div class="mc-props-row" style="margin-top:6px"><label class="field" style="flex:1">Letter Spacing<input type="number" id="mc-propLetterSpacing" step="0.05" value="0"></label><label class="field" style="flex:1">Line Spacing<input type="number" id="mc-propLineSpacing" step="0.05" value="1"></label></div>
       </div>
-      <div class="mc-props-sec" id="mc-sec-blend">Blending &amp; Opacity</div>
+      <div class="mc-props-sec" id="mc-sec-blend">Blend &amp; Transparency</div>
       <label class="field mc-props-row"><span style="width:56px">Opacity</span><input type="range" id="mc-propOp" min="0" max="100" step="1" value="100"><span id="mc-propOpv">100%</span></label>
       <label class="field">Blend mode<select id="mc-propBlend">${blendOptionsHtml()}</select></label>
-      <div class="mc-props-sec" id="mc-sec-fill">Color &amp; Fill</div>
+      <div class="mc-props-sec" id="mc-sec-fill">Fill Style</div>
       <div id="mc-propFillRow"><div class="mc-props-row"><input type="color" id="mc-propColor" title="Choose color"><input type="text" id="mc-propFill" placeholder="#000000ff" spellcheck="false"></div><div id="mc-propSw"></div></div>
-      <div class="mc-props-sec" id="mc-sec-xf">Move &amp; Transform</div>
+      <div class="mc-props-sec" id="mc-sec-xf">Transform</div>
       <div class="mc-props-row"><label class="field" style="flex:1">X<input type="number" id="mc-propX" step="1"></label><label class="field" style="flex:1">Y<input type="number" id="mc-propY" step="1"></label></div>
       <div class="mc-props-row"><label class="field" style="flex:1">Rot °<input type="number" id="mc-propR" step="0.1"></label><label class="field" style="flex:1">Scale X %<input type="number" id="mc-propSX" step="0.1"></label></div>
       <div class="mc-props-row"><label class="field" style="flex:1">Scale Y %<input type="number" id="mc-propSY" step="0.1"></label><button class="iconbtn on" type="button" id="mc-propLink" title="Lock X &amp; Y scale to stay in proportion" style="width:44px;height:34px">🔗</button></div>
-      <div class="mc-props-sec" id="mc-sec-bord">Border &amp; Shadow</div>
+      <div class="mc-props-sec" id="mc-sec-bord">Outline &amp; Shadow</div>
       <label class="check"><input type="checkbox" id="mc-propBord"><span>Border (stroke)</span></label>
       <div class="mc-props-row" id="mc-propBordRow"><label class="field" style="flex:1">Width<input type="number" id="mc-propBordSize" min="0" step="1"></label><input type="color" id="mc-propBordColor" title="Border color"><select id="mc-propBordDir" style="width:92px"><option value="outside">Outside</option><option value="center">Center</option><option value="inside">Inside</option></select></div>
       <label class="check"><input type="checkbox" id="mc-propShad"><span>Shadow</span></label>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.ribbon-trail" title="Ribbon Trail" summary="Draws a wavy ribbon across the layer in a chosen colour." family="procedural" keywords="procedural,random" previewImage="./effect-thumb/ribbon-trail.webp">
+<effectDefinition identifier="motioncraft.effect.ribbon-trail" title="Ribbon Trail" summary="A ribbon between two wavy edges, the second the same wave shifted in phase." family="patterns" keywords="procedural,random">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="vectorMagnitude" value="0.2" minimum="0" maximum="1.0" label="Vector Magnitude" increment="0.001" />

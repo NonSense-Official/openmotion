@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.crescent-moon" title="Crescent Moon">
+<shapeDefinition identifier="motioncraft.shape.crescent-moon" title="Crescent Moon" summary="Crescent whose inner rim slides between the outer rim and its mirror by the shift amount.">
   <settings>
     <numeric key="radialReach" minimum="0" maximum="2000" value="100" increment="1" label="Radial Reach" />
     <numeric key="shiftAmount" minimum="0" maximum="1000" value="250" increment="1" label="Shift Amount" />

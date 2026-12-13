@@ -11,29 +11,29 @@ import {
   strokeColourOverride,
 } from '../passes/webgl-passes-utility-effects.js';
 
-// Border and shadow follow the Alight Motion internal effects
-// (internal-border*.xml and internal-shadow.xml from the APK):
+// Border and shadow are built from the internal border and
+// internal shadow effect models:
 //
 // Border is an exact two-pass distance transform, not a radial
 // dilation guess. Pass one walks the X axis and records, per pixel,
 // the distance to the nearest opaque pixel and to the nearest
-// transparent pixel, packed into two 8-bit pairs the same way AM
-// encodes them. Pass two walks the Y axis over that buffer, combines
-// both axes with length(), and shades each border layer with AM's
+// transparent pixel, packed into two 8-bit pairs. Pass two walks
+// the Y axis over that buffer, combines both axes with length(),
+// and shades each border layer with a
 // smoothstep(1 - 1.5/size, 1, distance/size) falloff. Outside borders
 // composite under the layer masked by (1 - alpha), inside borders
 // over it masked by alpha, centered borders over it unmasked, in
-// list order, up to eight layers like AM.
+// list order, up to eight layers.
 //
 // Shadow is a true separable Gaussian: a horizontal pass then a
-// vertical pass over a half-resolution buffer, using AM's incremental
+// vertical pass over a half-resolution buffer, using incremental
 // Gaussian weights, paired-tap linear sampling, and truncation at
 // 2.14596602 sigma. The layer shadow size is the blur radius in scene
-// units; AM's internal sigma works out to half the radius in pixels
+// units; the internal sigma works out to half the radius in pixels
 // (sigma * rate 0.5 at downsample 2), so sigmaPx = radiusPx / 2.
-// The shadow composites under the layer masked by (1 - alpha),
-// exactly like AM's final pass, so alpha is never counted twice.
-// Direction "inside" (AM's internal shadow has no such parameter;
+// The shadow composites under the layer masked by (1 - alpha)
+// in the final pass, so alpha is never counted twice.
+// Direction "inside" (the internal shadow model has no such parameter;
 // it only arrives through imported data) renders a real inner shadow:
 // the blurred complement clipped to the layer alpha, band on the side
 // opposite the offset.
@@ -88,7 +88,7 @@ export const borderShadowPassMethods = {
       : 'for (int tap = 0; tap < 128; tap++)';
     const bodies = {
       // Distance transform, X axis. rg = distance to nearest opaque,
-      // ba = distance to nearest transparent, AM float packing.
+      // ba = distance to nearest transparent, packed-float encoding.
       distX: `
 uniform sampler2D u_image;
 uniform vec2 u_texel;
@@ -161,7 +161,7 @@ void main() {
     ${out} = result;
 }
 `,
-      // One separable Gaussian axis over the alpha channel, AM
+      // One separable Gaussian axis over the alpha channel, with
       // incremental weights with paired linear taps. u_axis is the
       // step in uv for one full-resolution pixel along the axis;
       // u_shift offsets the sample centre (shadow offset, applied
@@ -219,7 +219,7 @@ void main() {
 }
 `,
       // Composite the blurred shadow alpha with the layer. Outside:
-      // under the layer, masked by (1 - alpha), AM's exact form.
+      // under the layer, masked by (1 - alpha).
       // Inside: blurred complement clipped to the layer alpha, over
       // the layer fill.
       shadowComposite: `
@@ -424,7 +424,7 @@ void main() {
       const blurPass = this.getBorderShadowProgram('blurAxis');
       const compositePass = this.getBorderShadowProgram('shadowComposite');
       if (blurPass && compositePass) {
-        // Half-resolution blur buffers, like AM's downsample 2.
+        // Half-resolution blur buffers at downsample 2.
         const halfWidthPx = Math.max(1, Math.ceil(surfaceWidth / 2));
         const halfHeightPx = Math.max(1, Math.ceil(surfaceHeight / 2));
         const blurPair = this.acquireRenderTarget(

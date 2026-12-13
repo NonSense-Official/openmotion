@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.scanning-halo" title="Scanning Halo" summary="Highlights a chosen bright band in the blurred image and turns it into coloured glow." family="drawing" keywords="edge,drawing,neon" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.scanning-halo" title="Scanning Halo" summary="Picks a bright band out of the blurred picture and turns it into coloured glow." family="glow-shadow" keywords="edge,drawing,neon">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <media key="horizontalBlurBuffer" sourceKind="passBuffer" />

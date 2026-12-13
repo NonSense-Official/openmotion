@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.sine-wave-warp" title="Sine Wave Warp" summary="Legacy two-axis wave swing on the image, kept for old projects." family="distort" retired="true">
+<effectDefinition identifier="motioncraft.effect.sine-wave-warp" title="Sine Wave Warp" summary="Older two-axis sine wave swing on the image, kept for old projects." family="warp" retired="true">
   <textEntries>
     <language code="en">
       <text key="title">Sine Wave Warp</text>
-      <text key="summary">Wave swing on the image.</text>
+      <text key="summary">Two-axis wave swing</text>
     </language>
   </textEntries>
   <settings>

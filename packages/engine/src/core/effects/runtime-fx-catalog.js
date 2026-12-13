@@ -39,7 +39,7 @@ export function initRuntimeFxCatalog(ctx) {
           id: entry.id,
           fileName: entry.fileName,
           name: nameMatch ? nameMatch[1] : entry.id,
-          category: categoryMatch ? categoryMatch[1] : 'other',
+          category: categoryMatch ? categoryMatch[1] : 'utility',
           xml,
         };
       }));

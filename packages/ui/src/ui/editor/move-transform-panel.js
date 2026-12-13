@@ -41,7 +41,7 @@ export function buildPanel() {
   closeButton.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>';
   const layerName = node('span', 'mc-mt-layer-name', '-');
   layerName.id = 'mcMtLayerName';
-  titleRow.append(closeButton, node('span', 'mc-mt-title', 'Move & Transform'), layerName);
+  titleRow.append(closeButton, node('span', 'mc-mt-title', 'Transform'), layerName);
   const readout = node('div', 'mc-mt-readout');
   readout.id = 'mcMtReadout';
   header.append(titleRow, readout);

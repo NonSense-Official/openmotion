@@ -77,7 +77,7 @@ function openLiveShape(layer) {
 
   const definition = shapeDefinition(layer);
   const title = byId('mc-liveshape-title');
-  if (title) title.textContent = definition.title || 'Edit Shape';
+  if (title) title.textContent = definition.title || 'Shape Settings';
 
   const offersSize = definition.settings.some((param) => param.kind === 'vector2' && (param.key === 'dimensions' || param.valueKind === 'dimensions'));
 

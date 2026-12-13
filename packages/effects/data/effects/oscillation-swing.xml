@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.oscillation-swing" title="Oscillation Swing" summary="First version of layer oscillation: position shifts back and forth along an angle, as fast as the set frequency." automaticTransform="true" family="transform" keywords="transform,auto,shake" previewImage="./effect-thumb/oscillation-swing.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.oscillation-swing" title="Oscillation Swing" summary="First oscillation version: position shifting back and forth along an angle at the set frequency." automaticTransform="true" family="motion" keywords="transform,auto,shake" retired="true">
     <settings>
         <numeric key="tiltAngle" value="45" minimum="0.0" maximum="180.0" label="Tilt Angle" valueKind="degrees" />
         <numeric key="repetitionRate" value="2.0" minimum="0.1" maximum="16.0" label="Repetition Rate" />

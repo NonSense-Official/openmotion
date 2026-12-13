@@ -54,10 +54,10 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
       volume: true,
     };
     const names = {
-      colorFill: 'Color & Fill',
-      borderShadow: 'Border & Shadow',
-      blendingOpacity: 'Blending & Opacity',
-      moveTransform: 'Move & Transform',
+      colorFill: 'Fill Style',
+      borderShadow: 'Outline & Shadow',
+      blendingOpacity: 'Blend & Transparency',
+      moveTransform: 'Transform',
       text: 'Text',
       effects: 'Effects',
       speed: 'Speed',
@@ -65,14 +65,14 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
     };
     const rows = [
       [
-        ['mc-ps-btn-color', 'colorFill', 'icon-043.svg', 'Color & Fill', 'Color & Fill'],
-        ['mc-ps-btn-border', 'borderShadow', 'icon-034.svg', 'Border & Shadow', 'Border & Shadow'],
-        ['mc-ps-btn-blend', 'blendingOpacity', 'icon-032.svg', 'Blending & Opacity', 'Blending & Opacity'],
+        ['mc-ps-btn-color', 'colorFill', 'icon-043.svg', 'Fill Style', 'Fill Style'],
+        ['mc-ps-btn-border', 'borderShadow', 'icon-034.svg', 'Outline & Shadow', 'Outline & Shadow'],
+        ['mc-ps-btn-blend', 'blendingOpacity', 'icon-032.svg', 'Blend & Transparency', 'Blend & Transparency'],
         ['mc-ps-btn-volume', 'volume', 'icon-029.svg', 'Volume', 'Volume'],
       ],
       [
-        ['mc-ps-btn-transform', 'moveTransform', 'icon-098.svg', 'Move & Transform', 'Move & Transform'],
-        ['mc-ps-btn-text', 'text', 'icon-063.svg', 'Edit Text', 'Text'],
+        ['mc-ps-btn-transform', 'moveTransform', 'icon-098.svg', 'Transform', 'Transform'],
+        ['mc-ps-btn-text', 'text', 'icon-063.svg', 'Text Editor', 'Text'],
         ['mc-ps-btn-effects', 'effects', 'icon-066.svg', 'Effects', 'Effects'],
         ['mc-ps-btn-speed', 'speed', 'icon-143.svg', 'Speed', 'Speed'],
       ],
@@ -100,7 +100,7 @@ export function createPlaybarCopyPaste(engine, sceneLayers) {
         button.type = 'button';
         button.id = id;
         button.dataset.prop = property;
-        button.title = property === 'text' ? 'Edit Text' : label;
+        button.title = property === 'text' ? 'Text Editor' : label;
         button.append(iconImage(file, alt), make('span', '', label));
         button.addEventListener('click', () => {
           chosen[property] = !chosen[property];

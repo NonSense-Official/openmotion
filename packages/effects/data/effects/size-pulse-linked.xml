@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.size-pulse-linked" title="Size Pulse Linked" summary="Grows and shrinks the layer following a pulsing wave." automaticTransform="true" family="transform" keywords="transform,auto,linked" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.size-pulse-linked" title="Size Pulse Linked" summary="Scale breathes in and out on a wave while parent following stays active." automaticTransform="true" family="motion" keywords="transform,auto,linked">
     <settings>
         <numeric key="repetitionRate" value="2.0" minimum="0.0" maximum="16.0" label="Repetition Rate" valueKind="hertz" />
         <numeric key="shrinkAmount" value="0.9" minimum="0" maximum="1" label="Shrink Amount" origin="1" />

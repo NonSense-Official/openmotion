@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.polar-wrap" title="Polar Wrap" summary="Wraps the layer content around a centre point by mapping angle and distance from the middle." family="distort" keywords="distort" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.polar-wrap" title="Polar Wrap" summary="Remaps angle and distance from the middle so content wraps around a centre point." family="warp" keywords="distort">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />

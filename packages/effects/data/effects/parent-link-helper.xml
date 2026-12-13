@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.parent-link-helper" title="Parent Link Helper" summary="Controls how a child layer inherits its parent scale and rotation, including automatic rotation around an axis." keywords="transform,utility,linked" previewImage="./icons/icon-066.svg" family="other">
+<effectDefinition identifier="motioncraft.effect.parent-link-helper" title="Parent Link Helper" summary="Sets how a child layer inherits parent scale and rotation, automatic rotation included." keywords="transform,utility,linked" family="utility">
     <settings>
         <note message="Usage: parent this layer to another layer; apply this effect to the child layer." />
         <choice key="sizeFactor" value="0" presentation="inlineOptions" label="Scale">

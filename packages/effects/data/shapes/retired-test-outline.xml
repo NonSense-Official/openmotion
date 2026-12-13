@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.retired-test-outline" title="Retired Test Outline" retired="true">
+<shapeDefinition identifier="motioncraft.shape.retired-test-outline" title="Retired Test Outline" summary="Old test outline: a box whose bottom edge dips unless the toggle holds it flat." retired="true">
   <settings>
     <vector2 key="dimensions" label="Dimensions" value="100,100" />
     <toggle key="testValue" label="Test Value" value="false" />

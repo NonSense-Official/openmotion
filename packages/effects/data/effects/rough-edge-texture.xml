@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.rough-edge-texture" title="Rough Edge Texture" summary="Makes the layer edge jagged and uneven like a rough tear." family="drawing" keywords="edge,drawing,glitch" previewImage="./icons/icon-066.svg" retired="false">
+<effectDefinition identifier="motioncraft.effect.rough-edge-texture" title="Rough Edge Texture" summary="Eats the layer edge into jagged unevenness following evolving noise detail." family="outlines" keywords="edge,drawing,glitch" retired="false">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="effectPower" value="0.2" minimum="0.0" maximum="2.5" label="Effect Power" increment="0.001" snapPoints="0.5" marks="0.5" />

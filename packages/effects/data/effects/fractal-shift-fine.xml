@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.fractal-shift-fine" title="Fractal Shift Fine" summary="Oldest version of the animated fractal warp that shifts image samples following a time wave." family="distort" retired="true">
+<effectDefinition identifier="motioncraft.effect.fractal-shift-fine" title="Fractal Shift Fine" summary="Oldest animated fractal warp, shifting samples following a wave over time." family="warp" retired="true">
 <textEntries><language code="en">
 <text key="title">Fractal Shift Fine</text>
-<text key="summary">Animated fractal warp</text>
+<text key="summary">Time-driven fractal warp</text>
 </language></textEntries>
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />

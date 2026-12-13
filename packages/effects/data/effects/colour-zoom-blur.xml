@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.colour-zoom-blur" compatibility="screenNormY" title="Colour Zoom Blur" summary="Streaks the layer outward from a focus point with rainbow-fringed trails." family="blur" keywords="blur" previewImage="./icons/icon-066.svg" trial="false">
+<effectDefinition identifier="motioncraft.effect.colour-zoom-blur" compatibility="screenNormY" title="Colour Zoom Blur" summary="Streaks pixels outward from a focus point with rainbow weighting along each trail." family="soft-focus" keywords="blur" trial="false">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="middlePoint" label="Middle Point" />

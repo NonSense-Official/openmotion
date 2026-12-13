@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.fractal-ripple-warp" title="Fractal Ripple Warp" summary="Legacy version that warps the layer with a fractal displacement map, like heat or handmade glass." family="distort" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.fractal-ripple-warp" title="Fractal Ripple Warp" summary="Older fractal displacement warp in the manner of heat shimmer or handmade glass." family="warp" retired="true">
 <textEntries><language code="en">
 <text key="title">Fractal Ripple Warp</text>
-<text key="summary">Warps the layer using a fractal displacement map. For a heat wave effect, animate Parallax Y. For handmade glass, raise intensity and scale, turn on Screen Space, then animate the layer position.</text>
+<text key="summary">Fractal displacement warp. Animate the depth shift for heat shimmer; raise strength and scale with screen space on for handmade glass.</text>
 </language></textEntries>
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />

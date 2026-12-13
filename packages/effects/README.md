@@ -38,7 +38,9 @@ Catalog data (`effects-catalog.json`, `effect-index.json`,
 uses the same identifiers and file names. Catalog settings use `key`,
 `kind`, `valueKind`, `label`, `value`, `minimum`, `maximum`,
 `increment`, `percentage`, `degrees`, and `options` where applicable.
-Effect thumbnails are `./effect-thumb/<slug>.webp`, named after the
-effect they preview, with `./icons/icon-066.svg` as the fallback image.
+Effect thumbnails and category icons are drawn in code by
+`src/catalog/effects/effect-artwork.js`: a seeded generative pattern
+per effect with an original SVG motif for its category. No thumbnail
+image assets are bundled.
 Colours in definition and catalog data are `#RRGGBB`, or `#RRGGBBAA`
 when alpha is not opaque.

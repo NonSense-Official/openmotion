@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.cloud-clumps" title="Cloud Clumps" summary="Generates fractal cloud cover with seed, stretch and parallax controls." keywords="random,fractal,procedural" family="procedural" previewImage="./effect-thumb/cloud-texture-soft.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.cloud-clumps" title="Cloud Clumps" summary="Older fractal cloud generator with seed, stretch, and parallax depth shift between two colours." keywords="random,fractal,procedural" family="patterns" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="depthShift" label="Depth Shift" />

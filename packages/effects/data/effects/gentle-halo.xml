@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.gentle-halo" title="Gentle Halo" summary="Adds soft coloured glow from the bright parts of the layer, including glow outside its shape." family="color" keywords="colour,colourGrade" previewImage="./icons/icon-066.svg" trial="false">
+<effectDefinition identifier="motioncraft.effect.gentle-halo" title="Gentle Halo" summary="Diffuses the bright parts into soft coloured glow, including a halo outside the layer shape." family="glow-shadow" keywords="colour,colourGrade" trial="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <media key="blurBuffer" sourceKind="passBuffer" />

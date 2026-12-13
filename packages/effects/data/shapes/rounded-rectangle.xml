@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.rounded-rectangle" title="Rounded Rectangle">
+<shapeDefinition identifier="motioncraft.shape.rounded-rectangle" title="Rounded Rectangle" summary="Rectangle with corner arcs of set radius hanging off four corner centres.">
   <settings>
     <vector2 key="dimensions" label="Dimensions" value="100,100" valueKind="dimensions" />
     <numeric key="radialReach" minimum="0" maximum="2000" value="25" increment="1" label="Radial Reach" />

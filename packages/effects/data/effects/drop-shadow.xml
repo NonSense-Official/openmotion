@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.drop-shadow" title="Drop Shadow" summary="Creates a soft black shadow behind the layer with radius and horizontal and vertical offset." retired="true" family="other">
+<effectDefinition identifier="motioncraft.effect.drop-shadow" title="Drop Shadow" summary="Soft black shadow behind the layer, sized by radial reach and offset sideways and vertically." retired="true" family="glow-shadow">
 <textEntries>
 <language code="en">
 <text key="title">Drop Shadow</text>
-<text key="summary">Shadow</text>
+<text key="summary">Soft offset shadow</text>
 <text key="radius">Radial Reach</text>
 <text key="offsx">X Shift</text>
 <text key="offsy">Y Shift</text>

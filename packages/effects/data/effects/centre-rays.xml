@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.centre-rays" title="Centre Rays" summary="Draws rays spreading from one point over the layer." family="procedural" keywords="procedural,retro,pop" previewImage="./effect-thumb/centre-rays.webp">
+<effectDefinition identifier="motioncraft.effect.centre-rays" title="Centre Rays" summary="Draws soft-edged ray wedges spreading from one point, clipped between inner and outer reach." family="glow-shadow" keywords="procedural,retro,pop">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="placement" label="Placement" />

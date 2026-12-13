@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.spectrum-colour-map" title="Spectrum Colour Map" summary="Maps layer brightness and darkness into a repeating three-colour gradient following phase and saturation." family="color" keywords="colour,brightnessMap,fun" previewImage="./icons/icon-066.svg" trial="false" retired="false">
+<effectDefinition identifier="motioncraft.effect.spectrum-colour-map" title="Spectrum Colour Map" summary="Maps brightness into a repeating three-colour gradient with phase, squeeze, and richness." family="colour-lab" keywords="colour,brightnessMap,fun" trial="false" retired="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <numeric key="cycleOffset" value="0.0" minimum="-99.0" maximum="99.0" increment="0.005" label="Cycle Offset" />

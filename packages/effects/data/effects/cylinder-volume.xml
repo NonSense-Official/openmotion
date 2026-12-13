@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.cylinder-volume" title="Cylinder Volume" summary="Wraps the layer texture on a three-dimensional tube that can be rotated." family="3d" keywords="3d,lighting" previewImage="./effect-thumb/cylinder-volume.webp" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
+<effectDefinition identifier="motioncraft.effect.cylinder-volume" title="Cylinder Volume" summary="Wraps the layer texture around a tube that can be turned, lit, glossed, and reflected." family="depth" keywords="3d,lighting" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <rotation key="facing" label="Facing" inverted="true" />

@@ -45,7 +45,7 @@ export function createLayerHeader(engine, openParentPicker) {
     if (engine.isGroup?.(layer)) {
       entries.push(
         {
-          label: 'Edit Group Contents',
+          label: 'Open Group Contents',
           file: 'icon-080.svg',
           run: () => engine.enterGroup?.(layer),
         },

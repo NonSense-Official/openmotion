@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.card-flip-plane" title="Card Flip Plane" summary="Flips the layer like a three-dimensional board around a pivot point, with thickness and light sheen." family="3d" keywords="3d,lighting" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
+<effectDefinition identifier="motioncraft.effect.card-flip-plane" title="Card Flip Plane" summary="Turns the layer over like a thick board around a pivot, with stroke, solid fill, and lit sheen." family="depth" keywords="3d,lighting" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <numeric key="tiltAngle" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" />

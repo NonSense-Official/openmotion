@@ -1,10 +1,10 @@
 const PRESET_COLORS = [
   '#ffffff', '#000000', '#808080', '#c0c0c0',
   '#ff3b30', '#ff9500', '#ffcc00', '#34c759',
-  '#00ffa8', '#00c7be', '#30b0c7', '#007aff',
+  '#2fbf71', '#00c7be', '#30b0c7', '#007aff',
   '#5856d6', '#af52de', '#ff2d55', '#a2845e',
 ];
-const FALLBACK = { r: 0, g: 255, b: 168, a: 1 };
+const FALLBACK = { r: 47, g: 191, b: 113, a: 1 };
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 const channelByte = (value) => Math.round(clamp01(value || 0) * 255);
 

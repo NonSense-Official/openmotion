@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.edge-detection-helper" title="Edge Detection Helper" summary="Internal part of the edge glow builder that marks the sharpest brightness changes in the image." family="drawing" keywords="edge,drawing,neon" previewImage="./icons/icon-066.svg" hidden="true">
+<effectDefinition identifier="motioncraft.effect.edge-detection-helper" title="Edge Detection Helper" summary="Internal helper for the edge glow builder; marks where brightness changes most sharply." family="internal" keywords="edge,drawing,neon" hidden="true">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <numeric key="softening" value="1." minimum="1." maximum="10." increment="0.01" label="Softening" />

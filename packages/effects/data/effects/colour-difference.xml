@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.colour-difference" title="Colour Difference" summary="Shows how far each colour sits from the colour underneath it, so matching areas go black." family="color" hidden="true">
+<effectDefinition identifier="motioncraft.effect.colour-difference" title="Colour Difference" summary="Per-channel distance between this layer and the composition beneath it; matching areas read as black." family="internal" hidden="true">
     <textEntries>
         <language code="en">
             <text key="title">Colour Difference</text>
-            <text key="summary">Shows how far each colour sits from the colour underneath it, so matching areas go black.</text>
+            <text key="summary">Colour distance from what lies underneath; matches go black.</text>
         </language>
     </textEntries>
     <settings>

@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.thick-line" title="Thick Line">
+<shapeDefinition identifier="motioncraft.shape.thick-line" title="Thick Line" summary="Filled bar between two endpoints, width set sideways from the run.">
   <settings>
     <vector2 key="startingPoint" label="Starting Point" value="0,0" />
     <vector2 key="endingPoint" label="Ending Point" value="250,-250" />

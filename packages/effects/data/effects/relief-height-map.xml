@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<effectDefinition identifier="motioncraft.effect.relief-height-map" title="Relief Height Map" summary="Lights the layer as if its surface were embossed from a chosen height pattern." family="color" previewImage="./icons/icon-066.svg" keywords="lighting,texture" allowsOverdraw="true" maximumOverdraw="0.1" trial="false" retired="true">
+<effectDefinition identifier="motioncraft.effect.relief-height-map" title="Relief Height Map" summary="Older relief lighting: the surface embossed from a chosen height pattern." family="outlines" keywords="lighting,texture" allowsOverdraw="true" maximumOverdraw="0.1" trial="false" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="compositionLayer" sourceKind="composition" />

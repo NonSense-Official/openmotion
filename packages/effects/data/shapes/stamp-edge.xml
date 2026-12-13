@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.stamp-edge" title="Stamp Edge">
+<shapeDefinition identifier="motioncraft.shape.stamp-edge" title="Stamp Edge" summary="Rectangle edged with perforation notches dipping inward, gaps split evenly per side.">
   <settings>
     <vector2 key="dimensions" label="Dimensions" value="150,150" valueKind="dimensions" />
     <numeric key="radialReach" minimum="0" maximum="2000" value="5" increment="1" label="Radial Reach" />

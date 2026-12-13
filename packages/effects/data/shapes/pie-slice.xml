@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.pie-slice" title="Pie Slice">
+<shapeDefinition identifier="motioncraft.shape.pie-slice" title="Pie Slice" summary="Wedge sector between two angles, rim points closing back through the centre.">
   <settings>
     <numeric key="startingPoint" minimum="-3600" maximum="3600" value="45" increment="1" label="Starting Point" marks="0,45,90,135,180,225,270,315,360" valueKind="degrees" />
     <numeric key="endingPoint" minimum="-3600" maximum="3600" value="90" increment="1" label="Ending Point" marks="0,45,90,135,180,225,270,315,360" valueKind="degrees" />

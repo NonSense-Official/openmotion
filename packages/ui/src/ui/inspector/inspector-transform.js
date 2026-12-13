@@ -206,7 +206,7 @@ function renderMoveTransform(host, layer) {
         prop: trackKey(),
         layer,
         title: view.mode.toUpperCase(),
-        onBack: () => callUiAction('openSubpanel', 'Move & Transform', renderMoveTransform),
+        onBack: () => callUiAction('openSubpanel', 'Transform', renderMoveTransform),
       });
     });
 

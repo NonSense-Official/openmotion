@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.sample-check" title="Sample Check" summary="Legacy test file that makes layer brightness rise and fall with time." retired="true" family="other">
+<effectDefinition identifier="motioncraft.effect.sample-check" title="Sample Check" summary="Old test pattern: brightness breathing on a one-radian-per-second cycle." retired="true" family="utility">
   <textEntries>
     <language code="en">
       <text key="title">Sample Check</text>
-      <text key="summary">Brightness pulse test, not for use in finished work.</text>
+      <text key="summary">Brightness breathing test, not for finished work.</text>
       <text key="strength">Effect Power</text>
       <text key="color">Chosen Colour</text>
     </language>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.power-beam" title="Power Beam" summary="Draws a glowing energy beam from a start point to an end point, with halo, flicker, and random variation." family="procedural" keywords="procedural,neon" previewImage="./effect-thumb/power-beam.webp" trial="false">
+<effectDefinition identifier="motioncraft.effect.power-beam" title="Power Beam" summary="Energy beam between two points: sharp core, wider glow, outer halo, flicker, and wobble." family="glow-shadow" keywords="procedural,neon" trial="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <vector2 key="startingPoint" value="-200,-200" label="Starting Point" />

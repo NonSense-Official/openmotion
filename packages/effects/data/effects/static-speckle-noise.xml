@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.static-speckle-noise" title="Static Speckle Noise" summary="Legacy random speckle multiplied into the layer content; can be monochrome, frozen, or made extreme." family="procedural" previewImage="./effect-thumb/static-speckle-noise.webp" retired="true" keywords="auto">
+<effectDefinition identifier="motioncraft.effect.static-speckle-noise" title="Static Speckle Noise" summary="Older speckle gain multiplied into the content, monochrome, frozen, or extreme." family="patterns" retired="true" keywords="auto">
     <textEntries>
         <language code="en">
             <text key="title">Static Speckle Noise</text>
-            <text key="summary">Random noise that combines with existing layer content. Includes color and monochrome modes. Changes with every frame by default, but includes a "Freeze" option to keep the same noise pattern for every frame.</text>
+            <text key="summary">Random noise mixed into the content, colour or monochrome, changing every frame unless frozen.</text>
             <text key="strength">Effect Power</text>
             <text key="mono">Single Colour</text>
             <text key="clamp">Clamp Setting</text>

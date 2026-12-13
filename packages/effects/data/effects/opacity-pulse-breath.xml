@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.opacity-pulse-breath" title="Opacity Pulse Breath" summary="Swings layer transparency following a wave while the duration runs." family="opacity" keywords="opacity,visibility,auto" previewImage="./effect-thumb/opacity-pulse-breath.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.opacity-pulse-breath" title="Opacity Pulse Breath" summary="Older transparency swing following a wave for as long as the duration runs." family="motion" keywords="opacity,visibility,auto" retired="true">
     <settings>
         <numeric key="repetitionRate" value="2.0" minimum="0.1" maximum="16.0" label="Repetition Rate" />
         <numeric key="effectPower" value="1" minimum="0" maximum="1" label="Effect Power" valueKind="percentage" />

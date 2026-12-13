@@ -7,8 +7,10 @@ are covered by the project license (see `LICENSE.md`).
 - `assets/icons/` — monochrome vector UI icons and MotionCraft
   brand marks in SVG and WebP formats.
 - `packages/effects/data/effects/` — effect XML definitions
-  (`com.motioncraft.effects.*`) and parameter metadata;
-  thumbnails live in `assets/effect-thumb/`.
+  (`com.motioncraft.effects.*`) and parameter metadata. Effect
+  thumbnails and category icons are generated in code
+  (`packages/effects/src/catalog/effects/effect-artwork.js`); no
+  thumbnail image assets are bundled.
 - `packages/effects/data/shapes/` — parametric vector shape XML
   definitions (`com.motioncraft.shapes.*`).
 - `assets/preset/` — sample project XML and media supplied by the

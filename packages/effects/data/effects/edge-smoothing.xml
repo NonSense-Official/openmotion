@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.edge-smoothing" title="Edge Smoothing" summary="Smooths the layer edge with horizontal and vertical colour stretch, then trims it following its blurred shape." keywords="drawing,edge" family="drawing" previewImage="./effect-thumb/edge-halo.webp">
+<effectDefinition identifier="motioncraft.effect.edge-smoothing" title="Edge Smoothing" summary="Stretches colour across and down at the edge, then trims back to the blurred shape." keywords="drawing,edge" family="outlines">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <media key="horizontalBlurBuffer" sourceKind="passBuffer" />

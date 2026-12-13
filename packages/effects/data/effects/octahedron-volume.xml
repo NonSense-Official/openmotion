@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.octahedron-volume" title="Octahedron Volume" summary="The layer is projected onto a three-dimensional octahedron with eight triangular faces, lighting, and texture mapping following its surface." family="3d" keywords="3d,shape,geometric,lighting" previewImage="./effect-thumb/octahedron-volume.webp" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
+<effectDefinition identifier="motioncraft.effect.octahedron-volume" title="Octahedron Volume" summary="Layer projected onto an octahedron of eight triangular faces, lit and textured over its surface." family="depth" keywords="3d,shape,geometric,lighting" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <rotation key="facing" label="Facing" inverted="true" />

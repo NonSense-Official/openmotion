@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.timecode-display" title="Timecode Display" summary="Writes elapsed time as text in hours, minutes, seconds, and frames or hundredths of a second." appliesTo="text!" targetKind="text" family="text" keywords="text,auto,utility" previewImage="./effect-thumb/timecode-display.webp">
+<effectDefinition identifier="motioncraft.effect.timecode-display" title="Timecode Display" summary="Elapsed time rendered as text, down to frames or hundredths of a second." appliesTo="text!" targetKind="text" family="words" keywords="text,auto,utility">
   <settings>
     <toggle key="relativeAmount" value="false" label="Relative Amount" />
     <toggle key="frameCount" value="true" label="Frame Count" />

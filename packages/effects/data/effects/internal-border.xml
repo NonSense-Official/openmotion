@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.internal-border" title="Internal Border" summary="Internal helper for eight edge line layers stacked in sequence." hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.internal-border" title="Internal Border" summary="Internal helper stacking eight edge lines in sequence, each separately sized and coloured." hidden="true" family="internal">
     <textEntries>
         <language code="en">
             <text key="title">Internal Border</text>
-            <text key="summary">[INTERNAL] Border</text>
+            <text key="summary">[INTERNAL] Edge lines</text>
             <text key="radius">Radial Reach</text>
         </language>
     </textEntries>

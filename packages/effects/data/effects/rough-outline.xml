@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.rough-outline" title="Rough Outline" summary="A rough red outline at radius distance from the layer alpha, computed in two directions separately." retired="true" family="other">
+<effectDefinition identifier="motioncraft.effect.rough-outline" title="Rough Outline" summary="Rough red outline at radius distance, each axis asked separately so corners stay square." retired="true" family="outlines">
     <textEntries>
         <language code="en">
             <text key="title">Rough Outline</text>
-            <text key="summary">Outline Bad</text>
+            <text key="summary">Rough square-cornered outline</text>
             <text key="radius">Radial Reach</text>
         </language>
     </textEntries>

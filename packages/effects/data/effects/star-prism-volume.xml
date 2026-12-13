@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.star-prism-volume" title="Star Prism Volume" summary="A triangular prism rotated repeatedly forms a three-dimensional star, with layer texture following each side and adjustable light." family="3d" keywords="3d,lighting,shape" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
+<effectDefinition identifier="motioncraft.effect.star-prism-volume" title="Star Prism Volume" summary="Repeated triangular prisms form a thick three-dimensional star, texture on every side." family="depth" keywords="3d,lighting,shape" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <rotation key="facing" label="Facing" inverted="true" />

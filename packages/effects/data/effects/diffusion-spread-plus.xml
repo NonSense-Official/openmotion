@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.diffusion-spread-plus" title="Diffusion Spread Plus" summary="Spreads colour error along a chosen direction while forcing colours to a limited palette, like old print dithering." family="procedural" keywords="channel,glitch,noise,warp" previewImage="./effect-thumb/diffusion-spread-plus.webp" trial="false" allowsOverdraw="true" maximumOverdraw="0.1">
+<effectDefinition identifier="motioncraft.effect.diffusion-spread-plus" title="Diffusion Spread Plus" summary="Quantises colours to a chosen palette while carrying the error forward along a direction." family="patterns" keywords="channel,glitch,noise,warp" trial="false" allowsOverdraw="true" maximumOverdraw="0.1">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="tiltAngle" value="0.0" minimum="0.0" maximum="3600.0" label="Tilt Angle" valueKind="degrees" increment="0.5" marks="0,45,90,135,180,225,270,315,360" snapPoints="45,90,135" />

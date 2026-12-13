@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.poster-colour-steps" title="Poster Colour Steps" summary="Compresses colour gradation into a few flat levels like a poster print." family="color" keywords="colour,retro,pop" previewImage="./effect-thumb/poster-colour-steps.webp">
+<effectDefinition identifier="motioncraft.effect.poster-colour-steps" title="Poster Colour Steps" summary="Compresses colour gradation into a few flat levels, shifted by the set amount." family="colour-lab" keywords="colour,retro,pop">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="stepCount" value="10.0" minimum="2.0" maximum="255.0" increment="1" label="Step Count" />

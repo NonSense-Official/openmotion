@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.hue-cycle" title="Hue Cycle" summary="Rotates colour hue by the chosen angle without changing brightness." family="color" keywords="colour" previewImage="./effect-thumb/hue-cycle.webp">
+<effectDefinition identifier="motioncraft.effect.hue-cycle" title="Hue Cycle" summary="Rotates every hue by the chosen angle while brightness stays where it was." family="colour-lab" keywords="colour">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="hueRotation" value="0.0" minimum="0.0" maximum="3600.0" label="Hue Rotation" marks="0,60,120,180,240,300,360" snapPoints="60,120,180,240,300" valueKind="degrees" increment="0.5" />

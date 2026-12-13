@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.colour-tune-mood" title="Colour Tune Mood" summary="Lift, gamma, gain and offset wheels grade shadows, midtones, highlights and the whole image." appliesTo="media" family="color" keywords="colour,colourGrade" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.colour-tune-mood" title="Colour Tune Mood" summary="Older lift, gamma, gain, and offset wheels pushing colour in shadows, edges, highlights, and overall." appliesTo="media" family="colour-lab" keywords="colour,colourGrade" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <color-wheel key="lift" value="0,0,0" label="Lift Amount" biased="true" />

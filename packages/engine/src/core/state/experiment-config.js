@@ -1,6 +1,7 @@
 const effectCategories = [
-  'distort', 'color', 'procedural', 'blur', '3d', 'transform',
-  'drawing', 'matte', 'opacity', 'repeat', 'text', 'other'
+  'tone', 'colour-lab', 'cutout', 'soft-focus', 'glow-shadow',
+  'outlines', 'warp', 'motion', 'copies', 'patterns', 'depth',
+  'words', 'utility', 'blend', 'internal'
 ];
 const experimentStorageKey = 'mc.exp.config';
 const experimentDefaults = Object.freeze({
@@ -85,7 +86,7 @@ const experimentPresets = {
     overdrawCapOn: true,
     overdrawCap: 0,
     categoryMode: 'skip',
-    categorySet: ['blur'],
+    categorySet: ['soft-focus'],
     fragPrecision: 'mediump'
   },
   profile: { profiler: true }
@@ -151,7 +152,7 @@ function buildExperimentProfile(config) {
 
 function categoryAllowed(effect, profile) {
   if (profile.categoryMode === 'off') return true;
-  const category = (effect && effect.category) || 'other';
+  const category = (effect && effect.category) || 'utility';
   return profile.categoryMode === 'only'
     ? profile.categorySet.has(category)
     : !profile.categorySet.has(category);

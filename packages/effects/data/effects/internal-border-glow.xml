@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.internal-border-glow" title="Internal Border Glow" summary="Internal helper for an edge line growing toward the outside of the shape." hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.internal-border-glow" title="Internal Border Glow" summary="Internal helper for an edge line growing outward from the shape, strided at large radii." hidden="true" family="internal">
     <textEntries>
         <language code="en">
             <text key="title">Internal Border Glow</text>
-            <text key="summary">[INTERNAL] Border</text>
+            <text key="summary">[INTERNAL] Edge lines</text>
             <text key="radius">Radial Reach</text>
         </language>
     </textEntries>

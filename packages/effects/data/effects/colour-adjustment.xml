@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.colour-adjustment" title="Colour Adjustment" summary="Brightness, contrast, saturation and vibrance in one pass, with vibrance favouring muted colours." family="color" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.colour-adjustment" title="Colour Adjustment" summary="Older all-in-one pass: lightness, contrast, saturation, and vibrance favouring muted colours." family="colour-lab" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <range key="lightness" value="0.0" minimum="-1.0" maximum="1.0" label="Lightness" />

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.text-motion-transform" title="Text Motion Transform" summary="Moves, rotates, and resizes letters, words, or lines within a chosen text range." appliesTo="text!" targetKind="text" family="text" keywords="text,kinetic" previewImage="./effect-thumb/text-motion-transform.webp">
+<effectDefinition identifier="motioncraft.effect.text-motion-transform" title="Text Motion Transform" summary="Letters, words, or lines in a chosen range shifted, turned, and resized." appliesTo="text!" targetKind="text" family="words" keywords="text,kinetic">
   <settings>
     <group heading="Value Range" />
     <numeric key="startingPoint" value="0.0" minimum="0.0" maximum="1.0" valueKind="percentage" increment="0.001" label="Starting Point" marks="0.0,0.5,1.0" />

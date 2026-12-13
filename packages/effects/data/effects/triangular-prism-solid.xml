@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.triangular-prism-solid" title="Triangular Prism Solid" summary="Experimental three-dimensional triangular prism with camera distance, lighting, and layer texture that can be stretched." family="3d" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="true" retired="false">
+<effectDefinition identifier="motioncraft.effect.triangular-prism-solid" title="Triangular Prism Solid" summary="Triangular prism with camera distance, lighting, and stretchable layer texture." family="depth" allowsOverdraw="true" maximumOverdraw="0.2" trial="true" retired="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <rotation key="facing" label="Facing" inverted="true" />

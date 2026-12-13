@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.optical-flare" title="Optical Flare" summary="Adds lens light reflections along with their rings and light stars." family="procedural" keywords="procedural" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.optical-flare" title="Optical Flare" summary="Lens ghosts strung along the axis opposite the light, plus a spiked star and halo ring at the source." family="glow-shadow" keywords="procedural">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="placement" value="250,-250" label="Placement" />

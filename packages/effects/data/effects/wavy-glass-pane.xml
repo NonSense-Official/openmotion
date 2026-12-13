@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.wavy-glass-pane" compatibility="screenNormY" title="Wavy Glass Pane" summary="Treats the layer as a bevelled glass surface: the background behind it is refracted, split into colours, and lit from a chosen light source." family="distort" keywords="distort" previewImage="./effect-thumb/wavy-glass-pane.webp" trial="false" allowsOverdraw="true" maximumOverdraw="0.1">
+<effectDefinition identifier="motioncraft.effect.wavy-glass-pane" compatibility="screenNormY" title="Wavy Glass Pane" summary="Bevelled glass surface: background refracted, split into colours, lit from a chosen source." family="warp" keywords="distort" trial="false" allowsOverdraw="true" maximumOverdraw="0.1">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="compositionLayer" sourceKind="composition" />

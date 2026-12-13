@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.soft-edge-feather" title="Soft Edge Feather" summary="Softens the layer edge by spreading its alpha, so the shape boundary is no longer sharp." family="opacity" keywords="opacity,visibility" previewImage="./effect-thumb/soft-edge-feather.webp">
+<effectDefinition identifier="motioncraft.effect.soft-edge-feather" title="Soft Edge Feather" summary="Spreads the alpha outward so the shape boundary stops being sharp." family="cutout" keywords="opacity,visibility">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <media key="downsampleBuffer1" sourceKind="passBuffer" downscaleFactor="2" />

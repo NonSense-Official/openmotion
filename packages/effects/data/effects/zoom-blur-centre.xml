@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.zoom-blur-centre" title="Zoom Blur Centre" summary="Oldest version of blur away from the centre point, kept for old projects." family="blur" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.zoom-blur-centre" title="Zoom Blur Centre" summary="Oldest blur away from the centre point, centre tap weighted heavier." family="soft-focus" retired="true">
   <textEntries>
     <language code="en">
       <text key="title">Zoom Blur Centre</text>
-      <text key="summary">Blur away from the centre point.</text>
+      <text key="summary">Blur radiating from the centre.</text>
       <text key="strength">Effect Power</text>
     </language>
   </textEntries>

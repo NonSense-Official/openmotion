@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.circular-ripple-rings" title="Circular Ripple Rings" summary="Pushes pixels in and out in rings spreading from a centre point." keywords="warp" family="distort" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.circular-ripple-rings" title="Circular Ripple Rings" summary="Older ripple: concentric rings from one point shove pixels inward and outward in turn." keywords="warp" family="warp" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="middlePoint" label="Middle Point" />

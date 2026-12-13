@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.turbulence-pattern-dense" title="Turbulence Pattern Dense" summary="Creates a turbulent cloud pattern from two colours, with detail layers and inter-layer shift." family="procedural" keywords="procedural,random,fractal" previewImage="./icons/icon-066.svg" retired="false">
+<effectDefinition identifier="motioncraft.effect.turbulence-pattern-dense" title="Turbulence Pattern Dense" summary="Dense turbulent clouds from two colours, with bias, opacity, and mixing controls." family="patterns" keywords="procedural,random,fractal" retired="false">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <vector2 key="depthShift" label="Depth Shift" />

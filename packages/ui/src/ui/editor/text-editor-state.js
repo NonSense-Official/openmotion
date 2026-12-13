@@ -10,7 +10,7 @@ export const ALIGNMENT_ORDER = ['left', 'center', 'right', 'justify'];
 export const TEXT_SWATCHES = [
   '#ffffff', '#000000', '#808080', '#c0c0c0',
   '#ff3b30', '#ff9500', '#ffcc00', '#34c759',
-  '#00ffa8', '#00c7be', '#30b0c7', '#007aff',
+  '#2fbf71', '#00c7be', '#30b0c7', '#007aff',
   '#5856d6', '#af52de', '#ff2d55', '#a2845e',
 ];
 export const POPUP_IDS = {

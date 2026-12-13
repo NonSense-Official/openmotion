@@ -152,7 +152,7 @@ function renderAudioVolume(panel, layer) {
         prop: 'gain',
         layer,
         title: 'Volume',
-        onBack: () => callUiAction('openSubpanel', 'Volume & Audio', renderAudioVolume),
+        onBack: () => callUiAction('openSubpanel', 'Audio Levels', renderAudioVolume),
       });
     });
 

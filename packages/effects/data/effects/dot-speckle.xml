@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.dot-speckle" title="Dot Speckle" summary="Scatters random two-colour dots over the layer; they can be offset, densified, and blended with the original image." family="procedural" keywords="particle,procedural,random" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.dot-speckle" title="Dot Speckle" summary="Denser nearest-dot scatter with a keep-gate per dot, travel slack, and multiply or screen mixing." family="patterns" keywords="particle,procedural,random">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <numeric key="sizeFactor" value="1.0" minimum="0.01" maximum="100.0" increment="0.01" label="Size Factor" />

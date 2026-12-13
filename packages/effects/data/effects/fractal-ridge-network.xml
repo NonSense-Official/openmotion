@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.fractal-ridge-network" title="Fractal Ridge Network" summary="Forms a fractal ridge pattern from tiered noise layers." family="procedural" keywords="distort,random,fractal" previewImage="./icons/icon-066.svg" retired="false">
+<effectDefinition identifier="motioncraft.effect.fractal-ridge-network" title="Fractal Ridge Network" summary="Folded gradient-noise octaves with per-axis stretch, forming a ridge network between two colours." family="patterns" keywords="distort,random,fractal" retired="false">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="depthShift" label="Depth Shift" />

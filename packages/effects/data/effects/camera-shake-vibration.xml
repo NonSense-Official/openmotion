@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.camera-shake-vibration" title="Camera Shake Vibration" summary="Shifts the layer smoothly at random following the set angle direction, slack, and depth shake." automaticTransform="true" family="transform" keywords="transform,auto,shake,linked,camera" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.camera-shake-vibration" title="Camera Shake Vibration" summary="Jitters the layer smoothly at random along a set angle, with slack and an added depth shake." automaticTransform="true" family="motion" keywords="transform,auto,shake,linked,camera">
 <settings>
 <numeric key="vectorMagnitude" minimum="0" maximum="2000" increment="1" value="50" label="Vector Magnitude" />
 <numeric key="repetitionRate" value="2.0" minimum="0.0" maximum="16.0" increment="0.01" label="Repetition Rate" marks="0.5,1,2,3,4,5,6,7,8,9,10" valueKind="hertz" />

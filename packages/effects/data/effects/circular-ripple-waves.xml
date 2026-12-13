@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.circular-ripple-waves" title="Circular Ripple Waves" summary="Bends the image with concentric waves inside a soft-edged circle." keywords="warp" family="distort" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.circular-ripple-waves" title="Circular Ripple Waves" summary="Bends the picture with concentric waves contained inside a soft-edged circle." keywords="warp" family="warp">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="middlePoint" label="Middle Point" />

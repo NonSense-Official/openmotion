@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.block-dissolve-reveal" title="Block Dissolve Reveal" summary="Dissolves the layer into randomly ordered blocks that can be stretched per axis." keywords="block,opacity,visibility,random" family="opacity" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.block-dissolve-reveal" title="Block Dissolve Reveal" summary="Breaks the layer into blocks that fade in a seeded random order, stretchable separately on each axis." keywords="block,opacity,visibility,random" family="cutout">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="effectPower" value="0.75" minimum="0.0" maximum="1.0" increment="0.005" label="Effect Power" />

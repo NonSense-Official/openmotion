@@ -1,7 +1,7 @@
 import effectCategoryData from '../../../effect-categories.json' with { type: 'json' };
+import { effectThumbnail } from './effect-artwork.js';
 
 const EFFECT_FAMILIES = effectCategoryData;
-const FALLBACK_THUMBNAIL = './icons/icon-066.svg';
 
 let rememberedCatalog = null;
 
@@ -25,11 +25,11 @@ function catalogEntryFromIndexPair([effectId, fileName]) {
     id: effectId,
     file: fileName,
     name: titleFromEffectId(effectId),
-    category: 'other',
-    categoryLabel: 'Other Effects',
+    category: 'utility',
+    categoryLabel: 'Backdrop and Utility',
     desc: '',
     tags: [],
-    thumb: FALLBACK_THUMBNAIL,
+    thumb: effectThumbnail({ id: effectId, category: 'utility' }),
     settings: []
   };
 }
@@ -56,6 +56,11 @@ async function loadEffectCatalog() {
   }
 
   if (!rememberedCatalog) rememberedCatalog = [];
+  // Thumbnails are generated in code, never loaded from image assets.
+  rememberedCatalog = rememberedCatalog.map((entry) => ({
+    ...entry,
+    thumb: effectThumbnail(entry),
+  }));
   return rememberedCatalog;
 }
 

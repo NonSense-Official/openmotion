@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.cmyk-print-dots" title="CMYK Print Dots" summary="Breaks the image into cyan, magenta, yellow, and black dots like print." family="drawing" keywords="drawing,colour,pop" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.cmyk-print-dots" title="CMYK Print Dots" summary="Screens the picture into cyan, magenta, yellow, and black dot grids at a chosen angle." family="outlines" keywords="drawing,colour,pop">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="level" value="100" minimum="0" maximum="500" label="Level" increment="0.1" />

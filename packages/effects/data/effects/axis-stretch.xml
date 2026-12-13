@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.axis-stretch" title="Axis Stretch" summary="Legacy layer stretch along a tilted axis, kept for projects already using it." family="transform" keywords="transform" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.axis-stretch" title="Axis Stretch" summary="Earlier single-axis stretch along a tilted line, retained so older projects keep rendering the same." family="motion" keywords="transform" retired="true">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="sizeFactor" value="1" minimum="0.01" maximum="50.0" increment="0.01" label="Size Factor" marks="0" />

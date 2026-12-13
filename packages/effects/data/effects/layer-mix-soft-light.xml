@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.layer-mix-soft-light" title="Layer Mix Soft Light" hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.layer-mix-soft-light" title="Layer Mix Soft Light" summary="Blend helper: gentle linear soft light of the layer over the backdrop." hidden="true" family="blend">
 <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <media key="compositionLayer" sourceKind="composition" />

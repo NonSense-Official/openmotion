@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.camera-motion-blur" title="Camera Motion Blur" summary="A blur smear following layer translation, scale, and rotation speed, including camera motion." appliesTo="transform-animation!" family="blur" keywords="blur,auto,camera" previewImage="./effect-thumb/motion-trail-blur.webp" trial="false">
+<effectDefinition identifier="motioncraft.effect.camera-motion-blur" title="Camera Motion Blur" summary="Smears the layer following its translation, scale, and rotation speed, camera movement included." appliesTo="transform-animation!" family="soft-focus" keywords="blur,auto,camera" trial="false">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <note message="Usage: animate the layer with the move and transform controls; the blur is applied automatically." />

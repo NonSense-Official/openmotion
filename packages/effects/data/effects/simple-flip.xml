@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.simple-flip" title="Simple Flip" summary="Compatibility version of the three-dimensional layer flip for old projects, complete with simple lighting." family="3d" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="true">
+<effectDefinition identifier="motioncraft.effect.simple-flip" title="Simple Flip" summary="Compatibility three-dimensional flip for old projects, simple lighting included." family="depth" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="true">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <numeric key="tiltAngle" value="0.0" minimum="-3600" maximum="3600" label="Tilt Angle" increment="0.1" marks="0" valueKind="degrees" />

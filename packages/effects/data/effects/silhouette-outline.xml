@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.silhouette-outline" title="Silhouette Outline" summary="Adds a red line around the layer shape based on the nearest distance to its alpha." retired="true" family="other">
+<effectDefinition identifier="motioncraft.effect.silhouette-outline" title="Silhouette Outline" summary="Red line where the two-pass alpha distance falls within reach of the shape." retired="true" family="outlines">
     <textEntries>
         <language code="en">
             <text key="title">Silhouette Outline</text>
-            <text key="summary">Outline</text>
+            <text key="summary">Shape outline line</text>
             <text key="radius">Radial Reach</text>
         </language>
     </textEntries>

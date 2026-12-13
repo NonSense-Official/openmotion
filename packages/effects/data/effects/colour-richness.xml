@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.colour-richness" title="Colour Richness" summary="Strengthens or weakens colour saturation, with a gentle boost specifically for colours that are not yet saturated." family="color" keywords="colour" previewImage="./effect-thumb/colour-richness.webp">
+<effectDefinition identifier="motioncraft.effect.colour-richness" title="Colour Richness" summary="Raises or lowers saturation, with vibrance giving muted colours a gentler extra push." family="colour-lab" keywords="colour">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="colourRichness" value="0.0" minimum="-1.0" maximum="1.0" label="Colour Richness" snapPoints="0.0" marks="0.0" increment="0.005" valueKind="relativePercentage" />

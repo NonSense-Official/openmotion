@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.star-solid" title="Star Solid" summary="Several pointed tips arranged in a circle form a three-dimensional star polyhedron layered with layer texture." family="3d" keywords="3d,shape,geometric,lighting" previewImage="./effect-thumb/octahedron-volume.webp" allowsOverdraw="true" maximumOverdraw="0.2" retired="false">
+<effectDefinition identifier="motioncraft.effect.star-solid" title="Star Solid" summary="Pointed tips arranged in a circle form a spiky star polyhedron with layer texture." family="depth" keywords="3d,shape,geometric,lighting" allowsOverdraw="true" maximumOverdraw="0.2" retired="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <rotation key="facing" label="Facing" inverted="true" />

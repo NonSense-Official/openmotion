@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.random-copies" title="Random Copies" summary="Scatters layer copies at random inside a circular area." family="repeat" keywords="repeat,random" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="20">
+<effectDefinition identifier="motioncraft.effect.random-copies" title="Random Copies" summary="Copies land at random spots inside a disc, each with its own turn and scale." family="copies" keywords="repeat,random" allowsOverdraw="true" maximumOverdraw="20">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="quantity" value="20" minimum="0" maximum="150" increment="1" label="Quantity" />

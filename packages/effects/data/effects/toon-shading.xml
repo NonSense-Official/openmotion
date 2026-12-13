@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<effectDefinition identifier="motioncraft.effect.toon-shading" title="Toon Shading" summary="Flattens colours into bands and traces strong edges with the chosen outline colour." family="color" previewImage="./icons/icon-066.svg" retired="false" trial="true">
+<effectDefinition identifier="motioncraft.effect.toon-shading" title="Toon Shading" summary="Colours flattened into bands, strong edges traced in the chosen outline colour." family="outlines" retired="false" trial="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <range key="effectPower" value="20.0" minimum="1.0" maximum="100.0" label="Effect Power" />

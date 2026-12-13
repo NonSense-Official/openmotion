@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.automatic-shake" title="Automatic Shake" summary="Legacy automatic layer shake based on position, speed, angle, and motion slack." automaticTransform="true" family="transform" keywords="transform,auto,shake" retired="true" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.automatic-shake" title="Automatic Shake" summary="Older automatic shake that jitters the layer position from its speed, angle, and motion slack." automaticTransform="true" family="motion" keywords="transform,auto,shake" retired="true">
 <settings>
 <numeric key="vectorMagnitude" minimum="0" maximum="2000" increment="1" value="50" label="Vector Magnitude" />
 <numeric key="rate" minimum="0" maximum="2000" increment="0.01" value="1" label="Rate" />

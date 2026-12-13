@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.inward-blur" title="Inward Blur" summary="Blurs the layer content from inside without spreading beyond its shape boundary." family="blur" keywords="blur" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.1">
+<effectDefinition identifier="motioncraft.effect.inward-blur" title="Inward Blur" summary="Blurs the content inside the shape without letting it spread past the boundary." family="soft-focus" keywords="blur" allowsOverdraw="true" maximumOverdraw="0.1">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="horizontalBlurBuffer" sourceKind="passBuffer" />

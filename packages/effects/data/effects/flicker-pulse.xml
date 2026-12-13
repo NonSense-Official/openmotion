@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.flicker-pulse" title="Flicker Pulse" summary="Legacy version that randomly jitters layer brightness, kept for projects already using it." family="opacity" keywords="opacity,visibility,auto,glitch" previewImage="./effect-thumb/flicker-pulse.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.flicker-pulse" title="Flicker Pulse" summary="Older random brightness jitter for the layer, kept for projects already using it." family="motion" keywords="opacity,visibility,auto,glitch" retired="true">
 <settings>
 <numeric key="repetitionRate" value="7" minimum="0.05" maximum="10.0" label="Repetition Rate" />
 <numeric key="effectPower" value="0.75" minimum="0" maximum="1" label="Effect Power" />

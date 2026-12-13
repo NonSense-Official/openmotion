@@ -14,7 +14,7 @@ const drawing = {
   widthIndex: 11,
   width: 12,
   smoothing: 35,
-  color: '#00ffa8',
+  color: '#2fbf71',
   surface: null,
   context: null,
   inProgress: null,
@@ -60,7 +60,7 @@ function openDrawingMode(existingLayer) {
   drawing.strokes = existingLayer && Array.isArray(existingLayer.strokes)
     ? existingLayer.strokes.map((stroke) => ({
       tool: stroke.type || 'pen',
-      color: typeof stroke.color === 'string' ? stroke.color : '#00ffa8',
+      color: typeof stroke.color === 'string' ? stroke.color : '#2fbf71',
       width: stroke.width || 12,
       smoothing: 35,
       points: (stroke.points || []).map((point) => ({
@@ -141,7 +141,7 @@ function commitDrawing() {
     id: `vector_${Date.now().toString(36)}`,
     tag: 'shape',
     shapeType: 'vector',
-    label: `Vector Drawing ${layerCount + 1}`,
+    label: `Vector Sketch ${layerCount + 1}`,
     startTime,
     endTime: startTime + 3000,
     path: {

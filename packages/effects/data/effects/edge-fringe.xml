@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.edge-fringe" compatibility="screenNormY" title="Edge Fringe" family="opacity" keywords="key,masking,mask" summary="Cleans leftover background colour in the layer edge band by shifting edge hue toward the background colour, except for excluded colours." previewImage="./icons/icon-066.svg" trial="false">
+<effectDefinition identifier="motioncraft.effect.edge-fringe" compatibility="screenNormY" title="Edge Fringe" family="cutout" keywords="key,masking,mask" summary="Edge band hue shifted to cancel leftover background colour, chosen colours exempted." trial="false">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="horizontalDistanceBuffer" sourceKind="passBuffer" />

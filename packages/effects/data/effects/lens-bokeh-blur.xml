@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.lens-bokeh-blur" title="Lens Bokeh Blur" summary="Legacy lens blur with the focus point set through the X and Y axes." family="blur" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.lens-bokeh-blur" title="Lens Bokeh Blur" summary="Older lens blur with its focus point set on the X and Y axes." family="soft-focus" retired="true">
     <textEntries>
         <language code="en">
             <text key="title">Lens Bokeh Blur</text>
-            <text key="summary">Lens Blur</text>
+            <text key="summary">Lens-style blur</text>
             <text key="strength">Effect Power</text>
             <text key="radius">Radial Reach</text>
         </language>

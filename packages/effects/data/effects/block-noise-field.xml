@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<effectDefinition identifier="motioncraft.effect.block-noise-field" title="Block Noise Field" summary="Covers the layer with coarse random blocks that shift over time." family="procedural" previewImage="./icons/icon-066.svg" keywords="random,noise,procedural,auto,glitch,geometric">
+<effectDefinition identifier="motioncraft.effect.block-noise-field" title="Block Noise Field" summary="Divides the layer into coarse cells and gives each a flickering random gain per colour channel." family="patterns" keywords="random,noise,procedural,auto,glitch,geometric">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="dimensions" value="20" minimum="1.0" maximum="999.0" increment="0.1" label="Dimensions" />

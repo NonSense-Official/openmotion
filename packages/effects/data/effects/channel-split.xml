@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.channel-split" title="Channel Split" summary="Separates the red, green, and blue channels in opposite directions." family="color" keywords="colour,pop,channel,retro" previewImage="./effect-thumb/channel-split.webp">
+<effectDefinition identifier="motioncraft.effect.channel-split" title="Channel Split" summary="Offsets the red, green, and blue channels away from each other along a chosen angle." family="colour-lab" keywords="colour,pop,channel,retro">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="effectPower" value="0.15" minimum="-8.0" maximum="8.0" increment="0.01" label="Effect Power" marks="0" />

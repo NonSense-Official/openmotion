@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.layer-mix-darken" title="Layer Mix Darken" hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.layer-mix-darken" title="Layer Mix Darken" summary="Blend helper: keeps the darker value of layer and backdrop per channel." hidden="true" family="blend">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="compositionLayer" sourceKind="composition" />

@@ -74,7 +74,7 @@ export const profilerMethods = {
     this.gl.endQuery(profile.timerQueryExt.TIME_ELAPSED_EXT);
     profile.pending.push({
       query,
-      category: (info && info.category) || 'other',
+      category: (info && info.category) || 'utility',
       id: (info && info.id) || '?'
     });
   },

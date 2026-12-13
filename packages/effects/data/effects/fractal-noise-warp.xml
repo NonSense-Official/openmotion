@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.fractal-noise-warp" title="Fractal Noise Warp" summary="Legacy version that warps the layer with fractal displacement whose position and parallax are set by points." family="distort" keywords="distort,fractal,glitch" retired="true" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.fractal-noise-warp" title="Fractal Noise Warp" summary="Older fractal displacement warp positioned by points, with parallax depth shift." family="warp" keywords="distort,fractal,glitch" retired="true">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <vector2 key="placement" label="Placement" />

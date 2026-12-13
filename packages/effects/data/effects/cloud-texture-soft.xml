@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.cloud-texture-soft" title="Cloud Texture Soft" summary="Fills the layer with soft procedural cloud shapes blended between two colours." family="procedural" previewImage="./effect-thumb/cloud-texture-soft.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.cloud-texture-soft" title="Cloud Texture Soft" summary="Soft clouds from stacked octaves of smoothed lattice noise, blended between two colours." family="patterns" retired="true">
     <textEntries>
         <language code="en">
             <text key="title">Cloud Texture Soft</text>
-            <text key="summary">Layered procedural clouds drifting between two colours.</text>
+            <text key="summary">Soft layered clouds blending between two colours.</text>
         </language>
     </textEntries>
     <settings>

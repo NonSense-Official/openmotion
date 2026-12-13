@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.layer-mix-colour-burn" title="Layer Mix Colour Burn" hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.layer-mix-colour-burn" title="Layer Mix Colour Burn" summary="Blend helper: darkens the backdrop by the inverse of the layer colour." hidden="true" family="blend">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <media key="compositionLayer" sourceKind="composition" />

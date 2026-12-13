@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.colour-inversion" title="Colour Inversion" summary="Inverts the chosen red, green, and blue channels so the image looks like a film negative." family="color" keywords="colour,glitch" previewImage="./effect-thumb/colour-inversion.webp">
+<effectDefinition identifier="motioncraft.effect.colour-inversion" title="Colour Inversion" summary="Flips the chosen red, green, and blue channels to their opposites, negative-style." family="colour-lab" keywords="colour,glitch">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <toggle key="reverseRed" value="true" label="Reverse Red" />

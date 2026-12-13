@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.long-shadow-pop" title="Long Shadow Pop" summary="Pulls a long shadow from the layer shape toward the chosen angle." family="color" keywords="colour,pop" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.1">
+<effectDefinition identifier="motioncraft.effect.long-shadow-pop" title="Long Shadow Pop" summary="Extrudes a long flat shadow from the layer shape toward the chosen angle, with fading." family="glow-shadow" keywords="colour,pop" allowsOverdraw="true" maximumOverdraw="0.1">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="dimensions" value="0.15" minimum="0.0" maximum="1.0" increment="0.001" label="Dimensions" />

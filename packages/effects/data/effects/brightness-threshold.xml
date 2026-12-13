@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.brightness-threshold" title="Brightness Threshold" summary="Separates the image into black and white by a brightness limit, with edges that can be softened." family="color" keywords="colour,glitch" previewImage="./effect-thumb/brightness-threshold.webp">
+<effectDefinition identifier="motioncraft.effect.brightness-threshold" title="Brightness Threshold" summary="Splits the picture into black and white at a brightness cutoff, with optional soft edges and reversal." family="tone" keywords="colour,glitch">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="cutoffLevel" value="0.4" minimum="0.0" maximum="1.0" label="Cutoff Level" />

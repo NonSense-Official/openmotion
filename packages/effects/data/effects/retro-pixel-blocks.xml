@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.retro-pixel-blocks" title="Retro Pixel Blocks" summary="Legacy coarse pixel blocks that can be stretched one way, tilted, and given a per-block vignette." family="distort" keywords="distort,block,retro" previewImage="./effect-thumb/retro-pixel-blocks.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.retro-pixel-blocks" title="Retro Pixel Blocks" summary="Older coarse pixel blocks, stretched one way, tilted, with per-block vignette." family="warp" keywords="distort,block,retro" retired="true">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="dimensions" value="20" minimum="1" maximum="500" increment="1" label="Dimensions" />

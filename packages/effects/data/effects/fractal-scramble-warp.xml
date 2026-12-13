@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition definitionVersion="2" identifier="motioncraft.effect.fractal-scramble-warp" title="Fractal Scramble Warp" summary="Warps the layer with a fractal displacement map, suited to heat waves or uneven glass." family="distort" keywords="distort,fractal,glitch" previewImage="./icons/icon-066.svg">
+<effectDefinition definitionVersion="2" identifier="motioncraft.effect.fractal-scramble-warp" title="Fractal Scramble Warp" summary="Displaces pixels with a fractal map set by placement and depth points, for heat or uneven glass." family="warp" keywords="distort,fractal,glitch">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <vector2 key="placement" label="Placement" />

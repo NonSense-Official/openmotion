@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.pyramid-volume" title="Pyramid Volume" summary="The layer is formed into a three-dimensional pyramid with a square base, textured sloping sides, and lighting with a selectable mode." family="3d" keywords="3d,lighting,shape" previewImage="./effect-thumb/pyramid-volume.webp" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
+<effectDefinition identifier="motioncraft.effect.pyramid-volume" title="Pyramid Volume" summary="Square-based pyramid with textured sloping sides and selectable lighting mode." family="depth" keywords="3d,lighting,shape" allowsOverdraw="true" maximumOverdraw="0.2" trial="false" retired="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <rotation key="facing" label="Facing" inverted="true" />

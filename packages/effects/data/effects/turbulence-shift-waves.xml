@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.turbulence-shift-waves" title="Turbulence Shift Waves" summary="Legacy image displacement by a turbulent pattern along axes or in a circle." family="distort" keywords="distort,fractal,glitch" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.turbulence-shift-waves" title="Turbulence Shift Waves" summary="Older turbulent displacement along axes or in a circle around the centre." family="warp" keywords="distort,fractal,glitch" retired="true">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <vector2 key="depthShift" label="Depth Shift" />

@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.arc-segment" title="Arc Segment">
+<shapeDefinition identifier="motioncraft.shape.arc-segment" title="Arc Segment" summary="Open arc between two angles at a set radius, optionally closed back through the centre line.">
   <settings>
     <numeric key="startingPoint" minimum="-3600" maximum="3600" value="0" increment="1" label="Starting Point" marks="0,45,90,135,180,225,270,315,360" valueKind="degrees" />
     <numeric key="endingPoint" minimum="-3600" maximum="3600" value="90" increment="1" label="Ending Point" marks="0,45,90,135,180,225,270,315,360" valueKind="degrees" />

@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.internal-border-frame" title="Internal Border Frame" summary="Internal helper for two edge line layers, each with its own direction." hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.internal-border-frame" title="Internal Border Frame" summary="Internal helper drawing two edge lines, each with its own size, colour, and direction." hidden="true" family="internal">
     <textEntries>
         <language code="en">
             <text key="title">Internal Border Frame</text>
-            <text key="summary">[INTERNAL] Border</text>
+            <text key="summary">[INTERNAL] Edge lines</text>
             <text key="radius">Radial Reach</text>
         </language>
     </textEntries>

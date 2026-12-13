@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<effectDefinition identifier="motioncraft.effect.hsv-channel-shuffle" title="HSV Channel Shuffle" summary="Rewires hue, saturation, value, and alpha from one another before converting back to RGB." keywords="colour,channel,brightnessMap,utility" previewImage="./icons/icon-066.svg" trial="false" family="other">
+<effectDefinition identifier="motioncraft.effect.hsv-channel-shuffle" title="HSV Channel Shuffle" summary="Hue, saturation, value, and alpha fed from one another, then converted back to RGB." keywords="colour,channel,brightnessMap,utility" trial="false" family="colour-lab">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <choice key="hueChannel" value="0" presentation="inlineOptions" label="Hue Channel">

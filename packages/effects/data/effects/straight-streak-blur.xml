@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.straight-streak-blur" title="Straight Streak Blur" summary="Pulls layer colour into straight lines along a chosen angle, with per-channel combining adjustable separately." family="blur" keywords="blur" previewImage="./effect-thumb/straight-streak-blur.webp" allowsOverdraw="true" maximumOverdraw="0.1" trial="false">
+<effectDefinition identifier="motioncraft.effect.straight-streak-blur" title="Straight Streak Blur" summary="Colour pulled into straight lines along an angle, channels combined separately." family="soft-focus" keywords="blur" allowsOverdraw="true" maximumOverdraw="0.1" trial="false">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="effectPower" value="0.15" minimum="0.0" maximum="1.0" label="Effect Power" />

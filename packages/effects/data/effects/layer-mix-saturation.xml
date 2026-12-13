@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.layer-mix-saturation" title="Layer Mix Saturation" hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.layer-mix-saturation" title="Layer Mix Saturation" summary="Blend helper: saturation from the layer, hue and value from the backdrop." hidden="true" family="blend">
 <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <media key="compositionLayer" sourceKind="composition" />

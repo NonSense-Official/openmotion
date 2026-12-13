@@ -2,7 +2,7 @@ const STROKE_WIDTHS = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
   22, 24, 26, 28, 30, 33, 36, 40, 45, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 250, 300,
 ];
-const SWATCH_COLORS = ['#ffffff', '#00ffa8', '#00c2ff', '#ffcc00', '#ff3b30', '#af52de', '#5856d6', '#191a1c'];
+const SWATCH_COLORS = ['#ffffff', '#2fbf71', '#00c2ff', '#ffcc00', '#ff3b30', '#af52de', '#5856d6', '#191a1c'];
 const TOOL_BUTTONS = [
   ['mc-draw-tool-pen', 'pen'],
   ['mc-draw-tool-brush', 'brush'],

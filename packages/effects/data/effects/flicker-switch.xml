@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.flicker-switch" title="Flicker Switch" summary="Makes layer brightness flicker randomly like an unstable lamp, based on time or position." family="opacity" keywords="opacity,visibility,auto,glitch" previewImage="./effect-thumb/flicker-pulse.webp">
+<effectDefinition identifier="motioncraft.effect.flicker-switch" title="Flicker Switch" summary="Randomly flickers layer brightness like an unstable lamp, driven by time or position." family="motion" keywords="opacity,visibility,auto,glitch">
 <settings>
 <numeric key="repetitionRate" value="7" minimum="0.05" maximum="10.0" label="Repetition Rate" valueKind="hertz" />
 <numeric key="effectPower" value="0.75" minimum="0" maximum="1" label="Effect Power" />

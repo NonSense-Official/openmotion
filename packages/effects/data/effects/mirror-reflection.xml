@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.mirror-reflection" title="Mirror Reflection" summary="Folds a mirrored copy of the layer over itself, sideways or top to bottom, then blends it with the chosen mode." family="distort" keywords="distort" previewImage="./effect-thumb/mirror-reflection.webp" allowsOverdraw="true" maximumOverdraw="0.1">
+<effectDefinition identifier="motioncraft.effect.mirror-reflection" title="Mirror Reflection" summary="Folds a mirrored copy over the layer, sideways or top to bottom, blended by mode." family="warp" keywords="distort" allowsOverdraw="true" maximumOverdraw="0.1">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <choice key="kind" value="0" presentation="inlineOptions">

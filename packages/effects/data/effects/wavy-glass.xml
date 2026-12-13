@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.wavy-glass" title="Wavy Glass" summary="Legacy version that turns the layer into glass refracting the background, with sheen on its surface." family="distort" previewImage="./effect-thumb/wavy-glass.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.wavy-glass" title="Wavy Glass" summary="Older glass that refracts the background with sheen on its surface." family="warp" retired="true">
 <textEntries><language code="en">
 <text key="title">Wavy Glass</text>
-<text key="summary">Turns the layer into glass that refracts the background and adds glossy sheen.</text>
+<text key="summary">Glass that refracts the background with glossy sheen.</text>
 <text key="radius">Radial Reach</text>
 </language></textEntries>
 <settings>

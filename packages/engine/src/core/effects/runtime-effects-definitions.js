@@ -44,7 +44,7 @@ export function initRuntimeEffectsDefinitions(ctx) {
     }
     if (!xmlText) return;
     const match = /<effectDefinition\b[^>]*\bfamily\s*=\s*"([^"]*)"/i.exec(xmlText);
-    definition.category = match ? match[1].trim().toLowerCase() : 'other';
+    definition.category = match ? match[1].trim().toLowerCase() : 'utility';
   }
 
   async function fetchEffectDefinition(effectId) {

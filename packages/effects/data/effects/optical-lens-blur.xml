@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.optical-lens-blur" title="Optical Lens Blur" summary="Blurs the area outside the focus radius as if a camera lens were unsharp at its edges." family="blur" keywords="blur" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.optical-lens-blur" title="Optical Lens Blur" summary="Blurs outside the focus radius as if the lens went unsharp toward its edges." family="soft-focus" keywords="blur">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="middlePoint" label="Middle Point" />

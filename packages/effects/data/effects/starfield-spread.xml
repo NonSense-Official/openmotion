@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.starfield-spread" title="Starfield Spread" summary="Legacy fractal star space for old projects, shifted and enlarged through its settings." family="procedural" keywords="procedural,random" previewImage="./effect-thumb/starfield-layered.webp" retired="true">
+<effectDefinition identifier="motioncraft.effect.starfield-spread" title="Starfield Spread" summary="Older volumetric fractal star space, shifted and enlarged through its settings." family="patterns" keywords="procedural,random" retired="true">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <vector2 key="shiftAmount" label="Shift Amount" />

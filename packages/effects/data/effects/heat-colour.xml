@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.heat-colour" title="Heat Colour" summary="Recolours the layer as a heated ramp from the chosen colour toward its tint in the brightest areas." keywords="colour,energy" family="color" previewImage="./effect-thumb/heat-colour.webp">
+<effectDefinition identifier="motioncraft.effect.heat-colour" title="Heat Colour" summary="Recolours the layer as a heated ramp running from the chosen colour toward its tint at the brightest." keywords="colour,energy" family="colour-lab">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <color-wheel key="color" label="Chosen Colour" biased="true" value="0,1,0" />

@@ -3,7 +3,7 @@ export function installThemeStyles(byId) {
   const style = document.createElement("style");
   style.id = "mc-mc-style";
   style.textContent = `
-:root{--bg:#141720;--bg-deep:#0D1016;--bg-alt:#191B27;--panel:#202537;--surface:#1E2239;--card:#272D3D;--card2:#2F354D;--card3:#343851;--line:#2E3446;--line2:#3D4356;--text:#fff;--muted:#848C98;--hint:#9EA1A7;--accent:#00FFA9;--accent-ink:#03231A;--accent-blue:#5D9DCB;--danger:#FF4544;--radius:8px}
+:root{--bg:#141720;--bg-deep:#0D1016;--bg-alt:#191B27;--panel:#202537;--surface:#1E2239;--card:#272D3D;--card2:#2F354D;--card3:#343851;--line:#2E3446;--line2:#3D4356;--text:#fff;--muted:#848C98;--hint:#9EA1A7;--accent:#2FBF71;--accent-ink:#052E1B;--accent-blue:#5D9DCB;--danger:#FF4544;--radius:8px}
 body{background:var(--bg);color:var(--text)}
 dialog, .mc-dialog, #mc-props, #mc-elembar, .tl-ctx, #mc-add-menu{background:var(--panel);border-color:var(--line2);color:var(--text)}
 #top{background:var(--panel);border-bottom:1px solid var(--line)}
@@ -15,10 +15,10 @@ dialog, .mc-dialog, #mc-props, #mc-elembar, .tl-ctx, #mc-add-menu{background:var
 .tl-label{color:#fff}
 .tl-block{border-radius:5px;box-shadow:none}
 #tl-playhead{background:#fff;width:2px}
-.btn.primary{background:var(--accent)!important;color:#03231A!important;border-color:transparent!important}
+.btn.primary{background:var(--accent)!important;color:#052E1B!important;border-color:transparent!important}
 .btn:not(.primary):not(.ghost){background:var(--card);border-color:var(--line2);color:var(--text)}
 .btn.ghost{background:var(--card);border-color:var(--line2);color:var(--text)}
-.mc-chip.on{background:var(--accent);color:#03231A!important;border-color:transparent!important}
+.mc-chip.on{background:var(--accent);color:#052E1B!important;border-color:transparent!important}
 .mc-chip{background:var(--card);border-color:var(--line2);color:var(--text)}
 .card{background:var(--surface);border-color:var(--line2)}
 .status-box{background:var(--card);border-color:var(--line2)}
@@ -28,7 +28,7 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
 #mc-landing{background:#F6F6F6}
 #mc-landing .mc-logo{color:#202239;background:none;-webkit-background-clip:text;background-clip:text}
 #mc-landing .mc-sub{color:#4F5858}
-#mc-landing .mc-btn.primary{background:#00FFA9!important;color:#03231A!important}
+#mc-landing .mc-btn.primary{background:#2FBF71!important;color:#052E1B!important}
 .mc-recent h4{color:#202239}
 .mc-recent button{background:#fff;color:#202239;border:1px solid #E3E6EC}
 .mc-dialog{background:#EDEEF0;border-color:#DFE2E8;color:#202239}
@@ -36,8 +36,8 @@ input,select,textarea{background:var(--card);border-color:var(--line2);color:var
 .mc-dialog label{color:#4F5858}
 .mc-dialog input,.mc-dialog select,.mc-dialog textarea{background:#fff;border-color:#D9DDE4;color:#202239}
 .mc-dialog .mc-chip{background:#fff;color:#202239;border-color:#D9DDE4}
-.mc-dialog .mc-chip.on{background:#00FFA9;color:#03231A;border-color:transparent}
-.mc-dialog .btn.primary{background:#00FFA9!important;color:#03231A!important}
+.mc-dialog .mc-chip.on{background:#2FBF71;color:#052E1B;border-color:transparent}
+.mc-dialog .btn.primary{background:#2FBF71!important;color:#052E1B!important}
 .mc-dialog .mc-btn{background:var(--card);color:var(--text)}
 .mc-props-sec{color:var(--muted)}
 #mc-elembar button:disabled{opacity:.4}`;
@@ -57,9 +57,9 @@ export function installTopbarStyles(byId) {
 #mcTopMenu button:hover{background:var(--card)}
 #mcTopMenu .mc-top-sep{height:1px;background:var(--line2);margin:4px 4px}
 #mcTopMenu .mc-mn-chk{width:16px;text-align:center;color:var(--accent)}
-#mc-add{position:fixed;right:18px;bottom:26px;z-index:900;padding:12px 20px;border-radius:14px;background:var(--accent);color:#03231A!important;border:none;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,255,169,.25);transition:transform .1s}
+#mc-add{position:fixed;right:18px;bottom:26px;z-index:900;padding:12px 20px;border-radius:14px;background:var(--accent);color:#052E1B!important;border:none;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(47,191,113,.25);transition:transform .1s}
 #mc-add:hover{transform:translateY(-1px)}
-#mcGridOverlay{position:absolute;inset:0;z-index:4;pointer-events:none;display:none;background-image:linear-gradient(rgba(0,255,169,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,169,.14) 1px,transparent 1px);background-size:18px 18px}
+#mcGridOverlay{position:absolute;inset:0;z-index:4;pointer-events:none;display:none;background-image:linear-gradient(rgba(47,191,113,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(47,191,113,.14) 1px,transparent 1px);background-size:18px 18px}
 #mcGridOverlay.on{display:block}
 #mcGuideOverlay{position:absolute;inset:0;z-index:4;pointer-events:none;display:none}
 #mcGuideOverlay.on{display:block}

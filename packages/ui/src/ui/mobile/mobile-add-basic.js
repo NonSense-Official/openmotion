@@ -25,7 +25,7 @@ const SHAPE_CHOICES = [
   ['motioncraft.shape.teardrop', 'Teardrop', '<svg viewBox="0 0 24 24"><path d="M12 3 C12 3 5 11 5 15 a7 7 0 0 0 14 0 C19 11 12 3 12 3 Z"/></svg>'],
   ['motioncraft.shape.thick-line', 'Thick Line', '<svg viewBox="0 0 24 24"><polygon points="4,17 17,4 20,7 7,20"/></svg>'],
   ['motioncraft.shape.triangle', 'Triangle', '<svg viewBox="0 0 24 24"><polygon points="12,3 22,21 2,21"/></svg>'],
-  ['custom_draw', 'Vector Drawing', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/></svg>']
+  ['custom_draw', 'Vector Sketch', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/></svg>']
 ];
 
 export function renderAddShapes() {

@@ -1,4 +1,4 @@
-<effectDefinition identifier="motioncraft.effect.curve-bend" title="Curve Bend" summary="Curls the layer around an imaginary cylinder that starts where you set it, from whichever edge you choose." family="distort" keywords="distort,fun,linked" previewImage="./effect-thumb/curve-bend.webp">
+<effectDefinition identifier="motioncraft.effect.curve-bend" title="Curve Bend" summary="Curls the layer around an imaginary cylinder starting at a set point from a chosen edge." family="warp" keywords="distort,fun,linked">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <choice key="originEdge" value="3" presentation="inlineOptions" label="Origin Edge">

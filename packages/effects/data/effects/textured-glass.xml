@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.textured-glass" title="Textured Glass" summary="Turns the layer into glass that refracts the background behind it and reflects light sheen." family="distort" keywords="distort" previewImage="./effect-thumb/wavy-glass.webp">
+<effectDefinition identifier="motioncraft.effect.textured-glass" title="Textured Glass" summary="Glass that refracts the background behind it and reflects a light sheen." family="warp" keywords="distort">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <media key="compositionLayer" sourceKind="composition" />

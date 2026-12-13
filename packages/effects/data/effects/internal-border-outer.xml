@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.internal-border-outer" title="Internal Border Outer" summary="Internal helper for an edge line growing toward the inside of the shape." hidden="true" family="other">
+<effectDefinition identifier="motioncraft.effect.internal-border-outer" title="Internal Border Outer" summary="Internal helper for an edge line growing inward from the shape boundary." hidden="true" family="internal">
     <textEntries>
         <language code="en">
             <text key="title">Internal Border Outer</text>
-            <text key="summary">[INTERNAL] Border</text>
+            <text key="summary">[INTERNAL] Edge lines</text>
             <text key="radius">Radial Reach</text>
         </language>
     </textEntries>

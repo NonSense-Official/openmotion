@@ -99,11 +99,11 @@ export function initLayerSelectionHook() {
       const flags = layerTypeFlags(layer);
       const grid = document.querySelector('.mc-panel-grid');
       setDisplay(grid, 'grid');
-      // Reference layout: Color & Fill / Border & Shadow / Blending &
-      // Opacity on the first row, Move & Transform / type-specific
+      // Reference layout: Fill Style / Outline & Shadow / Blend &
+      // Transparency on the first row, Transform / type-specific
       // edit / Effects on the second. A null object has no
-      // type-specific button, and its constraints are rewired so Move
-      // & Transform and Effects split the second row between them
+      // type-specific button, and its constraints are rewired so
+      // Transform and Effects split the second row between them
       // instead of leaving an empty middle cell.
       const nullObject = layer.tag === 'nullobj';
       if (grid) grid.style.gridTemplateColumns = nullObject ? 'repeat(6, minmax(0, 1fr))' : '';
@@ -149,20 +149,20 @@ export function initLayerSelectionHook() {
       setDisplay(parts.elementPanel, 'flex');
 
       if (parts.contextLabel && parts.contextIcon) {
-        // Type-specific button labels from the reference panel: a
-        // linked scene reads Element Properties instead of Edit
-        // Group, a freeform shape reads Edit Points, a live shape
-        // reads Edit Shape, and a drawing reads Edit Drawing.
+        // Type-specific button labels: a linked scene reads Linked
+        // Scene instead of Open Group, a freeform shape reads Point
+        // Editor, a live shape reads Shape Settings, and a drawing
+        // reads Drawing Editor.
         const linkedScene = Boolean(
           layer.linkedSceneUUID || layer.linkedSceneId || layer.linkedScene,
         );
         const contexts = [
-          [Boolean(app.isGroup?.(layer)) && linkedScene, 'Element Properties', './icons/icon-080.svg'],
-          [Boolean(app.isGroup?.(layer)), 'Edit Group', './icons/icon-080.svg'],
-          [layer.tag === 'text', 'Edit Text', './icons/icon-063.svg'],
-          [layer.tag === 'drawing', 'Edit Drawing', './icons/icon-065.svg'],
-          [Boolean(layer.path || layer.points || layer.tag === 'vector'), 'Edit Points', './icons/icon-065.svg'],
-          [true, 'Edit Shape', './icons/icon-013.svg'],
+          [Boolean(app.isGroup?.(layer)) && linkedScene, 'Linked Scene', './icons/icon-080.svg'],
+          [Boolean(app.isGroup?.(layer)), 'Open Group', './icons/icon-080.svg'],
+          [layer.tag === 'text', 'Text Editor', './icons/icon-063.svg'],
+          [layer.tag === 'drawing', 'Drawing Editor', './icons/icon-065.svg'],
+          [Boolean(layer.path || layer.points || layer.tag === 'vector'), 'Point Editor', './icons/icon-065.svg'],
+          [true, 'Shape Settings', './icons/icon-013.svg'],
         ];
         const [, label, icon] = contexts.find(([matches]) => matches);
         parts.contextLabel.textContent = label;

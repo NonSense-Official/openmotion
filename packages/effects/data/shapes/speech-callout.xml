@@ -1,4 +1,4 @@
-<shapeDefinition identifier="motioncraft.shape.speech-callout" title="Speech Callout">
+<shapeDefinition identifier="motioncraft.shape.speech-callout" title="Speech Callout" summary="Rounded box with a tail whose base slides along its side, tail length and thickness settable.">
   <settings>
     <vector2 key="dimensions" label="Dimensions" value="100,100" minimum="1,1" valueKind="dimensions" />
     <vector2 key="tailLength" label="Tail Length" value="-50,150" valueKind="displacement" />

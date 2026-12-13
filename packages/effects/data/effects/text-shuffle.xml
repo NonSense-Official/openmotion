@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.text-shuffle" title="Text Shuffle" summary="Replaces some letters in a text range with random letters from a chosen character set." appliesTo="text!" targetKind="text" family="text" keywords="text" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.text-shuffle" title="Text Shuffle" summary="Swaps letters in a range for random ones from a chosen character set, spacing preserved." appliesTo="text!" targetKind="text" family="words" keywords="text">
   <settings>
     <numeric key="level" value="0.0" minimum="0.0" maximum="1.0" label="Level" valueKind="percentage" increment="0.001" />
     <numeric key="patternEvolution" value="0.0" minimum="0.0" maximum="25.0" increment="0.01" label="Pattern Evolution" />

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.size-pulse-rhythm" title="Size Pulse Rhythm" summary="Changes layer size up and down following a wave rhythm over the duration." automaticTransform="true" family="transform" keywords="transform,auto" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.size-pulse-rhythm" title="Size Pulse Rhythm" summary="Older size change up and down following a wave rhythm over the duration." automaticTransform="true" family="motion" keywords="transform,auto" retired="true">
     <settings>
         <numeric key="repetitionRate" value="2.0" minimum="0.1" maximum="16.0" label="Repetition Rate" />
         <numeric key="shrinkAmount" value="0.9" minimum="0" maximum="1" label="Shrink Amount" origin="1" />

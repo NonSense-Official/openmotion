@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.key-edge-cleaner" title="Key Edge Cleaner" summary="Cleans leftover key background colour at the layer edge with stretched neighbouring colour." keywords="key,masking,mask" family="opacity" trial="false" previewImage="./effect-thumb/colour-key.webp">
+<effectDefinition identifier="motioncraft.effect.key-edge-cleaner" title="Key Edge Cleaner" summary="Replaces leftover key colour at the edge with neighbouring colour stretched outward." keywords="key,masking,mask" family="cutout" trial="false">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <media key="blurLayer" sourceKind="passBuffer" />

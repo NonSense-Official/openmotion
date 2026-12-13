@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.circular-copies" title="Circular Copies" summary="Surrounds a centre point with layer copies arranged in a circle." family="repeat" keywords="repeat" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="20">
+<effectDefinition identifier="motioncraft.effect.circular-copies" title="Circular Copies" summary="Places copies of the layer around a centre point along a sweep, each turned and scaled as it goes." family="copies" keywords="repeat" allowsOverdraw="true" maximumOverdraw="20">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <numeric key="quantity" value="8" minimum="0" maximum="150" increment="1" label="Quantity" />

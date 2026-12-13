@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.soap-bubble-sheen" title="Soap Bubble Sheen" summary="Legacy version of flowing colour sheen that moves with time." family="procedural" previewImage="./icons/icon-066.svg" retired="true">
+<effectDefinition identifier="motioncraft.effect.soap-bubble-sheen" title="Soap Bubble Sheen" summary="Older flowing colour sheen whose warp seed drifts with time." family="glow-shadow" retired="true">
     <textEntries>
         <language code="en">
             <text key="title">Soap Bubble Sheen</text>
-            <text key="summary">A flowing iridescent fill effect. Use this together with the Hue Shift effect to adjust the color.</text>
+            <text key="summary">Flowing iridescent fill; pair with a hue shift to adjust its colour.</text>
         </language>
     </textEntries>
     <settings>

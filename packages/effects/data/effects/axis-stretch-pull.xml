@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.axis-stretch-pull" title="Axis Stretch Pull" summary="Stretches the layer along one tilted axis without changing the perpendicular direction." family="transform" keywords="transform" previewImage="./icons/icon-066.svg">
+<effectDefinition identifier="motioncraft.effect.axis-stretch-pull" title="Axis Stretch Pull" summary="Pulls pixels along a single tilted axis so the layer lengthens that way while the cross direction stays put." family="motion" keywords="transform">
   <settings>
     <media key="sourceLayer" sourceKind="layerContent" />
     <numeric key="sizeFactor" value="1" minimum="0.01" maximum="50.0" increment="0.01" label="Size Factor" marks="0" />

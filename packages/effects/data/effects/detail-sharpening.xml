@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.detail-sharpening" title="Detail Sharpening" summary="Sharpens layer detail by comparing the centre pixel against its four neighbours." family="blur" keywords="blur" previewImage="./effect-thumb/detail-sharpening.webp">
+<effectDefinition identifier="motioncraft.effect.detail-sharpening" title="Detail Sharpening" summary="Sharpens detail by contrasting each centre pixel against its four neighbours." family="tone" keywords="blur">
 <settings>
 <media key="sourceLayer" sourceKind="layerContent" />
 <numeric key="effectPower" value="1." minimum="0." maximum="20." increment="0.01" label="Effect Power" />

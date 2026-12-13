@@ -36,10 +36,10 @@ export function initRuntimeRetimeActions() {
       'Trim right': hasLayer,
       Mute: layerHasAudio(layer),
       Text: Boolean(layer && layer.tag === 'text'),
-      'Color & Fill': hasLayer,
-      'Border & Shadow': hasLayer,
-      'Blending & Opacity': hasLayer,
-      'Move & Transform': hasLayer,
+      'Fill Style': hasLayer,
+      'Outline & Shadow': hasLayer,
+      'Blend & Transparency': hasLayer,
+      'Transform': hasLayer,
     };
     for (const button of bar.querySelectorAll('button')) {
       const role = button.dataset.role;

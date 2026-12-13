@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<effectDefinition identifier="motioncraft.effect.radial-shadow-centre" title="Radial Shadow Centre" summary="Pulls the layer shadow away from the light point in all directions." family="color" keywords="colour,pop" previewImage="./icons/icon-066.svg" allowsOverdraw="true" maximumOverdraw="0.1">
+<effectDefinition identifier="motioncraft.effect.radial-shadow-centre" title="Radial Shadow Centre" summary="Shadow cast outward from a light point in every direction, thinning as it spreads." family="glow-shadow" keywords="colour,pop" allowsOverdraw="true" maximumOverdraw="0.1">
     <settings>
         <media key="sourceLayer" sourceKind="layerContent" />
         <vector2 key="lightAmount" value="0,-100" label="Light Amount" />
